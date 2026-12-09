@@ -9,7 +9,9 @@ use crate::domain::channel::{Channel, InboundSink};
 use crate::domain::event::OutboundMessage;
 use crate::domain::split::{DISCORD_MAX_CHARS, split_message};
 use async_trait::async_trait;
-use serenity::all::{ClientBuilder, GatewayIntents, Http, ShardManager};
+use serenity::all::{
+    ClientBuilder, CreateAllowedMentions, CreateMessage, GatewayIntents, Http, ShardManager,
+};
 use sintra_shared::{ChannelId, ConversationId, DomainError};
 use std::num::NonZeroU64;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -157,7 +159,7 @@ impl Channel for DiscordChannel {
         let channel = channel_id(&message.conversation)?;
         for part in split_message(&message.text, DISCORD_MAX_CHARS) {
             channel
-                .say(&self.http, part)
+                .send_message(&self.http, reply(part))
                 .await
                 .map_err(|e| domain_error(&e))?;
         }
@@ -184,6 +186,14 @@ impl Channel for DiscordChannel {
         }
         Ok(())
     }
+}
+
+/// A reply that pings nobody: the text comes from the model, which a guest or
+/// injected content can steer into `@everyone` or role mentions.
+fn reply(text: String) -> CreateMessage {
+    CreateMessage::new()
+        .content(text)
+        .allowed_mentions(CreateAllowedMentions::new())
 }
 
 fn not_ready() -> DomainError {
@@ -214,4 +224,15 @@ fn channel_id(conversation: &ConversationId) -> Result<serenity::all::ChannelId,
         .parse::<NonZeroU64>()
         .map(serenity::all::ChannelId::from)
         .map_err(|_| DomainError::invalid("a Discord conversation id must be a snowflake"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reply;
+
+    #[test]
+    fn a_reply_parses_no_mentions() {
+        let message = serde_json::to_value(reply("@everyone <@&1> <@2>".to_owned())).unwrap();
+        assert_eq!(message["allowed_mentions"]["parse"], serde_json::json!([]));
+    }
 }

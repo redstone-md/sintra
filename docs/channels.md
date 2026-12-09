@@ -169,6 +169,8 @@ side of keeping private tools off.
   split. Discord renders the model's Markdown.
 - Mentions of a role the bot has, `@everyone` and `@here` do not count as
   addressing the bot.
+- Replies never ping: `@everyone`, `@here`, role and user mentions in the
+  model's text are shown but notify no one.
 - serenity reconnects on its own after network trouble. A rejected token or a
   missing intent stops the channel with `error`, and the supervisor retries
   after 30 seconds.

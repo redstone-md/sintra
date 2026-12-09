@@ -91,3 +91,6 @@ follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Dashboard: "Remove stored key" under a provider key stretched across the
   whole field; it is now a compact button aligned to the left.
+- Discord: replies no longer ping anyone. Mentions in the model's text, such
+  as `@everyone`, `@here`, roles or users, are sent with no allowed mentions,
+  so a guest or injected content cannot make the bot ping a server.
