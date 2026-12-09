@@ -5,7 +5,9 @@
 //! only the tools the principal may use.
 
 pub mod application;
+pub mod builtin;
 pub mod domain;
 
 pub use application::registry::ToolRegistry;
+pub use builtin::register_builtin;
 pub use domain::tool::{Risk, Tool, ToolContext, ToolOutput};
