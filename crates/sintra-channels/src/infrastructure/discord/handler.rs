@@ -5,7 +5,7 @@ use super::mapping::{BotIdentity, to_event};
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::channel::InboundSink;
 use crate::domain::event::ConversationKind;
-use crate::domain::members::MemberCounts;
+use crate::infrastructure::members::MemberCounts;
 use serenity::all::{Context, EventHandler, GuildId, Http, Message, Ready};
 use sintra_shared::ChannelId;
 use std::sync::{Arc, Mutex};

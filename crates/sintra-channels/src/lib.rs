@@ -5,11 +5,14 @@
 //! agent what a channel can do, for example whether it can stream edits or play
 //! audio, so behaviour degrades gracefully.
 
-#[cfg(feature = "discord")]
-pub mod discord;
 pub mod domain;
+#[cfg(any(feature = "telegram", feature = "discord"))]
+mod infrastructure;
+
+#[cfg(feature = "discord")]
+pub use infrastructure::discord;
 #[cfg(feature = "telegram")]
-pub mod telegram;
+pub use infrastructure::telegram;
 
 pub use domain::addressing::GroupAddressing;
 pub use domain::caps::Caps;

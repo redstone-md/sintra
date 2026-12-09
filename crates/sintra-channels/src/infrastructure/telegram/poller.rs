@@ -6,7 +6,7 @@ use super::members;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::channel::InboundSink;
 use crate::domain::event::ConversationKind;
-use crate::domain::members::MemberCounts;
+use crate::infrastructure::members::MemberCounts;
 use sintra_shared::ChannelId;
 use std::future::IntoFuture;
 use std::sync::{Arc, Mutex};
