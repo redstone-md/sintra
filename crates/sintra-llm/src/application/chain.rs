@@ -77,6 +77,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_misconfigured_provider_falls_through_to_the_next() {
+        let c = chain(vec![
+            Fixed("nim", Err(ProviderError::Misconfigured("401".into()))),
+            Fixed("groq", Ok(())),
+        ]);
+        let answer = c.complete(&CompletionRequest::default()).await.unwrap();
+        assert_eq!(answer.provider, "groq");
+    }
+
+    #[tokio::test]
     async fn a_rejected_request_is_not_retried_elsewhere() {
         let rejected = Err(ProviderError::Rejected("bad schema".into()));
         let c = chain(vec![Fixed("nim", rejected.clone()), Fixed("groq", Ok(()))]);

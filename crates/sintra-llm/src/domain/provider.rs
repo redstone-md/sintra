@@ -33,14 +33,22 @@ pub enum ProviderError {
     RateLimited,
     /// Network error, timeout or HTTP 5xx: try the next provider.
     Unavailable(String),
-    /// The request itself is wrong (HTTP 4xx other than 429): retrying elsewhere is pointless.
+    /// This provider cannot serve anyone until its config changes (HTTP 401, 402,
+    /// 403 or 404: a missing key, unpaid account or retired model): try the next
+    /// provider.
+    Misconfigured(String),
+    /// The request itself is malformed (HTTP 400 or 422): every provider would refuse
+    /// it, so the chain stops.
     Rejected(String),
 }
 
 impl ProviderError {
     /// Whether another provider might succeed with the same request.
     pub fn is_retryable(&self) -> bool {
-        matches!(self, Self::RateLimited | Self::Unavailable(_))
+        matches!(
+            self,
+            Self::RateLimited | Self::Unavailable(_) | Self::Misconfigured(_)
+        )
     }
 }
 
@@ -48,7 +56,9 @@ impl From<ProviderError> for DomainError {
     fn from(error: ProviderError) -> Self {
         match error {
             ProviderError::RateLimited => DomainError::unavailable("all providers rate limited"),
-            ProviderError::Unavailable(m) => DomainError::unavailable(m),
+            ProviderError::Unavailable(m) | ProviderError::Misconfigured(m) => {
+                DomainError::unavailable(m)
+            }
             ProviderError::Rejected(m) => DomainError::invalid(m),
         }
     }
