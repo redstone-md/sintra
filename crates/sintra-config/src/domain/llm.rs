@@ -70,7 +70,8 @@ impl ProviderConfig {
             && !SecretName::is_provider_key(name)
         {
             return Err(format!(
-                "{label}: api_key_env must be a variable name like GROQ_API_KEY, not SINTRA_*"
+                "{label}: api_key_env must be a variable name like GROQ_API_KEY, \
+                 not SINTRA_* or a channel bot token"
             ));
         }
         Ok(())

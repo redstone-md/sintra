@@ -1,14 +1,26 @@
 //! `sintra chat`: one message to the agent from the terminal.
 
 use crate::runtime::Runtime;
+use sintra_agent::HistoryStore;
 use sintra_identity::{Assurance, Principal, Role};
 use sintra_shared::{Locale, PrincipalId};
 use sintra_tools::ToolContext;
 use std::path::PathBuf;
 
-pub fn run(config: PathBuf, secrets: Option<PathBuf>, message: &str) -> anyhow::Result<()> {
-    let runtime = Runtime::load(&config, secrets)?;
-    let agent = runtime.agent()?;
+/// Options of `sintra chat`.
+pub struct ChatOptions {
+    pub config: PathBuf,
+    pub secrets: Option<PathBuf>,
+    pub acl: Option<PathBuf>,
+    pub db: Option<PathBuf>,
+    pub session: Option<String>,
+    pub message: String,
+}
+
+pub fn run(options: ChatOptions) -> anyhow::Result<()> {
+    let runtime = Runtime::load(&options.config, options.secrets, options.acl)?;
+    let agent = runtime.agent();
+    let message = options.message.as_str();
     let ctx = ToolContext {
         principal: Principal {
             id: PrincipalId::new("cli"),
@@ -18,14 +30,29 @@ pub fn run(config: PathBuf, secrets: Option<PathBuf>, message: &str) -> anyhow::
         assurance: Assurance::Account,
         audience: 1,
     };
+    // Without --session the message stands alone and nothing is stored.
+    let stored = match options.session {
+        Some(session) => Some((runtime.history(options.db)?, format!("cli:{session}"))),
+        None => None,
+    };
     let reply = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
         .block_on(async {
+            let mut history = match &stored {
+                Some((store, key)) => store.history(key).await?,
+                None => Vec::new(),
+            };
             let chain = runtime.chain.current();
-            agent.run(&chain, &ctx, &mut Vec::new(), message).await
-        })
-        .map_err(|e| anyhow::anyhow!("no provider answered: {e:?}"))?;
+            let reply = agent
+                .run(&chain, &ctx, &mut history, message)
+                .await
+                .map_err(|e| anyhow::anyhow!("no provider answered: {e:?}"))?;
+            if let Some((store, key)) = &stored {
+                store.save(key, history).await?;
+            }
+            anyhow::Ok(reply)
+        })?;
     for step in &reply.steps {
         eprintln!("[{} {:?}] {}", step.tool, step.status, step.output);
     }

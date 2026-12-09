@@ -1,6 +1,6 @@
 [package]
 name = "sintra-agent"
-description = "The Sintra agent loop: LLM chain, ACL-filtered tools and conversation sessions."
+description = "The Sintra agent loop: LLM chain, ACL-filtered tools and conversation history in memory or SQLite."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,14 +12,18 @@ sintra-identity.workspace = true
 sintra-llm.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
+async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 jsonschema.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt"] }
 tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-async-trait.workspace = true
+tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }
 
 [lints]

@@ -42,6 +42,26 @@ follow [Semantic Versioning](https://semver.org/).
   playground; Russian and English, light and dark.
 - Architecture, voice, music, provider and configuration docs, and ADRs 0001-0006.
 - English and Russian READMEs with a banner.
+- People in `acl.toml`: `[[people]]` with roles, an optional locale and
+  `<channel>:<id>` accounts, and an optional `[guests]` role; `Acl` and the
+  `Directory` resolve a channel sender to a principal (identity). Repeated ids,
+  malformed or repeated accounts and unknown keys are rejected;
+  `configs/acl.example.toml` is checked by a test. Without the file only the
+  owner uses tools and channel messages are ignored.
+- Chat history in SQLite (`sintra.db`, `--db`): the `HistoryStore` port with
+  `SqliteHistory` (WAL, 40 messages per conversation, 500 conversations) and the
+  in-memory `SessionStore`; the dashboard chat survives a restart and
+  `sintra chat --session <name>` continues a conversation.
+- `[channels.telegram]` and `[channels.discord]` switches (off by default) with
+  bot tokens `TELEGRAM_BOT_TOKEN` and `DISCORD_BOT_TOKEN` from the environment
+  or the secrets file; providers may not use these names as `api_key_env`.
+- `sintra-host`: the channel host (sender resolution, one turn at a time per
+  conversation, history, localized "model unavailable" reply) and the channel
+  supervisor that starts, stops and restarts adapters as the configuration and
+  tokens change; `GET /api/v1/status` lists each channel's state.
+- `--acl` and `--db` for `sintra serve` and `sintra chat`.
+- Reply splitting at paragraph, line or space boundaries for platform message
+  limits (channels).
 - Release workflow, run only for `v*` tags or by hand: formatting, clippy,
   tests, the minimum Rust version, the 300-line limit and the dashboard build,
   then Linux x86-64 and arm64 archives (glibc 2.31+, cross-compiled with

@@ -39,6 +39,7 @@ impl ConfigService {
             music: MusicDto {
                 sources: config.music.sources.clone(),
             },
+            channels: config.channels.clone(),
         }
     }
 

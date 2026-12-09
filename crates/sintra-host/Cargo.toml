@@ -1,0 +1,28 @@
+[package]
+name = "sintra-host"
+description = "Channel host of Sintra: routes chat platform messages through identity, the agent and history, and keeps adapters in step with the configuration."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-agent.workspace = true
+sintra-channels.workspace = true
+sintra-config.workspace = true
+sintra-identity.workspace = true
+sintra-llm.workspace = true
+sintra-shared.workspace = true
+sintra-tools.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+
+[lints]
+workspace = true

@@ -1,13 +1,18 @@
 //! Identity and access control.
 //!
 //! Every inbound event is resolved to a [`Principal`] with an [`Assurance`] level
-//! before the agent sees it, and every tool call passes the [`ToolGate`].
+//! by the [`Directory`] before the agent sees it, and every tool call passes the
+//! [`ToolGate`]. Both come from `acl.toml`, loaded as an [`Acl`].
 
 pub mod application;
 pub mod domain;
 
+pub use application::acl::Acl;
 pub use application::gate::ToolGate;
+pub use domain::account::Account;
 pub use domain::assurance::Assurance;
-pub use domain::policy::{AclPolicy, Confirm, PolicyError, Rule};
+pub use domain::directory::{Directory, GUEST_PREFIX, Person};
+pub use domain::error::PolicyError;
+pub use domain::policy::{AclPolicy, Confirm, Rule};
 pub use domain::principal::{Principal, Role};
 pub use domain::request::{AccessRequest, Decision};

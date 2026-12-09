@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 sintra-agent.workspace = true
+sintra-host.workspace = true
 sintra-catalog.workspace = true
 sintra-config.workspace = true
 sintra-identity.workspace = true

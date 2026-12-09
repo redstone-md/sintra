@@ -1,5 +1,6 @@
-//! Names and origins of provider keys.
+//! Names and origins of provider keys and channel tokens.
 
+use crate::domain::channels::ChannelKind;
 use serde::Serialize;
 
 /// Where a key was found. The process environment wins over the secrets file.
@@ -29,11 +30,17 @@ impl SecretName {
         (first_ok && rest_ok && len_ok).then(|| Self(name.to_owned()))
     }
 
+    /// Whether the dashboard may store this name in the secrets file: any
+    /// variable name except Sintra's own (`SINTRA_GATEWAY_TOKEN`, ...).
+    pub fn is_storable(name: &str) -> bool {
+        Self::parse(name).is_some() && !name.starts_with("SINTRA_")
+    }
+
     /// Whether a provider may use this name as its key. Sintra's own variables
-    /// (`SINTRA_GATEWAY_TOKEN`, ...) are refused: whoever edits a provider
+    /// and the channel bot tokens are refused: whoever edits a provider
     /// chooses where its key is sent.
     pub fn is_provider_key(name: &str) -> bool {
-        Self::parse(name).is_some() && !name.starts_with("SINTRA_")
+        Self::is_storable(name) && !ChannelKind::ALL.iter().any(|k| k.token_name() == name)
     }
 
     /// The name as written.
@@ -50,6 +57,8 @@ mod tests {
     fn only_environment_variable_names_are_accepted() {
         assert!(SecretName::parse("GROQ_API_KEY").is_some());
         assert!(!SecretName::is_provider_key("SINTRA_GATEWAY_TOKEN"));
+        assert!(!SecretName::is_provider_key("TELEGRAM_BOT_TOKEN"));
+        assert!(SecretName::is_storable("DISCORD_BOT_TOKEN"));
         for bad in [
             "", "G", "groq_key", "1KEY", "KEY-NAME", "KEY NAME", "../KEY",
         ] {

@@ -1,0 +1,80 @@
+//! Who is behind a platform account: the `[[people]]` and `[guests]` of `acl.toml`.
+
+use crate::domain::account::Account;
+use crate::domain::principal::{Principal, Role};
+use sintra_shared::{ChannelId, Locale, PrincipalId};
+use std::collections::HashMap;
+
+/// Prefix of principal ids made for guests, so a guest never shares an id
+/// with a listed person.
+pub const GUEST_PREFIX: &str = "guest:";
+
+/// A listed person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Person {
+    /// Stable id across channels, such as `alex`.
+    pub id: PrincipalId,
+    /// Granted roles.
+    pub roles: Vec<Role>,
+    /// Preferred reply language; `None` follows each message.
+    pub locale: Option<Locale>,
+}
+
+/// Maps channel accounts to principals.
+#[derive(Debug, Clone, Default)]
+pub struct Directory {
+    people: Vec<Person>,
+    accounts: HashMap<Account, usize>,
+    guest_roles: Option<Vec<Role>>,
+}
+
+impl Directory {
+    /// An empty directory: every sender is unknown.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds a person with their accounts. Validation of repeats happens in
+    /// [`Acl`](crate::Acl); here a later account entry replaces an earlier one.
+    pub fn add_person(&mut self, person: Person, accounts: impl IntoIterator<Item = Account>) {
+        let index = self.people.len();
+        self.people.push(person);
+        for account in accounts {
+            self.accounts.insert(account, index);
+        }
+    }
+
+    /// Lets unknown senders in with these roles.
+    pub fn allow_guests(&mut self, roles: Vec<Role>) {
+        self.guest_roles = Some(roles);
+    }
+
+    /// Whether an account is listed.
+    pub fn knows(&self, account: &Account) -> bool {
+        self.accounts.contains_key(account)
+    }
+
+    /// The principal behind `sender` on `channel`: a listed person, a guest
+    /// (`guest:<channel>:<sender>`) when `[guests]` is set, or `None`.
+    /// `message_locale` is used when the person sets no locale.
+    pub fn resolve(
+        &self,
+        channel: &ChannelId,
+        sender: &str,
+        message_locale: Locale,
+    ) -> Option<Principal> {
+        let account = Account::new(channel.clone(), sender);
+        if let Some(person) = self.accounts.get(&account).map(|&i| &self.people[i]) {
+            return Some(Principal {
+                id: person.id.clone(),
+                roles: person.roles.clone(),
+                locale: person.locale.unwrap_or(message_locale),
+            });
+        }
+        self.guest_roles.as_ref().map(|roles| Principal {
+            id: PrincipalId::new(format!("{GUEST_PREFIX}{channel}:{sender}")),
+            roles: roles.clone(),
+            locale: message_locale,
+        })
+    }
+}

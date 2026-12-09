@@ -1,0 +1,52 @@
+//! SQLite history against a temporary file.
+
+use crate::{HistoryStore, SqliteHistory};
+use sintra_llm::{Message, Role};
+
+fn turn(text: &str) -> Vec<Message> {
+    vec![
+        Message::text(Role::User, text),
+        Message::text(Role::Assistant, format!("re: {text}")),
+    ]
+}
+
+#[tokio::test]
+async fn history_survives_reopening_and_old_sessions_are_pruned() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(SqliteHistory::FILE_NAME);
+    {
+        let store = SqliteHistory::open(&path, 2, 3).unwrap();
+        let mut long = turn("a");
+        long.extend(turn("b"));
+        store.save("telegram:1", long).await.unwrap();
+        store.save("telegram:2", turn("c")).await.unwrap();
+    }
+    let store = SqliteHistory::open(&path, 2, 3).unwrap();
+    let kept = store.history("telegram:1").await.unwrap();
+    assert_eq!(kept, turn("b"), "trimmed to start at a user message");
+
+    store.save("dashboard:x", turn("d")).await.unwrap();
+    assert!(
+        store.history("telegram:1").await.unwrap().is_empty(),
+        "least recent is pruned"
+    );
+    assert_eq!(store.history("telegram:2").await.unwrap(), turn("c"));
+
+    store.remove("telegram:2").await.unwrap();
+    assert!(store.history("telegram:2").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_corrupt_row_is_dropped_instead_of_failing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(SqliteHistory::FILE_NAME);
+    let store = SqliteHistory::open(&path, 8, 40).unwrap();
+    store.save("discord:9", turn("a")).await.unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute("UPDATE sessions SET messages = '{not json'", [])
+        .unwrap();
+    assert!(store.history("discord:9").await.unwrap().is_empty());
+    store.save("discord:9", turn("b")).await.unwrap();
+    assert_eq!(store.history("discord:9").await.unwrap(), turn("b"));
+}

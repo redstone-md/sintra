@@ -3,11 +3,21 @@ import { z } from "zod"
 // Mirrors the gateway contract in crates/sintra-gateway. Responses are parsed at the
 // edge so a version mismatch shows as a clear error instead of a broken screen.
 
+export const channelStateSchema = z.enum(["disabled", "missing_token", "starting", "connected", "error"])
+
+export const channelStatusSchema = z.object({
+  id: z.string(),
+  enabled: z.boolean(),
+  state: channelStateSchema,
+  detail: z.string().nullable(),
+})
+
 export const statusSchema = z.object({
   name: z.string(),
   version: z.string(),
   profile: z.string(),
   uptime_secs: z.number(),
+  channels: z.array(channelStatusSchema),
 })
 
 export const keySourceSchema = z.enum(["env", "file"]).nullable()
@@ -32,6 +42,10 @@ export const configSchema = z.object({
     volume_ceiling: z.number(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
+  channels: z.object({
+    telegram: z.object({ enabled: z.boolean() }),
+    discord: z.object({ enabled: z.boolean() }),
+  }),
 })
 
 const volumeSchema = z.union([
@@ -58,6 +72,8 @@ export const parseResultSchema = z.object({
 })
 
 export type Status = z.infer<typeof statusSchema>
+export type ChannelState = z.infer<typeof channelStateSchema>
+export type ChannelStatus = z.infer<typeof channelStatusSchema>
 export type Provider = z.infer<typeof providerSchema>
 export type KeySource = z.infer<typeof keySourceSchema>
 export type ConfigView = z.infer<typeof configSchema>

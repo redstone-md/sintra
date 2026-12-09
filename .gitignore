@@ -4,3 +4,6 @@
 .env
 sintra.secrets.toml
 *.secrets.toml
+sintra.db
+sintra.db-*
+/configs/acl.toml

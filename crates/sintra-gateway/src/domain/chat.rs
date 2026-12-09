@@ -51,11 +51,12 @@ pub struct ProviderTestError {
 
 impl From<ProviderError> for ProviderTestError {
     fn from(error: ProviderError) -> Self {
-        let (kind, message) = match error {
-            ProviderError::RateLimited => ("rate_limited", "rate limited".to_owned()),
-            ProviderError::Unavailable(m) => ("unavailable", m),
-            ProviderError::Misconfigured(m) => ("misconfigured", m),
-            ProviderError::Rejected(m) => ("rejected", m),
+        let kind = error.kind();
+        let message = match error {
+            ProviderError::RateLimited => "rate limited".to_owned(),
+            ProviderError::Unavailable(m)
+            | ProviderError::Misconfigured(m)
+            | ProviderError::Rejected(m) => m,
         };
         Self { kind, message }
     }

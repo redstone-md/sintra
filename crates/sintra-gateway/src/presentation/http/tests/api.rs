@@ -53,13 +53,16 @@ async fn a_saved_config_applies_to_status_and_parsing() {
     let mut input = as_input(view);
     input["profile"] = json!("desktop");
     input["voice"]["names"] = json!(["алиса"]);
+    input["channels"]["telegram"]["enabled"] = json!(true);
     let (status, saved) = fixture
         .call(Method::PUT, "/api/v1/config", Some(input))
         .await;
     assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["channels"]["telegram"]["enabled"], true);
 
     let (_, status_body) = fixture.call(Method::GET, "/api/v1/status", None).await;
     assert_eq!(status_body["profile"], "desktop");
+    assert!(status_body["channels"].is_array(), "{status_body}");
     let phrase = Some(json!({ "phrase": "Алиса, стоп" }));
     let (_, parsed) = fixture.call(Method::POST, "/api/v1/parse", phrase).await;
     assert_eq!(parsed["addressed"], true);
@@ -101,6 +104,16 @@ async fn a_stored_key_shows_as_file_without_its_value() {
     assert_eq!(bad.0, StatusCode::BAD_REQUEST);
     let (status, _) = fixture.call(Method::DELETE, uri, None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
+
+    let bot = "/api/v1/secrets/TELEGRAM_BOT_TOKEN";
+    let (status, _) = fixture
+        .call(Method::PUT, bot, Some(json!({ "value": "123:abc" })))
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::NO_CONTENT,
+        "channel tokens are stored too"
+    );
 }
 
 #[tokio::test]

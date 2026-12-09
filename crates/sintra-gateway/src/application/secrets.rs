@@ -1,4 +1,4 @@
-//! Stores provider keys entered in the dashboard.
+//! Stores provider keys and channel tokens entered in the dashboard.
 
 use crate::domain::error::GatewayError;
 use sintra_config::{SecretName, SecretStore};
@@ -17,7 +17,7 @@ impl SecretService {
 
     /// Stores a key in the secrets file.
     pub fn set(&self, name: &str, value: &str) -> Result<(), GatewayError> {
-        if !SecretName::is_provider_key(name) {
+        if !SecretName::is_storable(name) {
             return Err(GatewayError::InvalidSecretName);
         }
         let name = SecretName::parse(name).ok_or(GatewayError::InvalidSecretName)?;

@@ -1,5 +1,6 @@
 //! Configuration sections.
 
+pub mod channels;
 pub mod config;
 pub mod llm;
 pub mod profile;

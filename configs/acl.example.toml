@@ -1,0 +1,43 @@
+# Who may talk to Sintra in Telegram and Discord, and which tools they may use.
+# Copy to acl.toml beside sintra.toml, or point --acl at it. Without the file
+# only the owner (the dashboard and `sintra chat`) uses tools, and channel
+# messages are ignored; the log shows each ignored sender as channel:id, ready
+# to paste into `accounts` below.
+
+# A person: a stable id, roles, an optional reply language (ru or en; by
+# default the language of each message) and their accounts as <channel>:<user id>.
+[[people]]
+id = "alex"
+roles = ["owner"]
+locale = "ru"
+accounts = ["telegram:123456789", "discord:987654321098765432"]
+
+[[people]]
+id = "sam"
+roles = ["member"]
+accounts = ["telegram:555000111"]
+
+# Senders not listed above. Remove this table to ignore them.
+[guests]
+roles = ["guest"]
+
+# Ordered rules: the first rule whose roles and capability globs match decides;
+# no match means deny.
+[[rules]]
+roles = ["owner"]
+allow = ["*"]
+
+[[rules]]
+roles = ["member"]
+allow = ["time.*", "media.*"]
+
+[[rules]]
+roles = ["member"]
+allow = ["mcp.*"]
+min_assurance = "account"   # room | voiceprint | account
+confirm = "inline"          # none | inline | owner
+max_audience = 1            # deny when more people would read or hear the answer
+
+[[rules]]
+roles = ["guest"]
+allow = ["time.*"]

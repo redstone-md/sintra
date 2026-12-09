@@ -41,3 +41,12 @@ volume_ceiling = 100
 [music]
 # Spotify is off by default: add "spotify" to enable it (see docs/music.md).
 sources = ["radio", "soundcloud", "youtube", "local"]
+
+# Chat platforms. Each needs its bot token, read from the environment or from
+# sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to
+# Sintra there is set in acl.toml (see configs/acl.example.toml).
+[channels.telegram]
+enabled = false
+
+[channels.discord]
+enabled = false

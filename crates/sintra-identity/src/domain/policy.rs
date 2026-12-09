@@ -1,6 +1,8 @@
 //! The access policy loaded from `acl.toml`.
 
+use crate::domain::acl_file::{RawAcl, RawRule};
 use crate::domain::assurance::Assurance;
+use crate::domain::error::PolicyError;
 use crate::domain::request::{AccessRequest, Decision};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use serde::Deserialize;
@@ -16,44 +18,6 @@ pub enum Confirm {
     Inline,
     /// The owner, in a direct message.
     Owner,
-}
-
-/// A rule as written in `acl.toml`.
-#[derive(Debug, Clone, Deserialize)]
-struct RawRule {
-    roles: Vec<String>,
-    allow: Vec<String>,
-    #[serde(default = "default_min_assurance")]
-    min_assurance: Assurance,
-    #[serde(default)]
-    confirm: Confirm,
-    max_audience: Option<usize>,
-}
-
-fn default_min_assurance() -> Assurance {
-    Assurance::Room
-}
-
-#[derive(Debug, Deserialize)]
-struct RawPolicy {
-    #[serde(default)]
-    rules: Vec<RawRule>,
-}
-
-/// Error raised when `acl.toml` is malformed.
-#[derive(Debug, thiserror::Error)]
-pub enum PolicyError {
-    /// The file is not valid TOML or does not match the schema.
-    #[error("invalid acl policy: {0}")]
-    Parse(String),
-    /// A capability pattern is not a valid glob.
-    #[error("invalid capability pattern {pattern:?}: {reason}")]
-    Pattern {
-        /// The offending pattern.
-        pattern: String,
-        /// Why it was rejected.
-        reason: String,
-    },
 }
 
 /// One compiled rule: roles × capability globs × conditions.
@@ -110,6 +74,9 @@ impl Rule {
     }
 }
 
+/// Rules of [`AclPolicy::owner_only`].
+const OWNER_ONLY: &str = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
+
 /// Ordered rules; the first rule that matches decides, and no match means deny.
 #[derive(Debug, Clone, Default)]
 pub struct AclPolicy {
@@ -117,15 +84,26 @@ pub struct AclPolicy {
 }
 
 impl AclPolicy {
-    /// Parses and compiles a policy from TOML text.
+    /// Parses and compiles the rules of an `acl.toml`. People and guests are
+    /// parsed too, so a malformed file is rejected whole; use
+    /// [`Acl`](crate::Acl) to keep them.
     pub fn from_toml(text: &str) -> Result<Self, PolicyError> {
-        let raw: RawPolicy = toml::from_str(text).map_err(|e| PolicyError::Parse(e.to_string()))?;
-        let rules = raw
-            .rules
+        crate::Acl::from_toml(text).map(|acl| acl.policy)
+    }
+
+    /// Compiles parsed rules in order.
+    pub(crate) fn compile(rules: Vec<RawRule>) -> Result<Self, PolicyError> {
+        let rules = rules
             .into_iter()
             .map(Rule::compile)
             .collect::<Result<_, _>>()?;
         Ok(Self { rules })
+    }
+
+    /// Only the owner may use tools: the policy when `acl.toml` is missing.
+    pub fn owner_only() -> Self {
+        let raw = RawAcl::parse(OWNER_ONLY).unwrap_or_default();
+        Self::compile(raw.rules).unwrap_or_default()
     }
 
     /// Decides a request. Deny by default.

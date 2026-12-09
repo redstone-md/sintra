@@ -10,7 +10,7 @@ use crate::{
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
 use serde_json::Value;
-use sintra_agent::{Agent, AgentOptions};
+use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ConfigStore, SecretStore};
 use sintra_identity::{AclPolicy, ToolGate};
@@ -64,11 +64,16 @@ impl Fixture {
         let agent = Agent::new(Arc::new(tools), AgentOptions::default());
         let services = GatewayServices {
             auth: TokenAuth::new(GatewayToken::new(TOKEN).unwrap()),
-            status: StatusService::new("0.0.0-test", store.clone(), Instant::now()),
+            status: StatusService::new(
+                "0.0.0-test",
+                store.clone(),
+                Instant::now(),
+                Arc::new(sintra_host::ChannelStatusBoard::new()),
+            ),
             config: ConfigService::new(store.clone(), secrets.clone()),
             secrets: SecretService::new(secrets),
             catalog: CatalogService::new(catalog),
-            chat: ChatService::new(agent, chain.clone()),
+            chat: ChatService::new(agent, chain.clone(), Arc::new(SessionStore::new(4, 40))),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
         };

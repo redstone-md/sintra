@@ -52,6 +52,31 @@ Add `--web-dir <path>` to serve the built dashboard from the same address.
 Routes and flags: [architecture.md](architecture.md#gateway),
 [configuration.md](configuration.md#sintra-serve).
 
+Chats are stored in `sintra.db` beside the configuration (`--db` to move it).
+`sintra chat` keeps a conversation when given a session name:
+
+```bash
+./target/release/sintra chat --config configs/sintra.example.toml --session test "Запомни число 7"
+./target/release/sintra chat --config configs/sintra.example.toml --session test "Какое число?"
+```
+
+## Let people in
+
+Channels answer only people listed in `acl.toml` beside `sintra.toml`:
+
+```bash
+cp configs/acl.example.toml configs/acl.toml   # then put your own account ids in it
+```
+
+Switch a channel on in `sintra.toml` (`[channels.telegram] enabled = true`),
+set its token (`export TELEGRAM_BOT_TOKEN=...` or in the dashboard) and run
+`sintra serve`. The state shows in `/api/v1/status`. A message from an account
+`acl.toml` does not list is ignored and logged at `info` as
+`account=telegram:<id>`; run with `SINTRA_LOG=info` to see it and copy the id.
+The Telegram and Discord adapters are in progress; until they land, an enabled
+channel with a token reports `error`. Details:
+[configuration.md](configuration.md#channels).
+
 ## Checks before a commit
 
 ```bash
@@ -65,6 +90,7 @@ cargo test --workspace
 Each release carries `sintra-<tag>-x86_64-unknown-linux-gnu.tar.gz`,
 `sintra-<tag>-aarch64-unknown-linux-gnu.tar.gz` and `SHA256SUMS`. An archive
 holds `sintra`, the built dashboard in `web/`, `configs/sintra.example.toml`,
+`configs/acl.example.toml`,
 the licence and the READMEs. The binaries need glibc 2.31 or newer
 (Raspberry Pi OS 11 and later, 64-bit).
 

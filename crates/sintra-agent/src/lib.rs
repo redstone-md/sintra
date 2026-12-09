@@ -2,11 +2,16 @@
 //!
 //! One turn sends the conversation and the tools the principal may use to the
 //! LLM chain, runs the tool calls the model asks for through the ACL, and repeats
-//! until the model answers in text.
+//! until the model answers in text. History between turns is kept by a
+//! [`HistoryStore`]: in memory ([`SessionStore`]) or in SQLite ([`SqliteHistory`]).
 
 pub mod application;
 pub mod domain;
+pub mod infrastructure;
 
 pub use application::agent::{Agent, AgentOptions};
 pub use application::sessions::SessionStore;
+pub use domain::MAX_MESSAGE_CHARS;
+pub use domain::history::{HistoryError, HistoryStore, trim_history};
 pub use domain::reply::{AgentReply, Step, StepStatus};
+pub use infrastructure::sqlite_history::SqliteHistory;

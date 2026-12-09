@@ -55,6 +55,7 @@ export function toDraft(view: ConfigView): Draft {
     },
     voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
     music: { sources: [...view.music.sources] },
+    channels: { telegram: { ...view.channels.telegram }, discord: { ...view.channels.discord } },
   }
 }
 

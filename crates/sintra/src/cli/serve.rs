@@ -1,5 +1,6 @@
-//! `sintra serve`: the HTTP gateway for the web dashboard.
+//! `sintra serve`: the HTTP gateway for the web dashboard and the chat channels.
 
+use crate::cli::channels;
 use crate::runtime::Runtime;
 use anyhow::Context;
 use sintra_catalog::{ModelCatalog, ModelsDev};
@@ -7,8 +8,10 @@ use sintra_gateway::{
     CatalogService, ChatService, ConfigService, Gateway, GatewayServices, GatewayToken,
     ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
 };
+use sintra_host::{ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor};
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// Environment variable that holds the API token.
@@ -20,6 +23,8 @@ pub struct ServeOptions {
     pub listen: SocketAddr,
     pub web_dir: Option<PathBuf>,
     pub secrets: Option<PathBuf>,
+    pub acl: Option<PathBuf>,
+    pub db: Option<PathBuf>,
 }
 
 pub fn run(options: ServeOptions) -> anyhow::Result<()> {
@@ -36,32 +41,75 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     {
         anyhow::bail!("{} has no index.html", dir.display());
     }
-    let runtime = Runtime::load(&options.config, options.secrets.clone())?;
+    let runtime = Runtime::load(
+        &options.config,
+        options.secrets.clone(),
+        options.acl.clone(),
+    )?;
+    let history = runtime.history(options.db.clone())?;
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
+    let registry = Arc::new(ChannelRegistry::new());
+    let board = Arc::new(ChannelStatusBoard::new());
+    let host = ChannelHost::new(
+        runtime.agent(),
+        runtime.chain.clone(),
+        runtime.acl.directory.clone(),
+        history.clone(),
+        registry.clone(),
+    );
+    let supervisor = ChannelSupervisor::new(
+        store.clone(),
+        runtime.secrets.clone(),
+        channels::factories(),
+        Arc::new(host),
+        registry,
+        board.clone(),
+    );
     let services = GatewayServices {
         auth: TokenAuth::new(token),
-        status: StatusService::new(env!("CARGO_PKG_VERSION"), store.clone(), Instant::now()),
+        status: StatusService::new(
+            env!("CARGO_PKG_VERSION"),
+            store.clone(),
+            Instant::now(),
+            board,
+        ),
         config: ConfigService::new(store.clone(), runtime.secrets.clone()),
         secrets: SecretService::new(runtime.secrets.clone()),
         catalog: CatalogService::new(catalog),
-        chat: ChatService::new(runtime.agent()?, runtime.chain.clone()),
+        chat: ChatService::new(runtime.agent(), runtime.chain.clone(), history),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
         parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
     };
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?
-        .block_on(serve(options, services))
+        .block_on(serve(options, services, supervisor))
 }
 
-async fn serve(options: ServeOptions, services: GatewayServices) -> anyhow::Result<()> {
+async fn serve(
+    options: ServeOptions,
+    services: GatewayServices,
+    supervisor: ChannelSupervisor,
+) -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(options.listen)
         .await
         .with_context(|| format!("cannot listen on {}", options.listen))?;
     tracing::info!(listen = %options.listen, web_dir = ?options.web_dir, "gateway started");
-    Gateway::new(services, options.web_dir)
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let channels = tokio::spawn(async move {
+        supervisor
+            .run(async {
+                let _ = stopped.await;
+            })
+            .await;
+    });
+    // The gateway returns on Ctrl-C; the adapters are stopped after it.
+    let served = Gateway::new(services, options.web_dir)
         .serve(listener)
-        .await?;
+        .await;
+    let _ = stop.send(());
+    channels.await.context("channel supervisor")?;
+    served?;
     Ok(())
 }

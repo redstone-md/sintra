@@ -15,10 +15,13 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | Variable | Default | Description |
 |---|---|---|
 | `SINTRA_CONFIG` | `sintra.toml` | Path to the configuration file |
-| `SINTRA_SECRETS` | `sintra.secrets.toml` beside the config | Secrets file for `sintra serve` |
+| `SINTRA_SECRETS` | `sintra.secrets.toml` beside the config | Secrets file for keys and bot tokens |
+| `SINTRA_ACL` | `acl.toml` beside the config | People and access rules ([`acl.toml`](#acltoml)) |
+| `SINTRA_DB` | `sintra.db` beside the config | SQLite database with chat history |
 | `SINTRA_GATEWAY_TOKEN` | — | Bearer token for `sintra serve`, at least 32 characters; required by that command |
 | `SINTRA_LOG` | unset (errors only) | Log filter, for example `info` or `sintra_llm=debug` |
 | Provider key variables | — | Named by `llm.providers[].api_key_env`, for example `NVIDIA_API_KEY`; win over the secrets file |
+| `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
 
 ## `profile`
 
@@ -55,13 +58,49 @@ Tried in order; see [providers.md](providers.md).
 |---|---|---|
 | `sources` | `["radio", "soundcloud", "youtube", "local"]` | Enabled sources; add `spotify` to enable it ([music.md](music.md)) |
 
+## `[channels]`
+
+Chat platforms `sintra serve` connects to. Each is off by default.
+
+```toml
+[channels.telegram]
+enabled = true
+
+[channels.discord]
+enabled = false
+```
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Connect when the bot token is set |
+
+The bot token is a secret with a fixed name, `TELEGRAM_BOT_TOKEN` or
+`DISCORD_BOT_TOKEN`, read from the environment first and then from
+`sintra.secrets.toml` (the dashboard can store it). No provider may use these
+names as `api_key_env`, because a provider's key is sent to a URL anyone with
+the dashboard token can choose.
+
+Every five seconds `sintra serve` compares the running adapters with the
+configuration: it starts a channel that is enabled and has a token, stops one
+that was disabled or lost its token, and restarts one whose token or
+`voice.names` changed. A channel that failed to start is retried after 30
+seconds. The state of each channel is in `GET /api/v1/status`
+([api.md](api.md#status)).
+
+Who may talk to Sintra in a channel is set in [`acl.toml`](#acltoml); without
+it every channel message is ignored.
+
 ## `sintra chat`
 
-Sends one message to the agent and prints the reply; tool steps go to stderr.
-Takes `--config` and `--secrets` like `sintra serve`.
+Sends one message to the agent as the owner and prints the reply; tool steps
+go to stderr. Takes `--config`, `--secrets`, `--acl` and `--db` like `sintra
+serve`. With `--session <name>` the conversation is kept in the database under
+`cli:<name>`, and the next call with the same name continues it; without it
+nothing is stored.
 
 ```bash
-sintra chat --config sintra.toml "Который час в Токио?"
+sintra chat --config sintra.toml --session home "Который час в Токио?"
+sintra chat --config sintra.toml --session home "А в Лондоне?"
 ```
 
 ## `sintra serve`
@@ -71,7 +110,9 @@ sintra chat --config sintra.toml "Который час в Токио?"
 | `--config`, `-c` | `sintra.toml` (`SINTRA_CONFIG`) | Configuration file |
 | `--listen` | `127.0.0.1:7400` | Address and port of the HTTP server |
 | `--web-dir` | unset | Directory with the built dashboard; without it only the API is served |
-| `--secrets` | `sintra.secrets.toml` beside the config (`SINTRA_SECRETS`) | Where keys entered in the dashboard are stored |
+| `--secrets` | `sintra.secrets.toml` beside the config (`SINTRA_SECRETS`) | Where keys and bot tokens entered in the dashboard are stored |
+| `--acl` | `acl.toml` beside the config (`SINTRA_ACL`) | People and access rules; a missing file means owner only |
+| `--db` | `sintra.db` beside the config (`SINTRA_DB`) | SQLite chat history of the dashboard and the channels |
 
 Generate a token with `openssl rand -hex 32`. The command refuses to start when
 `SINTRA_GATEWAY_TOKEN` is unset or shorter than 32 characters.
@@ -79,9 +120,50 @@ Generate a token with `openssl rand -hex 32`. The command refuses to start when
 Unknown keys, empty provider fields and repeated provider names, listening
 modes or sources are rejected.
 
+## Chat history
+
+`sintra serve` keeps conversations in the SQLite file from `--db`: the
+dashboard chat under `dashboard:<session>`, channel conversations under
+`<channel>:<chat id>`, and `sintra chat --session` under `cli:<name>`. Each
+conversation keeps its last 40 messages and the database its 500 most recently
+used conversations. A row that cannot be read is dropped with a warning. The
+file holds message text: keep it private like the secrets file.
+
 ## `acl.toml`
 
-Ordered access rules. The first rule whose roles and capability globs match
+People, the guest fallback and ordered access rules. Start from
+[configs/acl.example.toml](../configs/acl.example.toml). The file is read at
+start; restart after editing it.
+
+Without the file only the owner uses tools: the dashboard user (signed in with
+the gateway token) and `sintra chat`, both with the role `owner`. No channel
+account is known, so channel messages are ignored and logged at `info` as
+`account=<channel>:<id>`; copy that into `accounts` to let the person in.
+
+```toml
+[[people]]
+id = "alex"                       # stable id across channels
+roles = ["owner"]
+locale = "ru"                     # ru or en; default: the language of each message
+accounts = ["telegram:123456789", "discord:987654321098765432"]
+
+[guests]                          # optional; without it unknown senders are ignored
+roles = ["guest"]
+```
+
+| Key | Description |
+|---|---|
+| `people[].id` | Non-empty, unique, must not start with `guest:` |
+| `people[].roles` | Roles the rules refer to |
+| `people[].locale` | Reply language for notices; optional |
+| `people[].accounts` | `<channel>:<user id>`, both parts non-empty; an account may belong to one person only |
+| `guests.roles` | Roles of senders no person lists; their principal id is `guest:<channel>:<user id>` |
+
+Channel senders have `account` assurance. The audience of a reply is 1 in a
+direct chat, the member count in a group when the platform reports it, and 2
+otherwise, so `max_audience = 1` keeps private data out of groups.
+
+Rules are ordered. The first rule whose roles and capability globs match
 decides; no match means deny.
 
 ```toml
@@ -103,3 +185,6 @@ max_audience = 1            # deny when more people would hear the answer
 
 A call from an identity weaker than `min_assurance` asks the owner to confirm in
 a direct message.
+
+Unknown keys, repeated person ids, malformed accounts and an account listed
+twice are rejected, and Sintra does not start.

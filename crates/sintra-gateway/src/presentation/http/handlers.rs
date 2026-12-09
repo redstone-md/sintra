@@ -85,9 +85,12 @@ pub async fn chat(
 }
 
 /// `DELETE /api/v1/chat/{session}`.
-pub async fn reset_chat(State(services): Services, Path(session): Path<String>) -> StatusCode {
-    services.chat.reset(&session);
-    StatusCode::NO_CONTENT
+pub async fn reset_chat(
+    State(services): Services,
+    Path(session): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    services.chat.reset(&session).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `POST /api/v1/providers/test`.

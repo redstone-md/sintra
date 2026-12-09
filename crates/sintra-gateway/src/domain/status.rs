@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 use sintra_config::Profile;
+use sintra_host::ChannelStatus;
 
 /// What is running and for how long.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -14,4 +15,6 @@ pub struct StatusDto {
     pub profile: Profile,
     /// Seconds since the server started.
     pub uptime_secs: u64,
+    /// Chat channels and their adapter state.
+    pub channels: Vec<ChannelStatus>,
 }

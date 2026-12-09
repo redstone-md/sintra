@@ -1,11 +1,12 @@
 //! Command-line interface.
 
+mod channels;
 mod chat;
 mod check_config;
 mod parse;
 mod serve;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
@@ -15,6 +16,23 @@ use std::path::PathBuf;
 pub struct Cli {
     #[command(subcommand)]
     command: Command,
+}
+
+/// Files `serve` and `chat` share.
+#[derive(Debug, Args)]
+struct Files {
+    /// Path to sintra.toml.
+    #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
+    config: PathBuf,
+    /// Secrets file for keys and bot tokens [default: sintra.secrets.toml next to the config].
+    #[arg(long, env = "SINTRA_SECRETS")]
+    secrets: Option<PathBuf>,
+    /// Access policy and people [default: acl.toml next to the config].
+    #[arg(long, env = "SINTRA_ACL")]
+    acl: Option<PathBuf>,
+    /// Chat history database [default: sintra.db next to the config].
+    #[arg(long, env = "SINTRA_DB")]
+    db: Option<PathBuf>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -27,12 +45,12 @@ enum Command {
     },
     /// Send one message to the agent and print the reply.
     Chat {
-        /// Path to sintra.toml.
-        #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
-        config: PathBuf,
-        /// Secrets file [default: sintra.secrets.toml next to the config].
-        #[arg(long, env = "SINTRA_SECRETS")]
-        secrets: Option<PathBuf>,
+        #[command(flatten)]
+        files: Files,
+        /// Keep the conversation under this name in the database, so the next
+        /// `sintra chat --session <name>` continues it.
+        #[arg(long)]
+        session: Option<String>,
         /// The message, for example "Который час?".
         message: String,
     },
@@ -41,23 +59,18 @@ enum Command {
         /// The phrase, for example "Синтра, включи джаз".
         phrase: String,
     },
-    /// Serve the HTTP API and, optionally, the web dashboard.
+    /// Serve the HTTP API, the chat channels and, optionally, the web dashboard.
     ///
     /// The API token is read from SINTRA_GATEWAY_TOKEN (at least 32 characters).
     Serve {
-        /// Path to sintra.toml.
-        #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
-        config: PathBuf,
+        #[command(flatten)]
+        files: Files,
         /// Address and port to listen on.
         #[arg(long, default_value = "127.0.0.1:7400")]
         listen: SocketAddr,
         /// Directory with the built dashboard; without it only the API is served.
         #[arg(long)]
         web_dir: Option<PathBuf>,
-        /// Secrets file for keys entered in the dashboard [default: sintra.secrets.toml
-        /// next to the config].
-        #[arg(long, env = "SINTRA_SECRETS")]
-        secrets: Option<PathBuf>,
     },
 }
 
@@ -67,21 +80,29 @@ impl Cli {
         match self.command {
             Command::CheckConfig { config } => check_config::run(&config),
             Command::Chat {
-                config,
-                secrets,
+                files,
+                session,
                 message,
-            } => chat::run(config, secrets, &message),
+            } => chat::run(chat::ChatOptions {
+                config: files.config,
+                secrets: files.secrets,
+                acl: files.acl,
+                db: files.db,
+                session,
+                message,
+            }),
             Command::Parse { phrase } => parse::run(&phrase),
             Command::Serve {
-                config,
+                files,
                 listen,
                 web_dir,
-                secrets,
             } => serve::run(serve::ServeOptions {
-                config,
+                config: files.config,
                 listen,
                 web_dir,
-                secrets,
+                secrets: files.secrets,
+                acl: files.acl,
+                db: files.db,
             }),
         }
     }

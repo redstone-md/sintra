@@ -105,6 +105,7 @@ jobs:
           cp "target/${{ matrix.target }}/release/sintra" "$name/"
           cp -r web-dist "$name/web"
           cp configs/sintra.example.toml "$name/configs/"
+          cp configs/acl.example.toml "$name/configs/"
           cp LICENSE README.md README.ru.md CHANGELOG.md "$name/"
           tar -czf "$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4

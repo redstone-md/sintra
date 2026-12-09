@@ -1,3 +1,7 @@
-//! What a turn produces.
+//! What a turn produces and where conversations are kept.
 
+pub mod history;
 pub mod reply;
+
+/// Longest message a person may send to the agent, in characters.
+pub const MAX_MESSAGE_CHARS: usize = 4_000;

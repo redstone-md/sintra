@@ -17,9 +17,11 @@ RAM, with speech recognition and synthesis on the Pi itself.
 </div>
 
 > **Status:** early development. The agent answers in the terminal and the web
-> dashboard through real LLM providers with tools and the access policy; the
-> Russian and English command grammars work. Channels, speech and music playback
-> are in progress; see the [roadmap](docs/architecture.md#roadmap).
+> dashboard through real LLM providers with tools and the access policy, and
+> keeps chat history in SQLite; the Russian and English command grammars work.
+> The channel host, `acl.toml` people and the channel supervisor are in place;
+> the Telegram and Discord adapters, speech and music playback are in progress;
+> see the [roadmap](docs/architecture.md#roadmap).
 
 ## Table of contents
 
@@ -44,8 +46,12 @@ RAM, with speech recognition and synthesis on the Pi itself.
   four Cortex-A72 cores; the LLM is any OpenAI-compatible endpoint.
 - **Free providers in a chain:** NVIDIA NIM, Gemini, Groq, OpenRouter or your own
   llama.cpp; on a rate limit Sintra moves to the next one.
-- **Access control first:** roles, identity assurance and audience limits are
-  checked before every tool call; denied tools are hidden from the model.
+- **Access control first:** people and their Telegram and Discord accounts are
+  listed in `acl.toml`, strangers are ignored; roles, identity assurance and
+  audience limits are checked before every tool call; denied tools are hidden
+  from the model.
+- **Remembers conversations:** chat history of the dashboard, the channels and
+  the terminal is kept in one SQLite file and survives a restart.
 - **Private by default:** audio stays in RAM and is never written to disk unless
   you ask for a recording.
 - **Extensible without Rust:** MCP servers and skills in any language.
@@ -102,6 +108,14 @@ export GROQ_API_KEY=...
 ./target/release/sintra chat --config configs/sintra.example.toml "Который час?"
 ```
 
+Add `--session <name>` to keep the conversation in `sintra.db` and continue it
+in the next call.
+
+Let people in through the chat channels: copy
+[configs/acl.example.toml](configs/acl.example.toml) to `acl.toml` beside
+`sintra.toml`, put in their account ids and switch the channel on in
+`[channels]` ([docs/configuration.md](docs/configuration.md#channels)).
+
 Open the web dashboard (Node.js is needed only to build it):
 
 ```bash
@@ -118,7 +132,10 @@ Then go to http://127.0.0.1:7400 and paste the token. See [docs/dashboard.md](do
 |---|---|---|
 | `SINTRA_CONFIG` | `sintra.toml` | Path to the configuration file |
 | `SINTRA_LOG` | unset | Log filter, for example `info` |
+| `SINTRA_ACL` | `acl.toml` beside the config | People and access rules |
+| `SINTRA_DB` | `sintra.db` beside the config | Chat history |
 | `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml` |
+| `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the enabled channels |
 
 All options: [docs/configuration.md](docs/configuration.md).
 
@@ -129,10 +146,11 @@ crates/
 ├── sintra/                  # binary: composition root and CLI
 ├── sintra-shared/           # errors, typed ids, locales
 ├── sintra-identity/         # principals, roles, acl.toml, tool gate
-├── sintra-agent/            # agent loop and chat sessions
+├── sintra-agent/            # agent loop, chat history in memory and SQLite
 ├── sintra-llm/              # providers over HTTP and the fallback chain
 ├── sintra-tools/            # tool port and ACL-aware registry
 ├── sintra-channels/         # channel port for Discord, Telegram, Slack, devices
+├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-config/           # sintra.toml schema and hardware profiles

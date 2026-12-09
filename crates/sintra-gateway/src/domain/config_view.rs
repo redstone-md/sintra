@@ -1,7 +1,7 @@
 //! The `/config` response: the configuration without secret values.
 
 use serde::Serialize;
-use sintra_config::{ListenMode, Profile, ProviderKind, SecretSource};
+use sintra_config::{ChannelsConfig, ListenMode, Profile, ProviderKind, SecretSource};
 use sintra_media::SourceKind;
 
 /// The configuration as the dashboard sees it.
@@ -17,6 +17,8 @@ pub struct ConfigDto {
     pub voice: VoiceDto,
     /// Music sources.
     pub music: MusicDto,
+    /// Chat channels switched on; their tokens are secrets and not included.
+    pub channels: ChannelsConfig,
 }
 
 /// The `[llm]` section.

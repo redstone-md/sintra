@@ -24,6 +24,19 @@ pub struct VoiceMeta {
     pub room_size: usize,
 }
 
+/// Where a conversation happens, which decides how many people read a reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConversationKind {
+    /// A private chat with one person.
+    Direct,
+    /// A group, guild channel or thread.
+    Group {
+        /// Members, when the platform reports them cheaply.
+        members: Option<usize>,
+    },
+}
+
 /// Something a person said or wrote.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InboundEvent {
@@ -31,6 +44,8 @@ pub struct InboundEvent {
     pub channel: ChannelId,
     /// Conversation inside the channel.
     pub conversation: ConversationId,
+    /// Private chat or group.
+    pub kind: ConversationKind,
     /// Platform user id of the sender, resolved to a principal by identity.
     pub sender: String,
     /// Display name, for attribution in shared rooms.
@@ -43,6 +58,21 @@ pub struct InboundEvent {
     pub voice: Option<VoiceMeta>,
 }
 
+impl InboundEvent {
+    /// People who read or hear the reply: the voice room size, 1 in a direct
+    /// chat, the member count of a group, or 2 when a group's size is unknown,
+    /// so private data stays out of it.
+    pub fn audience(&self) -> usize {
+        if let Some(voice) = &self.voice {
+            return voice.room_size.max(1);
+        }
+        match self.kind {
+            ConversationKind::Direct => 1,
+            ConversationKind::Group { members } => members.map_or(2, |n| n.max(2)),
+        }
+    }
+}
+
 /// A reply to deliver.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OutboundMessage {
@@ -50,4 +80,37 @@ pub struct OutboundMessage {
     pub conversation: ConversationId,
     /// Reply text; voice channels speak it.
     pub text: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ConversationKind, InboundEvent, Modality};
+    use sintra_shared::{ChannelId, ConversationId};
+
+    #[test]
+    fn an_unknown_group_is_never_treated_as_private() {
+        let event = |kind| InboundEvent {
+            channel: ChannelId::new("telegram"),
+            conversation: ConversationId::new("1"),
+            kind,
+            sender: "1".into(),
+            sender_name: "A".into(),
+            text: "hi".into(),
+            modality: Modality::Text,
+            voice: None,
+        };
+        assert_eq!(event(ConversationKind::Direct).audience(), 1);
+        assert_eq!(
+            event(ConversationKind::Group { members: None }).audience(),
+            2
+        );
+        assert_eq!(
+            event(ConversationKind::Group { members: Some(1) }).audience(),
+            2
+        );
+        assert_eq!(
+            event(ConversationKind::Group { members: Some(7) }).audience(),
+            7
+        );
+    }
 }

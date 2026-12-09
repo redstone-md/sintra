@@ -1,5 +1,6 @@
 //! The root of `sintra.toml`.
 
+use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::profile::Profile;
 use crate::domain::voice::{MusicConfig, VoiceConfig};
@@ -48,6 +49,9 @@ pub struct Config {
     /// Music sources.
     #[serde(default)]
     pub music: MusicConfig,
+    /// Chat platforms.
+    #[serde(default)]
+    pub channels: ChannelsConfig,
 }
 
 impl Config {
@@ -141,6 +145,11 @@ mod tests {
         let config = Config::from_toml(text).expect("example config must stay valid");
         assert_eq!(config.profile, Profile::Pi4);
         assert!(config.llm.providers.len() >= 2);
+        assert_eq!(
+            config.channels,
+            Default::default(),
+            "channels ship disabled"
+        );
     }
 
     #[test]

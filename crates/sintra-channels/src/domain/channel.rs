@@ -3,12 +3,13 @@
 use crate::domain::caps::Caps;
 use crate::domain::event::{InboundEvent, OutboundMessage};
 use async_trait::async_trait;
-use sintra_shared::{ChannelId, DomainError};
+use sintra_shared::{ChannelId, ConversationId, DomainError};
 
-/// Where a channel pushes inbound events. Implemented by the agent's session queue.
+/// Where a channel pushes inbound events. Implemented by the channel host.
 #[async_trait]
 pub trait InboundSink: Send + Sync {
-    /// Accepts one event.
+    /// Accepts one event. Returns at once: the work runs in the background, so
+    /// an adapter's receive loop never waits for the LLM.
     async fn push(&self, event: InboundEvent);
 }
 
@@ -21,11 +22,24 @@ pub trait Channel: Send + Sync {
     /// What the channel can do.
     fn caps(&self) -> Caps;
 
-    /// Connects and forwards events to the sink until `stop` is called.
+    /// Connects and returns once the platform accepted the token; events are
+    /// then forwarded to the sink from a background task until `stop`.
     async fn start(&self, sink: std::sync::Arc<dyn InboundSink>) -> Result<(), DomainError>;
 
-    /// Delivers a reply.
+    /// Delivers a reply, split into as many messages as the platform needs.
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError>;
+
+    /// Shows that a reply is being prepared. The host repeats it every few
+    /// seconds during a turn; adapters without such a signal keep the default.
+    async fn typing(&self, _conversation: &ConversationId) -> Result<(), DomainError> {
+        Ok(())
+    }
+
+    /// Why the background connection has failed since `start`, if it has.
+    /// Polled by the supervisor for the status; must not contain secrets.
+    fn failure(&self) -> Option<String> {
+        None
+    }
 
     /// Disconnects.
     async fn stop(&self) -> Result<(), DomainError>;

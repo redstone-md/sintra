@@ -41,16 +41,17 @@ Both binaries are GPL-3.0-or-later.
 
 Code is grouped by domain. Each crate keeps its layers inside:
 `domain/` (types and ports, no I/O), `application/` (use cases over the ports)
-and `infrastructure/` for adapters (files, HTTP; later Discord and SQLite).
+and `infrastructure/` for adapters (files, HTTP, SQLite; later Discord and Telegram).
 
 | Crate | Domain |
 |---|---|
 | `sintra-shared` | Shared kernel: `DomainError`, typed ids, `Locale` |
-| `sintra-identity` | Principals, roles, assurance, `acl.toml` policy, `ToolGate` |
+| `sintra-identity` | Principals, roles, assurance, `acl.toml` (`Acl`: policy and `Directory` of people), `ToolGate` |
 | `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback, HTTP adapters (OpenAI-compatible, Anthropic), `LiveChain` |
-| `sintra-agent` | Agent loop over the chain and the tool registry, in-memory chat sessions |
+| `sintra-agent` | Agent loop over the chain and the tool registry, `HistoryStore` port with in-memory and SQLite history |
 | `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`) |
-| `sintra-channels` | `Channel` port, capability flags, inbound and outbound events |
+| `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting |
+| `sintra-host` | `ChannelHost` (channel message to agent turn to reply), `ChannelSupervisor`, channel status |
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
@@ -60,7 +61,8 @@ and `infrastructure/` for adapters (files, HTTP; later Discord and SQLite).
 | `sintra` | Composition root and CLI |
 
 Dependencies point inward: adapters depend on ports, ports depend on the shared
-kernel, and no domain reaches into another's internals.
+kernel, and no domain reaches into another's internals. Channels do not know the
+agent: `sintra-host` depends on both and joins them.
 
 ## Gateway
 
@@ -87,6 +89,34 @@ cached copy is served.
 
 The default listen address is `127.0.0.1:7400`. To reach it from the LAN,
 put it behind a reverse proxy with TLS; the gateway speaks plain HTTP.
+
+## Channels
+
+`sintra serve` runs a `ChannelSupervisor` beside the gateway. Every five
+seconds, and at start, it compares the running adapters with `[channels]` and
+the bot tokens in `SecretStore`: it starts a channel that is enabled and has a
+token, stops one that is disabled or lost its token, and restarts one whose
+token or `voice.names` changed. Tokens are compared by hash and never logged.
+Adapters are built by a `ChannelFactory` per platform; the binary registers one
+for each adapter compiled in, and an enabled channel without one reports an
+error. Each channel's state (`disabled`, `missing_token`, `starting`,
+`connected`, `error`) goes to a `ChannelStatusBoard` that `/api/v1/status`
+reads. Ctrl-C stops the gateway, then every adapter.
+
+A running adapter pushes `InboundEvent`s to the `ChannelHost`, which returns at
+once and handles each event in its own task:
+
+1. The `Directory` from `acl.toml` resolves `<channel>:<sender>` to a person or
+   a guest; anyone else is ignored and logged by account only.
+2. Empty text or more than 4000 characters gets a short reply instead of a turn.
+3. Turns of one conversation run one at a time; later messages wait.
+4. The agent runs with `Assurance::Account` and an audience of 1 for a direct
+   chat, the member count for a group when known, and 2 otherwise.
+5. History is loaded and saved under `<channel>:<conversation>`.
+6. The reply goes back through the running channel, which splits it at the
+   platform limit (Telegram 4096, Discord 2000 characters). When every provider
+   fails, the person gets "the language model is unavailable" in Russian or
+   English and the log gets the error class.
 
 ## Flow of one voice turn
 
@@ -125,6 +155,13 @@ not kept.
 Every event resolves to a `Principal` with roles and an `Assurance` level:
 `Account` (platform user id, including Discord voice), `Voiceprint` (planned) or
 `Room` (a speaker that only knows its location).
+
+`acl.toml` lists people with their roles, optional reply language and accounts
+(`telegram:<id>`, `discord:<id>`); the `Directory` maps an account to that
+person's principal, so one person keeps one id across channels. An optional
+`[guests]` table gives unknown senders a role and the id
+`guest:<channel>:<id>`; without it they are ignored. Without the file only the
+owner reaches the agent: the dashboard and `sintra chat`.
 
 `acl.toml` holds ordered rules: roles × capability globs × minimum assurance ×
 confirmation × maximum audience. The first matching rule decides, and no match
@@ -172,17 +209,22 @@ dropped. An empty answer is stored as `(no reply)`, because providers reject
 empty assistant turns in history. Calls that need a confirmation are refused for now with
 `needs_confirmation`; confirmation buttons arrive with the channels (M2).
 
-Until `acl.toml` is loaded, the agent serves only the owner: the dashboard user
-(signed in with the gateway token) and `sintra chat` on the host. Chat history
-lives in memory (`SessionStore`: 32 sessions, 40 messages each) until SQLite
-memory lands in M1.
+The dashboard user (signed in with the gateway token) and `sintra chat` act as
+the owner. History between turns goes through the `HistoryStore` port.
+`SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
+updated_at)`) in `sintra.db` with WAL and a busy timeout, runs every query on
+Tokio's blocking pool, keeps the last 40 messages of each conversation starting
+at a user message, and prunes all but the 500 most recently updated
+conversations. A row that fails to parse is dropped with a warning.
+`SessionStore` is the in-memory implementation used in tests.
 
 ## Memory and privacy
 
 - Sessions: one per peer in direct messages, one per thread or voice room in
   shared spaces.
-- Storage: SQLite with FTS5; vectors (`sqlite-vec`) only when an embedder is
-  configured.
+- Storage: SQLite (`sintra.db`); conversation history is there now, long-term
+  memory with FTS5 and vectors (`sqlite-vec`, only when an embedder is
+  configured) is planned.
 - Audio lives in RAM ring buffers and is zeroed after use. Nothing is written to
   disk unless a recording is explicitly requested by a principal with the
   `voice.record` capability.

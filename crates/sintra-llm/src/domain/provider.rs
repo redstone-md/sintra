@@ -66,6 +66,17 @@ impl ProviderError {
             Self::RateLimited | Self::Unavailable(_) | Self::Misconfigured(_)
         )
     }
+
+    /// Short class name for logs and the API: `rate_limited`, `unavailable`,
+    /// `misconfigured` or `rejected`.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::RateLimited => "rate_limited",
+            Self::Unavailable(_) => "unavailable",
+            Self::Misconfigured(_) => "misconfigured",
+            Self::Rejected(_) => "rejected",
+        }
+    }
 }
 
 impl From<ProviderError> for DomainError {

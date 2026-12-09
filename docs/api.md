@@ -8,10 +8,10 @@ to 64 KiB.
 | Method and path | Purpose |
 |---|---|
 | `GET /healthz` | Liveness, no token: `ok` |
-| `GET /api/v1/status` | Name, version, profile, uptime |
+| `GET /api/v1/status` | Name, version, profile, uptime, channel states |
 | `GET /api/v1/config` | The configuration, without secret values |
 | `PUT /api/v1/config` | Validate, save and apply a new configuration |
-| `PUT /api/v1/secrets/{name}` | Store a provider key in the secrets file |
+| `PUT /api/v1/secrets/{name}` | Store a provider key or bot token in the secrets file |
 | `DELETE /api/v1/secrets/{name}` | Remove a key from the secrets file |
 | `GET /api/v1/catalog/presets` | Ready-made provider presets |
 | `GET /api/v1/catalog/presets/{id}/models` | Models of a preset from models.dev |
@@ -19,6 +19,30 @@ to 64 KiB.
 | `POST /api/v1/chat` | Talk to the agent: LLM chain and tools |
 | `DELETE /api/v1/chat/{session}` | Forget a chat session |
 | `POST /api/v1/providers/test` | Send a short prompt to one provider |
+
+## Status
+
+`GET /api/v1/status` returns:
+
+```json
+{
+  "name": "sintra",
+  "version": "0.1.0",
+  "profile": "pi4",
+  "uptime_secs": 3600,
+  "channels": [
+    { "id": "telegram", "enabled": true, "state": "connected", "detail": null },
+    { "id": "discord", "enabled": true, "state": "error", "detail": "this build has no discord adapter" }
+  ]
+}
+```
+
+- `channels[].state`: `disabled`, `missing_token` (enabled, but
+  `TELEGRAM_BOT_TOKEN` or `DISCORD_BOT_TOKEN` is not set), `starting`,
+  `connected` or `error`.
+- `channels[].detail`: why the channel is in `error`, otherwise `null`. It
+  never contains the token.
+- The list follows the configuration within five seconds of a change.
 
 ## Configuration
 
@@ -42,7 +66,8 @@ to 64 KiB.
     ]
   },
   "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100 },
-  "music": { "sources": ["radio", "soundcloud", "youtube", "local"] }
+  "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
+  "channels": { "telegram": { "enabled": false }, "discord": { "enabled": false } }
 }
 ```
 
@@ -56,6 +81,8 @@ to 64 KiB.
 - `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra).
 - `volume_ceiling`: 0 to 150.
 - `sources`: any of `radio`, `spotify`, `soundcloud`, `youtube`, `local`, `url`.
+- `channels`: which chat platforms to connect; tokens are secrets and are not
+  part of the configuration.
 
 `PUT /api/v1/config` takes the same object without `path` and `key_source`, and
 `preset`, `api_key_env` may be omitted. Unknown keys are rejected. On success it
@@ -71,8 +98,10 @@ Keys are never returned by the API. `PUT /api/v1/secrets/{name}` with
 (`sintra.secrets.toml`, mode 0600) and returns 204. `DELETE` removes it and
 returns 204. A process environment variable with the same name takes precedence
 over the file. `name` must match `^[A-Z][A-Z0-9_]{1,63}$` and must not start with `SINTRA_`;
-otherwise 400. The same rule applies to `api_key_env`. An
-empty value is 400.
+otherwise 400. Bot tokens are stored the same way under
+`TELEGRAM_BOT_TOKEN` and `DISCORD_BOT_TOKEN`. `api_key_env` follows the same
+rule and also refuses the bot token names, so no provider can send a token to
+its URL. An empty value is 400.
 
 ## Catalogue
 
@@ -166,16 +195,20 @@ assurance) with the saved LLM chain and the built-in tools:
 }
 ```
 
-- `session`: omit to start a new one. Sessions live in memory: the last 40
-  messages each, at most 32 sessions, lost on restart.
+- `session`: omit to start a new one. Sessions are stored in the SQLite
+  database (`--db`, default `sintra.db`) under `dashboard:<session>` and
+  survive a restart: the last 40 messages each, at most 500 conversations
+  shared with the channels.
 - `message`: 1 to 4000 characters, otherwise 400.
 - `usage`: `null` when the provider does not report it.
 - `steps[].status`: `ok`, `error`, `denied` (the ACL forbids it) or
   `needs_confirmation` (allowed only after a confirmation the dashboard cannot
   give yet).
 - Every provider failed: 503 with the last provider error.
+- The history database cannot be read: 500.
 
-`DELETE /api/v1/chat/{session}` returns 204, also for an unknown session.
+`DELETE /api/v1/chat/{session}` returns 204, also for an unknown session; 500
+when the database cannot be written.
 
 ## Provider test
 
