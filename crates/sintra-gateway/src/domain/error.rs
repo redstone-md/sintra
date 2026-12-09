@@ -12,6 +12,21 @@ pub enum GatewayError {
     /// The request carried no valid bearer token.
     #[error("unauthorized")]
     Unauthorized,
+    /// The submitted configuration failed validation.
+    #[error("{0}")]
+    InvalidConfig(String),
+    /// The key name is not an environment variable name.
+    #[error("key name must match ^[A-Z][A-Z0-9_]{{1,63}}$")]
+    InvalidSecretName,
+    /// The key value is empty.
+    #[error("key value is empty")]
+    EmptySecret,
+    /// A file could not be written.
+    #[error("{0}")]
+    Storage(String),
+    /// The catalogue could not answer.
+    #[error(transparent)]
+    Catalog(#[from] sintra_catalog::CatalogError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

@@ -1,12 +1,12 @@
 //! `sintra serve`: the HTTP gateway for the web dashboard.
 
 use anyhow::Context;
-use sintra_config::Config;
+use sintra_catalog::{ModelCatalog, ModelsDev};
+use sintra_config::{ConfigStore, SecretStore};
 use sintra_gateway::{
-    ConfigService, EnvSecrets, Gateway, GatewayServices, GatewayToken, ParseService, StatusService,
-    TokenAuth,
+    CatalogService, ConfigService, Gateway, GatewayServices, GatewayToken, ParseService,
+    SecretService, StatusService, TokenAuth,
 };
-use sintra_voice::{Addressing, FastPath, PhraseInterpreter};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,6 +20,7 @@ pub struct ServeOptions {
     pub config: PathBuf,
     pub listen: SocketAddr,
     pub web_dir: Option<PathBuf>,
+    pub secrets: Option<PathBuf>,
 }
 
 pub fn run(options: ServeOptions) -> anyhow::Result<()> {
@@ -31,41 +32,47 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             GatewayToken::MIN_LEN
         )
     })?;
-    let config = Config::load(&options.config)?;
+    let store = Arc::new(ConfigStore::load(&options.config)?);
+    let secrets_path = options
+        .secrets
+        .clone()
+        .unwrap_or_else(|| SecretStore::beside(&options.config));
+    let secrets = Arc::new(SecretStore::load(&secrets_path)?);
     if let Some(dir) = &options.web_dir
         && !dir.join("index.html").is_file()
     {
         anyhow::bail!("{} has no index.html", dir.display());
     }
+    // reqwest is built without a crypto provider so aws-lc-rs stays out of the
+    // aarch64 build (ADR 0006); ring is installed here instead. rustls 0.23.48
+    // deprecates it for lacking post-quantum key exchange, which ADR 0006 accepts.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    provider
+        .install_default()
+        .map_err(|_| anyhow::anyhow!("a TLS crypto provider is already installed"))?;
+    let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
+    let services = GatewayServices {
+        auth: TokenAuth::new(token),
+        status: StatusService::new(env!("CARGO_PKG_VERSION"), store.clone(), Instant::now()),
+        config: ConfigService::new(store.clone(), secrets.clone()),
+        secrets: SecretService::new(secrets),
+        catalog: CatalogService::new(catalog),
+        parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+    };
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?
-        .block_on(serve(options, config, token))
+        .block_on(serve(options, services))
 }
 
-async fn serve(options: ServeOptions, config: Config, token: GatewayToken) -> anyhow::Result<()> {
+async fn serve(options: ServeOptions, services: GatewayServices) -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(options.listen)
         .await
         .with_context(|| format!("cannot listen on {}", options.listen))?;
-    let interpreter = PhraseInterpreter::new(addressing(&config), FastPath::default());
-    let services = GatewayServices {
-        auth: TokenAuth::new(token),
-        status: StatusService::new(env!("CARGO_PKG_VERSION"), config.profile, Instant::now()),
-        config: ConfigService::new(config, Arc::new(EnvSecrets)),
-        parse: ParseService::new(interpreter, ParseService::DEFAULT_MAX_CHARS),
-    };
     tracing::info!(listen = %options.listen, web_dir = ?options.web_dir, "gateway started");
     Gateway::new(services, options.web_dir)
         .serve(listener)
         .await?;
     Ok(())
-}
-
-/// Configured names replace the built-in spellings; an empty list keeps them.
-fn addressing(config: &Config) -> Addressing {
-    if config.voice.names.is_empty() {
-        Addressing::default()
-    } else {
-        Addressing::new(config.voice.names.clone())
-    }
 }

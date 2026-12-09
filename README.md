@@ -48,8 +48,10 @@ RAM, with speech recognition and synthesis on the Pi itself.
 - **Private by default:** audio stays in RAM and is never written to disk unless
   you ask for a recording.
 - **Extensible without Rust:** MCP servers and skills in any language.
-- **Web dashboard:** status, the LLM chain and a phrase playground in the
-  browser, served by the same binary.
+- **Web dashboard:** every setting in the browser, served by the same binary:
+  the LLM chain from 24 ready-made provider presets, models with their
+  capabilities and prices from models.dev, keys, voice and music, plus a
+  phrase playground.
 
 ## Quick start
 
@@ -113,6 +115,7 @@ crates/
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-config/           # sintra.toml schema and hardware profiles
+├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
 └── sintra-speech-protocol/  # messages between sintra and sintra-speech
 web/                         # web dashboard (React, shadcn/ui), built to static files

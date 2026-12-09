@@ -1,14 +1,17 @@
 //! Route handlers. Each delegates to one application service.
 
+use crate::domain::catalog::{PresetsDto, SecretRequest};
 use crate::domain::config_view::ConfigDto;
 use crate::domain::parse::ParseRequest;
 use crate::domain::status::StatusDto;
 use crate::presentation::http::error::ApiError;
 use crate::presentation::http::server::GatewayServices;
 use axum::Json;
-use axum::extract::State;
 use axum::extract::rejection::JsonRejection;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use sintra_catalog::ModelList;
+use sintra_config::Config;
 use sintra_voice::Interpretation;
 use std::sync::Arc;
 
@@ -27,6 +30,48 @@ pub async fn status(State(services): Services) -> Json<StatusDto> {
 /// `GET /api/v1/config`.
 pub async fn config(State(services): Services) -> Json<ConfigDto> {
     Json(services.config.view())
+}
+
+/// `PUT /api/v1/config`.
+pub async fn update_config(
+    State(services): Services,
+    request: Result<Json<Config>, JsonRejection>,
+) -> Result<Json<ConfigDto>, ApiError> {
+    let Json(config) = request?;
+    Ok(Json(services.config.update(config)?))
+}
+
+/// `PUT /api/v1/secrets/{name}`.
+pub async fn set_secret(
+    State(services): Services,
+    Path(name): Path<String>,
+    request: Result<Json<SecretRequest>, JsonRejection>,
+) -> Result<StatusCode, ApiError> {
+    let Json(request) = request?;
+    services.secrets.set(&name, &request.value)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `DELETE /api/v1/secrets/{name}`.
+pub async fn delete_secret(
+    State(services): Services,
+    Path(name): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    services.secrets.remove(&name)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `GET /api/v1/catalog/presets`.
+pub async fn presets(State(services): Services) -> Json<PresetsDto> {
+    Json(services.catalog.presets())
+}
+
+/// `GET /api/v1/catalog/presets/{id}/models`.
+pub async fn models(
+    State(services): Services,
+    Path(id): Path<String>,
+) -> Result<Json<ModelList>, ApiError> {
+    Ok(Json(services.catalog.models(&id).await?))
 }
 
 /// `POST /api/v1/parse`.

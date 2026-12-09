@@ -22,6 +22,14 @@ follow [Semantic Versioning](https://semver.org/).
 - `sintra serve` and the `sintra-gateway` crate: a bearer-token JSON API
   (`/api/v1/status`, `/api/v1/config`, `/api/v1/parse`), `/healthz` and static
   files for the web dashboard (`--web-dir`).
+- Settings from the dashboard: `PUT /api/v1/config` saves `sintra.toml`
+  atomically and applies it at once; provider keys go to `sintra.secrets.toml`
+  (mode 0600, write-only through the API, environment wins); see ADR 0007.
+- `sintra-catalog`: 24 provider presets (NVIDIA NIM, Gemini, Groq, OpenRouter,
+  cloud APIs and local Ollama, LM Studio, llama.cpp, vLLM) and models with tool
+  calling, reasoning, modalities, limits and prices from models.dev, cached for
+  six hours.
+- `preset` field for LLM providers and the `--secrets` flag of `sintra serve`.
 - Web dashboard in `web/` (React, shadcn/ui, cosmic-night theme): token sign-in,
   overview of status, profile, LLM chain and listening settings, and a phrase
   playground; Russian and English, light and dark.

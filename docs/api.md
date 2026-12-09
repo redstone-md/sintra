@@ -1,0 +1,135 @@
+# Gateway API
+
+`sintra serve` exposes a JSON API under `/api/v1` for the web dashboard. Every
+request needs `Authorization: Bearer <SINTRA_GATEWAY_TOKEN>`. Errors are
+`{"error": "<message>"}` with the HTTP status below. Request bodies are limited
+to 64 KiB.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /healthz` | Liveness, no token: `ok` |
+| `GET /api/v1/status` | Name, version, profile, uptime |
+| `GET /api/v1/config` | The configuration, without secret values |
+| `PUT /api/v1/config` | Validate, save and apply a new configuration |
+| `PUT /api/v1/secrets/{name}` | Store a provider key in the secrets file |
+| `DELETE /api/v1/secrets/{name}` | Remove a key from the secrets file |
+| `GET /api/v1/catalog/presets` | Ready-made provider presets |
+| `GET /api/v1/catalog/presets/{id}/models` | Models of a preset from models.dev |
+| `POST /api/v1/parse` | How Sintra understands a phrase |
+
+## Configuration
+
+`GET /api/v1/config` returns:
+
+```json
+{
+  "path": "/etc/sintra/sintra.toml",
+  "profile": "pi4",
+  "llm": {
+    "providers": [
+      {
+        "name": "groq",
+        "preset": "groq",
+        "kind": "openai-compatible",
+        "base_url": "https://api.groq.com/openai/v1",
+        "model": "openai/gpt-oss-120b",
+        "api_key_env": "GROQ_API_KEY",
+        "key_source": "file"
+      }
+    ]
+  },
+  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100 },
+  "music": { "sources": ["radio", "soundcloud", "youtube", "local"] }
+}
+```
+
+- `profile`: `pi4`, `pi5` or `desktop`.
+- `kind`: `openai-compatible` or `anthropic`.
+- `preset`: the catalogue preset the provider was created from, or `null`.
+- `api_key_env`: name of the key, or `null` for keyless endpoints.
+- `key_source`: `env` (process environment, wins), `file` (secrets file) or
+  `null` (no key found).
+- `listen`: any of `wake`, `addressed`, `open`, no repeats.
+- `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra).
+- `volume_ceiling`: 0 to 150.
+- `sources`: any of `radio`, `spotify`, `soundcloud`, `youtube`, `local`, `url`.
+
+`PUT /api/v1/config` takes the same object without `path` and `key_source`, and
+`preset`, `api_key_env` may be omitted. Unknown keys are rejected. On success it
+writes `sintra.toml` atomically (comments in the file are not kept) and returns
+the new view; the phrase playground uses the new names at once. Errors: 422
+with the validation message, for example
+`{"error": "invalid config: groq: model is empty"}`.
+
+## Secrets
+
+Keys are never returned by the API. `PUT /api/v1/secrets/{name}` with
+`{"value": "..."}` stores the key in the secrets file next to the configuration
+(`sintra.secrets.toml`, mode 0600) and returns 204. `DELETE` removes it and
+returns 204. A process environment variable with the same name takes precedence
+over the file. `name` must match `^[A-Z][A-Z0-9_]{1,63}$`; otherwise 400. An
+empty value is 400.
+
+## Catalogue
+
+`GET /api/v1/catalog/presets` returns:
+
+```json
+{
+  "presets": [
+    {
+      "id": "groq",
+      "name": "Groq",
+      "kind": "openai-compatible",
+      "base_url": "https://api.groq.com/openai/v1",
+      "api_key_env": "GROQ_API_KEY",
+      "models_dev": "groq",
+      "free_tier": true,
+      "local": false,
+      "signup_url": "https://console.groq.com/keys",
+      "default_model": "openai/gpt-oss-120b"
+    }
+  ]
+}
+```
+
+`GET /api/v1/catalog/presets/{id}/models` returns the preset's models from
+[models.dev](https://models.dev), fetched by the gateway and cached for six
+hours:
+
+```json
+{
+  "source": "models.dev",
+  "fetched_at": 1796797877,
+  "models": [
+    {
+      "id": "openai/gpt-oss-120b",
+      "name": "GPT OSS 120B",
+      "family": "gpt-oss",
+      "tool_call": true,
+      "reasoning": true,
+      "attachment": false,
+      "input": ["text"],
+      "output": ["text"],
+      "context": 131072,
+      "output_limit": 65536,
+      "cost_input": 0.15,
+      "cost_output": 0.6,
+      "free": false,
+      "open_weights": true,
+      "status": null,
+      "knowledge": "2024-06",
+      "release_date": "2025-08-05"
+    }
+  ]
+}
+```
+
+- Costs are US dollars per million tokens; `null` when unknown. `free` is true
+  when both costs are zero.
+- `status` is `null`, `alpha`, `beta` or `deprecated`.
+- Models are sorted newest first.
+- A preset without a models.dev entry (Ollama, llama.cpp, vLLM) returns
+  `"source": "none"`, `"fetched_at": null` and no models; type the model id
+  by hand.
+- Unknown preset: 404. models.dev unreachable and nothing cached: 502.

@@ -1,0 +1,73 @@
+//! Reads and saves the configuration without exposing key values.
+
+use crate::domain::config_view::{ConfigDto, LlmDto, MusicDto, ProviderDto, VoiceDto};
+use crate::domain::error::GatewayError;
+use sintra_config::{Config, ConfigError, ConfigStore, ProviderConfig, SecretStore};
+use std::sync::Arc;
+
+/// `/config` use cases.
+pub struct ConfigService {
+    store: Arc<ConfigStore>,
+    secrets: Arc<SecretStore>,
+}
+
+impl ConfigService {
+    /// Creates the service over the live configuration and the key store.
+    pub fn new(store: Arc<ConfigStore>, secrets: Arc<SecretStore>) -> Self {
+        Self { store, secrets }
+    }
+
+    /// The configuration view.
+    pub fn view(&self) -> ConfigDto {
+        let config = self.store.get();
+        ConfigDto {
+            path: self.store.path().display().to_string(),
+            profile: config.profile,
+            llm: LlmDto {
+                providers: config
+                    .llm
+                    .providers
+                    .iter()
+                    .map(|p| self.provider(p))
+                    .collect(),
+            },
+            voice: VoiceDto {
+                listen: config.voice.listen.clone(),
+                names: config.voice.names.clone(),
+                volume_ceiling: config.voice.volume_ceiling,
+            },
+            music: MusicDto {
+                sources: config.music.sources.clone(),
+            },
+        }
+    }
+
+    /// Validates, saves and applies a new configuration.
+    pub fn update(&self, config: Config) -> Result<ConfigDto, GatewayError> {
+        self.store.replace(config).map_err(|error| match error {
+            ConfigError::Invalid(_) | ConfigError::Parse(_) => {
+                GatewayError::InvalidConfig(error.to_string())
+            }
+            ConfigError::Read { .. } | ConfigError::Write { .. } => {
+                tracing::error!(%error, "cannot save the configuration");
+                GatewayError::Storage(error.to_string())
+            }
+        })?;
+        Ok(self.view())
+    }
+
+    fn provider(&self, provider: &ProviderConfig) -> ProviderDto {
+        ProviderDto {
+            name: provider.name.clone(),
+            preset: provider.preset.clone(),
+            kind: provider.kind,
+            base_url: provider.base_url.clone(),
+            model: provider.model.clone(),
+            api_key_env: provider.api_key_env.clone(),
+            key_source: provider
+                .api_key_env
+                .as_deref()
+                .and_then(|name| self.secrets.source(name)),
+        }
+    }
+}

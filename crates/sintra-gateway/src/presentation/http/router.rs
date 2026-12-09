@@ -5,21 +5,30 @@ use crate::presentation::http::{auth, handlers};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use std::path::Path;
 use std::sync::Arc;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
-/// Largest accepted request body, in bytes.
-pub const BODY_LIMIT: usize = 4 * 1024;
+/// Largest accepted request body, in bytes: a configuration with many providers.
+pub const BODY_LIMIT: usize = 64 * 1024;
 
 /// Builds the application: the API, `/healthz` and, when `web_dir` is given,
 /// the dashboard with `index.html` as the fallback for client-side routes.
 pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
     let api = Router::new()
         .route("/status", get(handlers::status))
-        .route("/config", get(handlers::config))
+        .route(
+            "/config",
+            get(handlers::config).put(handlers::update_config),
+        )
+        .route(
+            "/secrets/{name}",
+            put(handlers::set_secret).delete(handlers::delete_secret),
+        )
+        .route("/catalog/presets", get(handlers::presets))
+        .route("/catalog/presets/{id}/models", get(handlers::models))
         .route("/parse", post(handlers::parse))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(

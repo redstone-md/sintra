@@ -11,6 +11,7 @@
 | [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
 | [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |
 | [dashboard.md](dashboard.md) | Веб-панель: экраны, сборка, разработка, список компонентов |
+| [api.md](api.md) | HTTP API шлюза, которым пользуется веб-панель |
 | [getting-started.md](getting-started.md) | Сборка, тесты, CLI, кросс-компиляция |
 | [configuration.md](configuration.md) | `sintra.toml`, переменные окружения, `acl.toml` |
 | [adr/](adr/) | Архитектурные решения (ADR) |

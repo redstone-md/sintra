@@ -1,8 +1,10 @@
 //! Wires the services into a running server.
 
 use crate::application::auth::TokenAuth;
-use crate::application::config_view::ConfigService;
+use crate::application::catalog::CatalogService;
+use crate::application::config::ConfigService;
 use crate::application::parse::ParseService;
+use crate::application::secrets::SecretService;
 use crate::application::status::StatusService;
 use crate::presentation::http::router;
 use axum::Router;
@@ -18,6 +20,10 @@ pub struct GatewayServices {
     pub status: StatusService,
     /// `/config`.
     pub config: ConfigService,
+    /// `/secrets`.
+    pub secrets: SecretService,
+    /// `/catalog`.
+    pub catalog: CatalogService,
     /// `/parse`.
     pub parse: ParseService,
 }

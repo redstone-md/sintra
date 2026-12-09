@@ -42,6 +42,10 @@ enum Command {
         /// Directory with the built dashboard; without it only the API is served.
         #[arg(long)]
         web_dir: Option<PathBuf>,
+        /// Secrets file for keys entered in the dashboard [default: sintra.secrets.toml
+        /// next to the config].
+        #[arg(long, env = "SINTRA_SECRETS")]
+        secrets: Option<PathBuf>,
     },
 }
 
@@ -55,10 +59,12 @@ impl Cli {
                 config,
                 listen,
                 web_dir,
+                secrets,
             } => serve::run(serve::ServeOptions {
                 config,
                 listen,
                 web_dir,
+                secrets,
             }),
         }
     }

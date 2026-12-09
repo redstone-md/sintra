@@ -4,6 +4,10 @@ Any OpenAI-compatible `/v1/chat/completions` endpoint can be a provider, plus
 the Anthropic Messages API. Providers form a chain in `sintra.toml`; the chain
 moves to the next one after HTTP 429, a 5xx or a network error.
 
+The dashboard offers these and other providers as presets (see
+`crates/sintra-catalog`), with model lists and capabilities from
+[models.dev](https://models.dev).
+
 Free tiers change without notice. Mistral's free API and GitHub Models have
 already gone. The figures below were checked in December 2026; always confirm
 model ids with `GET <base_url>/models`.

@@ -41,7 +41,7 @@ Both binaries are GPL-3.0-or-later.
 
 Code is grouped by domain. Each crate keeps its layers inside:
 `domain/` (types and ports, no I/O), `application/` (use cases over the ports)
-and, once adapters land, `infrastructure/` (Discord, HTTP, SQLite).
+and `infrastructure/` for adapters (files, HTTP; later Discord and SQLite).
 
 | Crate | Domain |
 |---|---|
@@ -52,7 +52,8 @@ and, once adapters land, `infrastructure/` (Discord, HTTP, SQLite).
 | `sintra-channels` | `Channel` port, capability flags, inbound and outbound events |
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
-| `sintra-config` | `sintra.toml` schema, hardware profiles, validation |
+| `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
+| `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |
 | `sintra-speech-protocol` | Messages between `sintra` and `sintra-speech` |
 | `sintra` | Composition root and CLI |
@@ -64,20 +65,21 @@ kernel, and no domain reaches into another's internals.
 
 `sintra serve` starts an axum server for the web dashboard. Layers in
 `sintra-gateway`: `domain/` (token, DTOs, errors), `application/`
-(`TokenAuth`, `StatusService`, `ConfigService`, `ParseService`) and
-`presentation/http/` (routes, auth middleware, JSON errors).
+(`TokenAuth`, `StatusService`, `ConfigService`, `SecretService`,
+`CatalogService`, `ParseService`) and `presentation/http/` (routes, auth
+middleware, JSON errors). Routes and payloads are in [api.md](api.md).
 
-| Route | Auth | Response |
-|---|---|---|
-| `GET /healthz` | no | `ok` |
-| `GET /api/v1/status` | yes | Name, version, profile, uptime in seconds |
-| `GET /api/v1/config` | yes | The configuration; for each provider `key_present` instead of the key |
-| `POST /api/v1/parse` | yes | `{"phrase": "..."}` in, the same JSON as `sintra parse` out |
+The services share one `ConfigStore`: a saved configuration is written to
+`sintra.toml` atomically and becomes current at once, so `/status` and
+`/parse` see the new profile and names without a restart. Keys entered in the
+dashboard go to `SecretStore` (ADR 0007). The model catalogue is fetched from
+models.dev on first use and cached for six hours; when a refresh fails the
+cached copy is served.
 
 - Every `/api/v1` request needs `Authorization: Bearer <SINTRA_GATEWAY_TOKEN>`,
   compared in constant time. The client address and `X-Forwarded-*` headers
   are not trusted. Failures return 401 `{"error":"unauthorized"}`.
-- Errors are JSON: `{"error": "..."}`. Bodies are limited to 4 KiB and
+- Errors are JSON: `{"error": "..."}`. Bodies are limited to 64 KiB and
   phrases to 500 characters.
 - With `--web-dir`, other paths serve the built dashboard, falling back to
   `index.html` for client-side routes.

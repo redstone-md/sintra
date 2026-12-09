@@ -6,6 +6,7 @@ use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use sintra_catalog::CatalogError;
 
 /// An error as the API returns it.
 #[derive(Debug)]
@@ -34,7 +35,13 @@ impl From<GatewayError> for ApiError {
         let status = match error {
             GatewayError::Unauthorized => StatusCode::UNAUTHORIZED,
             GatewayError::PhraseTooLong { .. } => StatusCode::BAD_REQUEST,
-            GatewayError::WeakToken { .. } => StatusCode::INTERNAL_SERVER_ERROR,
+            GatewayError::InvalidConfig(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            GatewayError::InvalidSecretName | GatewayError::EmptySecret => StatusCode::BAD_REQUEST,
+            GatewayError::Catalog(CatalogError::UnknownPreset(_)) => StatusCode::NOT_FOUND,
+            GatewayError::Catalog(CatalogError::Unavailable(_)) => StatusCode::BAD_GATEWAY,
+            GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
         };
         Self::new(status, error.to_string())
     }

@@ -29,5 +29,8 @@ Pin the versions in `[workspace.dependencies]` of the root `Cargo.toml`. Rules:
 ## Consequences
 - Two reqwest versions remain (serenity, songbird and teloxide use 0.12), plus
   several tokio-tungstenite versions. Binary size grows a little.
+- rustls 0.23.48 deprecates the ring provider because it has no post-quantum
+  key exchange. Sintra accepts that for now (`#[allow(deprecated)]` in
+  `sintra serve`); revisit when aws-lc-rs builds on aarch64 without cmake.
 - `sherpa-onnx-sys` downloads prebuilt libraries at build time unless
   `SHERPA_ONNX_LIB_DIR` is set; offline and cross builds set it.

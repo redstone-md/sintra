@@ -1,12 +1,14 @@
 //! The `/config` response: the configuration without secret values.
 
 use serde::Serialize;
-use sintra_config::{ListenMode, Profile, ProviderKind};
+use sintra_config::{ListenMode, Profile, ProviderKind, SecretSource};
 use sintra_media::SourceKind;
 
 /// The configuration as the dashboard sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ConfigDto {
+    /// The `sintra.toml` the gateway reads and writes.
+    pub path: String,
     /// Hardware profile.
     pub profile: Profile,
     /// LLM providers.
@@ -29,16 +31,18 @@ pub struct LlmDto {
 pub struct ProviderDto {
     /// Short name.
     pub name: String,
+    /// Catalogue preset it was created from.
+    pub preset: Option<String>,
     /// Wire protocol.
     pub kind: ProviderKind,
     /// API base URL.
     pub base_url: String,
     /// Model id.
     pub model: String,
-    /// Name of the environment variable that holds the key.
+    /// Name of the key.
     pub api_key_env: Option<String>,
-    /// Whether that variable is set and non-empty.
-    pub key_present: bool,
+    /// Where the key was found, or `None` when it is missing or not needed.
+    pub key_source: Option<SecretSource>,
 }
 
 /// The `[voice]` section.

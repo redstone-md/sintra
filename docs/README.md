@@ -9,6 +9,7 @@
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |
 | [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |
+| [api.md](api.md) | Gateway HTTP API used by the dashboard |
 | [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |
 | [configuration.md](configuration.md) | `sintra.toml`, environment variables, `acl.toml` |
 | [adr/](adr/) | Architecture decision records |
