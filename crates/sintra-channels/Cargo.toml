@@ -19,6 +19,7 @@ tracing = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "test-util"] }
 
 [features]
 default = []

@@ -107,3 +107,11 @@ follow [Semantic Versioning](https://semver.org/).
 - Telegram: in a forum group, replies went to the General topic and all topics
   shared one history. Each topic is now its own conversation
   (`<chat id>/<topic id>`), and replies and the typing indicator go to it.
+- Channels: a group whose member count could not be read counted as an
+  audience of 2, so a rule with `max_audience` of 2 or more allowed tools in a
+  group of any size, and the failed lookup was cached for ten minutes. An
+  unknown size now fails every `max_audience` check, failed lookups are not
+  cached, expired counts are dropped and the cache is capped at 1024 groups.
+- Channels: the group member count was fetched for every addressed message,
+  even from senders `acl.toml` ignores, stalling the Telegram poll loop. It is
+  now fetched only for senders the host answers (`InboundSink::knows`).

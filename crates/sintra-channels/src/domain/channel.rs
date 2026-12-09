@@ -11,6 +11,13 @@ pub trait InboundSink: Send + Sync {
     /// Accepts one event. Returns at once: the work runs in the background, so
     /// an adapter's receive loop never waits for the LLM.
     async fn push(&self, event: InboundEvent);
+
+    /// Whether events from `sender` would be answered. Adapters ask before
+    /// costly per-event work, such as a group's member count, so senders the
+    /// host ignores cost no platform call.
+    fn knows(&self, _channel: &ChannelId, _sender: &str) -> bool {
+        true
+    }
 }
 
 /// A messaging or voice platform adapter.

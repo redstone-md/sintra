@@ -82,8 +82,10 @@ removed from the group and added again.
 
 In a group each sender is checked against `acl.toml` separately. The reply's
 audience is the group's member count, read from Telegram and cached for ten
-minutes; if Telegram does not report it, the audience is 2, so tools limited
-to private chats stay off.
+minutes; a failed lookup is retried with the next message. While Telegram
+does not report it, the audience counts as unlimited, so every tool with a
+`max_audience` limit stays off. The count is fetched only for senders
+`acl.toml` resolves.
 
 ### Limits
 
@@ -158,7 +160,8 @@ In a server channel or thread Sintra answers a message that mentions the bot
 (`@Sintra`), replies to one of its messages, or starts with one of the names in
 `voice.names`. Each sender is checked against `acl.toml` separately. The
 reply's audience is the server's approximate member count, read from Discord
-and cached for ten minutes; if Discord does not report it, the audience is 2.
+and cached for ten minutes; while Discord does not report it, the audience
+counts as unlimited, so every tool with a `max_audience` limit stays off.
 A server channel is usually smaller than the server, so the count errs on the
 side of keeping private tools off.
 

@@ -164,4 +164,12 @@ impl InboundSink for ChannelHost {
         let host = self.clone();
         tokio::spawn(async move { host.handle(event).await });
     }
+
+    fn knows(&self, channel: &ChannelId, sender: &str) -> bool {
+        // The locale only shapes the principal, not whether there is one.
+        self.inner
+            .directory
+            .resolve(channel, sender, Locale::En)
+            .is_some()
+    }
 }

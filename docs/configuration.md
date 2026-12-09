@@ -162,8 +162,10 @@ roles = ["guest"]
 | `guests.roles` | Roles of senders no person lists; their principal id is `guest:<channel>:<user id>` |
 
 Channel senders have `account` assurance. The audience of a reply is 1 in a
-direct chat, the member count in a group when the platform reports it, and 2
-otherwise, so `max_audience = 1` keeps private data out of groups.
+direct chat and the member count in a group when the platform reports it. A
+group of unknown size counts as unlimited, so any `max_audience` rule denies
+there rather than guess, and `max_audience = 1` keeps private data out of
+groups.
 
 Rules are ordered. The first rule whose roles and capability globs match
 decides; no match means deny.

@@ -60,15 +60,15 @@ pub struct InboundEvent {
 
 impl InboundEvent {
     /// People who read or hear the reply: the voice room size, 1 in a direct
-    /// chat, the member count of a group, or 2 when a group's size is unknown,
-    /// so private data stays out of it.
+    /// chat, the member count of a group, or `usize::MAX` when a group's size
+    /// is unknown, so every `max_audience` limit denies rather than guesses.
     pub fn audience(&self) -> usize {
         if let Some(voice) = &self.voice {
             return voice.room_size.max(1);
         }
         match self.kind {
             ConversationKind::Direct => 1,
-            ConversationKind::Group { members } => members.map_or(2, |n| n.max(2)),
+            ConversationKind::Group { members } => members.map_or(usize::MAX, |n| n.max(2)),
         }
     }
 }
@@ -102,7 +102,7 @@ mod tests {
         assert_eq!(event(ConversationKind::Direct).audience(), 1);
         assert_eq!(
             event(ConversationKind::Group { members: None }).audience(),
-            2
+            usize::MAX
         );
         assert_eq!(
             event(ConversationKind::Group { members: Some(1) }).audience(),

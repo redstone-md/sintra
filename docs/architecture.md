@@ -102,7 +102,8 @@ Adapters live in `sintra-channels` behind cargo features (`telegram`,
 They share `GroupAddressing`: private messages are always handed on, group
 messages only when they mention the bot, reply to it or call it by a name from
 `voice.names`, with the mention or name removed. They also share a member-count
-cache (ten minutes) that sets a group reply's audience. Platform setup is in
+cache (ten minutes, failed lookups not kept) that sets a group reply's
+audience; the count is only fetched for senders `acl.toml` resolves. Platform setup is in
 [channels.md](channels.md).
 
 Adapters are built by a `ChannelFactory` per platform; the binary registers one
@@ -119,7 +120,8 @@ once and handles each event in its own task:
 2. Empty text or more than 4000 characters gets a short reply instead of a turn.
 3. Turns of one conversation run one at a time; later messages wait.
 4. The agent runs with `Assurance::Account` and an audience of 1 for a direct
-   chat, the member count for a group when known, and 2 otherwise.
+   chat, the member count for a group when known, and an unlimited audience
+   otherwise, so every `max_audience` rule denies.
 5. History is loaded and saved under `<channel>:<conversation>`.
 6. The reply goes back through the running channel, which splits it at the
    platform limit (Telegram 4096, Discord 2000 characters). When every provider

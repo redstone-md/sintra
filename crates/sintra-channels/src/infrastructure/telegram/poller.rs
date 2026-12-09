@@ -87,7 +87,9 @@ impl Poller {
         let Some(mut event) = to_event(&self.channel, message, &self.me, &self.addressing) else {
             return;
         };
-        if let ConversationKind::Group { .. } = event.kind {
+        if let ConversationKind::Group { .. } = event.kind
+            && self.sink.knows(&event.channel, &event.sender)
+        {
             event.kind = ConversationKind::Group {
                 members: counts
                     .people(message.chat.id, || {

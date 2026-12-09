@@ -55,7 +55,9 @@ impl EventHandler for Handler {
         let Some(mut event) = to_event(&self.channel, &message, &self.me, &self.addressing) else {
             return;
         };
-        if let (ConversationKind::Group { .. }, Some(guild)) = (event.kind, message.guild_id) {
+        if let (ConversationKind::Group { .. }, Some(guild)) = (event.kind, message.guild_id)
+            && self.sink.knows(&event.channel, &event.sender)
+        {
             event.kind = ConversationKind::Group {
                 members: self.counts.people(guild, || self.people(guild)).await,
             };
