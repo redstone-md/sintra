@@ -50,13 +50,16 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 lg:px-6">
       <Tabs defaultValue="providers" className="gap-4">
-        <TabsList className="w-full sm:w-fit">
-          {TABS.map((tab) => (
-            <TabsTrigger key={tab} value={tab}>
-              {t(`settings.tabs.${tab}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {/* Five labels do not fit a phone; the row scrolls instead of spilling out. */}
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList className="w-max min-w-full sm:min-w-0">
+            {TABS.map((tab) => (
+              <TabsTrigger key={tab} value={tab}>
+                {t(`settings.tabs.${tab}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
         <TabsContent value="providers">
           <ProviderList
             providers={draft.llm.providers}

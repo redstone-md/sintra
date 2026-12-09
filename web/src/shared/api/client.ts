@@ -40,8 +40,9 @@ export class GatewayClient {
     this.baseUrl = baseUrl
   }
 
-  status(): Promise<Status> {
-    return this.request("/api/v1/status", statusSchema)
+  /** Gateway status; `signal` cancels the request. */
+  status(signal?: AbortSignal): Promise<Status> {
+    return this.request("/api/v1/status", statusSchema, { signal })
   }
 
   config(): Promise<ConfigView> {

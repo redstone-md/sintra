@@ -17,7 +17,8 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
-All settings tabs edit one draft. The save bar appears when it differs from the
+On a narrow screen the row of settings tabs scrolls sideways. All settings
+tabs edit one draft. The save bar appears when it differs from the
 saved configuration; Save sends `PUT /api/v1/config` and shows the validation
 message on 422. Keys and bot tokens are the exception: they are stored at once
 with `PUT /api/v1/secrets/{name}` (`TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`
@@ -28,9 +29,12 @@ Channel states come from `GET /api/v1/status`, polled every three seconds while
 the Overview or Settings is open, and once more right after a save or a stored
 token. A badge shows `off`, `no token`, `connecting`, `connected` or `error`;
 on error the reason the gateway reports is shown under the title. It never
-contains the token. When a poll fails, the last states stay with a note that
-they may be out of date, and an answer older than one already shown is
-ignored. Setting up the bots is described in
+contains the token. When a poll fails or gets no answer within six seconds,
+the last states stay with a note that they may be out of date; the timer does
+not start a new poll while one is pending, and an answer older than one
+already shown is ignored. Under the Connect switch the live state is shown
+only while the switch matches the saved setting; after a change it says the
+change takes effect after Save. Setting up the bots is described in
 [channels.md](channels.md).
 
 The model picker hides models without tool calling and deprecated models by

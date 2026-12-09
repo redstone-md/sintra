@@ -18,7 +18,8 @@ export function ChannelStateBadge({ state }: { state: ChannelState | null }) {
   if (!state) return <Badge variant="outline">{t("channels.state.unknown")}</Badge>
   return (
     <Badge variant={VARIANTS[state]} data-state={state}>
-      {state === "starting" && <Spinner />}
+      {/* The badge text already names the state, in the UI language. */}
+      {state === "starting" && <Spinner aria-hidden role={undefined} aria-label={undefined} />}
       {t(`channels.state.${state}`)}
     </Badge>
   )

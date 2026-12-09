@@ -33,6 +33,7 @@ export function ChannelsSection({ channels, saved, keySources, feed, onChange, o
           key={id}
           id={id}
           enabled={channels[id].enabled}
+          savedEnabled={saved[id].enabled}
           tokenName={saved[id].token_name}
           keySources={keySources}
           feed={feed}
@@ -50,6 +51,8 @@ export function ChannelsSection({ channels, saved, keySources, feed, onChange, o
 type ChannelCardProps = {
   id: ChannelId
   enabled: boolean
+  /** The switch as saved; the live state describes only that. */
+  savedEnabled: boolean
   tokenName: string
   keySources: KeySources
   feed: ChannelStatusFeed
@@ -57,13 +60,15 @@ type ChannelCardProps = {
   onKeyChange: (env: string, stored: boolean) => void
 }
 
-function ChannelCard({ id, enabled, tokenName, keySources, feed, onToggle, onKeyChange }: ChannelCardProps) {
+function ChannelCard({ id, enabled, savedEnabled, tokenName, keySources, feed, onToggle, onKeyChange }: ChannelCardProps) {
   const { t } = useTranslation()
   const status = feed.channels?.find((channel) => channel.id === id) ?? null
+  const titleId = `channel-${id}-title`
   return (
-    <Card>
+    // Both cards have the same controls; the group name tells them apart.
+    <Card role="group" aria-labelledby={titleId}>
       <CardHeader>
-        <CardTitle>{t(`channels.names.${id}`)}</CardTitle>
+        <CardTitle id={titleId}>{t(`channels.names.${id}`)}</CardTitle>
         <CardDescription>{t(`settings.channels.${id}.description`)}</CardDescription>
         <CardAction>
           <ChannelStateBadge state={status?.state ?? null} />
@@ -82,7 +87,9 @@ function ChannelCard({ id, enabled, tokenName, keySources, feed, onToggle, onKey
             <FieldContent>
               <FieldLabel htmlFor={`channel-${id}`}>{t("settings.channels.enabled")}</FieldLabel>
               <FieldDescription>
-                {status ? t(`channels.hints.${status.state}`) : t("settings.channels.enabledHint")}
+                {status && enabled === savedEnabled
+                  ? t(`channels.hints.${status.state}`)
+                  : t("settings.channels.enabledHint")}
               </FieldDescription>
             </FieldContent>
             <Switch id={`channel-${id}`} checked={enabled} onCheckedChange={onToggle} />

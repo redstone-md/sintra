@@ -159,3 +159,17 @@ follow [Semantic Versioning](https://semver.org/).
   20 seconds (10 to connect). A shard serenity still started after the
   channel was closed answered messages next to the restarted channel; the
   closed channel's handler now ignores events and closes such a shard.
+- Dashboard: on a phone the five settings tabs spilled past their row (the
+  Russian labels at 390 px, both languages at 360 px). The row now scrolls.
+- Dashboard: a channel status poll that hung was never cancelled, so a new
+  one piled up every three seconds, the states never showed as out of date
+  and the browser's connection limit stalled Save. Polls now time out after
+  six seconds, are cancelled on leaving the page, and the timer skips a tick
+  while one is pending.
+- Dashboard: after flipping a channel's Connect switch, the hint under it
+  still described the saved state ("Receiving messages" for a channel being
+  switched off). It now says the change takes effect after Save.
+- Dashboard: both channel cards announced the same "Connect" and "Bot token"
+  controls with nothing to tell them apart; each card is now a group named
+  after its channel. The spinner in a "connecting" badge no longer reads
+  "Loading" in English over the localized state.
