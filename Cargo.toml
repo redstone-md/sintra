@@ -22,6 +22,7 @@ sintra-voice = { path = "crates/sintra-voice" }
 sintra-speech-protocol = { path = "crates/sintra-speech-protocol" }
 sintra-gateway = { path = "crates/sintra-gateway" }
 sintra-catalog = { path = "crates/sintra-catalog" }
+sintra-agent = { path = "crates/sintra-agent" }
 
 # Used now
 anyhow = "1.0.105"
