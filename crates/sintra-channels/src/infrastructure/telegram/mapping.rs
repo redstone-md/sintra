@@ -2,8 +2,8 @@
 
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::event::{ConversationKind, InboundEvent, Modality};
-use sintra_shared::{ChannelId, ConversationId};
-use teloxide::types::{Message, UserId};
+use sintra_shared::{ChannelId, ConversationId, DomainError};
+use teloxide::types::{ChatId, Message, MessageId, ThreadId, UserId};
 
 /// Who the bot is, learned from `getMe` when the adapter starts.
 #[derive(Debug, Clone)]
@@ -41,7 +41,7 @@ pub(crate) fn to_event(
     };
     Some(InboundEvent {
         channel: channel.clone(),
-        conversation: ConversationId::new(message.chat.id.0.to_string()),
+        conversation: conversation(message),
         kind,
         sender: sender.id.0.to_string(),
         sender_name: sender.full_name(),
@@ -49,6 +49,35 @@ pub(crate) fn to_event(
         modality: Modality::Text,
         voice: None,
     })
+}
+
+/// `<chat id>` or, for a forum topic, `<chat id>/<topic id>`, so each topic
+/// keeps its own history and gets its replies.
+fn conversation(message: &Message) -> ConversationId {
+    match message.thread_id.filter(|_| message.is_topic_message) {
+        Some(ThreadId(MessageId(topic))) => {
+            ConversationId::new(format!("{}/{topic}", message.chat.id.0))
+        }
+        None => ConversationId::new(message.chat.id.0.to_string()),
+    }
+}
+
+/// The chat and forum topic a conversation id names.
+pub(crate) fn target(
+    conversation: &ConversationId,
+) -> Result<(ChatId, Option<ThreadId>), DomainError> {
+    let invalid =
+        || DomainError::invalid("a Telegram conversation id must be <chat> or <chat>/<topic>");
+    let (chat, topic) = match conversation.as_str().split_once('/') {
+        Some((chat, topic)) => (chat, Some(topic)),
+        None => (conversation.as_str(), None),
+    };
+    let chat = chat.parse().map(ChatId).map_err(|_| invalid())?;
+    let topic = topic
+        .map(|t| t.parse().map(|id| ThreadId(MessageId(id))))
+        .transpose()
+        .map_err(|_| invalid())?;
+    Ok((chat, topic))
 }
 
 #[cfg(test)]

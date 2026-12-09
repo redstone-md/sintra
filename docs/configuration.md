@@ -125,7 +125,8 @@ modes or sources are rejected.
 
 `sintra serve` keeps conversations in the SQLite file from `--db`: the
 dashboard chat under `dashboard:<session>`, channel conversations under
-`<channel>:<chat id>`, and `sintra chat --session` under `cli:<name>`. Each
+`<channel>:<chat id>` (`telegram:<chat id>/<topic id>` for a Telegram forum
+topic), and `sintra chat --session` under `cli:<name>`. Each
 conversation keeps its last 40 messages and the database its 500 most recently
 used conversations. A row that cannot be read is dropped with a warning. The
 file holds message text: keep it private like the secrets file.

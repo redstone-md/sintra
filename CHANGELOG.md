@@ -104,3 +104,6 @@ follow [Semantic Versioning](https://semver.org/).
 - Telegram: an idle bot reported network errors and was restarted over and
   over, because the 25-second long poll outlived the client's 17-second
   request timeout. The long poll now lasts 10 seconds.
+- Telegram: in a forum group, replies went to the General topic and all topics
+  shared one history. Each topic is now its own conversation
+  (`<chat id>/<topic id>`), and replies and the typing indicator go to it.

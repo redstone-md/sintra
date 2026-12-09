@@ -1,9 +1,9 @@
-use super::{BotIdentity, to_event};
+use super::{BotIdentity, target, to_event};
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::event::ConversationKind;
 use serde_json::{Value, json};
-use sintra_shared::ChannelId;
-use teloxide::types::{Message, UserId};
+use sintra_shared::{ChannelId, ConversationId};
+use teloxide::types::{ChatId, Message, MessageId, ThreadId, UserId};
 
 const BOT_ID: u64 = 4242;
 
@@ -107,4 +107,24 @@ fn bots_and_channels_are_ignored() {
         map(&message(channel, user(1, false), "@sintra_bot hi", None)),
         None
     );
+}
+
+#[test]
+fn a_forum_topic_is_its_own_conversation() {
+    let mut raw =
+        serde_json::to_value(message(group(), user(1, false), "@sintra_bot hi", None)).unwrap();
+    raw["is_topic_message"] = json!(true);
+    raw["message_thread_id"] = json!(42);
+    let topic: Message = serde_json::from_value(raw).unwrap();
+    let conversation = map(&topic).unwrap().1;
+    assert_eq!(conversation, "-100500/42");
+    assert_eq!(
+        target(&ConversationId::new(conversation)).unwrap(),
+        (ChatId(-100_500), Some(ThreadId(MessageId(42))))
+    );
+    assert_eq!(
+        target(&ConversationId::new("111")).unwrap(),
+        (ChatId(111), None)
+    );
+    assert!(target(&ConversationId::new("1/x")).is_err());
 }

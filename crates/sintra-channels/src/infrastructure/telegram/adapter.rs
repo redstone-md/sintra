@@ -1,7 +1,7 @@
 //! The Telegram channel: long polling in, `sendMessage` out.
 
 use super::error::domain_error;
-use super::mapping::BotIdentity;
+use super::mapping::{BotIdentity, target};
 use super::poller::Poller;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::caps::Caps;
@@ -12,8 +12,9 @@ use async_trait::async_trait;
 use sintra_shared::{ChannelId, ConversationId, DomainError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use teloxide::payloads::{SendChatActionSetters, SendMessageSetters};
 use teloxide::prelude::Requester;
-use teloxide::types::{ChatAction, ChatId};
+use teloxide::types::{ChatAction, ChatId, ThreadId};
 use teloxide::{Bot, RequestError};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
@@ -46,6 +47,19 @@ impl TelegramChannel {
             receiver: Mutex::new(None),
             failure: Arc::new(Mutex::new(None)),
         }
+    }
+
+    async fn send_part(
+        &self,
+        chat: ChatId,
+        topic: Option<ThreadId>,
+        text: String,
+    ) -> Result<(), RequestError> {
+        let mut request = self.bot.send_message(chat, text);
+        if let Some(topic) = topic {
+            request = request.message_thread_id(topic);
+        }
+        request.await.map(|_| ())
     }
 
     fn take_receiver(&self) -> Option<Receiver> {
@@ -96,12 +110,12 @@ impl Channel for TelegramChannel {
     }
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
-        let chat = chat_id(&message.conversation)?;
+        let (chat, topic) = target(&message.conversation)?;
         for part in split_message_by(&message.text, TELEGRAM_MAX_CHARS, Measure::Utf16) {
-            let sent = match self.bot.send_message(chat, part.clone()).await {
+            let sent = match self.send_part(chat, topic, part.clone()).await {
                 Err(RequestError::RetryAfter(wait)) => {
                     tokio::time::sleep(wait.duration()).await;
-                    self.bot.send_message(chat, part).await
+                    self.send_part(chat, topic, part).await
                 }
                 other => other,
             };
@@ -111,11 +125,12 @@ impl Channel for TelegramChannel {
     }
 
     async fn typing(&self, conversation: &ConversationId) -> Result<(), DomainError> {
-        self.bot
-            .send_chat_action(chat_id(conversation)?, ChatAction::Typing)
-            .await
-            .map(|_| ())
-            .map_err(|e| domain_error(&e))
+        let (chat, topic) = target(conversation)?;
+        let mut request = self.bot.send_chat_action(chat, ChatAction::Typing);
+        if let Some(topic) = topic {
+            request = request.message_thread_id(topic);
+        }
+        request.await.map(|_| ()).map_err(|e| domain_error(&e))
     }
 
     fn failure(&self) -> Option<String> {
@@ -136,13 +151,4 @@ impl Channel for TelegramChannel {
         }
         Ok(())
     }
-}
-
-/// Telegram chat id of a conversation; ids are signed 64-bit numbers.
-fn chat_id(conversation: &ConversationId) -> Result<ChatId, DomainError> {
-    conversation
-        .as_str()
-        .parse()
-        .map(ChatId)
-        .map_err(|_| DomainError::invalid("a Telegram conversation id must be a number"))
 }

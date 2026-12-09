@@ -91,7 +91,8 @@ to private chats stay off.
   and so are edits of earlier messages.
 - Replies are plain text up to 4096 UTF-16 units per message, as Telegram
   counts them (most emoji take two); Markdown from the model is sent as is.
-- In a forum group, replies go to the General topic.
+- In a forum group, each topic is a separate conversation with its own
+  history, and replies go to the topic the message came from.
 - One process may poll a bot at a time. A second Sintra, or another program,
   using the same token makes Telegram end the first poll; the channel then
   reports `error` and retries after 30 seconds.
