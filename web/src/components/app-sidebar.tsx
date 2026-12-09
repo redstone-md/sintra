@@ -12,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { DOCS_URL } from "@/shared/lib/docs"
 import type { Route } from "@/shared/lib/use-route"
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
@@ -28,7 +29,7 @@ export function AppSidebar({ route, onSignOut, ...props }: AppSidebarProps) {
     { title: t("nav.settings"), url: "#/settings", icon: <SettingsIcon />, active: route === "settings" },
   ]
   const secondary = [
-    { title: t("nav.docs"), url: "https://github.com/redstone-md/sintra/tree/main/docs", icon: <BookOpenIcon /> },
+    { title: t("nav.docs"), url: DOCS_URL, icon: <BookOpenIcon /> },
     { title: t("nav.signOut"), url: "#", icon: <LogOutIcon />, onClick: onSignOut },
   ]
 

@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "label": "API-ключ",
+    "placeholder": "Вставьте ключ",
+    "replacePlaceholder": "Вставьте новый ключ для замены",
+    "store": "Сохранить",
+    "hint": "Хранится в sintra.secrets.toml рядом с конфигурацией (права 0600). Больше не показывается.",
+    "envWins": "{{env}} задана в окружении процесса Синтры и важнее файла.",
+    "badName": "Заглавные латинские буквы, цифры и _, например GROQ_API_KEY.",
+    "remove": "Удалить сохранённый ключ",
+    "status": {
+      "env": "env",
+      "file": "сохранён"
+    },
+    "missing": "нет ключа"
+  },
+  "tokens": {
+    "label": "Токен бота",
+    "placeholder": "Вставьте токен бота",
+    "replacePlaceholder": "Вставьте новый токен, чтобы заменить",
+    "remove": "Удалить сохранённый токен",
+    "missing": "нет токена"
+  },
+  "channels": {
+    "title": "Чат-каналы",
+    "overviewHint": "Боты, через которые Sintra отвечает в мессенджерах. Люди перечислены в acl.toml.",
+    "names": {
+      "telegram": "Telegram",
+      "discord": "Discord"
+    },
+    "state": {
+      "unknown": "неизвестно",
+      "disabled": "выключен",
+      "missing_token": "нет токена",
+      "starting": "подключение",
+      "connected": "подключён",
+      "error": "ошибка"
+    },
+    "hints": {
+      "disabled": "Выключен в sintra.toml.",
+      "missing_token": "Включён, но токен бота не задан.",
+      "starting": "Подключается к платформе…",
+      "connected": "Принимает сообщения.",
+      "error": "Не удалось подключиться; Sintra повторит через 30 секунд."
+    }
+  },
+  "settings": {
+    "channels": {
+      "enabled": "Подключить",
+      "enabledHint": "Применится после сохранения.",
+      "errorTitle": "Канал не подключён",
+      "guide": "Инструкция",
+      "telegram": {
+        "description": "Бот Telegram через long polling: личные чаты и группы, где его упомянули.",
+        "tokenHint": "Создайте бота у @BotFather и вставьте токен, который он выдаст."
+      },
+      "discord": {
+        "description": "Бот Discord: личные сообщения и каналы серверов, где его упомянули.",
+        "tokenHint": "Создайте приложение в Discord Developer Portal, добавьте бота, включите интент Message Content и скопируйте его токен."
+      }
+    }
+  }
+}

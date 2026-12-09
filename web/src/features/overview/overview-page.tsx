@@ -5,6 +5,7 @@ import { CircleCheckIcon, CpuIcon, KeyRoundIcon, MusicIcon } from "lucide-react"
 import { SectionCards, type StatCard } from "@/components/section-cards"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useClient } from "@/features/auth/session-context"
+import { ChannelsCard } from "@/features/overview/channels-card"
 import { ProviderTable } from "@/features/overview/provider-table"
 import { VoiceCard } from "@/features/overview/voice-card"
 import type { ConfigView, Status } from "@/shared/api/schema"
@@ -31,7 +32,10 @@ export function OverviewPage() {
       <OverviewCards status={status} config={config} />
       <div className="grid gap-4 px-4 lg:px-6 @5xl/main:grid-cols-3">
         <ProviderTable providers={config.llm.providers} className="@5xl/main:col-span-2" />
-        <VoiceCard config={config} />
+        <div className="flex flex-col gap-4">
+          <VoiceCard config={config} />
+          <ChannelsCard initial={status.channels} />
+        </div>
       </div>
     </>
   )

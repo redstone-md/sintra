@@ -67,7 +67,10 @@ to 64 KiB.
   },
   "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100 },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
-  "channels": { "telegram": { "enabled": false }, "discord": { "enabled": false } }
+  "channels": {
+    "telegram": { "enabled": true, "token_name": "TELEGRAM_BOT_TOKEN", "token_source": "file" },
+    "discord": { "enabled": false, "token_name": "DISCORD_BOT_TOKEN", "token_source": null }
+  }
 }
 ```
 
@@ -81,10 +84,12 @@ to 64 KiB.
 - `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra).
 - `volume_ceiling`: 0 to 150.
 - `sources`: any of `radio`, `spotify`, `soundcloud`, `youtube`, `local`, `url`.
-- `channels`: which chat platforms to connect; tokens are secrets and are not
-  part of the configuration.
+- `channels`: which chat platforms to connect. Tokens are secrets and are not
+  part of the configuration: `token_name` is the fixed name to store the token
+  under, `token_source` is `env`, `file` or `null` like `key_source`.
 
-`PUT /api/v1/config` takes the same object without `path` and `key_source`, and
+`PUT /api/v1/config` takes the same object without `path`, `key_source`,
+`token_name` and `token_source`, and
 `preset`, `api_key_env` may be omitted. Unknown keys are rejected. On success it
 writes `sintra.toml` atomically (comments in the file are not kept) and returns
 the new view; the phrase playground uses the new names at once. Errors: 422

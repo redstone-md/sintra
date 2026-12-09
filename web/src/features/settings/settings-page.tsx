@@ -5,7 +5,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useClient } from "@/features/auth/session-context"
 import { ProviderList } from "@/features/settings/providers/provider-list"
+import { useChannelStatus } from "@/features/channels/use-channel-status"
 import { SaveBar } from "@/features/settings/save-bar"
+import { ChannelsSection } from "@/features/settings/sections/channels-section"
 import { GeneralSection } from "@/features/settings/sections/general-section"
 import { MusicSection } from "@/features/settings/sections/music-section"
 import { VoiceSection } from "@/features/settings/sections/voice-section"
@@ -14,7 +16,7 @@ import type { ConfigView } from "@/shared/api/schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
 
-const TABS = ["providers", "voice", "music", "general"] as const
+const TABS = ["providers", "voice", "music", "channels", "general"] as const
 
 export function SettingsPage() {
   const client = useClient()
@@ -43,6 +45,7 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
   const { t } = useTranslation()
   const settings = useSettings(saved)
   const { draft, update } = settings
+  const feed = useChannelStatus()
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 lg:px-6">
@@ -68,6 +71,16 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
         <TabsContent value="music">
           <MusicSection music={draft.music} onChange={(music) => update({ music })} />
         </TabsContent>
+        <TabsContent value="channels">
+          <ChannelsSection
+            channels={draft.channels}
+            saved={settings.view.channels}
+            keySources={settings.keySources}
+            feed={feed}
+            onChange={(channels) => update({ channels })}
+            onKeyChange={settings.setKeySource}
+          />
+        </TabsContent>
         <TabsContent value="general">
           <GeneralSection
             profile={draft.profile}
@@ -81,7 +94,7 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
         saving={settings.saving}
         error={settings.error}
         saved={settings.justSaved}
-        onSave={settings.save}
+        onSave={() => void settings.save().then(feed.refresh)}
         onReset={settings.reset}
       />
     </div>

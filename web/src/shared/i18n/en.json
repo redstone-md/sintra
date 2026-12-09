@@ -115,6 +115,7 @@
       "providers": "Providers",
       "voice": "Voice",
       "music": "Music",
+      "channels": "Channels",
       "general": "General"
     },
     "unsaved": "Unsaved changes",
@@ -197,20 +198,6 @@
     "edit": "Edit",
     "emptyTitle": "No providers",
     "emptyText": "Add at least one provider; the configuration cannot be saved without one."
-  },
-  "keys": {
-    "label": "API key",
-    "placeholder": "Paste the key",
-    "replacePlaceholder": "Paste a new key to replace it",
-    "store": "Store",
-    "hint": "Stored in sintra.secrets.toml next to the configuration (mode 0600). It is never shown again.",
-    "envWins": "{{env}} is set in the environment of the Sintra process and takes precedence over the file.",
-    "badName": "Use capital letters, digits and _, for example GROQ_API_KEY.",
-    "remove": "Remove stored key",
-    "status": {
-      "env": "env",
-      "file": "stored"
-    }
   },
   "presets": {
     "title": "Add a provider",

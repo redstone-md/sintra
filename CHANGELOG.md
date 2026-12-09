@@ -75,6 +75,11 @@ follow [Semantic Versioning](https://semver.org/).
   server's member count for the reply's audience; a rejected token or a
   missing Message Content intent shows as the channel's error without the
   token. Setup in `docs/channels.md`.
+- Dashboard: a Channels tab in Settings for Telegram and Discord (Connect
+  switch, write-only bot token stored or removed through `/api/v1/secrets`,
+  live state with the error reason, link to the setup guide) and a chat
+  channels card on Overview; both poll `/api/v1/status`. `GET /api/v1/config`
+  reports each channel's `token_name` and `token_source`.
 - `GroupAddressing` (channels) and `Addressing::strip_typed` (voice): the name
   or mention is removed from a typed message without normalizing the rest.
 - Release workflow, run only for `v*` tags or by hand: formatting, clippy,
@@ -82,3 +87,7 @@ follow [Semantic Versioning](https://semver.org/).
   then Linux x86-64 and arm64 archives (glibc 2.31+, cross-compiled with
   cargo-zigbuild) with the dashboard and SHA256SUMS on a GitHub release.
   Pushes and pull requests run no CI.
+
+### Fixed
+- Dashboard: "Remove stored key" under a provider key stretched across the
+  whole field; it is now a compact button aligned to the left.

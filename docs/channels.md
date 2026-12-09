@@ -33,10 +33,11 @@ address or open port, only outbound HTTPS to `api.telegram.org`.
    choose a name and a username ending in `bot`. BotFather replies with a token
    shaped `123456789:AA...`.
 2. Give Sintra the token as `TELEGRAM_BOT_TOKEN`, in the environment or in the
-   dashboard (Settings, secrets), which stores it in `sintra.secrets.toml`.
+   dashboard (Settings, Channels), which stores it in `sintra.secrets.toml`.
    Never put it in `sintra.toml`. Anyone holding the token controls the bot; if
    it leaks, send `/revoke` to BotFather and set the new one.
-3. Switch the channel on:
+3. Switch the channel on, with the Connect switch in Settings, Channels or in
+   `sintra.toml`:
 
    ```toml
    [channels.telegram]
@@ -44,8 +45,8 @@ address or open port, only outbound HTTPS to `api.telegram.org`.
    ```
 
 4. Run `sintra serve` with `SINTRA_LOG=info`. The log shows
-   `telegram bot authorized`, and `/api/v1/status` shows `telegram` as
-   `connected`. A wrong token shows `error` with
+   `telegram bot authorized`, and `/api/v1/status` and the dashboard show
+   `telegram` as `connected`. A wrong token shows `error` with
    "Telegram rejected TELEGRAM_BOT_TOKEN"; the token itself is never logged.
 
 ### Your Telegram id
@@ -118,10 +119,11 @@ messages; voice is planned separately ([voice.md](voice.md)).
    pick your server. The bot needs to see the channel too, so check
    **View Channels** if the channel is private.
 4. Give Sintra the token as `DISCORD_BOT_TOKEN`, in the environment or in the
-   dashboard (Settings, secrets), which stores it in `sintra.secrets.toml`.
+   dashboard (Settings, Channels), which stores it in `sintra.secrets.toml`.
    Never put it in `sintra.toml`. If it leaks, reset it in the portal and set
    the new one.
-5. Switch the channel on:
+5. Switch the channel on, with the Connect switch in Settings, Channels or in
+   `sintra.toml`:
 
    ```toml
    [channels.discord]
@@ -130,7 +132,7 @@ messages; voice is planned separately ([voice.md](voice.md)).
 
 6. Run `sintra serve` with `SINTRA_LOG=info`. The log shows
    `discord bot authorized` and `discord gateway ready`, and `/api/v1/status`
-   shows `discord` as `connected`. A wrong token shows `error` with
+   and the dashboard show `discord` as `connected`. A wrong token shows `error` with
    "Discord rejected DISCORD_BOT_TOKEN"; the token itself is never logged.
 
 ### Your Discord id

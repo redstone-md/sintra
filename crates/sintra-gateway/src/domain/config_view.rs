@@ -1,7 +1,7 @@
 //! The `/config` response: the configuration without secret values.
 
 use serde::Serialize;
-use sintra_config::{ChannelsConfig, ListenMode, Profile, ProviderKind, SecretSource};
+use sintra_config::{ListenMode, Profile, ProviderKind, SecretSource};
 use sintra_media::SourceKind;
 
 /// The configuration as the dashboard sees it.
@@ -17,8 +17,28 @@ pub struct ConfigDto {
     pub voice: VoiceDto,
     /// Music sources.
     pub music: MusicDto,
-    /// Chat channels switched on; their tokens are secrets and not included.
-    pub channels: ChannelsConfig,
+    /// Chat channels; their tokens are secrets and only their source is included.
+    pub channels: ChannelsDto,
+}
+
+/// The `[channels]` section with where each bot token was found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ChannelsDto {
+    /// `[channels.telegram]`.
+    pub telegram: ChannelDto,
+    /// `[channels.discord]`.
+    pub discord: ChannelDto,
+}
+
+/// One channel; the token itself is never included.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ChannelDto {
+    /// Connect when the token is set.
+    pub enabled: bool,
+    /// Fixed name of the bot token, so the dashboard can store it.
+    pub token_name: &'static str,
+    /// Where the token was found, or `None` when it is missing.
+    pub token_source: Option<SecretSource>,
 }
 
 /// The `[llm]` section.

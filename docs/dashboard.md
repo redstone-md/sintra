@@ -8,19 +8,28 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Screen | Shows |
 |---|---|
 | Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage |
-| Overview | Status and uptime, hardware profile, the LLM fallback chain with key status, listening modes, volume ceiling, music sources |
+| Overview | Status and uptime, hardware profile, the LLM fallback chain with key status, listening modes, volume ceiling, music sources, the live state of each chat channel |
 | Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
 | Settings: music | Enabled sources; Spotify shows a policy warning |
+| Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 All settings tabs edit one draft. The save bar appears when it differs from the
 saved configuration; Save sends `PUT /api/v1/config` and shows the validation
-message on 422. Keys are the exception: they are stored at once with
-`PUT /api/v1/secrets/{name}` and never read back. The API is described in
-[api.md](api.md).
+message on 422. Keys and bot tokens are the exception: they are stored at once
+with `PUT /api/v1/secrets/{name}` (`TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN`
+for the channels), removed with `DELETE`, and never read back. The API is
+described in [api.md](api.md).
+
+Channel states come from `GET /api/v1/status`, polled every three seconds while
+the Overview or Settings is open, and once more right after a save or a stored
+token. A badge shows `off`, `no token`, `connecting`, `connected` or `error`;
+on error the reason the gateway reports is shown under the title. It never
+contains the token. Setting up the bots is described in
+[channels.md](channels.md).
 
 The model picker hides models without tool calling and deprecated models by
 default; both filters, and a free-only filter, can be switched in the list. A
@@ -63,17 +72,19 @@ web/src/
 ├── components/     # installed shadcn/ui blocks and primitives (see manifest)
 ├── features/
 │   ├── auth/       # token sign-in and session
+│   ├── channels/   # channel status polling, state badge, channel list
 │   ├── chat/       # conversation state, messages, tool steps
-│   ├── overview/   # stat cards, provider table, listening card
+│   ├── overview/   # stat cards, provider table, listening card, channels card
 │   ├── playground/ # phrase form and parse result
 │   └── settings/
 │       ├── domain/     # the config draft and list helpers
-│       ├── providers/  # chain list, preset picker, provider sheet, model picker, key field, provider test
-│       └── sections/   # voice, music and general tabs
+│       ├── keys/       # write-only key and bot token field, key status badge
+│       ├── providers/  # chain list, preset picker, provider sheet, model picker, provider test
+│       └── sections/   # voice, music, channels and general tabs
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract
-    ├── i18n/       # en.json, ru.json
-    ├── lib/        # hooks and formatters
+    ├── i18n/       # en.json, ru.json; keys, tokens and channels in connections.<lang>.json
+    ├── lib/        # hooks, formatters, documentation links
     └── ui/         # shared states (load error)
 ```
 
@@ -101,6 +112,10 @@ wiring are hand-written.
 | Provider editor | sheet, select, field, input-group | shadcn/ui | `npx shadcn@latest add select` (sheet and field already installed; input-group comes with command) |
 | Listening modes, sources, filters | checkbox, switch | shadcn/ui | `npx shadcn@latest add checkbox switch` |
 | Volume ceiling | slider | shadcn/ui | `npx shadcn@latest add slider` |
+| Channel cards (Settings) | card, switch, field, alert | shadcn/ui | installed earlier |
+| Channel token field | input-group, button, badge (the provider key field, reused) | shadcn/ui | installed earlier |
+| Channel state badge | badge, spinner | shadcn/ui | installed earlier |
+| Channel list (Overview) | card, item | shadcn/ui | installed earlier |
 | Chain rows | item, empty | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |

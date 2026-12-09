@@ -13,6 +13,11 @@ fn as_input(mut view: Value) -> Value {
     for provider in object["llm"]["providers"].as_array_mut().unwrap() {
         provider.as_object_mut().unwrap().remove("key_source");
     }
+    for channel in object["channels"].as_object_mut().unwrap().values_mut() {
+        let channel = channel.as_object_mut().unwrap();
+        channel.remove("token_name");
+        channel.remove("token_source");
+    }
     view
 }
 
@@ -114,6 +119,11 @@ async fn a_stored_key_shows_as_file_without_its_value() {
         StatusCode::NO_CONTENT,
         "channel tokens are stored too"
     );
+    let (_, view) = fixture.call(Method::GET, "/api/v1/config", None).await;
+    let telegram = &view["channels"]["telegram"];
+    assert_eq!(telegram["token_name"], "TELEGRAM_BOT_TOKEN");
+    assert_eq!(telegram["token_source"], "file");
+    assert!(!view.to_string().contains("123:abc"));
 }
 
 #[tokio::test]

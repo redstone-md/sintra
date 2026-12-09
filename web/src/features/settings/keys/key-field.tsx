@@ -11,12 +11,20 @@ import { useClient } from "@/features/auth/session-context"
 import { ApiError } from "@/shared/api/client"
 import type { KeySource } from "@/shared/api/schema"
 
-type KeyFieldProps = { env: string; source: KeySource; onStored: (env: string, stored: boolean) => void }
+type KeyFieldProps = {
+  env: string
+  source: KeySource
+  onStored: (env: string, stored: boolean) => void
+  /** Input id, unique on the page. */
+  id?: string
+  /** Wording: a provider's API key or a channel's bot token. */
+  noun?: "keys" | "tokens"
+}
 
 const ENV_NAME = /^[A-Z][A-Z0-9_]{1,63}$/
 
 /** Write-only: the key goes straight to the secrets file and is never read back. */
-export function KeyField({ env, source, onStored }: KeyFieldProps) {
+export function KeyField({ env, source, onStored, id = "provider-key", noun = "keys" }: KeyFieldProps) {
   const { t } = useTranslation()
   const client = useClient()
   const [value, setValue] = useState("")
@@ -41,20 +49,20 @@ export function KeyField({ env, source, onStored }: KeyFieldProps) {
   return (
     <Field data-invalid={error ? true : undefined}>
       <div className="flex items-center justify-between gap-2">
-        <FieldLabel htmlFor="provider-key">{t("keys.label")}</FieldLabel>
-        <KeyStatus source={source} />
+        <FieldLabel htmlFor={id}>{t(`${noun}.label`)}</FieldLabel>
+        <KeyStatus source={source} noun={noun} />
       </div>
       <InputGroup>
         <InputGroupAddon>
           <KeyRoundIcon />
         </InputGroupAddon>
         <InputGroupInput
-          id="provider-key"
+          id={id}
           type="password"
           autoComplete="off"
           value={value}
           disabled={!validName || busy}
-          placeholder={source ? t("keys.replacePlaceholder") : t("keys.placeholder")}
+          placeholder={source ? t(`${noun}.replacePlaceholder`) : t(`${noun}.placeholder`)}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             // Enter stores the key instead of submitting the provider form.
@@ -81,12 +89,12 @@ export function KeyField({ env, source, onStored }: KeyFieldProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="w-fit text-destructive"
+          className="w-fit! text-destructive"
           disabled={busy}
           onClick={() => run(() => client.deleteSecret(env), false)}
         >
           <Trash2Icon />
-          {t("keys.remove")}
+          {t(`${noun}.remove`)}
         </Button>
       )}
       {error && <FieldError>{error}</FieldError>}
@@ -94,9 +102,11 @@ export function KeyField({ env, source, onStored }: KeyFieldProps) {
   )
 }
 
-export function KeyStatus({ source, keyless = false }: { source: KeySource; keyless?: boolean }) {
+type KeyStatusProps = { source: KeySource; keyless?: boolean; noun?: KeyFieldProps["noun"] }
+
+export function KeyStatus({ source, keyless = false, noun = "keys" }: KeyStatusProps) {
   const { t } = useTranslation()
   if (keyless) return <Badge variant="outline">{t("overview.keyNone")}</Badge>
   if (source) return <Badge title={t(`keySource.${source}`)}>{t(`keys.status.${source}`)}</Badge>
-  return <Badge variant="destructive">{t("overview.keyMissing")}</Badge>
+  return <Badge variant="destructive">{t(`${noun}.missing`)}</Badge>
 }

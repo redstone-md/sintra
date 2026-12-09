@@ -15,7 +15,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { KINDS, type DraftProvider, type KeySources } from "@/features/settings/domain/draft"
-import { KeyField } from "@/features/settings/providers/key-field"
+import { KeyField } from "@/features/settings/keys/key-field"
 import { ProviderTestButton, ProviderTestResult } from "@/features/settings/providers/provider-test"
 import { useProviderTest } from "@/features/settings/providers/use-provider-test"
 import { ModelField } from "@/features/settings/providers/model-field"

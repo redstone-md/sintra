@@ -1,0 +1,63 @@
+{
+  "keys": {
+    "label": "API key",
+    "placeholder": "Paste the key",
+    "replacePlaceholder": "Paste a new key to replace it",
+    "store": "Store",
+    "hint": "Stored in sintra.secrets.toml next to the configuration (mode 0600). It is never shown again.",
+    "envWins": "{{env}} is set in the environment of the Sintra process and takes precedence over the file.",
+    "badName": "Use capital letters, digits and _, for example GROQ_API_KEY.",
+    "remove": "Remove stored key",
+    "status": {
+      "env": "env",
+      "file": "stored"
+    },
+    "missing": "missing"
+  },
+  "tokens": {
+    "label": "Bot token",
+    "placeholder": "Paste the bot token",
+    "replacePlaceholder": "Paste a new token to replace it",
+    "remove": "Remove stored token",
+    "missing": "missing"
+  },
+  "channels": {
+    "title": "Chat channels",
+    "overviewHint": "Bots that bring Sintra to messengers. People are listed in acl.toml.",
+    "names": {
+      "telegram": "Telegram",
+      "discord": "Discord"
+    },
+    "state": {
+      "unknown": "unknown",
+      "disabled": "off",
+      "missing_token": "no token",
+      "starting": "connecting",
+      "connected": "connected",
+      "error": "error"
+    },
+    "hints": {
+      "disabled": "Switched off in sintra.toml.",
+      "missing_token": "Switched on, but the bot token is not set.",
+      "starting": "Connecting to the platform…",
+      "connected": "Receiving messages.",
+      "error": "The connection failed; Sintra retries in 30 seconds."
+    }
+  },
+  "settings": {
+    "channels": {
+      "enabled": "Connect",
+      "enabledHint": "Takes effect after Save.",
+      "errorTitle": "The channel is not connected",
+      "guide": "Setup guide",
+      "telegram": {
+        "description": "A Telegram bot over long polling: private chats and groups where it is mentioned.",
+        "tokenHint": "Create a bot with @BotFather and paste the token it gives you."
+      },
+      "discord": {
+        "description": "A Discord bot: direct messages and server channels where it is mentioned.",
+        "tokenHint": "Create an application in the Discord Developer Portal, add a bot, turn on the Message Content intent and copy its token."
+      }
+    }
+  }
+}

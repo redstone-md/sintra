@@ -14,7 +14,7 @@ import {
   type DraftProvider,
   type KeySources,
 } from "@/features/settings/domain/draft"
-import { KeyStatus } from "@/features/settings/providers/key-field"
+import { KeyStatus } from "@/features/settings/keys/key-field"
 import { PresetPicker } from "@/features/settings/providers/preset-picker"
 import { ProviderTestButton, ProviderTestResult } from "@/features/settings/providers/provider-test"
 import { useProviderTest } from "@/features/settings/providers/use-provider-test"

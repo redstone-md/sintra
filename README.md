@@ -57,8 +57,8 @@ RAM, with speech recognition and synthesis on the Pi itself.
 - **Extensible without Rust:** MCP servers and skills in any language.
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 24 ready-made provider presets, models with their
-  capabilities and prices from models.dev, keys, voice and music, plus a
-  phrase playground.
+  capabilities and prices from models.dev, keys, voice and music, Telegram
+  and Discord bots with their live state, plus a phrase playground.
 
 ## Quick start
 

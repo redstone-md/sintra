@@ -32,6 +32,12 @@ export const providerSchema = z.object({
   key_source: keySourceSchema,
 })
 
+export const channelConfigSchema = z.object({
+  enabled: z.boolean(),
+  token_name: z.string(),
+  token_source: keySourceSchema,
+})
+
 export const configSchema = z.object({
   path: z.string(),
   profile: z.string(),
@@ -43,8 +49,8 @@ export const configSchema = z.object({
   }),
   music: z.object({ sources: z.array(z.string()) }),
   channels: z.object({
-    telegram: z.object({ enabled: z.boolean() }),
-    discord: z.object({ enabled: z.boolean() }),
+    telegram: channelConfigSchema,
+    discord: channelConfigSchema,
   }),
 })
 
@@ -81,6 +87,12 @@ export type FastIntent = z.infer<typeof fastIntentSchema>
 export type VolumeChange = z.infer<typeof volumeSchema>
 export type ParseResult = z.infer<typeof parseResultSchema>
 
-/** Body of `PUT /api/v1/config`: the view without `path` and `key_source`. */
+export type ChannelId = keyof ConfigView["channels"]
+
+/** Body of `PUT /api/v1/config`: the view without `path` and the key and token sources. */
 export type ProviderInput = Omit<Provider, "key_source">
-export type ConfigInput = Omit<ConfigView, "path" | "llm"> & { llm: { providers: ProviderInput[] } }
+export type ChannelInput = { enabled: boolean }
+export type ConfigInput = Omit<ConfigView, "path" | "llm" | "channels"> & {
+  llm: { providers: ProviderInput[] }
+  channels: Record<ChannelId, ChannelInput>
+}
