@@ -157,8 +157,8 @@ Discord (User Settings, Advanced), right-click your name and choose
 ### Servers
 
 In a server channel or thread Sintra answers a message that mentions the bot
-(`@Sintra`), replies to one of its messages, or starts with one of the names in
-`voice.names`. Each sender is checked against `acl.toml` separately. The
+(`@Sintra`), replies to one of its messages, or calls it by one of the names in
+`voice.names` (at the start or the end of the message). Each sender is checked against `acl.toml` separately. The
 reply's audience is the server's approximate member count, read from Discord
 and cached for ten minutes; while Discord does not report it, the audience
 counts as unlimited, so every tool with a `max_audience` limit stays off.
