@@ -35,3 +35,14 @@ export function formatCost(usd: number, locale: string): string {
     maximumFractionDigits: usd < 1 ? 3 : 2,
   }).format(usd)
 }
+
+/** Request latency: "640 ms" below a second, "1.8 s" above. */
+export function formatDuration(ms: number, locale: string): string {
+  const seconds = ms >= 1000
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: seconds ? "second" : "millisecond",
+    unitDisplay: "short",
+    maximumFractionDigits: 1,
+  }).format(seconds ? ms / 1000 : ms)
+}

@@ -9,8 +9,9 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 |---|---|
 | Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage |
 | Overview | Status and uptime, hardware profile, the LLM fallback chain with key status, listening modes, volume ceiling, music sources |
+| Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
-| Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key |
+| Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
 | Settings: music | Enabled sources; Spotify shows a policy warning |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
@@ -62,11 +63,12 @@ web/src/
 ├── components/     # installed shadcn/ui blocks and primitives (see manifest)
 ├── features/
 │   ├── auth/       # token sign-in and session
+│   ├── chat/       # conversation state, messages, tool steps
 │   ├── overview/   # stat cards, provider table, listening card
 │   ├── playground/ # phrase form and parse result
 │   └── settings/
 │       ├── domain/     # the config draft and list helpers
-│       ├── providers/  # chain list, preset picker, provider sheet, model picker, key field
+│       ├── providers/  # chain list, preset picker, provider sheet, model picker, key field, provider test
 │       └── sections/   # voice, music and general tabs
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract
@@ -101,7 +103,25 @@ wiring are hand-written.
 | Volume ceiling | slider | shadcn/ui | `npx shadcn@latest add slider` |
 | Chain rows | item, empty | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
+| Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |
+| Chat bubbles, Markdown, code | message (markdown, code-block) | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/message.json` |
+| Chat input | prompt-input | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/prompt-input.json` |
+| Tool call steps | tool | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/tool.json` |
+| Typing indicator | loader | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/loader.json` |
+| Markdown styles | typography | Tailwind | `npm install -D @tailwindcss/typography` |
 | Fonts | Inter, JetBrains Mono | Fontsource (self-hosted) | `npm install @fontsource-variable/inter @fontsource-variable/jetbrains-mono` |
 
 The theme's fonts are self-hosted so the dashboard works without internet
 access.
+
+Changes to installed components, kept small:
+
+- `tool`: section titles and the status badge come from props so they can be
+  translated; state colours use theme tokens.
+- `code-block`: shiki core with eight grammars (bash, json, python,
+  typescript, tsx, rust, toml, yaml) and the JavaScript regex engine instead of
+  the full bundle, which added about 10 MB of grammar chunks to `dist`; light
+  and dark themes follow the app theme.
+- `button`: defaults to `type="button"` so buttons inside forms do not submit.
+- The chat screen is loaded on demand, so Markdown and highlighting stay out of
+  the first download.

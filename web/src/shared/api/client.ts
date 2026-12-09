@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
   configSchema,
@@ -7,6 +8,7 @@ import {
   type ConfigInput,
   type ConfigView,
   type ParseResult,
+  type ProviderInput,
   type Status,
 } from "@/shared/api/schema"
 
@@ -72,6 +74,24 @@ export class GatewayClient {
 
   models(preset: string): Promise<ModelList> {
     return this.request(`/api/v1/catalog/presets/${encodeURIComponent(preset)}/models`, modelListSchema)
+  }
+
+  chat(message: string, session: string | null): Promise<ChatReply> {
+    return this.request("/api/v1/chat", chatReplySchema, {
+      method: "POST",
+      body: JSON.stringify(session ? { session, message } : { message }),
+    })
+  }
+
+  resetChat(session: string): Promise<void> {
+    return this.request(`/api/v1/chat/${encodeURIComponent(session)}`, noContent, { method: "DELETE" })
+  }
+
+  testProvider(provider: ProviderInput): Promise<ProviderTest> {
+    return this.request("/api/v1/providers/test", providerTestSchema, {
+      method: "POST",
+      body: JSON.stringify(provider),
+    })
   }
 
   parse(phrase: string): Promise<ParseResult> {

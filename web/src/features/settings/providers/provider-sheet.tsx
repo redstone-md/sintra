@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/sheet"
 import { KINDS, type DraftProvider, type KeySources } from "@/features/settings/domain/draft"
 import { KeyField } from "@/features/settings/providers/key-field"
+import { ProviderTestButton, ProviderTestResult } from "@/features/settings/providers/provider-test"
+import { useProviderTest } from "@/features/settings/providers/use-provider-test"
 import { ModelField } from "@/features/settings/providers/model-field"
 
 type ProviderSheetProps = {
@@ -48,6 +50,7 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
   const urlValid = /^https?:\/\/\S+$/.test(p.base_url.trim())
   const complete = p.name.trim() && p.model.trim() && urlValid && !nameTaken
   const env = p.api_key_env?.trim() ?? ""
+  const { test, run } = useProviderTest()
 
   return (
     <form
@@ -116,7 +119,15 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
           {env && <KeyField env={env} source={keySources[env] ?? null} onStored={onKeyChange} />}
         </FieldGroup>
       </div>
-      <SheetFooter className="flex-row justify-end border-t">
+      <SheetFooter className="flex-row flex-wrap items-center justify-end border-t">
+        <div className="mr-auto flex min-w-0 flex-1 flex-col items-start gap-1">
+          <ProviderTestButton
+            running={test.state === "running"}
+            disabled={!p.model.trim() || !urlValid}
+            onClick={() => void run(p)}
+          />
+          <ProviderTestResult test={test} />
+        </div>
         <Button type="button" variant="ghost" onClick={onClose}>
           {t("providers.cancel")}
         </Button>

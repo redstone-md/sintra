@@ -1,8 +1,10 @@
+import { lazy, Suspense } from "react"
 import { useTranslation } from "react-i18next"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { Spinner } from "@/components/ui/spinner"
 import { useSession } from "@/features/auth/session-context"
 import { TokenGate } from "@/features/auth/token-gate"
 import { OverviewPage } from "@/features/overview/overview-page"
@@ -10,8 +12,12 @@ import { PlaygroundPage } from "@/features/playground/playground-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { useRoute, type Route } from "@/shared/lib/use-route"
 
+// Markdown and syntax highlighting are only needed in the chat, so it loads on demand.
+const ChatPage = lazy(() => import("@/features/chat/chat-page").then((m) => ({ default: m.ChatPage })))
+
 const PAGES = {
   overview: <OverviewPage />,
+  chat: <ChatPage />,
   playground: <PlaygroundPage />,
   settings: <SettingsPage />,
 } satisfies Record<Route, React.ReactNode>
@@ -41,7 +47,7 @@ function Shell() {
       <SidebarInset>
         <SiteHeader title={t(`nav.${route}`)} />
         <main className="@container/main flex flex-1 flex-col gap-4 py-4 md:gap-6 md:py-6">
-          {PAGES[route]}
+          <Suspense fallback={<Spinner className="mx-auto my-8" />}>{PAGES[route]}</Suspense>
         </main>
       </SidebarInset>
     </SidebarProvider>

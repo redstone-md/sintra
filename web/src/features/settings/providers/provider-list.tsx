@@ -16,6 +16,8 @@ import {
 } from "@/features/settings/domain/draft"
 import { KeyStatus } from "@/features/settings/providers/key-field"
 import { PresetPicker } from "@/features/settings/providers/preset-picker"
+import { ProviderTestButton, ProviderTestResult } from "@/features/settings/providers/provider-test"
+import { useProviderTest } from "@/features/settings/providers/use-provider-test"
 import { ProviderSheet } from "@/features/settings/providers/provider-sheet"
 import { hostOf } from "@/shared/lib/format"
 
@@ -64,49 +66,16 @@ export function ProviderList({ providers, keySources, onChange, onKeyChange }: P
         ) : (
           <ItemGroup className="gap-2">
             {providers.map((provider, index) => (
-              <Item key={provider.uid} variant="outline" className="flex-nowrap items-start sm:items-center">
-                <ItemMedia variant="icon" className="font-mono text-sm tabular-nums">
-                  {index + 1}
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="flex-wrap">
-                    {provider.name}
-                    {provider.preset && <Badge variant="secondary">{provider.preset}</Badge>}
-                    <KeyStatus
-                      keyless={!provider.api_key_env}
-                      source={provider.api_key_env ? (keySources[provider.api_key_env] ?? null) : null}
-                    />
-                  </ItemTitle>
-                  <ItemDescription className="truncate font-mono text-xs">
-                    {provider.model} · {hostOf(provider.base_url)}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions className="flex-col gap-1 sm:flex-row">
-                  <div className="flex gap-1">
-                    <IconButton label={t("providers.up")} disabled={index === 0} onClick={() => onChange(move(providers, index, index - 1))}>
-                      <ArrowUpIcon />
-                    </IconButton>
-                    <IconButton
-                      label={t("providers.down")}
-                      disabled={index === providers.length - 1}
-                      onClick={() => onChange(move(providers, index, index + 1))}
-                    >
-                      <ArrowDownIcon />
-                    </IconButton>
-                  </div>
-                  <div className="flex gap-1">
-                    <IconButton label={t("providers.edit")} onClick={() => setEditing({ provider, isNew: false })}>
-                      <PencilIcon />
-                    </IconButton>
-                    <IconButton
-                      label={t("settings.remove", { name: provider.name })}
-                      onClick={() => onChange(providers.filter((p) => p.uid !== provider.uid))}
-                    >
-                      <Trash2Icon />
-                    </IconButton>
-                  </div>
-                </ItemActions>
-              </Item>
+              <ProviderRow
+                key={provider.uid}
+                provider={provider}
+                index={index}
+                last={index === providers.length - 1}
+                keySources={keySources}
+                onMove={(to) => onChange(move(providers, index, to))}
+                onEdit={() => setEditing({ provider, isNew: false })}
+                onRemove={() => onChange(providers.filter((p) => p.uid !== provider.uid))}
+              />
             ))}
           </ItemGroup>
         )}
@@ -137,5 +106,60 @@ function IconButton({ label, children, ...props }: React.ComponentProps<typeof B
     <Button variant="ghost" size="icon-sm" aria-label={label} title={label} {...props}>
       {children}
     </Button>
+  )
+}
+
+type ProviderRowProps = {
+  provider: DraftProvider
+  index: number
+  last: boolean
+  keySources: KeySources
+  onMove: (to: number) => void
+  onEdit: () => void
+  onRemove: () => void
+}
+
+function ProviderRow({ provider, index, last, keySources, onMove, onEdit, onRemove }: ProviderRowProps) {
+  const { t } = useTranslation()
+  const { test, run } = useProviderTest()
+  return (
+    <Item variant="outline" className="flex-nowrap items-start sm:items-center">
+      <ItemMedia variant="icon" className="font-mono text-sm tabular-nums">
+        {index + 1}
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="flex-wrap">
+          {provider.name}
+          {provider.preset && <Badge variant="secondary">{provider.preset}</Badge>}
+          <KeyStatus
+            keyless={!provider.api_key_env}
+            source={provider.api_key_env ? (keySources[provider.api_key_env] ?? null) : null}
+          />
+        </ItemTitle>
+        <ItemDescription className="truncate font-mono text-xs">
+          {provider.model} · {hostOf(provider.base_url)}
+        </ItemDescription>
+        <ProviderTestResult test={test} className="mt-1" />
+      </ItemContent>
+      <ItemActions className="flex-col gap-1 sm:flex-row">
+        <div className="flex gap-1">
+          <IconButton label={t("providers.up")} disabled={index === 0} onClick={() => onMove(index - 1)}>
+            <ArrowUpIcon />
+          </IconButton>
+          <IconButton label={t("providers.down")} disabled={last} onClick={() => onMove(index + 1)}>
+            <ArrowDownIcon />
+          </IconButton>
+          <ProviderTestButton compact running={test.state === "running"} onClick={() => void run(provider)} />
+        </div>
+        <div className="flex gap-1">
+          <IconButton label={t("providers.edit")} onClick={onEdit}>
+            <PencilIcon />
+          </IconButton>
+          <IconButton label={t("settings.remove", { name: provider.name })} onClick={onRemove}>
+            <Trash2Icon />
+          </IconButton>
+        </div>
+      </ItemActions>
+    </Item>
   )
 }

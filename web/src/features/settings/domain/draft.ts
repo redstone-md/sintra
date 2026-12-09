@@ -58,21 +58,21 @@ export function toDraft(view: ConfigView): Draft {
   }
 }
 
-/** The request body; empty optional strings become `null`. */
-export function toInput(draft: Draft): ConfigInput {
+/** One provider as the gateway takes it; an empty key name becomes `null`. */
+export function toProviderInput(p: DraftProvider): ProviderInput {
   return {
-    ...draft,
-    llm: {
-      providers: draft.llm.providers.map((p) => ({
-        name: p.name,
-        preset: p.preset,
-        kind: p.kind,
-        base_url: p.base_url,
-        model: p.model,
-        api_key_env: p.api_key_env?.trim() ? p.api_key_env.trim() : null,
-      })),
-    },
+    name: p.name.trim(),
+    preset: p.preset,
+    kind: p.kind,
+    base_url: p.base_url.trim(),
+    model: p.model.trim(),
+    api_key_env: p.api_key_env?.trim() ? p.api_key_env.trim() : null,
   }
+}
+
+/** The request body for `PUT /config`. */
+export function toInput(draft: Draft): ConfigInput {
+  return { ...draft, llm: { providers: draft.llm.providers.map(toProviderInput) } }
 }
 
 export function sameConfig(a: Draft, b: Draft): boolean {
