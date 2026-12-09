@@ -48,6 +48,8 @@ RAM, with speech recognition and synthesis on the Pi itself.
 - **Private by default:** audio stays in RAM and is never written to disk unless
   you ask for a recording.
 - **Extensible without Rust:** MCP servers and skills in any language.
+- **Web dashboard:** status, the LLM chain and a phrase playground in the
+  browser, served by the same binary.
 
 ## Quick start
 
@@ -71,12 +73,22 @@ See how Sintra understands a phrase:
 ```json
 {
   "addressed": true,
-  "fast_intent": { "Play": { "source": "radio", "text": "джаз" } },
-  "text": "включи джаз на радио"
+  "text": "включи джаз на радио",
+  "fast_intent": { "Play": { "text": "джаз", "source": "radio" } }
 }
 ```
 
 The full list of music and volume commands is in [docs/music.md](docs/music.md).
+
+Open the web dashboard (Node.js is needed only to build it):
+
+```bash
+npm --prefix web ci && npm --prefix web run build
+export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
+./target/release/sintra serve --config configs/sintra.example.toml --web-dir web/dist
+```
+
+Then go to http://127.0.0.1:7400 and paste the token. See [docs/dashboard.md](docs/dashboard.md).
 
 ## Configuration
 
@@ -101,7 +113,9 @@ crates/
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-config/           # sintra.toml schema and hardware profiles
+├── sintra-gateway/          # HTTP API and static files for the web dashboard
 └── sintra-speech-protocol/  # messages between sintra and sintra-speech
+web/                         # web dashboard (React, shadcn/ui), built to static files
 ```
 
 ## Documentation
@@ -110,6 +124,7 @@ crates/
 - [Voice on a Raspberry Pi](docs/voice.md)
 - [Music](docs/music.md)
 - [Providers](docs/providers.md)
+- [Web dashboard](docs/dashboard.md)
 - [Getting started](docs/getting-started.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

@@ -1,0 +1,76 @@
+import type { z } from "zod"
+import {
+  configSchema,
+  parseResultSchema,
+  statusSchema,
+  type ConfigView,
+  type ParseResult,
+  type Status,
+} from "@/shared/api/schema"
+
+/** Raised for any failed gateway call; `status` is 0 for network errors. */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+
+  get unauthorized(): boolean {
+    return this.status === 401
+  }
+}
+
+/** Typed client for the Sintra gateway (`sintra serve`). */
+export class GatewayClient {
+  private readonly token: string
+  private readonly baseUrl: string
+
+  constructor(token: string, baseUrl = "") {
+    this.token = token
+    this.baseUrl = baseUrl
+  }
+
+  status(): Promise<Status> {
+    return this.request("/api/v1/status", statusSchema)
+  }
+
+  config(): Promise<ConfigView> {
+    return this.request("/api/v1/config", configSchema)
+  }
+
+  parse(phrase: string): Promise<ParseResult> {
+    return this.request("/api/v1/parse", parseResultSchema, {
+      method: "POST",
+      body: JSON.stringify({ phrase }),
+    })
+  }
+
+  private async request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
+    let response: Response
+    try {
+      response = await fetch(this.baseUrl + path, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          "Content-Type": "application/json",
+        },
+      })
+    } catch {
+      throw new ApiError(0, "network")
+    }
+    const body: unknown = await response.json().catch(() => null)
+    if (!response.ok) {
+      const message =
+        body && typeof body === "object" && "error" in body ? String(body.error) : response.statusText
+      throw new ApiError(response.status, message)
+    }
+    const parsed = schema.safeParse(body)
+    if (!parsed.success) {
+      throw new ApiError(response.status, "unexpected response shape")
+    }
+    return parsed.data
+  }
+}

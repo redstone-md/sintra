@@ -1,0 +1,61 @@
+import { z } from "zod"
+
+// Mirrors the gateway contract in crates/sintra-gateway. Responses are parsed at the
+// edge so a version mismatch shows as a clear error instead of a broken screen.
+
+export const statusSchema = z.object({
+  name: z.string(),
+  version: z.string(),
+  profile: z.string(),
+  uptime_secs: z.number(),
+})
+
+export const providerSchema = z.object({
+  name: z.string(),
+  kind: z.string(),
+  base_url: z.string(),
+  model: z.string(),
+  api_key_env: z.string().nullable(),
+  key_present: z.boolean(),
+})
+
+export const configSchema = z.object({
+  profile: z.string(),
+  llm: z.object({ providers: z.array(providerSchema) }),
+  voice: z.object({
+    listen: z.array(z.string()),
+    names: z.array(z.string()),
+    volume_ceiling: z.number(),
+  }),
+  music: z.object({ sources: z.array(z.string()) }),
+})
+
+const volumeSchema = z.union([
+  z.literal("Mute"),
+  z.literal("Unmute"),
+  z.object({ Step: z.number() }),
+  z.object({ Set: z.number() }),
+])
+
+export const fastIntentSchema = z.union([
+  z.literal("Pause"),
+  z.literal("Resume"),
+  z.literal("Stop"),
+  z.literal("Skip"),
+  z.literal("NowPlaying"),
+  z.object({ Play: z.object({ text: z.string(), source: z.string().nullable() }) }),
+  z.object({ Volume: volumeSchema }),
+])
+
+export const parseResultSchema = z.object({
+  addressed: z.boolean(),
+  text: z.string(),
+  fast_intent: fastIntentSchema.nullable(),
+})
+
+export type Status = z.infer<typeof statusSchema>
+export type Provider = z.infer<typeof providerSchema>
+export type ConfigView = z.infer<typeof configSchema>
+export type FastIntent = z.infer<typeof fastIntentSchema>
+export type VolumeChange = z.infer<typeof volumeSchema>
+export type ParseResult = z.infer<typeof parseResultSchema>

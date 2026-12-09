@@ -8,6 +8,7 @@
 | [voice.md](voice.md) | Local speech on a Pi 4, wake word, latency and RAM budgets |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |
+| [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |
 | [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |
 | [configuration.md](configuration.md) | `sintra.toml`, environment variables, `acl.toml` |
 | [adr/](adr/) | Architecture decision records |

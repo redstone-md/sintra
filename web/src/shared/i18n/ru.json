@@ -1,0 +1,107 @@
+{
+  "app": {
+    "name": "Sintra",
+    "tagline": "Ассистент у вас дома"
+  },
+  "nav": {
+    "overview": "Обзор",
+    "playground": "Разбор фраз",
+    "docs": "Документация",
+    "signOut": "Выйти",
+    "language": "English"
+  },
+  "auth": {
+    "title": "Вход в Sintra",
+    "description": "Вставьте токен шлюза из SINTRA_GATEWAY_TOKEN на машине, где запущена Sintra.",
+    "token": "Токен шлюза",
+    "submit": "Войти",
+    "checking": "Проверяю…",
+    "invalid": "Токен не подошёл.",
+    "unreachable": "Шлюз не отвечает. Запущен ли `sintra serve`?",
+    "hint": "Токен хранится только в этом браузере."
+  },
+  "overview": {
+    "title": "Обзор",
+    "status": "Состояние",
+    "online": "Работает",
+    "version": "Версия {{version}}",
+    "uptime": "Без перезапуска {{uptime}}",
+    "profile": "Профиль железа",
+    "profiles": {
+      "pi4": "Pi 4",
+      "pi5": "Pi 5",
+      "desktop": "ПК"
+    },
+    "profileHint": "Под него подбирается локальная речь",
+    "providers": "LLM-провайдеры",
+    "providersReady": "ключ есть у {{ready}} из {{total}}",
+    "sources": "Источники музыки",
+    "sourcesHint": "Жанр — сначала радио",
+    "chain": "Цепочка LLM",
+    "chainHint": "Провайдеры пробуются по порядку; при лимите или сбое Sintra переходит к следующему.",
+    "colOrder": "№",
+    "colName": "Провайдер",
+    "colModel": "Модель",
+    "colEndpoint": "Адрес",
+    "colKey": "Ключ",
+    "keySet": "задан",
+    "keyMissing": "нет ключа",
+    "keyNone": "не нужен",
+    "listening": "Прослушивание",
+    "listeningHint": "Любой включённый режим может разбудить Sintra в голосовой комнате.",
+    "modes": {
+      "wake": "Wake word",
+      "addressed": "По имени",
+      "open": "Всё подряд"
+    },
+    "names": "Откликается на",
+    "namesBuiltIn": "встроенные варианты",
+    "ceiling": "Потолок громкости",
+    "music": "Музыка",
+    "musicHint": "Spotify выключен, пока его нет в списке.",
+    "keyMissingTitle": "Задайте {{env}} там, где запущена Sintra",
+    "profileNames": {
+      "pi4": "Raspberry Pi 4, 4 ГБ",
+      "pi5": "Raspberry Pi 5",
+      "desktop": "x86_64 / Apple Silicon"
+    }
+  },
+  "playground": {
+    "title": "Разбор фраз",
+    "description": "Как Sintra понимает фразу: обратились ли к ней и какую быструю команду она выполнит без LLM.",
+    "label": "Фраза",
+    "placeholder": "Синтра, включи джаз",
+    "submit": "Разобрать",
+    "examples": "Примеры",
+    "addressed": "Обращение по имени",
+    "notAddressed": "Не к Sintra",
+    "normalized": "Нормализованный текст",
+    "intent": "Быстрая команда",
+    "agent": "Быстрой команды нет: ответят агент и LLM.",
+    "raw": "Ответ шлюза",
+    "emptyTitle": "Пока ничего не разобрано",
+    "emptyText": "Введите фразу или выберите пример."
+  },
+  "intent": {
+    "play": "Включить",
+    "query": "Запрос",
+    "source": "Источник",
+    "anySource": "выберет роутер",
+    "emptyQuery": "станция по умолчанию",
+    "Pause": "Пауза",
+    "Resume": "Продолжить",
+    "Stop": "Стоп",
+    "Skip": "Следующий трек",
+    "NowPlaying": "Что играет",
+    "volume": "Громкость",
+    "step": "{{delta}} п.",
+    "set": "{{level}} %",
+    "Mute": "выключить звук",
+    "Unmute": "включить звук"
+  },
+  "common": {
+    "retry": "Повторить",
+    "error": "Не удалось загрузить данные",
+    "loading": "Загрузка"
+  }
+}

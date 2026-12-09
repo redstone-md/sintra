@@ -1,0 +1,60 @@
+import { useTranslation } from "react-i18next"
+
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import type { Provider } from "@/shared/api/schema"
+import { hostOf } from "@/shared/lib/format"
+
+export function ProviderTable({ providers, className }: { providers: Provider[]; className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <Card className={className}>
+      <CardHeader>
+        <CardTitle>{t("overview.chain")}</CardTitle>
+        <CardDescription>{t("overview.chainHint")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">{t("overview.colOrder")}</TableHead>
+              <TableHead>{t("overview.colName")}</TableHead>
+              <TableHead>{t("overview.colModel")}</TableHead>
+              <TableHead className="hidden md:table-cell">{t("overview.colEndpoint")}</TableHead>
+              <TableHead className="text-right">{t("overview.colKey")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {providers.map((provider, index) => (
+              <TableRow key={provider.name}>
+                <TableCell className="text-muted-foreground tabular-nums">{index + 1}</TableCell>
+                <TableCell className="font-medium">{provider.name}</TableCell>
+                <TableCell className="max-w-32 truncate font-mono text-xs sm:max-w-48" title={provider.model}>
+                  {provider.model}
+                </TableCell>
+                <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
+                  {hostOf(provider.base_url)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <KeyBadge provider={provider} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}
+
+function KeyBadge({ provider }: { provider: Provider }) {
+  const { t } = useTranslation()
+  if (!provider.api_key_env) return <Badge variant="outline">{t("overview.keyNone")}</Badge>
+  if (provider.key_present) return <Badge>{t("overview.keySet")}</Badge>
+  return (
+    <Badge variant="destructive" title={t("overview.keyMissingTitle", { env: provider.api_key_env })}>
+      {t("overview.keyMissing")}
+    </Badge>
+  )
+}

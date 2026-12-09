@@ -50,6 +50,8 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
 - **Приватность по умолчанию:** звук хранится только в памяти и не пишется на
   диск, пока вы не попросите запись.
 - **Расширения без Rust:** MCP-серверы и скиллы на любом языке.
+- **Веб-панель:** состояние, цепочка LLM и разбор фраз в браузере; её
+  раздаёт тот же бинарник.
 
 ## Быстрый старт
 
@@ -73,13 +75,23 @@ cargo build --release
 ```json
 {
   "addressed": true,
-  "fast_intent": { "Play": { "source": "radio", "text": "джаз" } },
-  "text": "включи джаз на радио"
+  "text": "включи джаз на радио",
+  "fast_intent": { "Play": { "text": "джаз", "source": "radio" } }
 }
 ```
 
 Полный список музыкальных команд и команд громкости — в
 [docs/music.md](docs/music.md).
+
+Открыть веб-панель (Node.js нужен только для сборки):
+
+```bash
+npm --prefix web ci && npm --prefix web run build
+export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
+./target/release/sintra serve --config configs/sintra.example.toml --web-dir web/dist
+```
+
+Затем откройте http://127.0.0.1:7400 и вставьте токен. Подробнее: [docs/dashboard.md](docs/dashboard.md).
 
 ## Конфигурация
 
@@ -104,7 +116,9 @@ crates/
 ├── sintra-media/            # источники музыки, маршрутизация, словарь жанров
 ├── sintra-voice/            # обращение по имени, грамматики быстрых команд
 ├── sintra-config/           # схема sintra.toml и профили железа
+├── sintra-gateway/          # HTTP API и статика веб-панели
 └── sintra-speech-protocol/  # сообщения между sintra и sintra-speech
+web/                         # веб-панель (React, shadcn/ui), собирается в статику
 ```
 
 ## Документация
@@ -113,6 +127,7 @@ crates/
 - [Голос на Raspberry Pi](docs/voice.md)
 - [Музыка](docs/music.md)
 - [Провайдеры](docs/providers.md)
+- [Веб-панель](docs/dashboard.md)
 - [Начало работы](docs/getting-started.md)
 - [Конфигурация](docs/configuration.md)
 - [Решения (ADR)](docs/adr/)

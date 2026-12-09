@@ -1,0 +1,20 @@
+import { useEffect, useState } from "react"
+
+export const routes = ["overview", "playground"] as const
+export type Route = (typeof routes)[number]
+
+function current(): Route {
+  const hash = window.location.hash.replace(/^#\/?/, "")
+  return (routes as readonly string[]).includes(hash) ? (hash as Route) : "overview"
+}
+
+/** Hash routing: the gateway serves one index.html, so routes live after `#/`. */
+export function useRoute(): Route {
+  const [route, setRoute] = useState<Route>(current)
+  useEffect(() => {
+    const onChange = () => setRoute(current())
+    window.addEventListener("hashchange", onChange)
+    return () => window.removeEventListener("hashchange", onChange)
+  }, [])
+  return route
+}

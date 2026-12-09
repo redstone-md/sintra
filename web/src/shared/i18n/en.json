@@ -1,0 +1,107 @@
+{
+  "app": {
+    "name": "Sintra",
+    "tagline": "Self-hosted assistant"
+  },
+  "nav": {
+    "overview": "Overview",
+    "playground": "Phrase playground",
+    "docs": "Documentation",
+    "signOut": "Sign out",
+    "language": "Русский"
+  },
+  "auth": {
+    "title": "Sign in to Sintra",
+    "description": "Paste the gateway token from SINTRA_GATEWAY_TOKEN on the machine that runs Sintra.",
+    "token": "Gateway token",
+    "submit": "Sign in",
+    "checking": "Checking…",
+    "invalid": "This token was rejected.",
+    "unreachable": "The gateway does not answer. Is `sintra serve` running?",
+    "hint": "The token stays in this browser only."
+  },
+  "overview": {
+    "title": "Overview",
+    "status": "Status",
+    "online": "Online",
+    "version": "Version {{version}}",
+    "uptime": "Up for {{uptime}}",
+    "profile": "Hardware profile",
+    "profiles": {
+      "pi4": "Pi 4",
+      "pi5": "Pi 5",
+      "desktop": "Desktop"
+    },
+    "profileHint": "Sizes local speech to the board",
+    "providers": "LLM providers",
+    "providersReady": "{{ready}} of {{total}} have a key",
+    "sources": "Music sources",
+    "sourcesHint": "Tried per request: genre → radio first",
+    "chain": "LLM fallback chain",
+    "chainHint": "Tried in order; on a rate limit or outage Sintra moves to the next one.",
+    "colOrder": "#",
+    "colName": "Provider",
+    "colModel": "Model",
+    "colEndpoint": "Endpoint",
+    "colKey": "Key",
+    "keySet": "set",
+    "keyMissing": "missing",
+    "keyNone": "not needed",
+    "listening": "Listening",
+    "listeningHint": "Any active mode can wake Sintra in a voice room.",
+    "modes": {
+      "wake": "Wake word",
+      "addressed": "By name",
+      "open": "Everything"
+    },
+    "names": "Answers to",
+    "namesBuiltIn": "built-in spellings",
+    "ceiling": "Volume ceiling",
+    "music": "Music",
+    "musicHint": "Spotify is off unless listed here.",
+    "keyMissingTitle": "Set {{env}} where Sintra runs",
+    "profileNames": {
+      "pi4": "Raspberry Pi 4, 4 GB",
+      "pi5": "Raspberry Pi 5",
+      "desktop": "x86_64 / Apple Silicon"
+    }
+  },
+  "playground": {
+    "title": "Phrase playground",
+    "description": "See how Sintra understands a phrase: whether it was addressed and which fast command it triggers without the LLM.",
+    "label": "Phrase",
+    "placeholder": "Синтра, включи джаз",
+    "submit": "Parse",
+    "examples": "Try",
+    "addressed": "Addressed by name",
+    "notAddressed": "Not addressed",
+    "normalized": "Normalized text",
+    "intent": "Fast command",
+    "agent": "No fast command: the agent and the LLM would answer.",
+    "raw": "Raw response",
+    "emptyTitle": "Nothing parsed yet",
+    "emptyText": "Type a phrase or pick an example."
+  },
+  "intent": {
+    "play": "Play",
+    "query": "Query",
+    "source": "Source",
+    "anySource": "chosen by the router",
+    "emptyQuery": "default station",
+    "Pause": "Pause",
+    "Resume": "Resume",
+    "Stop": "Stop",
+    "Skip": "Next track",
+    "NowPlaying": "What's playing",
+    "volume": "Volume",
+    "step": "{{delta}} points",
+    "set": "set to {{level}} %",
+    "Mute": "mute",
+    "Unmute": "unmute"
+  },
+  "common": {
+    "retry": "Retry",
+    "error": "Could not load data",
+    "loading": "Loading"
+  }
+}
