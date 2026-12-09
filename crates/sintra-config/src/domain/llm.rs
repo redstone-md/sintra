@@ -1,9 +1,9 @@
 //! LLM provider settings.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Wire protocol of a provider.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProviderKind {
     /// Any `/v1/chat/completions` endpoint: NVIDIA NIM, Groq, Gemini, OpenRouter,
@@ -15,6 +15,7 @@ pub enum ProviderKind {
 
 /// One provider in the fallback chain.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ProviderConfig {
     /// Short name for logs.
     pub name: String,
@@ -28,8 +29,44 @@ pub struct ProviderConfig {
     pub api_key_env: Option<String>,
 }
 
+impl ProviderConfig {
+    /// Checks that the required fields are filled in.
+    pub fn validate(&self) -> Result<(), String> {
+        let label = if self.name.trim().is_empty() {
+            "an llm provider"
+        } else {
+            self.name.as_str()
+        };
+        for (field, value) in [
+            ("name", &self.name),
+            ("base_url", &self.base_url),
+            ("model", &self.model),
+        ] {
+            if value.trim().is_empty() {
+                return Err(format!("{label}: {field} is empty"));
+            }
+        }
+        if !self.base_url.starts_with("https://") && !self.base_url.starts_with("http://") {
+            return Err(format!(
+                "{label}: base_url must start with http:// or https://"
+            ));
+        }
+        if self
+            .api_key_env
+            .as_deref()
+            .is_some_and(|v| v.trim().is_empty())
+        {
+            return Err(format!(
+                "{label}: api_key_env is empty; remove it for keyless endpoints"
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// The `[llm]` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LlmConfig {
     /// Providers in preference order.
     pub providers: Vec<ProviderConfig>,

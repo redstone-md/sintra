@@ -27,6 +27,7 @@ pub enum ConfigError {
 
 /// The whole configuration.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     /// Hardware profile.
     #[serde(default)]
@@ -67,6 +68,23 @@ impl Config {
                 "[llm] needs at least one provider".into(),
             ));
         }
+        for provider in &self.llm.providers {
+            provider.validate().map_err(ConfigError::Invalid)?;
+        }
+        unique(
+            self.llm.providers.iter().map(|p| &p.name),
+            "llm provider names",
+        )?;
+        unique(self.voice.listen.iter(), "voice.listen")?;
+        unique(self.music.sources.iter(), "music.sources")?;
+        if self.music.sources.is_empty() {
+            return Err(ConfigError::Invalid(
+                "music.sources needs at least one source".into(),
+            ));
+        }
+        if self.voice.names.iter().any(|n| n.trim().is_empty()) {
+            return Err(ConfigError::Invalid("voice.names has an empty name".into()));
+        }
         if self.voice.volume_ceiling > Self::MAX_VOLUME {
             return Err(ConfigError::Invalid(format!(
                 "voice.volume_ceiling must be at most {}",
@@ -80,6 +98,21 @@ impl Config {
         }
         Ok(())
     }
+}
+
+/// Rejects a list with repeated entries.
+fn unique<T: PartialEq + std::fmt::Debug>(
+    items: impl Iterator<Item = T>,
+    what: &str,
+) -> Result<(), ConfigError> {
+    let mut seen: Vec<T> = Vec::new();
+    for item in items {
+        if seen.contains(&item) {
+            return Err(ConfigError::Invalid(format!("{what} repeats {item:?}")));
+        }
+        seen.push(item);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -98,5 +131,19 @@ mod tests {
     #[test]
     fn a_config_without_providers_is_rejected() {
         assert!(Config::from_toml("[llm]\nproviders = []\n").is_err());
+    }
+
+    #[test]
+    fn a_misspelled_key_is_rejected() {
+        let text = include_str!("../../../../configs/sintra.example.toml")
+            .replace("volume_ceiling", "volume_celing");
+        assert!(Config::from_toml(&text).is_err());
+    }
+
+    #[test]
+    fn a_repeated_provider_name_is_rejected() {
+        let text = include_str!("../../../../configs/sintra.example.toml")
+            .replace("name = \"gemini\"", "name = \"nim\"");
+        assert!(Config::from_toml(&text).is_err());
     }
 }

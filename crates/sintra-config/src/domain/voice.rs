@@ -1,10 +1,10 @@
 //! Voice and music settings.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sintra_media::SourceKind;
 
 /// When Sintra treats speech in a voice room as meant for it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ListenMode {
     /// After the wake word, detected by keyword spotting.
@@ -17,6 +17,7 @@ pub enum ListenMode {
 
 /// The `[voice]` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VoiceConfig {
     /// Active listening modes; any of them can trigger.
     #[serde(default = "default_listen")]
@@ -49,6 +50,7 @@ impl Default for VoiceConfig {
 
 /// The `[music]` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MusicConfig {
     /// Enabled sources. Spotify must be listed explicitly; it is off by default.
     #[serde(default = "default_sources")]

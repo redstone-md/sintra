@@ -1,9 +1,9 @@
 //! Hardware profiles that size local speech to the board.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Target hardware. Raspberry Pi 4 with 4 GB is the reference target.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Profile {
     /// Raspberry Pi 4, 4 GB: 4 Cortex-A72 cores.

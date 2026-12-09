@@ -1,4 +1,5 @@
-# Sintra configuration. Copy to ~/.config/sintra/sintra.toml.
+# Sintra configuration. Copy to sintra.toml in the working directory, or point
+# SINTRA_CONFIG or --config at it.
 # Secrets are never written here: each provider names the environment variable
 # that holds its key.
 
@@ -31,7 +32,7 @@ api_key_env = "GROQ_API_KEY"
 [voice]
 # wake: wake word; addressed: the name at the start or end of a phrase; open: everything.
 listen = ["wake", "addressed"]
-names = ["синтра", "sintra"]
+# names = ["синтра", "sintra"]  # replaces the built-in spellings; leave unset to keep them
 volume_ceiling = 100
 
 [music]
