@@ -16,29 +16,47 @@ pub trait ModelSource: Send + Sync {
 
 struct Snapshot {
     models: Arc<ProviderModels>,
-    fetched: Instant,
     fetched_at: u64,
+}
+
+#[derive(Default)]
+struct State {
+    snapshot: Option<Snapshot>,
+    /// No fetch before this moment: after a success it is the end of the TTL,
+    /// after a failure the end of the retry pause.
+    next_fetch: Option<Instant>,
+    /// The last failure, returned while paused with nothing cached.
+    last_error: Option<CatalogError>,
 }
 
 /// Serves preset models from a [`ModelSource`], refetching after `ttl`. When a
 /// refetch fails, the stale copy is served, because a slightly old list beats
-/// none on a Pi without internet.
+/// none on a Pi without internet, and the next attempt waits `retry`.
 pub struct ModelCatalog {
     source: Box<dyn ModelSource>,
     ttl: Duration,
-    snapshot: Mutex<Option<Snapshot>>,
+    retry: Duration,
+    state: Mutex<State>,
 }
 
 impl ModelCatalog {
     /// Default cache lifetime.
     pub const DEFAULT_TTL: Duration = Duration::from_secs(6 * 60 * 60);
+    /// Pause after a failed fetch.
+    pub const DEFAULT_RETRY: Duration = Duration::from_secs(60);
 
     /// Creates a catalogue over `source`.
     pub fn new(source: Box<dyn ModelSource>, ttl: Duration) -> Self {
+        Self::with_retry(source, ttl, Self::DEFAULT_RETRY)
+    }
+
+    /// Creates a catalogue with a custom pause after failures.
+    pub fn with_retry(source: Box<dyn ModelSource>, ttl: Duration, retry: Duration) -> Self {
         Self {
             source,
             ttl,
-            snapshot: Mutex::new(None),
+            retry,
+            state: Mutex::new(State::default()),
         }
     }
 
@@ -64,32 +82,32 @@ impl ModelCatalog {
     }
 
     async fn snapshot(&self) -> Result<(Arc<ProviderModels>, u64), CatalogError> {
-        // Held across the fetch so concurrent requests share one download.
-        let mut guard = self.snapshot.lock().await;
-        if let Some(snap) = guard.as_ref()
-            && snap.fetched.elapsed() < self.ttl
-        {
-            return Ok((snap.models.clone(), snap.fetched_at));
-        }
-        let ids: Vec<&str> = crate::PRESETS.iter().filter_map(|p| p.models_dev).collect();
-        match self.source.fetch(&ids).await {
-            Ok(models) => {
-                let snap = Snapshot {
-                    models: Arc::new(models),
-                    fetched: Instant::now(),
-                    fetched_at: unix_now(),
-                };
-                let result = (snap.models.clone(), snap.fetched_at);
-                *guard = Some(snap);
-                Ok(result)
-            }
-            Err(error) => match guard.as_ref() {
-                Some(stale) => {
-                    tracing::warn!(%error, "model catalogue refresh failed, serving the cached copy");
-                    Ok((stale.models.clone(), stale.fetched_at))
+        // Held across the fetch so concurrent requests share one download; the
+        // waiters then find the fresh state, or the retry pause, and return.
+        let mut state = self.state.lock().await;
+        let due = state.next_fetch.is_none_or(|at| Instant::now() >= at);
+        if due {
+            let ids: Vec<&str> = crate::PRESETS.iter().filter_map(|p| p.models_dev).collect();
+            match self.source.fetch(&ids).await {
+                Ok(models) => {
+                    state.snapshot = Some(Snapshot {
+                        models: Arc::new(models),
+                        fetched_at: unix_now(),
+                    });
+                    state.next_fetch = Some(Instant::now() + self.ttl);
+                    state.last_error = None;
                 }
-                None => Err(error),
-            },
+                Err(error) => {
+                    tracing::warn!(%error, "model catalogue fetch failed");
+                    state.next_fetch = Some(Instant::now() + self.retry);
+                    state.last_error = Some(error);
+                }
+            }
+        }
+        match (&state.snapshot, &state.last_error) {
+            (Some(snap), _) => Ok((snap.models.clone(), snap.fetched_at)),
+            (None, Some(error)) => Err(error.clone()),
+            (None, None) => Err(CatalogError::Unavailable("not fetched yet".into())),
         }
     }
 }
@@ -105,6 +123,7 @@ mod tests {
     use super::{ModelCatalog, ModelSource};
     use crate::domain::error::CatalogError;
     use crate::domain::model::{ModelInfo, ProviderModels};
+    use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 
@@ -142,7 +161,8 @@ mod tests {
 
     #[tokio::test]
     async fn models_come_newest_first_and_survive_an_outage() {
-        let catalog = ModelCatalog::new(Box::new(Flaky(AtomicUsize::new(0))), Duration::ZERO);
+        let source = Box::new(Flaky(AtomicUsize::new(0)));
+        let catalog = ModelCatalog::with_retry(source, Duration::ZERO, Duration::ZERO);
         let first = catalog.models("groq").await.unwrap();
         assert_eq!(first.models[0].id, "new");
         let stale = catalog.models("groq").await.unwrap();
@@ -152,5 +172,25 @@ mod tests {
             catalog.models("nope").await,
             Err(CatalogError::UnknownPreset(_))
         ));
+    }
+
+    #[tokio::test]
+    async fn a_failure_pauses_fetching_instead_of_retrying_every_request() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let catalog = ModelCatalog::new(Box::new(Down(calls.clone())), Duration::ZERO);
+        for _ in 0..3 {
+            assert!(catalog.models("groq").await.is_err());
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+    }
+
+    struct Down(Arc<AtomicUsize>);
+
+    #[async_trait::async_trait]
+    impl ModelSource for Down {
+        async fn fetch(&self, _: &[&str]) -> Result<ProviderModels, CatalogError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Err(CatalogError::Unavailable("offline".into()))
+        }
     }
 }

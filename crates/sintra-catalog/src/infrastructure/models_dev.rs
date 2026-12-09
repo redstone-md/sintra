@@ -22,6 +22,7 @@ impl ModelsDev {
     pub fn new() -> Result<Self, CatalogError> {
         let client = reqwest::Client::builder()
             .user_agent(concat!("sintra/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
             .build()
             .map_err(|e| CatalogError::Unavailable(e.to_string()))?;
