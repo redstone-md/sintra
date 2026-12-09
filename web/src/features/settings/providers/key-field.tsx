@@ -56,6 +56,12 @@ export function KeyField({ env, source, onStored }: KeyFieldProps) {
           disabled={!validName || busy}
           placeholder={source ? t("keys.replacePlaceholder") : t("keys.placeholder")}
           onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter stores the key instead of submitting the provider form.
+            if (e.key !== "Enter") return
+            e.preventDefault()
+            if (value.trim() && !busy) run(() => client.setSecret(env, value.trim()), true)
+          }}
         />
         <InputGroupAddon align="inline-end">
           <InputGroupButton
