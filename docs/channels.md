@@ -104,7 +104,9 @@ does not report it, the audience counts as unlimited, so every tool with a
   using the same token makes Telegram end the first poll; the channel then
   reports `error` and retries after 30 seconds.
 - After six failed polls in a row (about a minute without Telegram), the
-  channel reports `error`, and the supervisor reconnects it.
+  channel reports `error`, and the supervisor reconnects it. The reconnected
+  channel resumes after the last update it handled, so no message is answered
+  twice; restarting `sintra serve` starts from what Telegram has confirmed.
 
 ## Discord
 

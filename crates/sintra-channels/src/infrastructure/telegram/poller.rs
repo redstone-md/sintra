@@ -9,6 +9,7 @@ use crate::domain::event::ConversationKind;
 use crate::infrastructure::members::MemberCounts;
 use sintra_shared::ChannelId;
 use std::future::IntoFuture;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use teloxide::Bot;
@@ -35,13 +36,15 @@ pub(crate) struct Poller {
     pub addressing: GroupAddressing,
     pub sink: Arc<dyn InboundSink>,
     pub failure: Arc<Mutex<Option<String>>>,
+    /// Next update id to ask for; outlives the poller so a restart resumes.
+    pub offset: Arc<AtomicI32>,
 }
 
 impl Poller {
     /// Receives until `stop` flips or polling fails for good.
     pub(crate) async fn run(self, mut stop: watch::Receiver<bool>) {
         let counts = MemberCounts::default();
-        let mut offset = 0;
+        let mut offset = self.offset.load(Ordering::SeqCst);
         let mut failures = 0;
         loop {
             let request = self
@@ -59,6 +62,7 @@ impl Poller {
                     failures = 0;
                     for update in updates {
                         offset = update.id.as_offset();
+                        self.offset.store(offset, Ordering::SeqCst);
                         if let UpdateKind::Message(message) = update.kind {
                             self.forward(&message, &counts).await;
                         }
@@ -69,6 +73,9 @@ impl Poller {
                     failures += 1;
                     if is_fatal(&error) || failures >= MAX_FAILURES {
                         self.fail(reason);
+                        // Usually still reachable after a fatal error; the stored
+                        // offset covers the case where it is not.
+                        self.acknowledge(offset).await;
                         return;
                     }
                     tracing::warn!(channel = %self.channel, %reason, "telegram polling failed, retrying");

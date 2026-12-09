@@ -150,3 +150,7 @@ follow [Semantic Versioning](https://semver.org/).
 - `sintra serve` ignored Ctrl-C while the channel supervisor waited on a
   platform that did not answer (up to 30 seconds per channel). Shutdown now
   cancels a reconcile in progress and stops the running channels at once.
+- Telegram: when polling failed for good, the restarted channel asked from
+  offset 0 and answered updates it had handled but not yet confirmed a second
+  time. The offset now outlives the adapter, per bot, and is also confirmed
+  when polling stops on a fatal error.

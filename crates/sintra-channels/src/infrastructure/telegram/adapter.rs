@@ -10,6 +10,7 @@ use crate::domain::event::OutboundMessage;
 use crate::domain::split::{Measure, TELEGRAM_MAX_CHARS, split_message_by};
 use async_trait::async_trait;
 use sintra_shared::{ChannelId, ConversationId, DomainError};
+use std::sync::atomic::AtomicI32;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use teloxide::payloads::{SendChatActionSetters, SendMessageSetters};
@@ -37,17 +38,26 @@ pub struct TelegramChannel {
     addressing: GroupAddressing,
     receiver: Mutex<Option<Receiver>>,
     failure: Arc<Mutex<Option<String>>>,
+    offset: Arc<AtomicI32>,
 }
 
 impl TelegramChannel {
     /// Creates a stopped adapter for `bot`, answering in groups to `addressing`.
-    pub fn new(id: ChannelId, bot: Bot, addressing: GroupAddressing) -> Self {
+    /// Polling starts at `offset` and keeps it current, so an adapter built
+    /// later with the same `offset` does not see handled updates again.
+    pub fn new(
+        id: ChannelId,
+        bot: Bot,
+        addressing: GroupAddressing,
+        offset: Arc<AtomicI32>,
+    ) -> Self {
         Self {
             id,
             bot,
             addressing,
             receiver: Mutex::new(None),
             failure: Arc::new(Mutex::new(None)),
+            offset,
         }
     }
 
@@ -97,6 +107,7 @@ impl Channel for TelegramChannel {
             addressing: self.addressing.clone(),
             sink,
             failure: self.failure.clone(),
+            offset: self.offset.clone(),
         };
         let (stop, stopped) = watch::channel(false);
         let task = tokio::spawn(poller.run(stopped));

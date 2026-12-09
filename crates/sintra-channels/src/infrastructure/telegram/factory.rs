@@ -1,6 +1,7 @@
 //! Builds Telegram adapters for the channel supervisor.
 
 use super::adapter::TelegramChannel;
+use super::offset::UpdateOffsets;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::channel::Channel;
 use crate::domain::factory::{ChannelFactory, ChannelSettings};
@@ -11,9 +12,12 @@ use teloxide::Bot;
 /// Channel id of the Telegram adapter, matching `[channels.telegram]`.
 pub const TELEGRAM: &str = "telegram";
 
-/// Creates [`TelegramChannel`]s from `TELEGRAM_BOT_TOKEN`.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct TelegramFactory;
+/// Creates [`TelegramChannel`]s from `TELEGRAM_BOT_TOKEN`. Adapters for the
+/// same bot share the polling offset, so a restart resumes where the last stopped.
+#[derive(Debug, Default, Clone)]
+pub struct TelegramFactory {
+    offsets: UpdateOffsets,
+}
 
 impl ChannelFactory for TelegramFactory {
     fn id(&self) -> &'static str {
@@ -30,10 +34,13 @@ impl ChannelFactory for TelegramFactory {
                 "TELEGRAM_BOT_TOKEN must look like <bot id>:<secret>, as BotFather issues it",
             ));
         }
+        // Shaped as `<bot id>:<secret>`, checked above; update ids belong to the bot.
+        let bot = token.split_once(':').map_or(token, |(id, _)| id);
         Ok(Arc::new(TelegramChannel::new(
             ChannelId::new(TELEGRAM),
             Bot::new(token),
             GroupAddressing::new(&settings.names),
+            self.offsets.for_bot(bot),
         )))
     }
 }
@@ -59,11 +66,12 @@ mod tests {
     #[test]
     fn rejects_a_malformed_token_without_echoing_it() {
         let settings = ChannelSettings::default();
-        let error = TelegramFactory
+        let factory = TelegramFactory::default();
+        let error = factory
             .create("not a token", &settings)
             .err()
             .expect("rejected");
         assert!(!error.message().contains("not a token"));
-        assert!(TelegramFactory.create("123456:AAE-x_y9", &settings).is_ok());
+        assert!(factory.create("123456:AAE-x_y9", &settings).is_ok());
     }
 }

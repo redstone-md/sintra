@@ -11,7 +11,9 @@ pub fn factories() -> Vec<Arc<dyn ChannelFactory>> {
 
 #[cfg(feature = "telegram")]
 fn telegram() -> Option<Arc<dyn ChannelFactory>> {
-    Some(Arc::new(sintra_channels::telegram::TelegramFactory))
+    Some(Arc::new(
+        sintra_channels::telegram::TelegramFactory::default(),
+    ))
 }
 
 #[cfg(not(feature = "telegram"))]

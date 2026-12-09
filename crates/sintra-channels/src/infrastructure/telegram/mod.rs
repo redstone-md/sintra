@@ -5,6 +5,7 @@ mod error;
 mod factory;
 mod mapping;
 mod members;
+mod offset;
 mod poller;
 
 pub use adapter::TelegramChannel;
