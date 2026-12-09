@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 /// Answers with the queued completions and records what it was asked.
 struct Scripted {
     replies: Mutex<Vec<Completion>>,
-    seen_tools: Mutex<Vec<usize>>,
+    seen_tools: Mutex<Vec<(usize, bool)>>,
 }
 
 #[async_trait::async_trait]
@@ -23,7 +23,10 @@ impl Provider for Scripted {
     }
 
     async fn complete(&self, request: &CompletionRequest) -> Result<Completion, ProviderError> {
-        self.seen_tools.lock().unwrap().push(request.tools.len());
+        self.seen_tools
+            .lock()
+            .unwrap()
+            .push((request.tools.len(), request.forbid_tool_calls));
         Ok(self.replies.lock().unwrap().remove(0))
     }
 }
@@ -104,7 +107,7 @@ async fn a_tool_outside_the_policy_is_hidden_and_refused() {
         .unwrap();
 
     assert_eq!(
-        provider.seen_tools.lock().unwrap()[0],
+        provider.seen_tools.lock().unwrap()[0].0,
         0,
         "denied tools are not offered"
     );
@@ -112,23 +115,28 @@ async fn a_tool_outside_the_policy_is_hidden_and_refused() {
 }
 
 #[tokio::test]
-async fn a_model_stuck_calling_tools_is_made_to_answer() {
+async fn a_model_stuck_calling_tools_is_made_to_answer_without_a_crash() {
     let options = AgentOptions {
         max_tool_rounds: 2,
         ..AgentOptions::default()
     };
-    let (_, chain, provider) = setup(
-        OWNER_ALL,
-        vec![call("time.now"), call("time.now"), text("done")],
-    );
+    // The third reply ignores the ban on tool calls; it must not run or panic.
+    let replies = vec![call("time.now"), call("time.now"), call("time.now")];
+    let (_, chain, provider) = setup(OWNER_ALL, replies);
     let mut registry = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(OWNER_ALL).unwrap()));
     register_builtin(&mut registry);
     let agent = Agent::new(Arc::new(registry), options);
+    let mut history = Vec::new();
     let reply = agent
-        .run(&chain, &owner(), &mut Vec::new(), "loop")
+        .run(&chain, &owner(), &mut history, "loop")
         .await
         .unwrap();
 
-    assert_eq!(reply.reply, "done");
-    assert_eq!(*provider.seen_tools.lock().unwrap(), [1, 1, 0]);
+    assert_eq!(reply.steps.len(), 2);
+    assert_eq!(
+        *provider.seen_tools.lock().unwrap(),
+        [(1, false), (1, false), (1, true)]
+    );
+    let last = history.last().unwrap();
+    assert!(!last.content.is_empty(), "an empty answer is never stored");
 }

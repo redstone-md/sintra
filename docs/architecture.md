@@ -148,7 +148,9 @@ Spotify through librespot as an opt-in plugin. See [music.md](music.md).
 Every provider is an OpenAI-compatible endpoint or the Anthropic Messages API.
 `ProviderChain` tries them in order and moves on after HTTP 429, 5xx or a network
 error, and after 401, 402, 403 or 404 (a missing key or retired model). A
-rejected request (400, 413, 422) is not retried elsewhere. The default chain uses
+rejected request (400, 413, 422) is not retried elsewhere, unless its body
+names an account problem (bad key, empty balance, token limit) or a
+model-specific failure, which some providers report as 400 or 413. The default chain uses
 free tiers: NVIDIA NIM, Gemini, Groq. See [providers.md](providers.md).
 
 `HttpProvider` speaks either wire format and reads its key from `SecretStore`
@@ -163,8 +165,11 @@ one.
 caller may use (`ToolRegistry::visible_specs`) to the chain. For each tool call
 it checks the ACL again, validates the arguments against the tool's JSON
 Schema, runs the tool and returns the output; output from untrusted sources is
-wrapped in `<untrusted>` tags. After six rounds of tool calls the model gets no
-tools and must answer. Calls that need a confirmation are refused for now with
+wrapped in `<untrusted>` tags. Arguments that are not a JSON object are reported
+back as an error. After six rounds of tool calls the next request forbids tool
+calls (`tool_choice: none`) so the model must answer; calls it makes anyway are
+dropped. An empty answer is stored as `(no reply)`, because providers reject
+empty assistant turns in history. Calls that need a confirmation are refused for now with
 `needs_confirmation`; confirmation buttons arrive with the channels (M2).
 
 Until `acl.toml` is loaded, the agent serves only the owner: the dashboard user

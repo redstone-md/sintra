@@ -5,10 +5,14 @@ use crate::domain::reply::{AgentReply, Step, StepStatus};
 use serde_json::Value;
 use sintra_identity::Decision;
 use sintra_llm::{
-    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, ToolCall, Usage,
+    Completion, CompletionRequest, INVALID_JSON, Message, ProviderChain, ProviderError, Role,
+    ToolCall, Usage,
 };
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
+
+/// Stored in place of an empty final answer.
+const EMPTY_REPLY: &str = "(no reply)";
 
 /// Limits of one turn.
 #[derive(Debug, Clone, Copy)]
@@ -55,20 +59,18 @@ impl Agent {
         let mut usage: Option<Usage> = None;
         let tools = self.tools.visible_specs(ctx);
         for round in 0..=self.options.max_tool_rounds {
-            // The last round offers no tools, which forces a text answer.
-            let offered = if round < self.options.max_tool_rounds {
-                tools.clone()
-            } else {
-                Vec::new()
-            };
+            // The last round forbids tool calls, which forces a text answer.
+            let last = round == self.options.max_tool_rounds;
             let request = CompletionRequest {
                 messages: self.messages(history, &turn),
-                tools: offered,
+                tools: tools.clone(),
                 max_tokens: 0,
+                forbid_tool_calls: last,
             };
             let completion = chain.complete(&request).await?;
             usage = add(usage, completion.usage);
-            if completion.tool_calls.is_empty() {
+            // A provider that ignores the ban gets its calls dropped, not run.
+            if completion.tool_calls.is_empty() || last {
                 return Ok(self.finish(history, turn, completion, usage, steps));
             }
             turn.push(Message {
@@ -84,7 +86,9 @@ impl Agent {
                 steps.push(step);
             }
         }
-        unreachable!("the last round offers no tools, so it returns above")
+        Err(ProviderError::Unavailable(
+            "the agent made no completion".into(),
+        ))
     }
 
     fn messages(&self, history: &[Message], turn: &[Message]) -> Vec<Message> {
@@ -103,7 +107,12 @@ impl Agent {
         usage: Option<Usage>,
         steps: Vec<Step>,
     ) -> AgentReply {
-        turn.push(Message::text(Role::Assistant, completion.text.clone()));
+        // History never holds an empty assistant turn: providers reject one.
+        let stored = match completion.text.trim() {
+            "" => EMPTY_REPLY.to_owned(),
+            _ => completion.text.clone(),
+        };
+        turn.push(Message::text(Role::Assistant, stored));
         history.extend(turn);
         AgentReply {
             reply: completion.text,
@@ -135,6 +144,12 @@ impl Agent {
                     "needs a confirmation this channel cannot ask for".into(),
                 );
             }
+        }
+        if let Some(raw) = call.arguments.get(INVALID_JSON) {
+            return step(
+                StepStatus::Error,
+                format!("arguments are not valid JSON: {raw}"),
+            );
         }
         if let Err(reason) = validate(&tool.spec().parameters, &call.arguments) {
             return step(StepStatus::Error, format!("invalid arguments: {reason}"));
