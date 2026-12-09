@@ -1,0 +1,13 @@
+# Documentation
+
+**English** · [Русский](README.ru.md)
+
+| Page | Covers |
+|---|---|
+| [architecture.md](architecture.md) | Processes, crates, the voice turn, identity, roadmap |
+| [voice.md](voice.md) | Local speech on a Pi 4, wake word, latency and RAM budgets |
+| [music.md](music.md) | Music commands, sources, Spotify caveats |
+| [providers.md](providers.md) | Free LLM and speech providers |
+| [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |
+| [configuration.md](configuration.md) | `sintra.toml`, environment variables, `acl.toml` |
+| [adr/](adr/) | Architecture decision records |

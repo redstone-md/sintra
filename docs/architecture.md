@@ -1,0 +1,156 @@
+# Architecture
+
+Sintra is a self-hosted assistant that talks in Discord voice and text, Telegram,
+Slack and on smart speakers. It uses MCP servers and skills, and it runs on a
+Raspberry Pi 4 with 4 GB of RAM.
+
+## Processes
+
+```mermaid
+flowchart LR
+    subgraph pi["Raspberry Pi 4"]
+        core["sintra<br/>agent, channels, Discord voice,<br/>music mixer, tools, memory"]
+        speech["sintra-speech<br/>VAD, STT, TTS, wake word<br/>(sherpa-onnx)"]
+        core <-- "UDS: PCM frames + events" --> speech
+    end
+    discord(("Discord<br/>gateway + voice"))
+    tg(("Telegram"))
+    slack(("Slack"))
+    llm(("OpenAI-compatible LLMs<br/>NIM, Gemini, Groq, ..."))
+    mcp["MCP servers<br/>(child processes or HTTP)"]
+    music(("radio-browser, SoundCloud,<br/>YouTube, Spotify"))
+    core --- discord & tg & slack
+    core --> llm
+    core --> mcp
+    core --> music
+```
+
+- **`sintra`** is one Rust binary. It holds the Discord gateway and voice
+  connection (`serenity` + `songbird` with `davey` for DAVE end-to-end
+  encryption) in the same process, so no split handshake is needed.
+- **`sintra-speech`** is a separate binary and the only one with native ML code:
+  ONNX Runtime, sherpa-onnx and the espeak-ng phonemizer used by Piper. A crash
+  there cannot take the agent down, and the process can run on another machine
+  in the LAN. The protocol is in `crates/sintra-speech-protocol`.
+- Cloud speech providers, when enabled, are called from `sintra` directly; they
+  are plain WebSocket or HTTP clients.
+
+Both binaries are GPL-3.0-or-later.
+
+## Crates
+
+Code is grouped by domain. Each crate keeps its layers inside:
+`domain/` (types and ports, no I/O), `application/` (use cases over the ports)
+and, once adapters land, `infrastructure/` (Discord, HTTP, SQLite).
+
+| Crate | Domain |
+|---|---|
+| `sintra-shared` | Shared kernel: `DomainError`, typed ids, `Locale` |
+| `sintra-identity` | Principals, roles, assurance, `acl.toml` policy, `ToolGate` |
+| `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback |
+| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry` |
+| `sintra-channels` | `Channel` port, capability flags, inbound and outbound events |
+| `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
+| `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
+| `sintra-config` | `sintra.toml` schema, hardware profiles, validation |
+| `sintra-speech-protocol` | Messages between `sintra` and `sintra-speech` |
+| `sintra` | Composition root and CLI |
+
+Dependencies point inward: adapters depend on ports, ports depend on the shared
+kernel, and no domain reaches into another's internals.
+
+## Flow of one voice turn
+
+1. `songbird` delivers decoded audio per speaker. The voice gateway maps each
+   SSRC to a Discord user id, so the speaker is known with `Assurance::Account`.
+2. The core resamples to 16 kHz and streams 20 ms frames to `sintra-speech`.
+3. `sintra-speech` runs VAD, keyword spotting and streaming STT, and returns
+   `Activity`, `Wake`, `Partial` and `Final` events.
+4. `Addressing` decides whether the phrase was meant for Sintra (see listening
+   modes below) and strips the name.
+5. `FastPath` handles music, volume and transport commands in milliseconds
+   without the LLM: "Синтра, включи джаз", "погромче", "следующую".
+6. Anything else becomes an `InboundEvent` for the agent. The agent builds the
+   prompt, shows the model only tools the `ToolGate` allows, and calls the
+   `ProviderChain`.
+7. The reply is cut into clauses and sent to `sintra-speech` for synthesis while
+   the model is still generating. Audio goes into the room mixer, which ducks
+   music under speech.
+
+## Listening modes
+
+Configured per room in `[voice] listen`; any active mode can trigger.
+
+| Mode | Trigger | Cost |
+|---|---|---|
+| `addressed` | The name at the start or end of a phrase, matched on the transcript | Needs STT on every phrase |
+| `wake` | Keyword spotting on the audio | Cheap; STT starts after the wake word |
+| `open` | Every phrase | For one-to-one calls |
+
+Unaddressed speech is dropped as soon as it is classified; transcripts of it are
+not kept.
+
+## Identity and access
+
+Every event resolves to a `Principal` with roles and an `Assurance` level:
+`Account` (platform user id, including Discord voice), `Voiceprint` (planned) or
+`Room` (a speaker that only knows its location).
+
+`acl.toml` holds ordered rules: roles × capability globs × minimum assurance ×
+confirmation × maximum audience. The first matching rule decides, and no match
+means deny. Denied tools are hidden from the model. A weak identity escalates to
+an owner confirmation in a direct message. Private memory is not spoken in a room
+with more than one listener.
+
+## Music
+
+`SourceRouter` orders sources per request:
+
+- a source named in the phrase ("на радио", "from soundcloud") is the only candidate;
+- a genre or mood ("джаз", "some lofi") goes to internet radio first;
+- a specific artist or track goes to catalogue sources first.
+
+Sources: radio-browser.info, yt-dlp (SoundCloud, YouTube), local files, and
+Spotify through librespot as an opt-in plugin. See [music.md](music.md).
+
+## LLM
+
+Every provider is an OpenAI-compatible endpoint or the Anthropic Messages API.
+`ProviderChain` tries them in order and moves on after HTTP 429, 5xx or a network
+error. A rejected request (other 4xx) is not retried elsewhere. The default chain
+uses free tiers: NVIDIA NIM, Gemini, Groq. See [providers.md](providers.md).
+
+## Memory and privacy
+
+- Sessions: one per peer in direct messages, one per thread or voice room in
+  shared spaces.
+- Storage: SQLite with FTS5; vectors (`sqlite-vec`) only when an embedder is
+  configured.
+- Audio lives in RAM ring buffers and is zeroed after use. Nothing is written to
+  disk unless a recording is explicitly requested by a principal with the
+  `voice.record` capability.
+
+## Performance targets
+
+End of speech to first audio, p50:
+
+| Setup | Target |
+|---|---|
+| Fast-path command (no LLM), Pi 4 | ≤ 1.0 s to acknowledgement |
+| Local STT and TTS on Pi 4, cloud LLM | ≤ 2.0 s |
+| Cloud STT, LLM and TTS | ≤ 1.2 s |
+
+Budget and measured model numbers: [voice.md](voice.md).
+
+## Roadmap
+
+| Milestone | Scope |
+|---|---|
+| M0 | Spikes: DAVE receive with `songbird` on a live channel; Pi 4 benchmark of streaming Zipformer ru/en, Piper ru/en and keyword spotting |
+| M1 | Text MVP: Telegram and Discord text, agent loop with streaming, ACL, SQLite memory, arm64 releases |
+| M2 | MCP client (`rmcp`), skills with lock file and sandbox, Slack, confirmation buttons |
+| M3 | Discord voice: speaker pipelines, fast path, music (radio, yt-dlp), mixer with ducking, barge-in |
+| M4 | `sintra-speech` with local STT, TTS and wake word; Pi 4 profile |
+| M5 | Spotify plugin, smart speakers (ESPHome satellites) |
+
+Decisions behind this design are in [adr/](adr/).

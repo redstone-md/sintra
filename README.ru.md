@@ -1,0 +1,134 @@
+<div align="center">
+
+<img src="docs/assets/banner.svg" alt="Sintra" width="100%">
+
+[English](README.md) · **Русский**
+
+[![CI](https://img.shields.io/github/actions/workflow/status/redstone-md/sintra/ci.yml?branch=main&label=CI)](https://github.com/redstone-md/sintra/actions)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange)](rust-toolchain.toml)
+
+Sintra — открытый self-hosted ИИ-ассистент. Он сидит в голосовом канале
+Discord, в Telegram и Slack, откликается на своё имя, включает музыку и меняет
+громкость по команде, а для дел использует MCP-серверы и скиллы. Написан на Rust
+и рассчитан на Raspberry Pi 4 с 4 ГБ памяти: распознавание и синтез речи
+работают прямо на Pi.
+
+</div>
+
+> **Статус:** ранняя разработка. Работают доменная модель, политика доступа,
+> грамматики команд на русском и английском и CLI. Каналы, речь и
+> воспроизведение музыки в работе; см. [роадмап](docs/architecture.md#roadmap).
+
+## Содержание
+
+- [Возможности](#возможности)
+- [Быстрый старт](#быстрый-старт)
+- [Использование](#использование)
+- [Конфигурация](#конфигурация)
+- [Структура проекта](#структура-проекта)
+- [Документация](#документация)
+- [Как внести вклад](#как-внести-вклад)
+- [Лицензия](#лицензия)
+
+## Возможности
+
+- **Живёт в голосовом Discord:** знает, кто говорит, по аккаунту Discord и
+  отвечает голосом; поддерживает сквозное шифрование голоса (DAVE).
+- **Музыка как у умной колонки:** «Синтра, включи джаз» запускает джазовое
+  радио; «громче», «чуть тише», «громкость сорок», «следующую» срабатывают без
+  ожидания LLM.
+- **Русский и английский на равных:** грамматики, голоса и модели речи для обоих
+  языков.
+- **Работает на Raspberry Pi 4:** VAD, распознавание и синтез речи локально на
+  четырёх ядрах Cortex-A72; LLM — любой OpenAI-совместимый endpoint.
+- **Бесплатные провайдеры цепочкой:** NVIDIA NIM, Gemini, Groq, OpenRouter или
+  свой llama.cpp; при лимите Sintra переходит к следующему.
+- **Сначала права доступа:** роли, уровень доверия к личности и размер аудитории
+  проверяются перед каждым вызовом инструмента; запрещённые инструменты модель
+  не видит.
+- **Приватность по умолчанию:** звук хранится только в памяти и не пишется на
+  диск, пока вы не попросите запись.
+- **Расширения без Rust:** MCP-серверы и скиллы на любом языке.
+
+## Быстрый старт
+
+Нужны Rust 1.89 или новее и Git.
+
+```bash
+git clone https://github.com/redstone-md/sintra.git
+cd sintra
+cargo build --release
+./target/release/sintra check-config --config configs/sintra.example.toml
+```
+
+## Использование
+
+Посмотреть, как Sintra понимает фразу:
+
+```bash
+./target/release/sintra parse "Синтра, включи джаз на радио"
+```
+
+```json
+{
+  "addressed": true,
+  "fast_intent": { "Play": { "source": "radio", "text": "джаз" } },
+  "text": "включи джаз на радио"
+}
+```
+
+Полный список музыкальных команд и команд громкости — в
+[docs/music.md](docs/music.md).
+
+## Конфигурация
+
+| Переменная | По умолчанию | Описание |
+|---|---|---|
+| `SINTRA_CONFIG` | `sintra.toml` | Путь к файлу конфигурации |
+| `SINTRA_LOG` | не задана | Фильтр логов, например `info` |
+| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Ключи провайдеров, имена задаются в `sintra.toml` |
+
+Все параметры: [docs/configuration.md](docs/configuration.md).
+
+## Структура проекта
+
+```
+crates/
+├── sintra/                  # бинарник: сборка зависимостей и CLI
+├── sintra-shared/           # ошибки, типизированные id, языки
+├── sintra-identity/         # пользователи, роли, acl.toml, проверка инструментов
+├── sintra-llm/              # порт провайдера и цепочка с переключением
+├── sintra-tools/            # порт инструмента и реестр с учётом прав
+├── sintra-channels/         # порт канала для Discord, Telegram, Slack, устройств
+├── sintra-media/            # источники музыки, маршрутизация, словарь жанров
+├── sintra-voice/            # обращение по имени, грамматики быстрых команд
+├── sintra-config/           # схема sintra.toml и профили железа
+└── sintra-speech-protocol/  # сообщения между sintra и sintra-speech
+```
+
+## Документация
+
+- [Архитектура](docs/architecture.md)
+- [Голос на Raspberry Pi](docs/voice.md)
+- [Музыка](docs/music.md)
+- [Провайдеры](docs/providers.md)
+- [Начало работы](docs/getting-started.md)
+- [Конфигурация](docs/configuration.md)
+- [Решения (ADR)](docs/adr/)
+- [Список изменений](CHANGELOG.md)
+
+Страницы документации написаны на английском.
+
+## Как внести вклад
+
+1. Создайте ветку: `feature/short-description` ([Conventional Branch](https://conventional-branch.github.io/)).
+2. Пишите коммиты по [Conventional Commits](https://www.conventionalcommits.org/): `feat(voice): add a phrase`.
+3. Запустите проверки: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`.
+4. Откройте pull request в `main`.
+
+Файлы исходников не длиннее 300 строк; CI это проверяет.
+
+## Лицензия
+
+GPL-3.0-or-later. См. [LICENSE](LICENSE).

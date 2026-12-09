@@ -1,0 +1,15 @@
+# Документация
+
+[English](README.md) · **Русский**
+
+Страницы написаны на английском.
+
+| Страница | О чём |
+|---|---|
+| [architecture.md](architecture.md) | Процессы, крейты, голосовой цикл, идентификация, роадмап |
+| [voice.md](voice.md) | Локальная речь на Pi 4, wake word, бюджеты задержки и памяти |
+| [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
+| [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |
+| [getting-started.md](getting-started.md) | Сборка, тесты, CLI, кросс-компиляция |
+| [configuration.md](configuration.md) | `sintra.toml`, переменные окружения, `acl.toml` |
+| [adr/](adr/) | Архитектурные решения (ADR) |
