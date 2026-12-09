@@ -119,3 +119,6 @@ follow [Semantic Versioning](https://semver.org/).
   documented way to find your account id in the log never worked and anyone
   could spend the owner's LLM quota. `[guests]` and the guest rule are now
   commented out.
+- `sintra.db` and its `-wal` and `-shm` files were created under the process
+  umask, often readable by every local account. They are now 0600 on Unix,
+  and an existing database is narrowed at start.

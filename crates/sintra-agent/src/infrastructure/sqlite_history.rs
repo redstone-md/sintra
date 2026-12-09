@@ -46,6 +46,7 @@ impl SqliteHistory {
         max_sessions: usize,
         max_messages: usize,
     ) -> Result<Self, HistoryError> {
+        create_private(path)?;
         let connection = Connection::open(path).map_err(storage("open the database"))?;
         connection
             .busy_timeout(BUSY_TIMEOUT)
@@ -60,6 +61,11 @@ impl SqliteHistory {
         connection
             .execute_batch(SCHEMA)
             .map_err(storage("create the schema"))?;
+        for suffix in ["-wal", "-shm"] {
+            let mut sidecar = path.as_os_str().to_owned();
+            sidecar.push(suffix);
+            restrict(Path::new(&sidecar))?;
+        }
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
             max_sessions: max_sessions.max(1),
@@ -148,6 +154,37 @@ impl HistoryStore for SqliteHistory {
         })
         .await
     }
+}
+
+/// Creates the database file readable by its owner only, or narrows an
+/// existing one: it holds every conversation, tool results included.
+fn create_private(path: &Path) -> Result<(), HistoryError> {
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).append(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
+        .open(path)
+        .map_err(|e| HistoryError::Storage(format!("cannot create the database: {e}")))?;
+    restrict(path)
+}
+
+/// Sets owner-only permissions on `path` if it exists. SQLite gives its WAL
+/// and shared-memory files the database's mode, but files left by an older
+/// run may still be readable by others.
+fn restrict(path: &Path) -> Result<(), HistoryError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if path.exists() {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).map_err(
+                |e| HistoryError::Storage(format!("cannot restrict {}: {e}", path.display())),
+            )?;
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
 }
 
 fn now_millis() -> i64 {

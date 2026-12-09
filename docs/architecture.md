@@ -222,7 +222,8 @@ empty assistant turns in history. Calls that need a confirmation are refused for
 The dashboard user (signed in with the gateway token) and `sintra chat` act as
 the owner. History between turns goes through the `HistoryStore` port.
 `SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
-updated_at)`) in `sintra.db` with WAL and a busy timeout, runs every query on
+updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
+busy timeout, runs every query on
 Tokio's blocking pool, keeps the last 40 messages of each conversation starting
 at a user message, and prunes all but the 500 most recently updated
 conversations. A row that fails to parse is dropped with a warning.

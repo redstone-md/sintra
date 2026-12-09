@@ -50,3 +50,22 @@ async fn a_corrupt_row_is_dropped_instead_of_failing() {
     store.save("discord:9", turn("b")).await.unwrap();
     assert_eq!(store.history("discord:9").await.unwrap(), turn("b"));
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn the_database_is_readable_by_its_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(SqliteHistory::FILE_NAME);
+    std::fs::write(&path, b"").unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let store = SqliteHistory::open(&path, 8, 40).unwrap();
+    store.save("telegram:1", turn("a")).await.unwrap();
+    for name in ["sintra.db", "sintra.db-wal", "sintra.db-shm"] {
+        let mode = std::fs::metadata(dir.path().join(name))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600, "{name}");
+    }
+}

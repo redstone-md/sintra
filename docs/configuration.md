@@ -129,7 +129,9 @@ dashboard chat under `dashboard:<session>`, channel conversations under
 topic), and `sintra chat --session` under `cli:<name>`. Each
 conversation keeps its last 40 messages and the database its 500 most recently
 used conversations. A row that cannot be read is dropped with a warning. The
-file holds message text: keep it private like the secrets file.
+file holds message text and tool results, so on Unix Sintra creates it and its
+`-wal` and `-shm` files with mode 0600 and narrows an existing file to 0600
+at start, like the secrets file.
 
 ## `acl.toml`
 
