@@ -6,7 +6,7 @@ work; channels and speech are being built (see the roadmap in
 
 ## Prerequisites
 
-- Rust 1.89 or newer (`rustup` installs the toolchain pinned in `rust-toolchain.toml`).
+- Rust 1.89 or newer (`rustup` installs the stable toolchain set in `rust-toolchain.toml`).
 - Git.
 
 ## Build and test
@@ -35,10 +35,22 @@ See how a phrase is understood:
 ```json
 {
   "addressed": true,
-  "fast_intent": { "Play": { "source": "radio", "text": "джаз" } },
-  "text": "включи джаз на радио"
+  "text": "включи джаз на радио",
+  "fast_intent": { "Play": { "text": "джаз", "source": "radio" } }
 }
 ```
+
+Start the HTTP gateway for the web dashboard:
+
+```bash
+export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
+./target/release/sintra serve --config configs/sintra.example.toml
+curl -H "Authorization: Bearer $SINTRA_GATEWAY_TOKEN" http://127.0.0.1:7400/api/v1/status
+```
+
+Add `--web-dir <path>` to serve the built dashboard from the same address.
+Routes and flags: [architecture.md](architecture.md#gateway),
+[configuration.md](configuration.md#sintra-serve).
 
 ## Checks before a commit
 

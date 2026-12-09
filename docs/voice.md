@@ -33,8 +33,10 @@ The English default voice is chosen in M0 after checking its dataset licence.
 
 No ready model for "Синтра" exists. Options, in order of preference:
 
-1. **Addressed mode** (default, no training): the name is matched on the
-   streaming transcript. Works for both languages today.
+1. **Addressed mode** (no training): the name is matched on the streaming
+   transcript. Works for both languages today. The default `listen` turns on
+   both `wake` and `addressed`, so this mode works while no wake model is
+   installed.
 2. **sherpa-onnx keyword spotting** with the keyword "sintra" spelled in
    English tokens. No training; whether it fires reliably for Russian speakers
    is measured in M0.
