@@ -113,18 +113,25 @@ error. Each channel's state (`disabled`, `missing_token`, `starting`,
 reads. Ctrl-C stops the gateway, then every adapter.
 
 A running adapter pushes `InboundEvent`s to the `ChannelHost`, which returns at
-once and handles each event in its own task:
+once:
 
 1. The `Directory` from `acl.toml` resolves `<channel>:<sender>` to a person or
    a guest; anyone else is ignored and logged by account only.
-2. Empty text or more than 4000 characters gets a short reply instead of a turn.
-3. Turns of one conversation run one at a time; later messages wait.
-4. The agent runs with `Assurance::Account` and an audience of 1 for a direct
+2. A token bucket per principal limits turns: none for the owner, 10 at once
+   then one per 6 seconds for people, 3 at once then one per 20 seconds for
+   guests. A message over the limit is dropped and logged.
+3. The event joins its conversation's queue in arrival order. Turns of one
+   conversation run one at a time in that order, and at most 3 wait; later
+   ones are dropped and the sender is told once that Sintra is busy. At most
+   4 channel turns run at once across all conversations.
+4. Empty text or more than 4000 characters gets a short reply instead of a turn.
+5. The agent runs with `Assurance::Account` and an audience of 1 for a direct
    chat, the member count for a group when known, and an unlimited audience
    otherwise, so every `max_audience` rule denies.
-5. History is loaded and saved under `<channel>:<conversation>`.
-6. The reply goes back through the running channel, which splits it at the
-   platform limit (Telegram 4096, Discord 2000 characters). When every provider
+6. History is loaded and saved under `<channel>:<conversation>`; when it cannot
+   be read, the turn runs without it and nothing is saved.
+7. The reply goes back through the running channel, which splits it at the
+   platform limit (Telegram 4096 UTF-16 units, Discord 2000 characters). When every provider
    fails, the person gets "the language model is unavailable" in Russian or
    English and the log gets the error class.
 

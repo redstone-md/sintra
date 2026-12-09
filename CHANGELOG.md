@@ -129,3 +129,12 @@ follow [Semantic Versioning](https://semver.org/).
 - Channels: when a conversation's history could not be read, the turn still
   ran and its save replaced the stored conversation with that one exchange.
   The history is now left untouched when it could not be read.
+- Channels: every inbound message became a task with no limit, so a guest
+  could queue thousands of agent turns and use up the owner's LLM quota.
+  Now each conversation runs one turn with at most 3 waiting (later ones are
+  dropped with a one-time "busy" reply), people other than the owner are
+  rate-limited per principal (guests more strictly), and at most 4 channel
+  turns run at once. Limits are in `docs/configuration.md`.
+- Channels: messages of one conversation could be answered out of order,
+  because each spawned task raced for the conversation's lock. They now queue
+  in the order the adapter received them.

@@ -14,6 +14,8 @@ pub enum Notice {
     },
     /// Every LLM provider failed.
     LlmUnavailable,
+    /// Too many messages wait in the conversation; later ones were dropped.
+    Busy,
 }
 
 impl Notice {
@@ -33,6 +35,14 @@ impl Notice {
             }
             (Self::LlmUnavailable, Locale::En) => {
                 "The language model is unavailable right now. Try again later.".to_owned()
+            }
+            (Self::Busy, Locale::Ru) => {
+                "Я ещё отвечаю на прошлые сообщения, новые пропускаю. Напишите чуть позже."
+                    .to_owned()
+            }
+            (Self::Busy, Locale::En) => {
+                "I'm still answering earlier messages and skip new ones. Write again in a moment."
+                    .to_owned()
             }
         }
     }

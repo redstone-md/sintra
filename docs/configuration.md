@@ -170,6 +170,14 @@ group of unknown size counts as unlimited, so any `max_audience` rule denies
 there rather than guess, and `max_audience = 1` keeps private data out of
 groups.
 
+Channel turns have fixed limits, so no sender can run up the LLM bill. The
+owner is never rate-limited; other people may start 10 turns at once and then
+one every 6 seconds, guests 3 at once and then one every 20 seconds. Messages
+over the limit are dropped and logged with the principal id. In each
+conversation one turn runs and at most 3 wait, in arrival order; further
+messages are dropped and the sender is told once that Sintra is busy. At most
+4 channel turns run at once.
+
 Rules are ordered. The first rule whose roles and capability globs match
 decides; no match means deny.
 

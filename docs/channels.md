@@ -11,6 +11,9 @@ Every channel works the same way:
   который час?", "what time is it, Sintra?"). The mention or the name is
   removed before the text reaches the model;
 - messages from bots, and from accounts `acl.toml` does not list, are ignored;
+- messages of one chat are answered one at a time in the order they came; at
+  most 3 wait, and people other than the owner are rate-limited
+  ([configuration.md](configuration.md#acltoml));
 - long replies are split at paragraph, line or space boundaries.
 
 | | Telegram | Discord |

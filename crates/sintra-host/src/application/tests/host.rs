@@ -3,7 +3,6 @@
 use super::{FakeChannel, message};
 use crate::{ChainSource, ChannelHost, ChannelRegistry};
 use sintra_agent::{Agent, AgentOptions, HistoryError, HistoryStore, SessionStore};
-use sintra_channels::InboundSink;
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{Completion, CompletionRequest, Message, Provider, ProviderChain, ProviderError};
 use std::sync::Arc;
@@ -41,18 +40,18 @@ impl ChainSource for Fixed {
     }
 }
 
-const ACL: &str = "[[people]]\nid = \"alex\"\nroles = [\"owner\"]\naccounts = [\"telegram:1\"]\n\
+pub(super) const ACL: &str = "[[people]]\nid = \"alex\"\nroles = [\"owner\"]\naccounts = [\"telegram:1\"]\n\
                    [[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
 
-struct Setup {
-    host: ChannelHost,
-    channel: Arc<FakeChannel>,
-    history: Arc<SessionStore>,
+pub(super) struct Setup {
+    pub(super) host: ChannelHost,
+    pub(super) channel: Arc<FakeChannel>,
+    pub(super) history: Arc<SessionStore>,
 }
 
-fn setup(fail: bool) -> Setup {
+pub(super) fn setup(fail: bool) -> Setup {
     let history = Arc::new(SessionStore::new(8, 40));
-    let (host, channel) = setup_with(fail, history.clone());
+    let (host, channel) = setup_with(ACL, fail, history.clone());
     Setup {
         host,
         channel,
@@ -60,8 +59,12 @@ fn setup(fail: bool) -> Setup {
     }
 }
 
-fn setup_with(fail: bool, history: Arc<dyn HistoryStore>) -> (ChannelHost, Arc<FakeChannel>) {
-    let acl = Acl::from_toml(ACL).unwrap();
+pub(super) fn setup_with(
+    acl: &str,
+    fail: bool,
+    history: Arc<dyn HistoryStore>,
+) -> (ChannelHost, Arc<FakeChannel>) {
+    let acl = Acl::from_toml(acl).unwrap();
     let tools = sintra_tools::ToolRegistry::new(ToolGate::new(acl.policy));
     let agent = Agent::new(Arc::new(tools), AgentOptions::default());
     let chain = ProviderChain::new(vec![Arc::new(Scripted { fail }) as Arc<dyn Provider>]);
@@ -129,19 +132,8 @@ async fn a_failed_chain_answers_with_a_localized_notice() {
 #[tokio::test]
 async fn an_unreadable_history_is_not_overwritten() {
     let history = Arc::new(Unreadable::default());
-    let (host, channel) = setup_with(false, history.clone());
+    let (host, channel) = setup_with(ACL, false, history.clone());
     host.handle(message("1", "100", "hi")).await;
     assert_eq!(channel.texts(), ["seen 2"], "the turn still runs");
     assert_eq!(history.saves.load(Ordering::SeqCst), 0);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn turns_of_one_conversation_run_one_at_a_time() {
-    let s = setup(false);
-    s.host.push(message("1", "100", "one")).await;
-    s.host.push(message("1", "100", "two")).await;
-    let mut texts = s.channel.wait_for(2).await;
-    texts.sort();
-    // Run in parallel, both turns would see only the system prompt and their message.
-    assert_eq!(texts, ["seen 2", "seen 4"]);
 }

@@ -1,6 +1,7 @@
 //! Runs agent turns for messages from chat channels.
 
-use crate::application::lanes::ConversationLanes;
+use crate::application::lanes::{Admission, ConversationLanes};
+use crate::application::rates::TurnRates;
 use crate::application::registry::ChannelRegistry;
 use crate::domain::chain_source::ChainSource;
 use crate::domain::notice::Notice;
@@ -12,9 +13,15 @@ use sintra_shared::{ChannelId, ConversationId, Locale};
 use sintra_tools::ToolContext;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::Semaphore;
 
 /// How often the typing indicator is renewed; platforms drop it after about five seconds.
 const TYPING_EVERY: Duration = Duration::from_secs(4);
+/// Channel turns running at once across all conversations; more wait for a slot.
+const MAX_TURNS: usize = 4;
+
+/// A resolved sender's event, waiting for its turn.
+type Job = (Principal, InboundEvent);
 
 /// The [`InboundSink`] adapters push to. Cheap to clone.
 #[derive(Clone)]
@@ -28,7 +35,9 @@ struct Inner {
     directory: Directory,
     history: Arc<dyn HistoryStore>,
     channels: Arc<ChannelRegistry>,
-    lanes: ConversationLanes,
+    lanes: ConversationLanes<Job>,
+    rates: TurnRates,
+    turns: Semaphore,
 }
 
 impl ChannelHost {
@@ -48,6 +57,8 @@ impl ChannelHost {
                 history,
                 channels,
                 lanes: ConversationLanes::default(),
+                rates: TurnRates::default(),
+                turns: Semaphore::new(MAX_TURNS),
             }),
         }
     }
@@ -58,22 +69,51 @@ impl ChannelHost {
     }
 
     /// Handles one event to the end: resolve, run the turn, save, reply.
-    /// Turns of one conversation run one at a time; later ones wait.
+    /// Unlike [`push`](InboundSink::push) it neither queues nor rate-limits,
+    /// so the caller orders the events.
     pub async fn handle(&self, event: InboundEvent) {
-        let inner = &self.inner;
+        if let Some(principal) = self.resolve(&event) {
+            self.turn(principal, event).await;
+        }
+    }
+
+    /// The sender's principal, or `None` for an account `acl.toml` does not list.
+    fn resolve(&self, event: &InboundEvent) -> Option<Principal> {
         let message_locale = Locale::detect(&event.text);
-        let Some(principal) =
-            inner
-                .directory
-                .resolve(&event.channel, &event.sender, message_locale)
-        else {
+        let principal = self
+            .inner
+            .directory
+            .resolve(&event.channel, &event.sender, message_locale);
+        if principal.is_none() {
             // Only the account, so the owner can copy it into acl.toml; never the text.
             tracing::info!(
                 account = %format!("{}:{}", event.channel, event.sender),
                 "ignoring a message from an account acl.toml does not list"
             );
-            return;
-        };
+        }
+        principal
+    }
+
+    /// Runs the turns of one conversation in order until its queue is empty.
+    fn run_lane(&self, key: String, first: Job) {
+        let host = self.clone();
+        tokio::spawn(async move {
+            // Closes the lane if a turn panics, so later messages are not refused forever.
+            let abandon = LaneGuard {
+                host: &host,
+                key: &key,
+            };
+            let mut next = Some(first);
+            while let Some((principal, event)) = next {
+                host.turn(principal, event).await;
+                next = host.inner.lanes.next(&key);
+            }
+            std::mem::forget(abandon);
+        });
+    }
+
+    async fn turn(&self, principal: Principal, event: InboundEvent) {
+        let inner = &self.inner;
         let text = event.text.trim();
         let length = text.chars().count();
         if length == 0 || length > MAX_MESSAGE_CHARS {
@@ -88,7 +128,8 @@ impl ChannelHost {
             return;
         }
         let key = Self::history_key(&event.channel, &event.conversation);
-        let _turn = inner.lanes.enter(&key).await;
+        // Never closed, so acquiring cannot fail.
+        let _slot = inner.turns.acquire().await;
         let typing = self.show_typing(&event);
         let reply = self.run_turn(&key, principal.clone(), &event, text).await;
         typing.abort();
@@ -167,8 +208,28 @@ impl ChannelHost {
 #[async_trait]
 impl InboundSink for ChannelHost {
     async fn push(&self, event: InboundEvent) {
-        let host = self.clone();
-        tokio::spawn(async move { host.handle(event).await });
+        let Some(principal) = self.resolve(&event) else {
+            return;
+        };
+        if !self.inner.rates.allow(&principal) {
+            tracing::info!(principal = %principal.id, "dropping a message over the rate limit");
+            return;
+        }
+        let key = Self::history_key(&event.channel, &event.conversation);
+        // Admitted here, in the order the adapter pushes, so turns keep that order.
+        match self.inner.lanes.admit(&key, (principal, event)) {
+            Admission::Run(job) => self.run_lane(key, job),
+            Admission::Queued => {}
+            Admission::Full { job, first } => {
+                let (principal, event) = job;
+                tracing::info!(principal = %principal.id, "dropping a message: the conversation is busy");
+                if first {
+                    let host = self.clone();
+                    let notice = Notice::Busy.text(principal.locale);
+                    tokio::spawn(async move { host.reply(&event, notice).await });
+                }
+            }
+        }
     }
 
     fn knows(&self, channel: &ChannelId, sender: &str) -> bool {
@@ -177,5 +238,17 @@ impl InboundSink for ChannelHost {
             .directory
             .resolve(channel, sender, Locale::En)
             .is_some()
+    }
+}
+
+/// Drops a lane whose runner is unwinding; forgotten when the runner ends normally.
+struct LaneGuard<'a> {
+    host: &'a ChannelHost,
+    key: &'a str,
+}
+
+impl Drop for LaneGuard<'_> {
+    fn drop(&mut self) {
+        self.host.inner.lanes.abandon(self.key);
     }
 }

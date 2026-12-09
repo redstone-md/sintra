@@ -1,6 +1,7 @@
 //! Fakes shared by the host and supervisor tests.
 
 mod host;
+mod queue;
 mod supervisor;
 
 use async_trait::async_trait;
