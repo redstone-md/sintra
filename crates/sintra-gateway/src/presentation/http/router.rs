@@ -5,7 +5,7 @@ use crate::presentation::http::{auth, handlers};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 use std::path::Path;
 use std::sync::Arc;
 use tower_http::services::{ServeDir, ServeFile};
@@ -30,6 +30,9 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/catalog/presets", get(handlers::presets))
         .route("/catalog/presets/{id}/models", get(handlers::models))
         .route("/parse", post(handlers::parse))
+        .route("/chat", post(handlers::chat))
+        .route("/chat/{session}", delete(handlers::reset_chat))
+        .route("/providers/test", post(handlers::test_provider))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(
             services.clone(),

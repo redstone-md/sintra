@@ -1,5 +1,6 @@
 //! Command-line interface.
 
+mod chat;
 mod check_config;
 mod parse;
 mod serve;
@@ -23,6 +24,17 @@ enum Command {
         /// Path to sintra.toml.
         #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
         config: PathBuf,
+    },
+    /// Send one message to the agent and print the reply.
+    Chat {
+        /// Path to sintra.toml.
+        #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
+        config: PathBuf,
+        /// Secrets file [default: sintra.secrets.toml next to the config].
+        #[arg(long, env = "SINTRA_SECRETS")]
+        secrets: Option<PathBuf>,
+        /// The message, for example "Который час?".
+        message: String,
     },
     /// Show how Sintra understands a phrase: addressing and fast command.
     Parse {
@@ -54,6 +66,11 @@ impl Cli {
     pub fn run(self) -> anyhow::Result<()> {
         match self.command {
             Command::CheckConfig { config } => check_config::run(&config),
+            Command::Chat {
+                config,
+                secrets,
+                message,
+            } => chat::run(config, secrets, &message),
             Command::Parse { phrase } => parse::run(&phrase),
             Command::Serve {
                 config,

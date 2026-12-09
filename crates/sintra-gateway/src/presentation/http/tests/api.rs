@@ -1,78 +1,10 @@
-use crate::{
-    CatalogService, ConfigService, Gateway, GatewayServices, GatewayToken, ParseService,
-    SecretService, StatusService, TokenAuth,
-};
-use axum::body::{Body, to_bytes};
-use axum::http::{Method, Request, StatusCode, header};
+//! Status, config, secrets, catalogue and parsing.
+
+use super::Fixture;
+use axum::body::Body;
+use axum::http::{Method, Request, StatusCode};
 use serde_json::{Value, json};
-use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
-use sintra_config::{ConfigStore, SecretStore};
-use std::sync::Arc;
-use std::time::{Duration, Instant};
-use tempfile::TempDir;
 use tower::ServiceExt;
-
-const TOKEN: &str = "0123456789abcdef0123456789abcdef";
-const EXAMPLE: &str = include_str!("../../../../../configs/sintra.example.toml");
-
-struct Offline;
-
-#[async_trait::async_trait]
-impl ModelSource for Offline {
-    async fn fetch(&self, _: &[&str]) -> Result<ProviderModels, CatalogError> {
-        Err(CatalogError::Unavailable("offline".into()))
-    }
-}
-
-/// A gateway over a copy of the example config in a temporary directory.
-struct Fixture {
-    _dir: TempDir,
-    gateway: Gateway,
-}
-
-impl Fixture {
-    fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("sintra.toml");
-        std::fs::write(&path, EXAMPLE).unwrap();
-        let store = Arc::new(ConfigStore::load(&path).unwrap());
-        let secrets = Arc::new(SecretStore::load(&SecretStore::beside(&path)).unwrap());
-        let catalog = ModelCatalog::new(Box::new(Offline), Duration::ZERO);
-        let services = GatewayServices {
-            auth: TokenAuth::new(GatewayToken::new(TOKEN).unwrap()),
-            status: StatusService::new("0.0.0-test", store.clone(), Instant::now()),
-            config: ConfigService::new(store.clone(), secrets.clone()),
-            secrets: SecretService::new(secrets),
-            catalog: CatalogService::new(catalog),
-            parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
-        };
-        Self {
-            _dir: dir,
-            gateway: Gateway::new(services, None),
-        }
-    }
-
-    async fn call(&self, method: Method, uri: &str, body: Option<Value>) -> (StatusCode, Value) {
-        let builder = Request::builder()
-            .method(method)
-            .uri(uri)
-            .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
-            .header(header::CONTENT_TYPE, "application/json");
-        let body = body.map_or_else(Body::empty, |b| Body::from(b.to_string()));
-        let response = self
-            .gateway
-            .router()
-            .oneshot(builder.body(body).unwrap())
-            .await
-            .unwrap();
-        let status = response.status();
-        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-        (
-            status,
-            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
-        )
-    }
-}
 
 /// The view without fields the PUT body does not take.
 fn as_input(mut view: Value) -> Value {

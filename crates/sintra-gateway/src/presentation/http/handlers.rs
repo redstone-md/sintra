@@ -1,6 +1,7 @@
 //! Route handlers. Each delegates to one application service.
 
 use crate::domain::catalog::{PresetsDto, SecretRequest};
+use crate::domain::chat::{ChatRequest, ChatResponse, ProviderTestResult};
 use crate::domain::config_view::ConfigDto;
 use crate::domain::parse::ParseRequest;
 use crate::domain::status::StatusDto;
@@ -11,7 +12,7 @@ use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use sintra_catalog::ModelList;
-use sintra_config::Config;
+use sintra_config::{Config, ProviderConfig};
 use sintra_voice::Interpretation;
 use std::sync::Arc;
 
@@ -72,6 +73,30 @@ pub async fn models(
     Path(id): Path<String>,
 ) -> Result<Json<ModelList>, ApiError> {
     Ok(Json(services.catalog.models(&id).await?))
+}
+
+/// `POST /api/v1/chat`.
+pub async fn chat(
+    State(services): Services,
+    request: Result<Json<ChatRequest>, JsonRejection>,
+) -> Result<Json<ChatResponse>, ApiError> {
+    let Json(request) = request?;
+    Ok(Json(services.chat.send(request).await?))
+}
+
+/// `DELETE /api/v1/chat/{session}`.
+pub async fn reset_chat(State(services): Services, Path(session): Path<String>) -> StatusCode {
+    services.chat.reset(&session);
+    StatusCode::NO_CONTENT
+}
+
+/// `POST /api/v1/providers/test`.
+pub async fn test_provider(
+    State(services): Services,
+    request: Result<Json<ProviderConfig>, JsonRejection>,
+) -> Result<Json<ProviderTestResult>, ApiError> {
+    let Json(config) = request?;
+    Ok(Json(services.provider_test.test(config).await?))
 }
 
 /// `POST /api/v1/parse`.

@@ -47,8 +47,9 @@ and `infrastructure/` for adapters (files, HTTP; later Discord and SQLite).
 |---|---|
 | `sintra-shared` | Shared kernel: `DomainError`, typed ids, `Locale` |
 | `sintra-identity` | Principals, roles, assurance, `acl.toml` policy, `ToolGate` |
-| `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback |
-| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry` |
+| `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback, HTTP adapters (OpenAI-compatible, Anthropic), `LiveChain` |
+| `sintra-agent` | Agent loop over the chain and the tool registry, in-memory chat sessions |
+| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`) |
 | `sintra-channels` | `Channel` port, capability flags, inbound and outbound events |
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
@@ -146,8 +147,30 @@ Spotify through librespot as an opt-in plugin. See [music.md](music.md).
 
 Every provider is an OpenAI-compatible endpoint or the Anthropic Messages API.
 `ProviderChain` tries them in order and moves on after HTTP 429, 5xx or a network
-error. A rejected request (other 4xx) is not retried elsewhere. The default chain
-uses free tiers: NVIDIA NIM, Gemini, Groq. See [providers.md](providers.md).
+error, and after 401, 402, 403 or 404 (a missing key or retired model). A
+rejected request (400, 413, 422) is not retried elsewhere. The default chain uses
+free tiers: NVIDIA NIM, Gemini, Groq. See [providers.md](providers.md).
+
+`HttpProvider` speaks either wire format and reads its key from `SecretStore`
+on every request, so a key saved in the dashboard applies at once. Tool names
+travel with `__` for `.` because both APIs allow only `[a-zA-Z0-9_-]`.
+`LiveChain` rebuilds the chain when a saved configuration replaces the current
+one.
+
+## Agent loop
+
+`Agent::run` sends the system prompt, the session history and the tools the
+caller may use (`ToolRegistry::visible_specs`) to the chain. For each tool call
+it checks the ACL again, validates the arguments against the tool's JSON
+Schema, runs the tool and returns the output; output from untrusted sources is
+wrapped in `<untrusted>` tags. After six rounds of tool calls the model gets no
+tools and must answer. Calls that need a confirmation are refused for now with
+`needs_confirmation`; confirmation buttons arrive with the channels (M2).
+
+Until `acl.toml` is loaded, the agent serves only the owner: the dashboard user
+(signed in with the gateway token) and `sintra chat` on the host. Chat history
+lives in memory (`SessionStore`: 32 sessions, 40 messages each) until SQLite
+memory lands in M1.
 
 ## Memory and privacy
 

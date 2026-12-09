@@ -1,6 +1,7 @@
 //! The `sintra` binary: composition root and command-line interface.
 
 mod cli;
+mod runtime;
 
 use clap::Parser;
 

@@ -36,7 +36,10 @@ impl From<GatewayError> for ApiError {
             GatewayError::Unauthorized => StatusCode::UNAUTHORIZED,
             GatewayError::PhraseTooLong { .. } => StatusCode::BAD_REQUEST,
             GatewayError::InvalidConfig(_) => StatusCode::UNPROCESSABLE_ENTITY,
-            GatewayError::InvalidSecretName | GatewayError::EmptySecret => StatusCode::BAD_REQUEST,
+            GatewayError::InvalidSecretName
+            | GatewayError::EmptySecret
+            | GatewayError::InvalidMessage { .. } => StatusCode::BAD_REQUEST,
+            GatewayError::Llm(_) => StatusCode::SERVICE_UNAVAILABLE,
             GatewayError::Catalog(CatalogError::UnknownPreset(_)) => StatusCode::NOT_FOUND,
             GatewayError::Catalog(CatalogError::Unavailable(_)) => StatusCode::BAD_GATEWAY,
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {

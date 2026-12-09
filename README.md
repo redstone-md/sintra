@@ -16,9 +16,10 @@ RAM, with speech recognition and synthesis on the Pi itself.
 
 </div>
 
-> **Status:** early development. The domain model, the access policy, the
-> Russian and English command grammars and the CLI work. Channels, speech and
-> music playback are in progress; see the [roadmap](docs/architecture.md#roadmap).
+> **Status:** early development. The agent answers in the terminal and the web
+> dashboard through real LLM providers with tools and the access policy; the
+> Russian and English command grammars work. Channels, speech and music playback
+> are in progress; see the [roadmap](docs/architecture.md#roadmap).
 
 ## Table of contents
 
@@ -82,6 +83,14 @@ See how Sintra understands a phrase:
 
 The full list of music and volume commands is in [docs/music.md](docs/music.md).
 
+Ask the agent through the LLM chain (put a key in the environment or set it in
+the dashboard first):
+
+```bash
+export GROQ_API_KEY=...
+./target/release/sintra chat --config configs/sintra.example.toml "Который час?"
+```
+
 Open the web dashboard (Node.js is needed only to build it):
 
 ```bash
@@ -109,7 +118,8 @@ crates/
 ├── sintra/                  # binary: composition root and CLI
 ├── sintra-shared/           # errors, typed ids, locales
 ├── sintra-identity/         # principals, roles, acl.toml, tool gate
-├── sintra-llm/              # provider port and fallback chain
+├── sintra-agent/            # agent loop and chat sessions
+├── sintra-llm/              # providers over HTTP and the fallback chain
 ├── sintra-tools/            # tool port and ACL-aware registry
 ├── sintra-channels/         # channel port for Discord, Telegram, Slack, devices
 ├── sintra-media/            # music sources, routing, genre dictionary

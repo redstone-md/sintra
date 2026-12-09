@@ -55,6 +55,15 @@ Tried in order; see [providers.md](providers.md).
 |---|---|---|
 | `sources` | `["radio", "soundcloud", "youtube", "local"]` | Enabled sources; add `spotify` to enable it ([music.md](music.md)) |
 
+## `sintra chat`
+
+Sends one message to the agent and prints the reply; tool steps go to stderr.
+Takes `--config` and `--secrets` like `sintra serve`.
+
+```bash
+sintra chat --config sintra.toml "Который час в Токио?"
+```
+
 ## `sintra serve`
 
 | Flag | Default | Description |

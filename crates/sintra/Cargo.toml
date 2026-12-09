@@ -12,8 +12,13 @@ name = "sintra"
 path = "src/main.rs"
 
 [dependencies]
+sintra-agent.workspace = true
 sintra-catalog.workspace = true
 sintra-config.workspace = true
+sintra-identity.workspace = true
+sintra-llm.workspace = true
+sintra-shared.workspace = true
+sintra-tools.workspace = true
 sintra-voice.workspace = true
 sintra-gateway.workspace = true
 anyhow.workspace = true

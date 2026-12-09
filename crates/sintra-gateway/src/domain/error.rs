@@ -27,6 +27,15 @@ pub enum GatewayError {
     /// The catalogue could not answer.
     #[error(transparent)]
     Catalog(#[from] sintra_catalog::CatalogError),
+    /// The chat message is empty or too long.
+    #[error("message must be 1 to {max_chars} characters")]
+    InvalidMessage {
+        /// Limit in characters.
+        max_chars: usize,
+    },
+    /// Every LLM provider failed.
+    #[error("{0}")]
+    Llm(String),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

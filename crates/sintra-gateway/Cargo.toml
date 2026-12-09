@@ -8,8 +8,13 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+sintra-agent.workspace = true
 sintra-catalog.workspace = true
 sintra-config.workspace = true
+sintra-identity.workspace = true
+sintra-llm.workspace = true
+sintra-shared.workspace = true
+sintra-tools.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true
 axum.workspace = true
@@ -21,6 +26,7 @@ tower-http.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+rustls.workspace = true
 async-trait.workspace = true
 tempfile.workspace = true
 serde_json.workspace = true

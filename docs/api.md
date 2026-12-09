@@ -16,6 +16,9 @@ to 64 KiB.
 | `GET /api/v1/catalog/presets` | Ready-made provider presets |
 | `GET /api/v1/catalog/presets/{id}/models` | Models of a preset from models.dev |
 | `POST /api/v1/parse` | How Sintra understands a phrase |
+| `POST /api/v1/chat` | Talk to the agent: LLM chain and tools |
+| `DELETE /api/v1/chat/{session}` | Forget a chat session |
+| `POST /api/v1/providers/test` | Send a short prompt to one provider |
 
 ## Configuration
 
@@ -133,3 +136,65 @@ hours:
   `"source": "none"`, `"fetched_at": null` and no models; type the model id
   by hand.
 - Unknown preset: 404. models.dev unreachable and nothing cached: 502.
+
+## Chat
+
+`POST /api/v1/chat` runs one agent turn as the owner (role `owner`, account
+assurance) with the saved LLM chain and the built-in tools:
+
+```json
+{ "session": "optional id from an earlier reply", "message": "Который час?" }
+```
+
+```json
+{
+  "session": "3f1c0e7e2b9a4d51",
+  "reply": "Сейчас 14:05.",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "usage": { "input_tokens": 412, "output_tokens": 18 },
+  "steps": [
+    {
+      "tool": "time.now",
+      "arguments": {},
+      "output": "2026-12-09T14:05:12+03:00[Europe/Moscow]",
+      "status": "ok"
+    }
+  ],
+  "elapsed_ms": 1840
+}
+```
+
+- `session`: omit to start a new one. Sessions live in memory: the last 40
+  messages each, at most 32 sessions, lost on restart.
+- `message`: 1 to 4000 characters, otherwise 400.
+- `usage`: `null` when the provider does not report it.
+- `steps[].status`: `ok`, `error`, `denied` (the ACL forbids it) or
+  `needs_confirmation` (allowed only after a confirmation the dashboard cannot
+  give yet).
+- Every provider failed: 503 with the last provider error.
+
+`DELETE /api/v1/chat/{session}` returns 204, also for an unknown session.
+
+## Provider test
+
+`POST /api/v1/providers/test` takes one provider as in `PUT /config`, saved or
+not, looks its key up like the chain does, and asks for a one-word reply:
+
+```json
+{ "ok": true, "latency_ms": 640, "reply": "OK", "error": null }
+```
+
+```json
+{
+  "ok": false,
+  "latency_ms": 210,
+  "reply": null,
+  "error": { "kind": "misconfigured", "message": "HTTP 401: invalid api key" }
+}
+```
+
+`error.kind` is `rate_limited`, `unavailable` (network, timeout, 5xx),
+`misconfigured` (401, 402, 403, 404, or a missing key) or `rejected` (400,
+422). The status is 200 either way; 422 only when the provider object itself
+is invalid.

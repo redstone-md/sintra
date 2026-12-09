@@ -1,0 +1,106 @@
+//! Fixture shared by the HTTP tests.
+
+mod api;
+mod chat;
+
+use crate::{
+    CatalogService, ChatService, ConfigService, Gateway, GatewayServices, GatewayToken,
+    ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+};
+use axum::body::{Body, to_bytes};
+use axum::http::{Method, Request, StatusCode, header};
+use serde_json::Value;
+use sintra_agent::{Agent, AgentOptions};
+use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
+use sintra_config::{ConfigStore, SecretStore};
+use sintra_identity::{AclPolicy, ToolGate};
+use sintra_llm::{LiveChain, ProviderFactory};
+use sintra_tools::{ToolRegistry, register_builtin};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+pub(super) const EXAMPLE: &str = include_str!("../../../../../../configs/sintra.example.toml");
+
+struct Offline;
+
+#[async_trait::async_trait]
+impl ModelSource for Offline {
+    async fn fetch(&self, _: &[&str]) -> Result<ProviderModels, CatalogError> {
+        Err(CatalogError::Unavailable("offline".into()))
+    }
+}
+
+/// A gateway over a copy of the example config in a temporary directory.
+pub(super) struct Fixture {
+    _dir: TempDir,
+    gateway: Gateway,
+}
+
+impl Fixture {
+    pub(super) fn new() -> Self {
+        Self::with_config(EXAMPLE)
+    }
+
+    pub(super) fn with_config(text: &str) -> Self {
+        // reqwest is built without a crypto provider; the binary installs ring.
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sintra.toml");
+        std::fs::write(&path, text).unwrap();
+        let store = Arc::new(ConfigStore::load(&path).unwrap());
+        let secrets = Arc::new(SecretStore::load(&SecretStore::beside(&path)).unwrap());
+        let catalog = ModelCatalog::new(Box::new(Offline), Duration::ZERO);
+        let chain = Arc::new(LiveChain::new(
+            store.clone(),
+            ProviderFactory::new(secrets.clone()).unwrap(),
+        ));
+        let owner = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
+        let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
+        register_builtin(&mut tools);
+        let agent = Agent::new(Arc::new(tools), AgentOptions::default());
+        let services = GatewayServices {
+            auth: TokenAuth::new(GatewayToken::new(TOKEN).unwrap()),
+            status: StatusService::new("0.0.0-test", store.clone(), Instant::now()),
+            config: ConfigService::new(store.clone(), secrets.clone()),
+            secrets: SecretService::new(secrets),
+            catalog: CatalogService::new(catalog),
+            chat: ChatService::new(agent, chain.clone()),
+            provider_test: ProviderTestService::new(chain),
+            parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+        };
+        Self {
+            _dir: dir,
+            gateway: Gateway::new(services, None),
+        }
+    }
+
+    pub(super) async fn call(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
+        let builder = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
+            .header(header::CONTENT_TYPE, "application/json");
+        let body = body.map_or_else(Body::empty, |b| Body::from(b.to_string()));
+        let response = self
+            .gateway
+            .router()
+            .oneshot(builder.body(body).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
+    }
+}

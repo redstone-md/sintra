@@ -2,8 +2,10 @@
 
 use crate::application::auth::TokenAuth;
 use crate::application::catalog::CatalogService;
+use crate::application::chat::ChatService;
 use crate::application::config::ConfigService;
 use crate::application::parse::ParseService;
+use crate::application::provider_test::ProviderTestService;
 use crate::application::secrets::SecretService;
 use crate::application::status::StatusService;
 use crate::presentation::http::router;
@@ -24,6 +26,10 @@ pub struct GatewayServices {
     pub secrets: SecretService,
     /// `/catalog`.
     pub catalog: CatalogService,
+    /// `/chat`.
+    pub chat: ChatService,
+    /// `/providers/test`.
+    pub provider_test: ProviderTestService,
     /// `/parse`.
     pub parse: ParseService,
 }

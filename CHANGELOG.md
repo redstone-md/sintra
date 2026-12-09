@@ -22,6 +22,13 @@ follow [Semantic Versioning](https://semver.org/).
 - `sintra serve` and the `sintra-gateway` crate: a bearer-token JSON API
   (`/api/v1/status`, `/api/v1/config`, `/api/v1/parse`), `/healthz` and static
   files for the web dashboard (`--web-dir`).
+- Real LLM calls: OpenAI-compatible and Anthropic adapters with tool calling,
+  usage and the chain's error classes; keys are read per request.
+- `sintra-agent`: the agent loop with ACL checks, JSON Schema validation of tool
+  arguments, untrusted-output tagging, a tool-round limit and in-memory chat
+  sessions; the built-in `time.now` tool.
+- `sintra chat` and the dashboard chat screen (`POST /api/v1/chat`), and a
+  provider test (`POST /api/v1/providers/test`) behind a "Test" button.
 - Settings from the dashboard: `PUT /api/v1/config` saves `sintra.toml`
   atomically and applies it at once; provider keys go to `sintra.secrets.toml`
   (mode 0600, write-only through the API, environment wins); see ADR 0007.

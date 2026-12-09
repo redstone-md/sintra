@@ -11,8 +11,10 @@ pub mod presentation;
 
 pub use application::auth::TokenAuth;
 pub use application::catalog::CatalogService;
+pub use application::chat::ChatService;
 pub use application::config::ConfigService;
 pub use application::parse::ParseService;
+pub use application::provider_test::ProviderTestService;
 pub use application::secrets::SecretService;
 pub use application::status::StatusService;
 pub use domain::error::GatewayError;
