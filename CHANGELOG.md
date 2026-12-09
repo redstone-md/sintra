@@ -101,3 +101,6 @@ follow [Semantic Versioning](https://semver.org/).
 - Telegram: replies with many emoji were rejected as too long, because the
   split counted characters while Telegram counts UTF-16 units. Telegram
   replies are now split by UTF-16 length (`split_message_by`, `Measure`).
+- Telegram: an idle bot reported network errors and was restarted over and
+  over, because the 25-second long poll outlived the client's 17-second
+  request timeout. The long poll now lasts 10 seconds.

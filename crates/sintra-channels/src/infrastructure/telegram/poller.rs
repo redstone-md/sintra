@@ -18,7 +18,9 @@ use teloxide::types::{AllowedUpdate, ChatId, Message, UpdateKind};
 use tokio::sync::watch;
 
 /// Seconds Telegram holds a `getUpdates` request open when there is nothing new.
-const POLL_SECONDS: u32 = 25;
+/// Must stay below the 17 s request timeout of the client `Bot::new` builds,
+/// or every quiet poll fails as a network error.
+const POLL_SECONDS: u32 = 10;
 /// Network failures in a row after which the channel reports an error, so
 /// the status shows the outage and the supervisor reconnects.
 const MAX_FAILURES: u32 = 6;
