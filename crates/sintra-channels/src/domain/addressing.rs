@@ -1,10 +1,7 @@
 //! Decides which group messages are meant for the assistant. Shared by the
 //! chat adapters so Telegram and Discord answer in groups by the same rules.
 
-use sintra_voice::Addressing;
-
-/// Punctuation left dangling where a mention was cut out.
-const JUNCTION: &[char] = &[',', ';', ':', '—', '–', '-'];
+use sintra_voice::{Addressing, JUNCTION};
 
 /// Filters group messages: one is for the assistant when it mentions the bot,
 /// replies to the bot, or calls the assistant by name. Private chats skip it.

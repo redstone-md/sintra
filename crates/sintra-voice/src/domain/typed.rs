@@ -4,8 +4,9 @@
 use crate::domain::addressing::Addressing;
 use crate::domain::normalize::normalize;
 
-/// Punctuation left dangling where the call was cut out.
-const JUNCTION: &[char] = &[',', ';', ':', '—', '–', '-'];
+/// Punctuation left dangling where the call or a mention was cut out. Chat
+/// adapters trim it too, so typed and spoken text are cleaned alike.
+pub const JUNCTION: &[char] = &[',', ';', ':', '—', '–', '-'];
 
 impl Addressing {
     /// Returns `text` without the call and the name when it addresses the
