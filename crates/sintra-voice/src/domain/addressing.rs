@@ -2,71 +2,115 @@
 
 use crate::domain::normalize::normalize;
 
-/// Spellings recognizers produce for the name, in both languages.
-const DEFAULT_NAMES: &[&str] = &[
-    "синтра",
-    "синтру",
-    "синтре",
-    "синтры",
-    "синтрой",
-    "сентра",
-    "sintra",
-    "cintra",
-];
+/// Spellings recognizers produce for the name in the nominative, in both languages.
+const DEFAULT_NAMES: &[&str] = &["синтра", "сентра", "sintra", "cintra"];
+
+/// Inflected forms: "про Синтру", "Синтре". They also occur as ordinary words in a
+/// request, so they never address Sintra at the bare end of a phrase.
+const DEFAULT_INFLECTED: &[&str] = &["синтру", "синтре", "синтры", "синтрой"];
 
 /// Calls that may precede the name: "эй, Синтра", "hey Sintra".
 const CALLS: &[&str] = &["эй", "окей", "ок", "слушай", "hey", "ok", "okay"];
 
+/// Punctuation that sets a name off from the rest of a typed phrase.
+const SEPARATORS: &[char] = &[',', ';', ':', '!', '?', '.', '…', '—', '–', '(', ')'];
+
 /// An utterance after addressing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Addressed {
-    /// Whether the name was spoken at the start or the end.
+    /// Whether the phrase called Sintra by name.
     pub by_name: bool,
     /// Normalized text without the call and the name.
     pub text: String,
 }
 
 /// Name matcher. Names are configurable because a user may rename the assistant.
+///
+/// The name addresses Sintra when it is
+/// - at the start, after an optional call: "Синтра, включи джаз", "эй синтра стоп";
+/// - set off by punctuation anywhere: "включи, Синтра, джаз", "play jazz, Sintra";
+/// - the bare last word in the nominative: "включи джаз синтра".
+///
+/// Speech transcripts carry no commas, so there only the first and last rules apply.
+/// The last rule skips inflected forms because "включи песню про синтру" is a
+/// request about the name, not a call.
 #[derive(Debug, Clone)]
 pub struct Addressing {
     names: Vec<String>,
+    inflected: Vec<String>,
 }
 
 impl Default for Addressing {
     fn default() -> Self {
-        Self::new(DEFAULT_NAMES.iter().map(|n| n.to_string()).collect())
+        let owned = |list: &[&str]| list.iter().map(|n| n.to_string()).collect();
+        Self::new(owned(DEFAULT_NAMES)).with_inflected(owned(DEFAULT_INFLECTED))
     }
 }
 
 impl Addressing {
-    /// Creates a matcher for the given name spellings, normalized.
+    /// Creates a matcher for the given nominative name spellings, normalized.
     pub fn new(names: Vec<String>) -> Self {
         Self {
             names: names.iter().map(|n| normalize(n)).collect(),
+            inflected: Vec::new(),
         }
     }
 
-    /// Normalizes the utterance and strips a leading call plus name, or a trailing name.
+    /// Adds inflected forms that address only at the start or set off by punctuation.
+    pub fn with_inflected(mut self, forms: Vec<String>) -> Self {
+        self.inflected = forms.iter().map(|n| normalize(n)).collect();
+        self
+    }
+
+    /// Normalizes the utterance and strips the call and the name.
     pub fn resolve(&self, utterance: &str) -> Addressed {
-        let text = normalize(utterance);
+        let mut segments: Vec<String> = utterance
+            .replace(" - ", ",")
+            .split(SEPARATORS)
+            .map(normalize)
+            .filter(|s| !s.is_empty())
+            .collect();
+        let text = segments.join(" ");
         let mut tokens: Vec<&str> = text.split(' ').filter(|t| !t.is_empty()).collect();
-        let mut by_name = false;
         let first_name = usize::from(tokens.first().is_some_and(|t| CALLS.contains(t)));
-        if tokens.get(first_name).is_some_and(|t| self.is_name(t)) {
+        if tokens.get(first_name).is_some_and(|t| self.is_any_form(t)) {
             tokens.drain(..=first_name);
-            by_name = true;
-        } else if tokens.last().is_some_and(|t| self.is_name(t)) {
+            return Self::addressed(tokens.join(" "));
+        }
+        if let Some(at) = segments.iter().skip(1).position(|s| self.is_set_off(s)) {
+            segments.remove(at + 1);
+            return Self::addressed(segments.join(" "));
+        }
+        if tokens
+            .last()
+            .is_some_and(|t| self.names.iter().any(|n| n == t))
+        {
             tokens.pop();
-            by_name = true;
+            return Self::addressed(tokens.join(" "));
         }
         Addressed {
-            by_name,
-            text: tokens.join(" "),
+            by_name: false,
+            text,
         }
     }
 
-    fn is_name(&self, token: &str) -> bool {
-        self.names.iter().any(|n| n == token)
+    fn addressed(text: String) -> Addressed {
+        Addressed {
+            by_name: true,
+            text,
+        }
+    }
+
+    fn is_set_off(&self, segment: &str) -> bool {
+        let name = match segment.split_once(' ') {
+            Some((call, name)) if CALLS.contains(&call) => name,
+            _ => segment,
+        };
+        self.is_any_form(name)
+    }
+
+    fn is_any_form(&self, token: &str) -> bool {
+        self.names.iter().chain(&self.inflected).any(|n| n == token)
     }
 }
 
@@ -81,11 +125,17 @@ mod tests {
         assert!(r.by_name);
         assert_eq!(r.text, "включи джаз");
         assert_eq!(a.resolve("play some jazz, Sintra").text, "play some jazz");
+        assert_eq!(a.resolve("включи, Синтра, джаз").text, "включи джаз");
+        assert_eq!(a.resolve("включи джаз синтра").text, "включи джаз");
+        assert_eq!(a.resolve("Синтра - стоп").text, "стоп");
     }
 
     #[test]
     fn ordinary_talk_is_not_addressed() {
-        let r = Addressing::default().resolve("включи свет в коридоре");
+        let a = Addressing::default();
+        assert!(!a.resolve("включи свет в коридоре").by_name);
+        let r = a.resolve("включи песню про синтру");
         assert!(!r.by_name);
+        assert_eq!(r.text, "включи песню про синтру");
     }
 }

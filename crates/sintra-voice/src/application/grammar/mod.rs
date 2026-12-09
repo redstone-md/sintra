@@ -2,11 +2,14 @@
 //! [`LexiconGrammar`] engine interprets any lexicon, so adding a language is data only.
 
 mod en;
+mod lexicon;
 mod ru;
 
+pub use lexicon::Lexicon;
+
 use crate::domain::intent::{FastIntent, VolumeChange};
-use crate::domain::numbers::first_number;
-use sintra_media::{MusicQuery, SourceKind};
+use crate::domain::numbers::{first_number, is_number};
+use sintra_media::{GenreDictionary, MusicQuery, SourceKind};
 
 /// Parses normalized, addressed text into a fast intent.
 pub trait Grammar: Send + Sync {
@@ -14,45 +17,22 @@ pub trait Grammar: Send + Sync {
     fn parse(&self, text: &str) -> Option<FastIntent>;
 }
 
-/// Words and phrases of one language.
-#[derive(Debug)]
-pub struct Lexicon {
-    /// Tokens dropped at the start and end: "пожалуйста", "please".
-    pub polite: &'static [&'static str],
-    /// Phrases that start a play request: "включи", "put on".
-    pub play: &'static [&'static str],
-    /// Phrases naming a source, removed from the query: "на радио", "from spotify".
-    pub sources: &'static [(&'static str, SourceKind)],
-    /// Whole-utterance phrases per command.
-    pub pause: &'static [&'static str],
-    /// See [`Lexicon::pause`].
-    pub resume: &'static [&'static str],
-    /// See [`Lexicon::pause`].
-    pub stop: &'static [&'static str],
-    /// See [`Lexicon::pause`].
-    pub skip: &'static [&'static str],
-    /// See [`Lexicon::pause`].
-    pub now_playing: &'static [&'static str],
-    /// See [`Lexicon::pause`].
-    pub mute: &'static [&'static str],
-    /// See [`Lexicon::pause`].
-    pub unmute: &'static [&'static str],
-    /// Tokens that raise the volume: "громче", "louder", "up".
-    pub louder: &'static [&'static str],
-    /// Tokens that lower the volume.
-    pub quieter: &'static [&'static str],
-    /// Modifiers for a small step: "чуть", "bit".
-    pub small: &'static [&'static str],
-    /// Modifiers for a big step: "намного", "much".
-    pub big: &'static [&'static str],
-    /// Tokens that introduce an absolute level: "громкость", "volume".
-    pub level: &'static [&'static str],
-}
-
 /// Interprets a [`Lexicon`].
 #[derive(Debug)]
 pub struct LexiconGrammar {
     lexicon: &'static Lexicon,
+}
+
+/// The text after `phrase` when the text starts with it as whole words.
+fn after_prefix<'a>(text: &'a str, phrase: &str) -> Option<&'a str> {
+    let rest = text.strip_prefix(phrase)?;
+    (rest.is_empty() || rest.starts_with(' ')).then(|| rest.trim_start())
+}
+
+/// The text before `phrase` when the text ends with it as whole words.
+fn before_suffix<'a>(text: &'a str, phrase: &str) -> Option<&'a str> {
+    let rest = text.strip_suffix(phrase)?;
+    (rest.is_empty() || rest.ends_with(' ')).then(|| rest.trim_end())
 }
 
 impl LexiconGrammar {
@@ -70,19 +50,51 @@ impl LexiconGrammar {
         }
     }
 
-    fn volume(&self, tokens: &[&str]) -> Option<VolumeChange> {
+    /// Drops politeness at the edges: "please" inside a song title stays.
+    fn strip_polite(&self, text: &str) -> String {
         let lx = self.lexicon;
-        let has = |set: &[&str]| tokens.iter().any(|t| set.contains(t));
-        if has(lx.level)
-            && let Some(n) = first_number(tokens)
-        {
-            return Some(VolumeChange::from_spoken_level(n));
+        let mut text = text.trim();
+        let lead = || lx.polite.iter().chain(lx.polite_lead);
+        while let Some(rest) = lead().find_map(|p| after_prefix(text, p)) {
+            text = rest;
         }
-        let direction = match (has(lx.louder), has(lx.quieter)) {
+        while let Some(rest) = lx.polite.iter().find_map(|p| before_suffix(text, p)) {
+            text = rest;
+        }
+        text.to_string()
+    }
+
+    /// A volume command made of volume words only. A direction with a number is a
+    /// relative change ("громче на 20"); a level word with a number and no direction
+    /// is absolute, read on a 0-10 scale up to 10 unless said in percent.
+    fn volume(&self, text: &str) -> Option<VolumeChange> {
+        let lx = self.lexicon;
+        let tokens: Vec<&str> = text.split_whitespace().collect();
+        let volume_word = |t: &&str| lx.is_volume_word(t) || is_number(t);
+        if tokens.is_empty() || !tokens.iter().all(volume_word) {
+            return None;
+        }
+        let has = |set: &[&str]| tokens.iter().any(|t| set.contains(t));
+        let anchored = has(lx.anchors);
+        let up = has(lx.louder) || anchored && has(lx.up);
+        let down = has(lx.quieter) || anchored && has(lx.down);
+        let number = first_number(&tokens);
+        let direction = match (up, down) {
             (true, false) => 1,
             (false, true) => -1,
-            _ => return None,
+            (false, false) => {
+                let percent = has(lx.percent) || tokens.iter().any(|t| t.ends_with('%'));
+                return match number {
+                    Some(n) if has(lx.level) && percent => Some(VolumeChange::from_percent(n)),
+                    Some(n) if has(lx.level) => Some(VolumeChange::from_spoken_level(n)),
+                    _ => None,
+                };
+            }
+            (true, true) => return None,
         };
+        if let Some(n) = number {
+            return Some(VolumeChange::by(direction, n));
+        }
         let size = if has(lx.small) {
             VolumeChange::SMALL_STEP
         } else if has(lx.big) {
@@ -93,44 +105,40 @@ impl LexiconGrammar {
         Some(VolumeChange::Step(direction * size))
     }
 
-    fn play(&self, text: &str) -> Option<FastIntent> {
-        let rest = self.lexicon.play.iter().find_map(|verb| {
-            text.strip_prefix(verb)
-                .filter(|r| r.is_empty() || r.starts_with(' '))
-        })?;
-        let mut padded = format!(" {} ", rest.trim());
-        let mut source = None;
-        for (phrase, kind) in self.lexicon.sources {
-            let needle = format!(" {phrase} ");
-            if let Some(at) = padded.find(&needle) {
-                padded.replace_range(at..at + needle.len(), " ");
-                source = Some(*kind);
-                break;
-            }
-        }
-        let query = padded.trim().to_string();
-        if query.is_empty() && source.is_none() {
+    /// Reads what follows a play verb. `None` for devices such as "свет".
+    fn play(&self, rest: &str) -> Option<FastIntent> {
+        let lx = self.lexicon;
+        if rest.is_empty() {
             return Some(FastIntent::Resume);
         }
-        Some(FastIntent::Play(MusicQuery {
-            text: query,
-            source,
-        }))
+        if lx.non_media.iter().any(|d| after_prefix(rest, d).is_some()) {
+            return None;
+        }
+        let query = |text: &str, source| {
+            Some(FastIntent::Play(MusicQuery {
+                text: text.into(),
+                source,
+            }))
+        };
+        if let Some((text, kind)) = lx
+            .sources
+            .iter()
+            .find_map(|(phrase, kind)| before_suffix(rest, phrase).map(|t| (t, *kind)))
+        {
+            return query(text, Some(kind));
+        }
+        let radio = lx.radio.iter().find_map(|r| after_prefix(rest, r));
+        if let Some(genre) = radio.filter(|g| g.is_empty() || GenreDictionary.is_genre(g)) {
+            return query(genre, Some(SourceKind::Radio));
+        }
+        query(rest, None)
     }
 }
 
 impl Grammar for LexiconGrammar {
     fn parse(&self, text: &str) -> Option<FastIntent> {
         let lx = self.lexicon;
-        let mut tokens: Vec<&str> = text.split(' ').filter(|t| !t.is_empty()).collect();
-        // Politeness only at the edges: "please" inside a song title stays.
-        while tokens.first().is_some_and(|t| lx.polite.contains(t)) {
-            tokens.remove(0);
-        }
-        while tokens.last().is_some_and(|t| lx.polite.contains(t)) {
-            tokens.pop();
-        }
-        let text = tokens.join(" ");
+        let text = self.strip_polite(text);
         let phrases: [(&[&str], FastIntent); 7] = [
             (lx.mute, FastIntent::Volume(VolumeChange::Mute)),
             (lx.unmute, FastIntent::Volume(VolumeChange::Unmute)),
@@ -146,9 +154,14 @@ impl Grammar for LexiconGrammar {
         {
             return Some(intent);
         }
-        if let Some(change) = self.volume(&tokens) {
-            return Some(FastIntent::Volume(change));
+        // A play verb wins unless only volume words follow it ("включи погромче"),
+        // so titles such as "louder than words" are not read as volume.
+        if let Some(rest) = lx.play.iter().find_map(|verb| after_prefix(&text, verb)) {
+            return match self.volume(rest) {
+                Some(change) => Some(FastIntent::Volume(change)),
+                None => self.play(rest),
+            };
         }
-        self.play(&text)
+        self.volume(&text).map(FastIntent::Volume)
     }
 }

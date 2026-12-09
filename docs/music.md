@@ -11,19 +11,34 @@ The fast path handles these without the LLM, in Russian and English:
 |---|---|
 | «Синтра, включи джаз», "play some jazz" | Genre: internet radio first |
 | «включи рок на радио», "play rock on the radio" | Only the named source |
+| «включи радио», «включи радио джаз» | Radio; «радио» counts only alone or before genre words |
 | «включи Кино со спотифая» | Spotify, if enabled |
 | «пауза», «продолжи», «стоп», «следующую» | Transport |
-| «громче» / «тише» | ±10 % |
+| «громче» / «тише», "turn it up" | ±10 % |
 | «чуть громче» / "a bit quieter" | ±5 % |
 | «намного громче» / "much louder" | ±25 % |
+| «громче на 20», "turn the volume down by 5" | ±20 %, −5 % |
 | «громкость сорок», "volume 40" | Set 40 % |
 | «громкость семь» | Values up to 10 use a 0-10 scale: 70 % |
+| «громкость пять процентов», "volume 5%" | Set 5 % |
 | «выключи звук», «включи звук» | Mute, unmute |
 | «что играет», "what's playing" | Announce the current track |
 
+Rules that keep titles and other requests intact:
+
+- After a play verb the rest is a title unless it is only a volume phrase:
+  "play louder than words" plays the song, «включи погромче» is +10 %.
+- Source phrases count only at the end: "play video killed the radio star"
+  and «включи радио гага» are titles.
+- «включи свет», "turn on the lights" and other devices are left to the agent.
+- The name addresses Sintra at the start, when set off by commas
+  («включи, Синтра, джаз»), or as the bare last word in the nominative
+  («включи джаз синтра», but not «включи песню про синтру»).
+
 `sintra parse "<phrase>"` shows how a phrase is understood.
 
-The ceiling for volume commands is `voice.volume_ceiling` (default 100, at most 150).
+The ceiling for volume commands is `voice.volume_ceiling` (default 100, at most
+150). Levels above 100, such as «громкость сто двадцать», are capped by it.
 
 ## Sources
 

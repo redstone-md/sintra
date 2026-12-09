@@ -49,6 +49,10 @@ mod tests {
         }))
     }
 
+    fn vol(change: VolumeChange) -> Option<FastIntent> {
+        Some(FastIntent::Volume(change))
+    }
+
     #[test]
     fn play_requests_keep_the_query_and_the_named_source() {
         assert_eq!(parse("Синтра, включи джаз"), play("джаз", None));
@@ -65,26 +69,91 @@ mod tests {
             play("some lofi", Some(SourceKind::Radio))
         );
         assert_eq!(parse("включи lofi"), play("lofi", None));
+        assert_eq!(parse("включи радио"), play("", Some(SourceKind::Radio)));
+        assert_eq!(
+            parse("включи радио хип хоп"),
+            play("хип хоп", Some(SourceKind::Radio))
+        );
+        assert_eq!(parse("can you play jazz please"), play("jazz", None));
+    }
+
+    #[test]
+    fn titles_stay_whole() {
+        assert_eq!(
+            parse("play louder than words"),
+            play("louder than words", None)
+        );
+        assert_eq!(parse("play up all night"), play("up all night", None));
+        assert_eq!(
+            parse("включи песню громче чем бомбы"),
+            play("песню громче чем бомбы", None)
+        );
+        assert_eq!(
+            parse("play video killed the radio star"),
+            play("video killed the radio star", None)
+        );
+        assert_eq!(parse("включи радио гага"), play("радио гага", None));
+        assert_eq!(
+            parse("включи радио металлику"),
+            play("радио металлику", None)
+        );
+        assert_eq!(parse("play thank you"), play("thank you", None));
+        assert_eq!(
+            parse("play don’t stop me now"),
+            play("don't stop me now", None)
+        );
+        assert_eq!(
+            parse("включи песню про синтру"),
+            play("песню про синтру", None)
+        );
+    }
+
+    #[test]
+    fn devices_go_to_the_agent() {
+        assert_eq!(parse("включи свет"), None);
+        assert_eq!(parse("включи чайник"), None);
+        assert_eq!(parse("turn on the lights"), None);
+        assert_eq!(parse("turn on the tv"), None);
+        assert_eq!(parse("turn on some jazz"), play("some jazz", None));
     }
 
     #[test]
     fn volume_commands_follow_assistant_semantics() {
-        let vol = |c| Some(FastIntent::Volume(c));
         assert_eq!(parse("Синтра, погромче"), vol(VolumeChange::Step(10)));
+        assert_eq!(parse("включи погромче"), vol(VolumeChange::Step(10)));
         assert_eq!(parse("сделай чуть тише"), vol(VolumeChange::Step(-5)));
         assert_eq!(parse("намного громче"), vol(VolumeChange::Step(25)));
+        assert_eq!(parse("turn it down a bit"), vol(VolumeChange::Step(-5)));
+        assert_eq!(parse("turn it up"), vol(VolumeChange::Step(10)));
+        assert_eq!(parse("включи звук"), vol(VolumeChange::Unmute));
+    }
+
+    #[test]
+    fn numbers_set_or_step_the_volume() {
         assert_eq!(parse("громкость сорок"), vol(VolumeChange::Set(40)));
         assert_eq!(
             parse("поставь громкость на семь"),
             vol(VolumeChange::Set(70))
         );
-        assert_eq!(parse("turn it down a bit"), vol(VolumeChange::Step(-5)));
-        assert_eq!(parse("включи звук"), vol(VolumeChange::Unmute));
+        assert_eq!(parse("громкость 5%"), vol(VolumeChange::Set(5)));
+        assert_eq!(parse("volume 5 percent"), vol(VolumeChange::Set(5)));
+        assert_eq!(parse("volume one hundred"), vol(VolumeChange::Set(100)));
+        assert_eq!(parse("громкость 130"), vol(VolumeChange::Set(130)));
+        assert_eq!(
+            parse("убавь громкость на десять"),
+            vol(VolumeChange::Step(-10))
+        );
+        assert_eq!(
+            parse("turn the volume down by 5"),
+            vol(VolumeChange::Step(-5))
+        );
+        assert_eq!(parse("сделай громче на 20"), vol(VolumeChange::Step(20)));
     }
 
     #[test]
     fn transport_commands_and_open_questions() {
         assert_eq!(parse("Синтра, пауза"), Some(FastIntent::Pause));
+        assert_eq!(parse("Синтра - стоп"), Some(FastIntent::Stop));
         assert_eq!(parse("следующую песню, пожалуйста"), Some(FastIntent::Skip));
         assert_eq!(parse("what's playing"), Some(FastIntent::NowPlaying));
         assert_eq!(parse("Синтра, какая завтра погода?"), None);
