@@ -15,3 +15,4 @@ pub use domain::provider::{
 };
 pub use infrastructure::factory::{LiveChain, ProviderFactory};
 pub use infrastructure::http::HttpProvider;
+pub use infrastructure::wire::INVALID_JSON;

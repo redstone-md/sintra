@@ -21,8 +21,43 @@ pub(crate) fn status_error(status: StatusCode, body: &str) -> ProviderError {
     match status.as_u16() {
         429 => ProviderError::RateLimited,
         401..=404 => ProviderError::Misconfigured(detail),
-        400 | 413 | 422 => ProviderError::Rejected(detail),
+        400 | 413 | 422 => classify_request_error(body, detail),
         _ => ProviderError::Unavailable(detail),
+    }
+}
+
+/// Some providers answer 400 or 413 for problems of the account, not the
+/// request: Gemini for a bad key, Anthropic for an empty balance, Groq for a
+/// per-minute token limit or one model's broken tool call. Those must move the
+/// chain on; only a request every provider would refuse stops it.
+fn classify_request_error(body: &str, detail: String) -> ProviderError {
+    let body = body.to_lowercase();
+    let has = |needles: &[&str]| needles.iter().any(|n| body.contains(n));
+    if has(&[
+        "api key",
+        "api_key",
+        "apikey",
+        "credit balance",
+        "billing",
+        "permission",
+    ]) {
+        ProviderError::Misconfigured(detail)
+    } else if has(&[
+        "rate limit",
+        "rate_limit",
+        "tokens per minute",
+        "quota",
+        "too large",
+    ]) {
+        ProviderError::RateLimited
+    } else if has(&[
+        "tool_use_failed",
+        "failed to call a function",
+        "model_not_found",
+    ]) {
+        ProviderError::Unavailable(detail)
+    } else {
+        ProviderError::Rejected(detail)
     }
 }
 
@@ -45,13 +80,20 @@ fn error_message(body: &str) -> String {
     }
 }
 
-/// Parses tool arguments; a model that writes invalid JSON gets its text back
-/// as a string so the tool can report the problem.
+/// Key that carries arguments a model wrote as invalid JSON (or as a non-object).
+pub const INVALID_JSON: &str = "_invalid_json";
+
+/// Parses tool arguments into an object. Providers reject anything but an
+/// object when the call is sent back in history, so invalid text is wrapped
+/// under [`INVALID_JSON`] for the agent to report.
 pub(crate) fn parse_arguments(raw: &str) -> serde_json::Value {
     if raw.trim().is_empty() {
         return serde_json::json!({});
     }
-    serde_json::from_str(raw).unwrap_or_else(|_| serde_json::Value::String(raw.to_owned()))
+    match serde_json::from_str::<serde_json::Value>(raw) {
+        Ok(value) if value.is_object() => value,
+        _ => serde_json::json!({ INVALID_JSON: raw }),
+    }
 }
 
 #[cfg(test)]
@@ -77,6 +119,32 @@ mod tests {
             status_error(StatusCode::BAD_REQUEST, "{}"),
             ProviderError::Rejected(_)
         ));
+    }
+
+    #[test]
+    fn account_problems_behind_a_400_move_the_chain_on() {
+        let gemini =
+            r#"{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT"}}"#;
+        assert!(matches!(
+            status_error(StatusCode::BAD_REQUEST, gemini),
+            ProviderError::Misconfigured(_)
+        ));
+        let groq = r#"{"error":{"message":"Request too large: tokens per minute (TPM)"}}"#;
+        assert_eq!(
+            status_error(StatusCode::PAYLOAD_TOO_LARGE, groq),
+            ProviderError::RateLimited
+        );
+        let tool = r#"{"error":{"code":"tool_use_failed","message":"Failed to call a function"}}"#;
+        assert!(status_error(StatusCode::BAD_REQUEST, tool).is_retryable());
+    }
+
+    #[test]
+    fn invalid_tool_json_becomes_an_object() {
+        assert_eq!(
+            parse_arguments("{\"a\":1"),
+            serde_json::json!({ INVALID_JSON: "{\"a\":1" })
+        );
+        assert_eq!(parse_arguments("[1]")[INVALID_JSON], "[1]");
     }
 
     #[test]

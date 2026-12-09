@@ -27,6 +27,9 @@ pub(crate) fn body(model: &str, request: &CompletionRequest) -> Value {
             })
             .collect();
         body["tools"] = Value::Array(tools);
+        if request.forbid_tool_calls {
+            body["tool_choice"] = json!("none");
+        }
     }
     if request.max_tokens > 0 {
         body["max_tokens"] = json!(request.max_tokens);
@@ -151,6 +154,7 @@ mod tests {
                 parameters: json!({"type": "object"}),
             }],
             max_tokens: 0,
+            forbid_tool_calls: false,
         };
         let body = body("m", &request);
         assert_eq!(body["tools"][0]["function"]["name"], "time__now");

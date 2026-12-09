@@ -3,13 +3,16 @@
 use crate::application::chain::ProviderChain;
 use crate::domain::provider::{KeyLookup, Provider, ProviderError};
 use crate::infrastructure::http::HttpProvider;
-use sintra_config::{Config, ConfigStore, ProviderConfig, SecretStore};
+use sintra_config::{Config, ConfigStore, ProviderConfig, SecretName, SecretStore};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 impl KeyLookup for SecretStore {
     fn key(&self, name: &str) -> Option<String> {
-        self.get(name)
+        // Checked again here so no path can hand Sintra's own secrets to a provider.
+        SecretName::is_provider_key(name)
+            .then(|| self.get(name))
+            .flatten()
     }
 }
 

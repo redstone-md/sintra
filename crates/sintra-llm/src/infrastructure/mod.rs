@@ -4,4 +4,4 @@ mod anthropic;
 pub mod factory;
 pub mod http;
 mod openai;
-mod wire;
+pub mod wire;

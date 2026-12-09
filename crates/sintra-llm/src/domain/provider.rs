@@ -13,6 +13,9 @@ pub struct CompletionRequest {
     pub tools: Vec<ToolSpec>,
     /// Upper bound on generated tokens; voice replies use a small value.
     pub max_tokens: u32,
+    /// Offer the tools but forbid calling them, to force a text answer. The tool
+    /// definitions stay because providers reject tool history without them.
+    pub forbid_tool_calls: bool,
 }
 
 /// Tokens billed for one completion.

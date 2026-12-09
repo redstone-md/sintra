@@ -7,6 +7,9 @@ use crate::infrastructure::openai::count;
 use crate::infrastructure::wire::{decode_tool_name, encode_tool_name};
 use serde_json::{Value, json};
 
+/// Stands in for an assistant turn that had no text and no tool calls.
+const EMPTY_REPLY: &str = "(no reply)";
+
 /// The API requires `max_tokens`; used when the request leaves it at 0.
 const DEFAULT_MAX_TOKENS: u32 = 2048;
 
@@ -53,6 +56,9 @@ pub(crate) fn body(model: &str, request: &CompletionRequest) -> Value {
             })
             .collect();
         body["tools"] = Value::Array(tools);
+        if request.forbid_tool_calls {
+            body["tool_choice"] = json!({ "type": "none" });
+        }
     }
     body
 }
@@ -80,6 +86,11 @@ fn blocks(message: &Message) -> (&'static str, Vec<Value>) {
                     "input": call.arguments,
                 })
             }));
+            if blocks.is_empty() {
+                // The API rejects empty content; an empty reply still needs a turn
+                // so the roles keep alternating.
+                blocks.push(json!({ "type": "text", "text": EMPTY_REPLY }));
+            }
             ("assistant", blocks)
         }
         Role::User | Role::System => (
