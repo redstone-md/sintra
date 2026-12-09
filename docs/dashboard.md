@@ -28,7 +28,9 @@ Channel states come from `GET /api/v1/status`, polled every three seconds while
 the Overview or Settings is open, and once more right after a save or a stored
 token. A badge shows `off`, `no token`, `connecting`, `connected` or `error`;
 on error the reason the gateway reports is shown under the title. It never
-contains the token. Setting up the bots is described in
+contains the token. When a poll fails, the last states stay with a note that
+they may be out of date, and an answer older than one already shown is
+ignored. Setting up the bots is described in
 [channels.md](channels.md).
 
 The model picker hides models without tool calling and deprecated models by

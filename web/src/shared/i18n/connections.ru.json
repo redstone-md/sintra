@@ -24,6 +24,7 @@
   "channels": {
     "title": "Чат-каналы",
     "overviewHint": "Боты, через которые Sintra отвечает в мессенджерах. Люди перечислены в acl.toml.",
+    "stale": "Состояние может быть устаревшим: сервер не отвечает.",
     "names": {
       "telegram": "Telegram",
       "discord": "Discord"

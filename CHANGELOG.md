@@ -138,3 +138,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Channels: messages of one conversation could be answered out of order,
   because each spawned task raced for the conversation's lock. They now queue
   in the order the adapter received them.
+- Dashboard: channel states kept showing "connected" with no hint while the
+  server was unreachable, and an older poll could overwrite a newer answer.
+  A failed poll now shows that the states may be out of date, and only the
+  newest answer is applied.

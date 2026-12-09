@@ -24,6 +24,7 @@
   "channels": {
     "title": "Chat channels",
     "overviewHint": "Bots that bring Sintra to messengers. People are listed in acl.toml.",
+    "stale": "Status may be out of date: the server is not answering.",
     "names": {
       "telegram": "Telegram",
       "discord": "Discord"

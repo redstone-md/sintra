@@ -22,8 +22,12 @@ type ChannelsSectionProps = {
 }
 
 export function ChannelsSection({ channels, saved, keySources, feed, onChange, onKeyChange }: ChannelsSectionProps) {
+  const { t } = useTranslation()
   return (
     <div className="grid gap-4 @5xl/main:grid-cols-2">
+      {feed.stale && (
+        <p className="text-muted-foreground text-xs @5xl/main:col-span-2">{t("channels.stale")}</p>
+      )}
       {CHANNELS.map((id) => (
         <ChannelCard
           key={id}

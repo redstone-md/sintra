@@ -21,15 +21,24 @@ export function useChannelStatus(): ChannelStatusFeed {
   const [channels, setChannels] = useState<ChannelStatus[] | null>(null)
   const [stale, setStale] = useState(false)
   const alive = useRef(true)
+  // Polls overlap (the timer, a stored token, a save); only the newest answer may land.
+  const issued = useRef(0)
+  const applied = useRef(0)
 
   const refresh = useCallback(() => {
+    const request = ++issued.current
+    const current = () => {
+      if (!alive.current || request < applied.current) return false
+      applied.current = request
+      return true
+    }
     client.status().then(
       (status) => {
-        if (!alive.current) return
+        if (!current()) return
         setChannels(status.channels)
         setStale(false)
       },
-      () => alive.current && setStale(true),
+      () => current() && setStale(true),
     )
   }, [client])
 
