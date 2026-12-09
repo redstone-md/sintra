@@ -147,3 +147,6 @@ follow [Semantic Versioning](https://semver.org/).
   them stopped every channel. Delivery now runs after the slot is released and
   gives up after 60 seconds, and Telegram flood waits over 30 seconds drop the
   reply. Release builds abort on panic, which the lane guard's notes now say.
+- `sintra serve` ignored Ctrl-C while the channel supervisor waited on a
+  platform that did not answer (up to 30 seconds per channel). Shutdown now
+  cancels a reconcile in progress and stops the running channels at once.

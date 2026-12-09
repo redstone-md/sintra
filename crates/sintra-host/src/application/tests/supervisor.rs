@@ -10,6 +10,7 @@ use sintra_llm::ProviderChain;
 use sintra_shared::ChannelId;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 const CONFIG: &str = "[[llm.providers]]\nname = \"x\"\nkind = \"openai-compatible\"\n\
                       base_url = \"http://127.0.0.1:9\"\nmodel = \"m\"\n\
@@ -23,8 +24,17 @@ impl crate::ChainSource for NoChain {
     }
 }
 
-#[tokio::test]
-async fn adapters_follow_the_switch_and_the_token() {
+struct Rig {
+    _dir: tempfile::TempDir,
+    config: Arc<ConfigStore>,
+    secrets: Arc<SecretStore>,
+    factory: Arc<FakeFactory>,
+    registry: Arc<ChannelRegistry>,
+    board: Arc<ChannelStatusBoard>,
+    supervisor: ChannelSupervisor,
+}
+
+fn rig() -> Rig {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("sintra.toml");
     std::fs::write(&path, CONFIG).unwrap();
@@ -56,8 +66,46 @@ async fn adapters_follow_the_switch_and_the_token() {
         registry.clone(),
         board.clone(),
     );
+    Rig {
+        _dir: dir,
+        config,
+        secrets,
+        factory,
+        registry,
+        board,
+        supervisor,
+    }
+}
+
+fn telegram_token() -> SecretName {
+    SecretName::parse(ChannelKind::Telegram.token_name()).unwrap()
+}
+
+#[tokio::test]
+async fn shutdown_does_not_wait_for_a_stalled_start() {
+    let r = rig();
+    r.secrets.set(&telegram_token(), "slow").unwrap();
+    let shutdown = tokio::time::sleep(Duration::from_millis(100));
+    let run = tokio::time::timeout(Duration::from_secs(5), r.supervisor.run(shutdown));
+    assert!(
+        run.await.is_ok(),
+        "the start's 30 s timeout held up shutdown"
+    );
+}
+
+#[tokio::test]
+async fn adapters_follow_the_switch_and_the_token() {
+    let Rig {
+        config,
+        secrets,
+        factory,
+        registry,
+        board,
+        supervisor,
+        _dir: _keep,
+    } = rig();
     let telegram = ChannelId::new("telegram");
-    let token = SecretName::parse(ChannelKind::Telegram.token_name()).unwrap();
+    let token = telegram_token();
     let state = |kind| board.get(kind).unwrap().state;
 
     supervisor.reconcile().await;

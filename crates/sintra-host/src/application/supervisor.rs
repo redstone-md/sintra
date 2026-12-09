@@ -73,7 +73,12 @@ impl ChannelSupervisor {
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             tokio::select! {
-                _ = tick.tick() => self.reconcile().await,
+                // A reconcile can wait on a slow platform; shutdown must not.
+                // Dropping it releases the slots, so `stop_all` still runs.
+                _ = tick.tick() => tokio::select! {
+                    () = self.reconcile() => {}
+                    () = &mut shutdown => break,
+                },
                 () = &mut shutdown => break,
             }
         }
