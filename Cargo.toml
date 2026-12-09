@@ -21,6 +21,7 @@ sintra-media = { path = "crates/sintra-media" }
 sintra-voice = { path = "crates/sintra-voice" }
 sintra-speech-protocol = { path = "crates/sintra-speech-protocol" }
 sintra-gateway = { path = "crates/sintra-gateway" }
+sintra-catalog = { path = "crates/sintra-catalog" }
 
 # Used now
 anyhow = "1.0.105"
@@ -37,6 +38,8 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
 # HTTP gateway
 subtle = "2.6.1"
+tempfile = "3.27.0"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tower = "0.5.3"
 tower-http = { version = "0.7.1", features = ["fs", "trace"] }
 
