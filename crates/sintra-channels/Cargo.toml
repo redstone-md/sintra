@@ -1,0 +1,16 @@
+[package]
+name = "sintra-channels"
+description = "Channel port of Sintra: the contract Discord, Telegram, Slack, devices and third-party adapters implement."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-shared.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,16 @@
+[package]
+name = "sintra-voice"
+description = "Voice conversation logic of Sintra: addressing by name and the fast path for music and volume commands."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-shared.workspace = true
+sintra-media.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

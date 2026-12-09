@@ -1,0 +1,39 @@
+# Sintra configuration. Copy to ~/.config/sintra/sintra.toml.
+# Secrets are never written here: each provider names the environment variable
+# that holds its key.
+
+# Hardware profile: pi4 (reference target), pi5 or desktop.
+profile = "pi4"
+
+# LLM providers, tried in order on rate limits and outages. Any OpenAI-compatible
+# endpoint works. Model ids change often: list them with GET <base_url>/models.
+[[llm.providers]]
+name = "nim"
+kind = "openai-compatible"
+base_url = "https://integrate.api.nvidia.com/v1"
+model = "moonshotai/kimi-k2-instruct"
+api_key_env = "NVIDIA_API_KEY"
+
+[[llm.providers]]
+name = "gemini"
+kind = "openai-compatible"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+model = "gemini-3.5-flash-lite"
+api_key_env = "GEMINI_API_KEY"
+
+[[llm.providers]]
+name = "groq"
+kind = "openai-compatible"
+base_url = "https://api.groq.com/openai/v1"
+model = "openai/gpt-oss-120b"
+api_key_env = "GROQ_API_KEY"
+
+[voice]
+# wake: wake word; addressed: the name at the start or end of a phrase; open: everything.
+listen = ["wake", "addressed"]
+names = ["синтра", "sintra"]
+volume_ceiling = 100
+
+[music]
+# Spotify is off by default: add "spotify" to enable it (see docs/music.md).
+sources = ["radio", "soundcloud", "youtube", "local"]

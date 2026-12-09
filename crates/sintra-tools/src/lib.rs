@@ -1,0 +1,11 @@
+//! Tools domain.
+//!
+//! Built-in tools, MCP server tools (`mcp.<server>.<tool>`) and skill scripts all
+//! implement [`Tool`] and live in one [`ToolRegistry`]. The registry shows the model
+//! only the tools the principal may use.
+
+pub mod application;
+pub mod domain;
+
+pub use application::registry::ToolRegistry;
+pub use domain::tool::{Risk, Tool, ToolContext, ToolOutput};

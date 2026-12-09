@@ -1,0 +1,37 @@
+//! Hardware profiles that size local speech to the board.
+
+use serde::Deserialize;
+
+/// Target hardware. Raspberry Pi 4 with 4 GB is the reference target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Profile {
+    /// Raspberry Pi 4, 4 GB: 4 Cortex-A72 cores.
+    #[default]
+    Pi4,
+    /// Raspberry Pi 5: 4 Cortex-A76 cores.
+    Pi5,
+    /// A desktop or server CPU.
+    Desktop,
+}
+
+impl Profile {
+    /// Speakers transcribed locally at once; more go to a cloud STT or wait.
+    pub fn max_local_stt_streams(self) -> usize {
+        match self {
+            Self::Pi4 => 2,
+            Self::Pi5 => 4,
+            Self::Desktop => 8,
+        }
+    }
+
+    /// Threads for Piper TTS. On a Pi 4, 2 threads give RTF about 0.48 and leave
+    /// cores for recognition and music.
+    pub fn tts_threads(self) -> usize {
+        match self {
+            Self::Pi4 => 2,
+            Self::Pi5 => 3,
+            Self::Desktop => 4,
+        }
+    }
+}

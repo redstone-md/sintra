@@ -1,0 +1,73 @@
+//! Voice and music settings.
+
+use serde::Deserialize;
+use sintra_media::SourceKind;
+
+/// When Sintra treats speech in a voice room as meant for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListenMode {
+    /// After the wake word, detected by keyword spotting.
+    Wake,
+    /// When the name is spoken at the start or end of a phrase.
+    Addressed,
+    /// Every phrase, for one-to-one calls.
+    Open,
+}
+
+/// The `[voice]` section.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct VoiceConfig {
+    /// Active listening modes; any of them can trigger.
+    #[serde(default = "default_listen")]
+    pub listen: Vec<ListenMode>,
+    /// Spellings of the assistant's name for addressing.
+    #[serde(default)]
+    pub names: Vec<String>,
+    /// Highest volume a command can set, in percent.
+    #[serde(default = "default_ceiling")]
+    pub volume_ceiling: u8,
+}
+
+fn default_listen() -> Vec<ListenMode> {
+    vec![ListenMode::Wake, ListenMode::Addressed]
+}
+
+fn default_ceiling() -> u8 {
+    100
+}
+
+impl Default for VoiceConfig {
+    fn default() -> Self {
+        Self {
+            listen: default_listen(),
+            names: Vec::new(),
+            volume_ceiling: default_ceiling(),
+        }
+    }
+}
+
+/// The `[music]` section.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct MusicConfig {
+    /// Enabled sources. Spotify must be listed explicitly; it is off by default.
+    #[serde(default = "default_sources")]
+    pub sources: Vec<SourceKind>,
+}
+
+fn default_sources() -> Vec<SourceKind> {
+    vec![
+        SourceKind::Radio,
+        SourceKind::SoundCloud,
+        SourceKind::YouTube,
+        SourceKind::Local,
+    ]
+}
+
+impl Default for MusicConfig {
+    fn default() -> Self {
+        Self {
+            sources: default_sources(),
+        }
+    }
+}

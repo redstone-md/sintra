@@ -1,0 +1,5 @@
+//! Domain types shared across bounded contexts.
+
+pub mod error;
+pub mod ids;
+pub mod locale;

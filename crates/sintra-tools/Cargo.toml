@@ -1,0 +1,19 @@
+[package]
+name = "sintra-tools"
+description = "Tools the Sintra agent can call: the tool port, risk levels and an ACL-aware registry. MCP and skills plug in here."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-shared.workspace = true
+sintra-identity.workspace = true
+sintra-llm.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
