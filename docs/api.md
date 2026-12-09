@@ -70,7 +70,8 @@ Keys are never returned by the API. `PUT /api/v1/secrets/{name}` with
 `{"value": "..."}` stores the key in the secrets file next to the configuration
 (`sintra.secrets.toml`, mode 0600) and returns 204. `DELETE` removes it and
 returns 204. A process environment variable with the same name takes precedence
-over the file. `name` must match `^[A-Z][A-Z0-9_]{1,63}$`; otherwise 400. An
+over the file. `name` must match `^[A-Z][A-Z0-9_]{1,63}$` and must not start with `SINTRA_`;
+otherwise 400. The same rule applies to `api_key_env`. An
 empty value is 400.
 
 ## Catalogue

@@ -1,5 +1,6 @@
 //! LLM provider settings.
 
+use crate::domain::secret::SecretName;
 use serde::{Deserialize, Serialize};
 
 /// Wire protocol of a provider.
@@ -63,6 +64,13 @@ impl ProviderConfig {
         {
             return Err(format!(
                 "{label}: api_key_env is empty; remove it for keyless endpoints"
+            ));
+        }
+        if let Some(name) = &self.api_key_env
+            && !SecretName::is_provider_key(name)
+        {
+            return Err(format!(
+                "{label}: api_key_env must be a variable name like GROQ_API_KEY, not SINTRA_*"
             ));
         }
         Ok(())

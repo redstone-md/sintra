@@ -29,6 +29,7 @@ impl ProviderTestService {
             ],
             tools: Vec::new(),
             max_tokens: 0,
+            forbid_tool_calls: false,
         };
         let started = Instant::now();
         let result = provider.complete(&request).await;

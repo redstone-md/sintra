@@ -16,7 +16,7 @@ pub enum GatewayError {
     #[error("{0}")]
     InvalidConfig(String),
     /// The key name is not an environment variable name.
-    #[error("key name must match ^[A-Z][A-Z0-9_]{{1,63}}$")]
+    #[error("key name must match ^[A-Z][A-Z0-9_]{{1,63}}$ and not start with SINTRA_")]
     InvalidSecretName,
     /// The key value is empty.
     #[error("key value is empty")]

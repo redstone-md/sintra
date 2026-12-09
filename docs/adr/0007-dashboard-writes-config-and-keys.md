@@ -24,6 +24,12 @@ only in environment variables, which a browser cannot set.
 ## Consequences
 - The dashboard is now a full configuration tool, guarded by the gateway token
   only. Keep the gateway on localhost or behind TLS.
+- Whoever holds the token decides where each key is sent: a provider's
+  `base_url` can point anywhere, so a stolen token exposes the provider keys
+  (and any other environment variable a provider names as its key). Sintra's
+  own variables (`SINTRA_*`, including the gateway token) can never be used as
+  a provider key. Binding keys to hosts is possible later if this proves too
+  loose.
 - Hand-written comments in `sintra.toml` disappear after the first save from
   the dashboard; the example file keeps the documentation.
 - Keys at rest are plain text protected by file mode, like `.env` files.

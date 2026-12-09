@@ -17,6 +17,9 @@ impl SecretService {
 
     /// Stores a key in the secrets file.
     pub fn set(&self, name: &str, value: &str) -> Result<(), GatewayError> {
+        if !SecretName::is_provider_key(name) {
+            return Err(GatewayError::InvalidSecretName);
+        }
         let name = SecretName::parse(name).ok_or(GatewayError::InvalidSecretName)?;
         let value = value.trim();
         if value.is_empty() {

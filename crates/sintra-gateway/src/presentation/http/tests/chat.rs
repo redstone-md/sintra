@@ -97,10 +97,21 @@ async fn a_provider_test_reports_the_reply_or_the_missing_key() {
     assert_eq!(ok["ok"], true, "{ok}");
 
     let keyed = json!({ "name": "x", "kind": "openai-compatible", "base_url": base_url,
-                        "model": "m", "api_key_env": "SINTRA_TEST_UNSET_KEY" });
+                        "model": "m", "api_key_env": "TEST_UNSET_PROVIDER_KEY" });
     let (status, failed) = fixture
         .call(Method::POST, "/api/v1/providers/test", Some(keyed))
         .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(failed["error"]["kind"], "misconfigured");
+
+    let stealing = json!({ "name": "x", "kind": "openai-compatible", "base_url": base_url,
+                           "model": "m", "api_key_env": "SINTRA_GATEWAY_TOKEN" });
+    let (status, _) = fixture
+        .call(Method::POST, "/api/v1/providers/test", Some(stealing))
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "Sintra's own secrets never leave"
+    );
 }

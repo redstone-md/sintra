@@ -29,6 +29,13 @@ impl SecretName {
         (first_ok && rest_ok && len_ok).then(|| Self(name.to_owned()))
     }
 
+    /// Whether a provider may use this name as its key. Sintra's own variables
+    /// (`SINTRA_GATEWAY_TOKEN`, ...) are refused: whoever edits a provider
+    /// chooses where its key is sent.
+    pub fn is_provider_key(name: &str) -> bool {
+        Self::parse(name).is_some() && !name.starts_with("SINTRA_")
+    }
+
     /// The name as written.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -42,6 +49,7 @@ mod tests {
     #[test]
     fn only_environment_variable_names_are_accepted() {
         assert!(SecretName::parse("GROQ_API_KEY").is_some());
+        assert!(!SecretName::is_provider_key("SINTRA_GATEWAY_TOKEN"));
         for bad in [
             "", "G", "groq_key", "1KEY", "KEY-NAME", "KEY NAME", "../KEY",
         ] {
