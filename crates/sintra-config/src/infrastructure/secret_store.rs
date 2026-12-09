@@ -48,7 +48,7 @@ impl SecretStore {
     /// Loads the file; a missing file is an empty store.
     pub fn load(path: &Path) -> Result<Self, SecretError> {
         let values = match std::fs::read_to_string(path) {
-            Ok(text) => toml::from_str(&text).map_err(|e| read_error(path, e))?,
+            Ok(text) => toml::from_str(&text).map_err(|e| parse_error(path, &text, &e))?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
             Err(e) => return Err(read_error(path, e)),
         };
@@ -115,6 +115,19 @@ impl SecretStore {
     }
 }
 
+/// Names the line only: the parser's own message quotes the line, which would
+/// print a key to the log.
+fn parse_error(path: &Path, text: &str, error: &toml::de::Error) -> SecretError {
+    let reason = match error.span() {
+        Some(span) => {
+            let line = text[..span.start.min(text.len())].matches('\n').count() + 1;
+            format!("invalid TOML on line {line}")
+        }
+        None => "invalid TOML".to_owned(),
+    };
+    read_error(path, reason)
+}
+
 fn read_error(path: &Path, reason: impl ToString) -> SecretError {
     SecretError::Read {
         path: path.display().to_string(),
@@ -148,5 +161,15 @@ mod tests {
         }
         store.remove(&name).unwrap();
         assert_eq!(store.source(name.as_str()), None);
+    }
+
+    #[test]
+    fn a_broken_file_is_reported_without_its_contents() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(SecretStore::FILE_NAME);
+        std::fs::write(&path, "OK_KEY = \"a\"\nGROQ_API_KEY = \"gsk_secret_value\n").unwrap();
+        let error = SecretStore::load(&path).unwrap_err().to_string();
+        assert!(!error.contains("gsk_secret_value"), "{error}");
+        assert!(error.contains("line 2"), "{error}");
     }
 }
