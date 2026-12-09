@@ -1,0 +1,28 @@
+[package]
+name = "sintra-gateway"
+description = "HTTP gateway of Sintra: a token-protected JSON API and static files for the web dashboard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-config.workspace = true
+sintra-media.workspace = true
+sintra-voice.workspace = true
+axum.workspace = true
+serde.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["net", "signal"] }
+tower-http.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+tower = { workspace = true, features = ["util"] }
+
+[lints]
+workspace = true

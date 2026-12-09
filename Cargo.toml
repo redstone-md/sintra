@@ -20,6 +20,7 @@ sintra-channels = { path = "crates/sintra-channels" }
 sintra-media = { path = "crates/sintra-media" }
 sintra-voice = { path = "crates/sintra-voice" }
 sintra-speech-protocol = { path = "crates/sintra-speech-protocol" }
+sintra-gateway = { path = "crates/sintra-gateway" }
 
 # Used now
 anyhow = "1.0.105"
@@ -33,6 +34,11 @@ tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 toml = "1.2.3"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+# HTTP gateway
+subtle = "2.6.1"
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["fs", "trace"] }
 
 # Pinned for upcoming milestones (see docs/adr/0006-dependency-baseline.md).
 # Cargo resolves only the entries a crate actually uses.

@@ -53,11 +53,37 @@ and, once adapters land, `infrastructure/` (Discord, HTTP, SQLite).
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation |
+| `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |
 | `sintra-speech-protocol` | Messages between `sintra` and `sintra-speech` |
 | `sintra` | Composition root and CLI |
 
 Dependencies point inward: adapters depend on ports, ports depend on the shared
 kernel, and no domain reaches into another's internals.
+
+## Gateway
+
+`sintra serve` starts an axum server for the web dashboard. Layers in
+`sintra-gateway`: `domain/` (token, DTOs, errors), `application/`
+(`TokenAuth`, `StatusService`, `ConfigService`, `ParseService`) and
+`presentation/http/` (routes, auth middleware, JSON errors).
+
+| Route | Auth | Response |
+|---|---|---|
+| `GET /healthz` | no | `ok` |
+| `GET /api/v1/status` | yes | Name, version, profile, uptime in seconds |
+| `GET /api/v1/config` | yes | The configuration; for each provider `key_present` instead of the key |
+| `POST /api/v1/parse` | yes | `{"phrase": "..."}` in, the same JSON as `sintra parse` out |
+
+- Every `/api/v1` request needs `Authorization: Bearer <SINTRA_GATEWAY_TOKEN>`,
+  compared in constant time. The client address and `X-Forwarded-*` headers
+  are not trusted. Failures return 401 `{"error":"unauthorized"}`.
+- Errors are JSON: `{"error": "..."}`. Bodies are limited to 4 KiB and
+  phrases to 500 characters.
+- With `--web-dir`, other paths serve the built dashboard, falling back to
+  `index.html` for client-side routes.
+
+The default listen address is `127.0.0.1:7400`. To reach it from the LAN,
+put it behind a reverse proxy with TLS; the gateway speaks plain HTTP.
 
 ## Flow of one voice turn
 
@@ -79,7 +105,8 @@ kernel, and no domain reaches into another's internals.
 
 ## Listening modes
 
-Configured per room in `[voice] listen`; any active mode can trigger.
+Configured once for all rooms in `[voice] listen`; any active mode can trigger.
+Per-room modes are planned with the Discord channel.
 
 | Mode | Trigger | Cost |
 |---|---|---|

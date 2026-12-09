@@ -1,0 +1,71 @@
+//! `sintra serve`: the HTTP gateway for the web dashboard.
+
+use anyhow::Context;
+use sintra_config::Config;
+use sintra_gateway::{
+    ConfigService, EnvSecrets, Gateway, GatewayServices, GatewayToken, ParseService, StatusService,
+    TokenAuth,
+};
+use sintra_voice::{Addressing, FastPath, PhraseInterpreter};
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Instant;
+
+/// Environment variable that holds the API token.
+const TOKEN_ENV: &str = "SINTRA_GATEWAY_TOKEN";
+
+/// Options of `sintra serve`.
+pub struct ServeOptions {
+    pub config: PathBuf,
+    pub listen: SocketAddr,
+    pub web_dir: Option<PathBuf>,
+}
+
+pub fn run(options: ServeOptions) -> anyhow::Result<()> {
+    let token = std::env::var(TOKEN_ENV).unwrap_or_default();
+    let token = GatewayToken::new(token).with_context(|| {
+        format!(
+            "{TOKEN_ENV} must be set to a random secret of at least {} characters, \
+             for example from `openssl rand -hex 32`",
+            GatewayToken::MIN_LEN
+        )
+    })?;
+    let config = Config::load(&options.config)?;
+    if let Some(dir) = &options.web_dir
+        && !dir.join("index.html").is_file()
+    {
+        anyhow::bail!("{} has no index.html", dir.display());
+    }
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?
+        .block_on(serve(options, config, token))
+}
+
+async fn serve(options: ServeOptions, config: Config, token: GatewayToken) -> anyhow::Result<()> {
+    let listener = tokio::net::TcpListener::bind(options.listen)
+        .await
+        .with_context(|| format!("cannot listen on {}", options.listen))?;
+    let interpreter = PhraseInterpreter::new(addressing(&config), FastPath::default());
+    let services = GatewayServices {
+        auth: TokenAuth::new(token),
+        status: StatusService::new(env!("CARGO_PKG_VERSION"), config.profile, Instant::now()),
+        config: ConfigService::new(config, Arc::new(EnvSecrets)),
+        parse: ParseService::new(interpreter, ParseService::DEFAULT_MAX_CHARS),
+    };
+    tracing::info!(listen = %options.listen, web_dir = ?options.web_dir, "gateway started");
+    Gateway::new(services, options.web_dir)
+        .serve(listener)
+        .await?;
+    Ok(())
+}
+
+/// Configured names replace the built-in spellings; an empty list keeps them.
+fn addressing(config: &Config) -> Addressing {
+    if config.voice.names.is_empty() {
+        Addressing::default()
+    } else {
+        Addressing::new(config.voice.names.clone())
+    }
+}

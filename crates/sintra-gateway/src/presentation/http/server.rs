@@ -1,0 +1,58 @@
+//! Wires the services into a running server.
+
+use crate::application::auth::TokenAuth;
+use crate::application::config_view::ConfigService;
+use crate::application::parse::ParseService;
+use crate::application::status::StatusService;
+use crate::presentation::http::router;
+use axum::Router;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::net::TcpListener;
+
+/// The use cases the HTTP layer calls.
+pub struct GatewayServices {
+    /// Bearer-token check.
+    pub auth: TokenAuth,
+    /// `/status`.
+    pub status: StatusService,
+    /// `/config`.
+    pub config: ConfigService,
+    /// `/parse`.
+    pub parse: ParseService,
+}
+
+/// The HTTP gateway.
+pub struct Gateway {
+    services: Arc<GatewayServices>,
+    web_dir: Option<PathBuf>,
+}
+
+impl Gateway {
+    /// Creates the gateway; `web_dir` holds the built dashboard, if any.
+    pub fn new(services: GatewayServices, web_dir: Option<PathBuf>) -> Self {
+        Self {
+            services: Arc::new(services),
+            web_dir,
+        }
+    }
+
+    /// The axum application.
+    pub fn router(&self) -> Router {
+        router::build(self.services.clone(), self.web_dir.as_deref())
+    }
+
+    /// Serves on `listener` until Ctrl-C.
+    pub async fn serve(self, listener: TcpListener) -> std::io::Result<()> {
+        axum::serve(listener, self.router())
+            .with_graceful_shutdown(shutdown_signal())
+            .await
+    }
+}
+
+async fn shutdown_signal() {
+    if let Err(error) = tokio::signal::ctrl_c().await {
+        tracing::error!(%error, "cannot listen for Ctrl-C");
+        std::future::pending::<()>().await;
+    }
+}

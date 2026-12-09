@@ -8,5 +8,6 @@ pub mod application;
 pub mod domain;
 
 pub use application::fast_path::FastPath;
+pub use application::interpreter::{Interpretation, PhraseInterpreter};
 pub use domain::addressing::{Addressed, Addressing};
 pub use domain::intent::{FastIntent, VolumeChange};

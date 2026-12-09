@@ -1,0 +1,39 @@
+//! Routes, limits and static files.
+
+use crate::presentation::http::server::GatewayServices;
+use crate::presentation::http::{auth, handlers};
+use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::middleware;
+use axum::routing::{get, post};
+use std::path::Path;
+use std::sync::Arc;
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
+
+/// Largest accepted request body, in bytes.
+pub const BODY_LIMIT: usize = 4 * 1024;
+
+/// Builds the application: the API, `/healthz` and, when `web_dir` is given,
+/// the dashboard with `index.html` as the fallback for client-side routes.
+pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
+    let api = Router::new()
+        .route("/status", get(handlers::status))
+        .route("/config", get(handlers::config))
+        .route("/parse", post(handlers::parse))
+        .fallback(handlers::not_found)
+        .layer(middleware::from_fn_with_state(
+            services.clone(),
+            auth::require_token,
+        ));
+    let mut app = Router::new()
+        .route("/healthz", get(handlers::health))
+        .nest("/api/v1", api);
+    if let Some(dir) = web_dir {
+        let spa = ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")));
+        app = app.fallback_service(spa);
+    }
+    app.layer(DefaultBodyLimit::max(BODY_LIMIT))
+        .layer(TraceLayer::new_for_http())
+        .with_state(services)
+}

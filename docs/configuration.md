@@ -12,6 +12,7 @@ holds its key.
 | Variable | Default | Description |
 |---|---|---|
 | `SINTRA_CONFIG` | `sintra.toml` | Path to the configuration file |
+| `SINTRA_GATEWAY_TOKEN` | — | Bearer token for `sintra serve`, at least 32 characters; required by that command |
 | `SINTRA_LOG` | unset (errors only) | Log filter, for example `info` or `sintra_llm=debug` |
 | Provider key variables | — | Named by `llm.providers[].api_key_env`, for example `NVIDIA_API_KEY` |
 
@@ -48,6 +49,17 @@ Tried in order; see [providers.md](providers.md).
 | Key | Default | Description |
 |---|---|---|
 | `sources` | `["radio", "soundcloud", "youtube", "local"]` | Enabled sources; add `spotify` to enable it ([music.md](music.md)) |
+
+## `sintra serve`
+
+| Flag | Default | Description |
+|---|---|---|
+| `--config`, `-c` | `sintra.toml` (`SINTRA_CONFIG`) | Configuration file |
+| `--listen` | `127.0.0.1:7400` | Address and port of the HTTP server |
+| `--web-dir` | unset | Directory with the built dashboard; without it only the API is served |
+
+Generate a token with `openssl rand -hex 32`. The command refuses to start when
+`SINTRA_GATEWAY_TOKEN` is unset or shorter than 32 characters.
 
 ## `acl.toml`
 
