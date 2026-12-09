@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useClient } from "@/features/auth/session-context"
 import type { ChatReply } from "@/shared/api/agent-schema"
@@ -28,6 +28,8 @@ export function useChat() {
   const [stored, setStored] = useState<Stored>(load)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Bumped by reset, so a reply to a forgotten conversation is dropped.
+  const generation = useRef(0)
 
   useEffect(() => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
@@ -38,19 +40,25 @@ export function useChat() {
       const message = text.trim()
       if (!message || pending) return
       const id = Date.now()
+      const started = generation.current
       setStored((s) => ({ ...s, entries: [...s.entries, { id, role: "user", text: message }] }))
       setPending(true)
       setError(null)
       try {
         const reply = await client.chat(message, stored.session)
+        if (started !== generation.current) {
+          // The server saved the turn after the reset; forget that copy too.
+          await client.resetChat(reply.session).catch(() => undefined)
+          return
+        }
         setStored((s) => ({
           session: reply.session,
           entries: [...s.entries, { id: id + 1, role: "assistant", reply }],
         }))
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
+        if (started === generation.current) setError(e instanceof Error ? e.message : String(e))
       } finally {
-        setPending(false)
+        if (started === generation.current) setPending(false)
       }
     },
     [client, pending, stored.session],
@@ -58,8 +66,10 @@ export function useChat() {
 
   const reset = useCallback(async () => {
     const session = stored.session
+    generation.current += 1
     setStored({ session: null, entries: [] })
     setError(null)
+    setPending(false)
     // Forgetting the server copy is best effort: an unknown session is fine.
     if (session) await client.resetChat(session).catch(() => undefined)
   }, [client, stored.session])
