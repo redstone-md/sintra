@@ -9,7 +9,8 @@ use sintra_tools::{ToolRegistry, register_builtin};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// Conversations kept in the database; older ones are pruned.
+/// Conversations kept per namespace (`dashboard`, `cli`, each channel); older
+/// ones are pruned.
 const HISTORY_SESSIONS: usize = 500;
 /// Messages kept per conversation.
 const HISTORY_MESSAGES: usize = 40;

@@ -25,7 +25,7 @@ async fn history_survives_reopening_and_old_sessions_are_pruned() {
     let kept = store.history("telegram:1").await.unwrap();
     assert_eq!(kept, turn("b"), "trimmed to start at a user message");
 
-    store.save("dashboard:x", turn("d")).await.unwrap();
+    store.save("telegram:3", turn("d")).await.unwrap();
     assert!(
         store.history("telegram:1").await.unwrap().is_empty(),
         "least recent is pruned"
@@ -34,6 +34,24 @@ async fn history_survives_reopening_and_old_sessions_are_pruned() {
 
     store.remove("telegram:2").await.unwrap();
     assert!(store.history("telegram:2").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn channel_chats_never_evict_the_owners_sessions() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SqliteHistory::open(&dir.path().join(SqliteHistory::FILE_NAME), 2, 40).unwrap();
+    store.save("dashboard:home", turn("mine")).await.unwrap();
+    store.save("cli:work", turn("mine too")).await.unwrap();
+    for chat in 0..5 {
+        store
+            .save(&format!("telegram:{chat}"), turn("x"))
+            .await
+            .unwrap();
+    }
+    assert_eq!(store.history("dashboard:home").await.unwrap(), turn("mine"));
+    assert_eq!(store.history("cli:work").await.unwrap(), turn("mine too"));
+    assert!(store.history("telegram:2").await.unwrap().is_empty());
+    assert_eq!(store.history("telegram:4").await.unwrap(), turn("x"));
 }
 
 #[tokio::test]

@@ -202,8 +202,8 @@ assurance) with the saved LLM chain and the built-in tools:
 
 - `session`: omit to start a new one. Sessions are stored in the SQLite
   database (`--db`, default `sintra.db`) under `dashboard:<session>` and
-  survive a restart: the last 40 messages each, at most 500 conversations
-  shared with the channels.
+  survive a restart: the last 40 messages each, at most 500 dashboard
+  conversations; channel chats have their own limit and never push them out.
 - `message`: 1 to 4000 characters, otherwise 400.
 - `usage`: `null` when the provider does not report it.
 - `steps[].status`: `ok`, `error`, `denied` (the ACL forbids it) or

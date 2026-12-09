@@ -226,7 +226,7 @@ updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
 busy timeout, runs every query on
 Tokio's blocking pool, keeps the last 40 messages of each conversation starting
 at a user message, and prunes all but the 500 most recently updated
-conversations. A row that fails to parse is dropped with a warning.
+conversations of each key namespace (`dashboard`, `cli`, each channel). A row that fails to parse is dropped with a warning.
 `SessionStore` is the in-memory implementation used in tests.
 
 ## Memory and privacy

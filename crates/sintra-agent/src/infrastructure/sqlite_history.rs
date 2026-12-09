@@ -40,7 +40,9 @@ impl SqliteHistory {
     }
 
     /// Opens or creates the database. It keeps the `max_sessions` most
-    /// recently updated conversations, each trimmed to `max_messages`.
+    /// recently updated conversations of each namespace (the key up to its
+    /// first `:`, such as `dashboard` or `telegram`), each trimmed to
+    /// `max_messages`, so a flood of channel chats never evicts the owner's.
     pub fn open(
         path: &Path,
         max_sessions: usize,
@@ -121,6 +123,8 @@ impl HistoryStore for SqliteHistory {
         trim_history(&mut history, self.max_messages);
         let json = serde_json::to_string(&history)
             .map_err(|e| HistoryError::Storage(format!("encode a session: {e}")))?;
+        let namespace = key.split_inclusive(':').next().unwrap_or(key).to_owned();
+        let namespace_chars = i64::try_from(namespace.chars().count()).unwrap_or(i64::MAX);
         let key = key.to_owned();
         let keep = i64::try_from(self.max_sessions).unwrap_or(i64::MAX);
         self.with_connection(move |db| {
@@ -134,10 +138,12 @@ impl HistoryStore for SqliteHistory {
                 params![key, json, now_millis()],
             )
             .map_err(storage("save a session"))?;
+            // substr, not LIKE, so `_` and `%` in a key are not wildcards.
             tx.execute(
-                "DELETE FROM sessions WHERE key NOT IN
-                 (SELECT key FROM sessions ORDER BY updated_at DESC LIMIT ?1)",
-                params![keep],
+                "DELETE FROM sessions WHERE substr(key, 1, ?2) = ?3 AND key NOT IN
+                 (SELECT key FROM sessions WHERE substr(key, 1, ?2) = ?3
+                  ORDER BY updated_at DESC LIMIT ?1)",
+                params![keep, namespace_chars, namespace],
             )
             .map_err(storage("prune old sessions"))?;
             tx.commit().map_err(storage("commit a save"))

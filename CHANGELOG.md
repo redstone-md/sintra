@@ -122,3 +122,7 @@ follow [Semantic Versioning](https://semver.org/).
 - `sintra.db` and its `-wal` and `-shm` files were created under the process
   umask, often readable by every local account. They are now 0600 on Unix,
   and an existing database is narrowed at start.
+- Chat history: the 500-conversation limit was shared, so strangers' channel
+  chats could push the dashboard's and the terminal's conversations out of
+  `sintra.db`. Each namespace (`dashboard`, `cli`, each channel) now keeps
+  its own 500.
