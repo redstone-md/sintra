@@ -14,18 +14,23 @@ pub enum ProviderKind {
 }
 
 /// One provider in the fallback chain.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProviderConfig {
     /// Short name for logs.
     pub name: String,
+    /// Catalogue preset the provider was created from, such as `groq`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
     /// Wire protocol.
     pub kind: ProviderKind,
     /// API base URL, such as `https://integrate.api.nvidia.com/v1`.
     pub base_url: String,
     /// Model id at that provider.
     pub model: String,
-    /// Name of the environment variable that holds the key. Keys never go in the file.
+    /// Name of the key, looked up in the environment and then in the secrets
+    /// file. Keys never go in `sintra.toml`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_key_env: Option<String>,
 }
 
@@ -65,7 +70,7 @@ impl ProviderConfig {
 }
 
 /// The `[llm]` section.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LlmConfig {
     /// Providers in preference order.

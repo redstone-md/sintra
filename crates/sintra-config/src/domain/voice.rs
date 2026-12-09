@@ -16,14 +16,14 @@ pub enum ListenMode {
 }
 
 /// The `[voice]` section.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct VoiceConfig {
     /// Active listening modes; any of them can trigger.
     #[serde(default = "default_listen")]
     pub listen: Vec<ListenMode>,
     /// Spellings of the assistant's name for addressing.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub names: Vec<String>,
     /// Highest volume a command can set, in percent.
     #[serde(default = "default_ceiling")]
@@ -49,7 +49,7 @@ impl Default for VoiceConfig {
 }
 
 /// The `[music]` section.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MusicConfig {
     /// Enabled sources. Spotify must be listed explicitly; it is off by default.

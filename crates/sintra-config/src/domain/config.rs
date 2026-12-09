@@ -3,7 +3,7 @@
 use crate::domain::llm::LlmConfig;
 use crate::domain::profile::Profile;
 use crate::domain::voice::{MusicConfig, VoiceConfig};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 /// Why a configuration was rejected.
@@ -23,10 +23,18 @@ pub enum ConfigError {
     /// The values are inconsistent.
     #[error("invalid config: {0}")]
     Invalid(String),
+    /// The file could not be written.
+    #[error("cannot write {path}: {source}")]
+    Write {
+        /// The file.
+        path: String,
+        /// The I/O error.
+        source: std::io::Error,
+    },
 }
 
 /// The whole configuration.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     /// Hardware profile.
@@ -53,6 +61,12 @@ impl Config {
         Ok(config)
     }
 
+    /// Validates and renders TOML text.
+    pub fn to_toml(&self) -> Result<String, ConfigError> {
+        self.validate()?;
+        toml::to_string_pretty(self).map_err(|e| ConfigError::Invalid(e.to_string()))
+    }
+
     /// Reads, parses and validates a file.
     pub fn load(path: &Path) -> Result<Self, ConfigError> {
         let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
@@ -62,7 +76,8 @@ impl Config {
         Self::from_toml(&text)
     }
 
-    fn validate(&self) -> Result<(), ConfigError> {
+    /// Checks that the values are consistent.
+    pub fn validate(&self) -> Result<(), ConfigError> {
         if self.llm.providers.is_empty() {
             return Err(ConfigError::Invalid(
                 "[llm] needs at least one provider".into(),

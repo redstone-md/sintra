@@ -1,8 +1,13 @@
-//! Configuration domain: parsing and validating `sintra.toml`.
+//! Configuration domain: parsing, validating and saving `sintra.toml`, and
+//! the provider keys kept beside it.
 
 pub mod domain;
+pub mod infrastructure;
 
 pub use domain::config::{Config, ConfigError};
 pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};
 pub use domain::profile::Profile;
+pub use domain::secret::{SecretName, SecretSource};
 pub use domain::voice::{ListenMode, MusicConfig, VoiceConfig};
+pub use infrastructure::config_store::ConfigStore;
+pub use infrastructure::secret_store::{SecretError, SecretStore};

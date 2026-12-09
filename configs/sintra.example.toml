@@ -1,7 +1,7 @@
 # Sintra configuration. Copy to sintra.toml in the working directory, or point
 # SINTRA_CONFIG or --config at it.
-# Secrets are never written here: each provider names the environment variable
-# that holds its key.
+# Keys are never written here: each provider names its key, which is read from
+# the environment or from sintra.secrets.toml (set from the web dashboard).
 
 # Hardware profile: pi4 (reference target), pi5 or desktop.
 profile = "pi4"
@@ -10,13 +10,15 @@ profile = "pi4"
 # endpoint works. Model ids change often: list them with GET <base_url>/models.
 [[llm.providers]]
 name = "nim"
+preset = "nvidia"
 kind = "openai-compatible"
 base_url = "https://integrate.api.nvidia.com/v1"
-model = "moonshotai/kimi-k2-instruct"
+model = "moonshotai/kimi-k3.1-pro"
 api_key_env = "NVIDIA_API_KEY"
 
 [[llm.providers]]
 name = "gemini"
+preset = "gemini"
 kind = "openai-compatible"
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3.5-flash-lite"
@@ -24,6 +26,7 @@ api_key_env = "GEMINI_API_KEY"
 
 [[llm.providers]]
 name = "groq"
+preset = "groq"
 kind = "openai-compatible"
 base_url = "https://api.groq.com/openai/v1"
 model = "openai/gpt-oss-120b"

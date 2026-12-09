@@ -2,3 +2,5 @@
 *.onnx
 /models/cache/
 .env
+sintra.secrets.toml
+*.secrets.toml
