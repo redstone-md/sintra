@@ -8,6 +8,7 @@ use crate::domain::event::ConversationKind;
 use crate::infrastructure::members::MemberCounts;
 use serenity::all::{Context, EventHandler, GuildId, Http, Message, Ready};
 use sintra_shared::ChannelId;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::oneshot;
 
@@ -21,9 +22,39 @@ pub(crate) struct Handler {
     pub counts: MemberCounts<GuildId>,
     /// Fired by the first `READY`, which tells `start` the gateway accepted the bot.
     pub ready: Mutex<Option<oneshot::Sender<()>>>,
+    /// Set when the connection is closed. serenity can still start a shard
+    /// after that, so the handler closes it and forwards nothing.
+    pub stopping: Arc<AtomicBool>,
 }
 
 impl Handler {
+    fn stopped(&self, ctx: &Context) -> bool {
+        let stopped = self.stopping.load(Ordering::SeqCst);
+        if stopped {
+            ctx.shard.shutdown_clean();
+        }
+        stopped
+    }
+
+    /// Pushes `message` to the sink if it is meant for the assistant and the
+    /// connection is still open.
+    async fn forward(&self, message: &Message) {
+        let Some(mut event) = to_event(&self.channel, message, &self.me, &self.addressing) else {
+            return;
+        };
+        if let (ConversationKind::Group { .. }, Some(guild)) = (event.kind, message.guild_id)
+            && self.sink.knows(&event.channel, &event.sender)
+        {
+            event.kind = ConversationKind::Group {
+                members: self.counts.people(guild, || self.people(guild)).await,
+            };
+        }
+        // Checked last: the member count can take a while.
+        if !self.stopping.load(Ordering::SeqCst) {
+            self.sink.push(event).await;
+        }
+    }
+
     /// People in `guild` besides the bot, or `None` when Discord did not say.
     async fn people(&self, guild: GuildId) -> Option<usize> {
         match self.http.get_guild_with_counts(guild).await {
@@ -42,7 +73,10 @@ impl Handler {
 
 #[serenity::async_trait]
 impl EventHandler for Handler {
-    async fn ready(&self, _ctx: Context, ready: Ready) {
+    async fn ready(&self, ctx: Context, ready: Ready) {
+        if self.stopped(&ctx) {
+            return;
+        }
         tracing::info!(channel = %self.channel, bot = %ready.user.name, "discord gateway ready");
         let signal = self.ready.lock().unwrap_or_else(|p| p.into_inner()).take();
         if let Some(signal) = signal {
@@ -51,17 +85,13 @@ impl EventHandler for Handler {
         }
     }
 
-    async fn message(&self, _ctx: Context, message: Message) {
-        let Some(mut event) = to_event(&self.channel, &message, &self.me, &self.addressing) else {
-            return;
-        };
-        if let (ConversationKind::Group { .. }, Some(guild)) = (event.kind, message.guild_id)
-            && self.sink.knows(&event.channel, &event.sender)
-        {
-            event.kind = ConversationKind::Group {
-                members: self.counts.people(guild, || self.people(guild)).await,
-            };
+    async fn message(&self, ctx: Context, message: Message) {
+        if !self.stopped(&ctx) {
+            self.forward(&message).await;
         }
-        self.sink.push(event).await;
     }
 }
+
+#[cfg(test)]
+#[path = "handler_tests.rs"]
+mod tests;

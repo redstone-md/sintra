@@ -10,9 +10,12 @@ use crate::domain::channel::{Channel, InboundSink};
 use crate::domain::event::OutboundMessage;
 use crate::domain::split::{DISCORD_MAX_CHARS, split_message};
 use async_trait::async_trait;
-use serenity::all::{ClientBuilder, CreateAllowedMentions, CreateMessage, GatewayIntents, Http};
+use serenity::all::{
+    ClientBuilder, CreateAllowedMentions, CreateMessage, GatewayIntents, Http, HttpBuilder,
+};
 use sintra_shared::{ChannelId, ConversationId, DomainError};
 use std::num::NonZeroU64;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::oneshot;
@@ -22,6 +25,10 @@ const AUTHORIZE_WAIT: Duration = Duration::from_secs(5);
 /// How long `start` waits for the gateway's `READY`. With `AUTHORIZE_WAIT`
 /// and a failed start's close this stays within the supervisor's 30 s.
 const READY_WAIT: Duration = Duration::from_secs(15);
+/// Longest REST request, so a send on a half-open connection fails instead of hanging.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// Longest wait for a REST connection to open.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Discord bot adapter. Direct messages are always answered; guild channels
 /// only when the bot is mentioned, replied to or called by name.
@@ -36,22 +43,38 @@ pub struct DiscordChannel {
 }
 
 impl DiscordChannel {
-    /// Creates a stopped adapter for the bot `token`, answering in guilds to `addressing`.
-    pub fn new(id: ChannelId, token: String, addressing: GroupAddressing) -> Self {
-        Self {
+    /// Creates a stopped adapter for the bot `token`, answering in guilds to
+    /// `addressing`. Fails only when the HTTP client cannot be built.
+    pub fn new(
+        id: ChannelId,
+        token: String,
+        addressing: GroupAddressing,
+    ) -> Result<Self, DomainError> {
+        Ok(Self {
             id,
-            http: Arc::new(Http::new(&token)),
+            http: Arc::new(http(&token)?),
             token,
             addressing,
             connection: Mutex::new(None),
             failure: Arc::new(Mutex::new(None)),
-        }
+        })
     }
 
     fn replace_connection(&self, next: Option<Connection>) -> Option<Connection> {
         let mut slot = self.connection.lock().unwrap_or_else(|p| p.into_inner());
         std::mem::replace(&mut *slot, next)
     }
+}
+
+/// A REST client with timeouts; serenity's default client has none.
+fn http(token: &str) -> Result<Http, DomainError> {
+    let client = reqwest_serenity::Client::builder()
+        .use_rustls_tls()
+        .timeout(REQUEST_TIMEOUT)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .build()
+        .map_err(|_| DomainError::unavailable("cannot build the Discord HTTP client"))?;
+    Ok(HttpBuilder::new(token).client(client).build())
 }
 
 /// Guild and direct messages with their text. Message Content is privileged:
@@ -75,7 +98,8 @@ impl Channel for DiscordChannel {
 
     async fn start(&self, sink: Arc<dyn InboundSink>) -> Result<(), DomainError> {
         let (ready, is_ready) = oneshot::channel();
-        // serenity's HTTP client has no timeout of its own.
+        let stopping = Arc::new(AtomicBool::new(false));
+        let gateway_http = http(&self.token)?;
         let authorized = tokio::time::timeout(AUTHORIZE_WAIT, async {
             let me = self.http.get_current_user().await?;
             tracing::info!(channel = %self.id, bot = %me.name, "discord bot authorized");
@@ -87,8 +111,9 @@ impl Channel for DiscordChannel {
                 sink,
                 counts: Default::default(),
                 ready: Mutex::new(Some(ready)),
+                stopping: stopping.clone(),
             };
-            ClientBuilder::new_with_http(Http::new(&self.token), intents())
+            ClientBuilder::new_with_http(gateway_http, intents())
                 .event_handler(handler)
                 .await
         })
@@ -96,7 +121,8 @@ impl Channel for DiscordChannel {
         .map_err(|_| DomainError::unavailable("Discord did not answer in time"))?;
         let client = authorized.map_err(|e| domain_error(&e))?;
         *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
-        let (connection, ended) = Connection::spawn(self.id.clone(), client, self.failure.clone());
+        let (connection, ended) =
+            Connection::spawn(self.id.clone(), client, self.failure.clone(), stopping);
         // Stored before waiting, so `stop` still finds it when `start` is cancelled.
         if let Some(old) = self.replace_connection(Some(connection)) {
             old.close().await;

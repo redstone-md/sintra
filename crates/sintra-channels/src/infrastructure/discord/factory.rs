@@ -35,7 +35,7 @@ impl ChannelFactory for DiscordFactory {
             ChannelId::new(DISCORD),
             token.to_owned(),
             GroupAddressing::new(&settings.names),
-        )))
+        )?))
     }
 }
 

@@ -28,7 +28,9 @@ Pin the versions in `[workspace.dependencies]` of the root `Cargo.toml`. Rules:
 
 ## Consequences
 - Two reqwest versions remain (serenity, songbird and teloxide use 0.12), plus
-  several tokio-tungstenite versions. Binary size grows a little.
+  several tokio-tungstenite versions. Binary size grows a little. The Discord
+  adapter names serenity's reqwest 0.12 as `reqwest-serenity` to give its
+  HTTP client timeouts.
 - rustls 0.23.48 deprecates the ring provider because it has no post-quantum
   key exchange. Sintra accepts that for now (`#[allow(deprecated)]` in
   `sintra serve`); revisit when aws-lc-rs builds on aarch64 without cmake.

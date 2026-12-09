@@ -154,3 +154,8 @@ follow [Semantic Versioning](https://semver.org/).
   offset 0 and answered updates it had handled but not yet confirmed a second
   time. The offset now outlives the adapter, per bot, and is also confirmed
   when polling stops on a fatal error.
+- Discord: REST calls (replies, typing, member counts) had no timeout, so a
+  half-open connection hung the conversation for good. They now fail after
+  20 seconds (10 to connect). A shard serenity still started after the
+  channel was closed answered messages next to the restarted channel; the
+  closed channel's handler now ignores events and closes such a shard.

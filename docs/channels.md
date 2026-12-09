@@ -182,6 +182,8 @@ side of keeping private tools off.
   addressing the bot.
 - Replies never ping: `@everyone`, `@here`, role and user mentions in the
   model's text are shown but notify no one.
+- Requests to Discord's REST API (replies, typing, member counts) give up
+  after 20 seconds.
 - serenity reconnects on its own after network trouble. A rejected token or a
   missing intent stops the channel with `error`, and the supervisor retries
   after 30 seconds.

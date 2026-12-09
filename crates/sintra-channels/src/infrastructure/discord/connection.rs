@@ -23,14 +23,15 @@ pub(super) struct Connection {
 impl Connection {
     /// Runs `client` until it fails for good or the connection is closed. A
     /// failure is recorded in `failure` for the supervisor and sent on the
-    /// returned receiver for `start`.
+    /// returned receiver for `start`. `stopping` is the flag the client's
+    /// handler reads; closing sets it.
     pub(super) fn spawn(
         channel: ChannelId,
         mut client: serenity::Client,
         failure: Arc<Mutex<Option<String>>>,
+        stopping: Arc<AtomicBool>,
     ) -> (Self, oneshot::Receiver<DomainError>) {
         let shards = client.shard_manager.clone();
-        let stopping = Arc::new(AtomicBool::new(false));
         let (ended, on_end) = oneshot::channel();
         let closing = stopping.clone();
         let task = tokio::spawn(async move {
@@ -57,6 +58,7 @@ impl Connection {
     }
 
     /// Closes the shards, waiting a little for a clean close before aborting.
+    /// A shard serenity starts later closes itself through the handler.
     pub(super) async fn close(mut self) {
         self.stopping.store(true, Ordering::SeqCst);
         let shards = self.shards.clone();
