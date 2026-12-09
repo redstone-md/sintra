@@ -55,3 +55,17 @@ async fn guests_are_rate_limited() {
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(channel.texts().len(), 3, "a guest's burst is three turns");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stalled_deliveries_hold_no_turn_slots() {
+    let s = setup(false);
+    // More stalled conversations than there are turn slots.
+    for chat in 0..6 {
+        s.host
+            .push(message("1", &format!("hang{chat}"), "hi"))
+            .await;
+    }
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    s.host.push(message("1", "100", "hi")).await;
+    assert_eq!(s.channel.wait_for(1).await, ["seen 2"]);
+}

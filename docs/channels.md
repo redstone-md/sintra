@@ -94,6 +94,8 @@ does not report it, the audience counts as unlimited, so every tool with a
 
 - Text messages only; photos, voice notes, stickers and captions are ignored,
   and so are edits of earlier messages.
+- When Telegram's flood control asks to wait up to 30 seconds, the reply is
+  sent after the wait; a longer wait drops the reply and logs a warning.
 - Replies are plain text up to 4096 UTF-16 units per message, as Telegram
   counts them (most emoji take two); Markdown from the model is sent as is.
 - In a forum group, each topic is a separate conversation with its own

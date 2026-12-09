@@ -176,7 +176,8 @@ one every 6 seconds, guests 3 at once and then one every 20 seconds. Messages
 over the limit are dropped and logged with the principal id. In each
 conversation one turn runs and at most 3 wait, in arrival order; further
 messages are dropped and the sender is told once that Sintra is busy. At most
-4 channel turns run at once.
+4 channel turns run at once; sending the reply does not count, and a reply not
+delivered within 60 seconds is given up.
 
 Rules are ordered. The first rule whose roles and capability globs match
 decides; no match means deny.

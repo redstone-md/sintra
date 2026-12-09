@@ -19,6 +19,9 @@ use tokio::sync::Semaphore;
 const TYPING_EVERY: Duration = Duration::from_secs(4);
 /// Channel turns running at once across all conversations; more wait for a slot.
 const MAX_TURNS: usize = 4;
+/// Longest wait for one reply to be delivered, so a stalled send cannot
+/// hold its conversation's lane.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// A resolved sender's event, waiting for its turn.
 type Job = (Principal, InboundEvent);
@@ -98,7 +101,8 @@ impl ChannelHost {
     fn run_lane(&self, key: String, first: Job) {
         let host = self.clone();
         tokio::spawn(async move {
-            // Closes the lane if a turn panics, so later messages are not refused forever.
+            // Closes the lane if a turn panics, so later messages are not refused
+            // forever. Only where panics unwind: release builds abort on panic.
             let abandon = LaneGuard {
                 host: &host,
                 key: &key,
@@ -129,10 +133,12 @@ impl ChannelHost {
         }
         let key = Self::history_key(&event.channel, &event.conversation);
         // Never closed, so acquiring cannot fail.
-        let _slot = inner.turns.acquire().await;
+        let slot = inner.turns.acquire().await;
         let typing = self.show_typing(&event);
         let reply = self.run_turn(&key, principal.clone(), &event, text).await;
         typing.abort();
+        // Delivery needs no slot; a slow send must not hold up other conversations.
+        drop(slot);
         let reply = reply.unwrap_or_else(|| Notice::LlmUnavailable.text(principal.locale));
         if !reply.trim().is_empty() {
             self.reply(&event, reply).await;
@@ -194,13 +200,16 @@ impl ChannelHost {
     }
 
     async fn reply(&self, event: &InboundEvent, text: String) {
-        let sent = self
+        let send = self
             .inner
             .channels
-            .send(&event.channel, event.conversation.clone(), text)
-            .await;
-        if let Err(error) = sent {
-            tracing::warn!(channel = %event.channel, %error, "cannot deliver a reply");
+            .send(&event.channel, event.conversation.clone(), text);
+        match tokio::time::timeout(REPLY_TIMEOUT, send).await {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                tracing::warn!(channel = %event.channel, %error, "cannot deliver a reply");
+            }
+            Err(_) => tracing::warn!(channel = %event.channel, "delivering a reply timed out"),
         }
     }
 }
@@ -242,6 +251,8 @@ impl InboundSink for ChannelHost {
 }
 
 /// Drops a lane whose runner is unwinding; forgotten when the runner ends normally.
+/// Release builds set `panic = "abort"`, so there a panic ends the process
+/// and this guard never runs.
 struct LaneGuard<'a> {
     host: &'a ChannelHost,
     key: &'a str,

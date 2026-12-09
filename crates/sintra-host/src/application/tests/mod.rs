@@ -14,13 +14,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// Records what it was asked to send.
+/// Records what it was asked to send. Sends to a conversation named
+/// `hang…` never finish, like a request on a half-open connection.
 pub(super) struct FakeChannel {
     id: ChannelId,
     pub(super) sent: Mutex<Vec<OutboundMessage>>,
     pub(super) stopped: AtomicBool,
     /// Set to the token when the platform should reject it.
     refused_token: Option<String>,
+    /// Whether `start` never finishes, like a blackholed platform.
+    stalls: bool,
 }
 
 impl FakeChannel {
@@ -30,6 +33,7 @@ impl FakeChannel {
             sent: Mutex::new(Vec::new()),
             stopped: AtomicBool::new(false),
             refused_token: None,
+            stalls: false,
         })
     }
 
@@ -65,6 +69,9 @@ impl Channel for FakeChannel {
     }
 
     async fn start(&self, _sink: Arc<dyn InboundSink>) -> Result<(), DomainError> {
+        if self.stalls {
+            std::future::pending::<()>().await;
+        }
         if let Some(token) = &self.refused_token {
             // A careless adapter that quotes the token; the supervisor must hide it.
             return Err(DomainError::invalid(format!("unauthorized token {token}")));
@@ -73,6 +80,9 @@ impl Channel for FakeChannel {
     }
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
+        if message.conversation.as_str().starts_with("hang") {
+            std::future::pending::<()>().await;
+        }
         self.sent.lock().unwrap().push(message);
         Ok(())
     }
@@ -83,7 +93,8 @@ impl Channel for FakeChannel {
     }
 }
 
-/// Builds fake channels and remembers them; a token starting with `bad` fails to start.
+/// Builds fake channels and remembers them; a token starting with `bad` fails
+/// to start and one starting with `slow` never finishes starting.
 pub(super) struct FakeFactory {
     pub(super) built: Mutex<Vec<Arc<FakeChannel>>>,
     pub(super) creates: AtomicUsize,
@@ -102,6 +113,7 @@ impl ChannelFactory for FakeFactory {
         self.creates.fetch_add(1, Ordering::SeqCst);
         let channel = Arc::new(FakeChannel {
             refused_token: token.starts_with("bad").then(|| token.to_owned()),
+            stalls: token.starts_with("slow"),
             ..Arc::into_inner(FakeChannel::new("telegram")).unwrap()
         });
         self.built.lock().unwrap().push(channel.clone());

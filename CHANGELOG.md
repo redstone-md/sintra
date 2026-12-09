@@ -142,3 +142,8 @@ follow [Semantic Versioning](https://semver.org/).
   server was unreachable, and an older poll could overwrite a newer answer.
   A failed poll now shows that the states may be out of date, and only the
   newest answer is applied.
+- Channels: a reply that hung (a half-open connection, a long Telegram flood
+  wait) kept one of the 4 turn slots and its conversation's lane, so four of
+  them stopped every channel. Delivery now runs after the slot is released and
+  gives up after 60 seconds, and Telegram flood waits over 30 seconds drop the
+  reply. Release builds abort on panic, which the lane guard's notes now say.

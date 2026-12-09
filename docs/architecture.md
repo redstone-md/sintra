@@ -123,7 +123,8 @@ once:
 3. The event joins its conversation's queue in arrival order. Turns of one
    conversation run one at a time in that order, and at most 3 wait; later
    ones are dropped and the sender is told once that Sintra is busy. At most
-   4 channel turns run at once across all conversations.
+   4 channel turns run at once across all conversations; delivering the reply
+   is outside that limit and gives up after 60 seconds.
 4. Empty text or more than 4000 characters gets a short reply instead of a turn.
 5. The agent runs with `Assurance::Account` and an audience of 1 for a direct
    chat, the member count for a group when known, and an unlimited audience

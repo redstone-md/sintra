@@ -21,6 +21,8 @@ use tokio::task::JoinHandle;
 
 /// How long `stop` waits for the loop to confirm handled updates.
 const STOP_GRACE: Duration = Duration::from_secs(5);
+/// Longest flood-control pause `send` waits out; a longer one fails the send.
+const MAX_RETRY_WAIT: Duration = Duration::from_secs(30);
 
 struct Receiver {
     stop: watch::Sender<bool>,
@@ -113,7 +115,7 @@ impl Channel for TelegramChannel {
         let (chat, topic) = target(&message.conversation)?;
         for part in split_message_by(&message.text, TELEGRAM_MAX_CHARS, Measure::Utf16) {
             let sent = match self.send_part(chat, topic, part.clone()).await {
-                Err(RequestError::RetryAfter(wait)) => {
+                Err(RequestError::RetryAfter(wait)) if wait.duration() <= MAX_RETRY_WAIT => {
                     tokio::time::sleep(wait.duration()).await;
                     self.send_part(chat, topic, part).await
                 }
