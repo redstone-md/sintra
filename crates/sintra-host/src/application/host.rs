@@ -107,10 +107,13 @@ impl ChannelHost {
         text: &str,
     ) -> Option<String> {
         let inner = &self.inner;
-        let mut history = inner.history.history(key).await.unwrap_or_else(|error| {
-            tracing::warn!(%key, %error, "starting without history");
-            Vec::new()
-        });
+        let (mut history, loaded) = match inner.history.history(key).await {
+            Ok(history) => (history, true),
+            Err(error) => {
+                tracing::warn!(%key, %error, "starting without history");
+                (Vec::new(), false)
+            }
+        };
         let ctx = ToolContext {
             principal,
             assurance: Assurance::Account,
@@ -119,7 +122,10 @@ impl ChannelHost {
         let chain = inner.chains.current();
         match inner.agent.run(&chain, &ctx, &mut history, text).await {
             Ok(reply) => {
-                if let Err(error) = inner.history.save(key, history).await {
+                // Saving would replace the unread conversation with this turn alone.
+                if !loaded {
+                    tracing::warn!(%key, "not saving: the stored history could not be read");
+                } else if let Err(error) = inner.history.save(key, history).await {
                     tracing::warn!(%key, %error, "cannot save the history");
                 }
                 Some(reply.reply)

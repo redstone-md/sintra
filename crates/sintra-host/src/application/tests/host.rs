@@ -2,11 +2,12 @@
 
 use super::{FakeChannel, message};
 use crate::{ChainSource, ChannelHost, ChannelRegistry};
-use sintra_agent::{Agent, AgentOptions, HistoryStore, SessionStore};
+use sintra_agent::{Agent, AgentOptions, HistoryError, HistoryStore, SessionStore};
 use sintra_channels::InboundSink;
 use sintra_identity::{Acl, ToolGate};
-use sintra_llm::{Completion, CompletionRequest, Provider, ProviderChain, ProviderError};
+use sintra_llm::{Completion, CompletionRequest, Message, Provider, ProviderChain, ProviderError};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 /// Answers after a short delay with the number of messages it was sent, or fails.
@@ -50,6 +51,16 @@ struct Setup {
 }
 
 fn setup(fail: bool) -> Setup {
+    let history = Arc::new(SessionStore::new(8, 40));
+    let (host, channel) = setup_with(fail, history.clone());
+    Setup {
+        host,
+        channel,
+        history,
+    }
+}
+
+fn setup_with(fail: bool, history: Arc<dyn HistoryStore>) -> (ChannelHost, Arc<FakeChannel>) {
     let acl = Acl::from_toml(ACL).unwrap();
     let tools = sintra_tools::ToolRegistry::new(ToolGate::new(acl.policy));
     let agent = Agent::new(Arc::new(tools), AgentOptions::default());
@@ -57,18 +68,35 @@ fn setup(fail: bool) -> Setup {
     let channels = Arc::new(ChannelRegistry::new());
     let channel = FakeChannel::new("telegram");
     channels.insert(channel.clone());
-    let history = Arc::new(SessionStore::new(8, 40));
     let host = ChannelHost::new(
         agent,
         Arc::new(Fixed(Arc::new(chain))),
         acl.directory,
-        history.clone(),
+        history,
         channels,
     );
-    Setup {
-        host,
-        channel,
-        history,
+    (host, channel)
+}
+
+/// Fails every read and counts the saves.
+#[derive(Default)]
+struct Unreadable {
+    saves: AtomicUsize,
+}
+
+#[async_trait::async_trait]
+impl HistoryStore for Unreadable {
+    async fn history(&self, _key: &str) -> Result<Vec<Message>, HistoryError> {
+        Err(HistoryError::Storage("busy".into()))
+    }
+
+    async fn save(&self, _key: &str, _history: Vec<Message>) -> Result<(), HistoryError> {
+        self.saves.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+
+    async fn remove(&self, _key: &str) -> Result<(), HistoryError> {
+        Ok(())
     }
 }
 
@@ -96,6 +124,15 @@ async fn a_failed_chain_answers_with_a_localized_notice() {
         ["The language model is unavailable right now. Try again later."]
     );
     assert!(s.history.history("telegram:100").await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn an_unreadable_history_is_not_overwritten() {
+    let history = Arc::new(Unreadable::default());
+    let (host, channel) = setup_with(false, history.clone());
+    host.handle(message("1", "100", "hi")).await;
+    assert_eq!(channel.texts(), ["seen 2"], "the turn still runs");
+    assert_eq!(history.saves.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test(flavor = "multi_thread")]

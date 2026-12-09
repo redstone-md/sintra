@@ -126,3 +126,6 @@ follow [Semantic Versioning](https://semver.org/).
   chats could push the dashboard's and the terminal's conversations out of
   `sintra.db`. Each namespace (`dashboard`, `cli`, each channel) now keeps
   its own 500.
+- Channels: when a conversation's history could not be read, the turn still
+  ran and its save replaced the stored conversation with that one exchange.
+  The history is now left untouched when it could not be read.
