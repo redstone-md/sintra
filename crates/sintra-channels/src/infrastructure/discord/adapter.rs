@@ -1,5 +1,6 @@
 //! The Discord channel: gateway events in, REST messages out.
 
+use super::connection::Connection;
 use super::error::domain_error;
 use super::handler::Handler;
 use super::mapping::BotIdentity;
@@ -9,27 +10,18 @@ use crate::domain::channel::{Channel, InboundSink};
 use crate::domain::event::OutboundMessage;
 use crate::domain::split::{DISCORD_MAX_CHARS, split_message};
 use async_trait::async_trait;
-use serenity::all::{
-    ClientBuilder, CreateAllowedMentions, CreateMessage, GatewayIntents, Http, ShardManager,
-};
+use serenity::all::{ClientBuilder, CreateAllowedMentions, CreateMessage, GatewayIntents, Http};
 use sintra_shared::{ChannelId, ConversationId, DomainError};
 use std::num::NonZeroU64;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::oneshot;
-use tokio::task::JoinHandle;
 
-/// How long `start` waits for the gateway's `READY`; the supervisor allows 30 s.
-const READY_WAIT: Duration = Duration::from_secs(20);
-/// How long `stop` waits for the shards to close.
-const STOP_GRACE: Duration = Duration::from_secs(5);
-
-struct Connection {
-    shards: Arc<ShardManager>,
-    stopping: Arc<AtomicBool>,
-    task: JoinHandle<Option<DomainError>>,
-}
+/// How long `start` waits for Discord to accept the token and name the gateway.
+const AUTHORIZE_WAIT: Duration = Duration::from_secs(5);
+/// How long `start` waits for the gateway's `READY`. With `AUTHORIZE_WAIT`
+/// and a failed start's close this stays within the supervisor's 30 s.
+const READY_WAIT: Duration = Duration::from_secs(15);
 
 /// Discord bot adapter. Direct messages are always answered; guild channels
 /// only when the bot is mentioned, replied to or called by name.
@@ -60,30 +52,6 @@ impl DiscordChannel {
         let mut slot = self.connection.lock().unwrap_or_else(|p| p.into_inner());
         std::mem::replace(&mut *slot, next)
     }
-
-    /// Runs the gateway until it fails for good or `stop` is called; a
-    /// failure is recorded for the supervisor and returned for `start`.
-    fn spawn_gateway(
-        &self,
-        mut client: serenity::Client,
-        stopping: Arc<AtomicBool>,
-    ) -> JoinHandle<Option<DomainError>> {
-        let channel = self.id.clone();
-        let failure = self.failure.clone();
-        tokio::spawn(async move {
-            let result = client.start().await;
-            if stopping.load(Ordering::SeqCst) {
-                return None;
-            }
-            let error = match result {
-                Err(error) => domain_error(&error),
-                Ok(()) => DomainError::unavailable("the Discord connection closed"),
-            };
-            tracing::warn!(channel = %channel, reason = %error.message(), "discord gateway stopped");
-            *failure.lock().unwrap_or_else(|p| p.into_inner()) = Some(error.message().to_owned());
-            Some(error)
-        })
-    }
 }
 
 /// Guild and direct messages with their text. Message Content is privileged:
@@ -106,53 +74,44 @@ impl Channel for DiscordChannel {
     }
 
     async fn start(&self, sink: Arc<dyn InboundSink>) -> Result<(), DomainError> {
-        let me = self
-            .http
-            .get_current_user()
-            .await
-            .map_err(|e| domain_error(&e))?;
-        tracing::info!(channel = %self.id, bot = %me.name, "discord bot authorized");
-        *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
         let (ready, is_ready) = oneshot::channel();
-        let handler = Handler {
-            channel: self.id.clone(),
-            http: self.http.clone(),
-            me: BotIdentity::new(me.id),
-            addressing: self.addressing.clone(),
-            sink,
-            counts: Default::default(),
-            ready: Mutex::new(Some(ready)),
-        };
-        let client = ClientBuilder::new_with_http(Http::new(&self.token), intents())
-            .event_handler(handler)
-            .await
-            .map_err(|e| domain_error(&e))?;
-        let shards = client.shard_manager.clone();
-        let stopping = Arc::new(AtomicBool::new(false));
-        let mut task = self.spawn_gateway(client, stopping.clone());
-        let outcome = tokio::select! {
-            ready = is_ready => ready.map_err(|_| None),
-            // The task is finished here and must not be awaited again by `close`.
-            ended = &mut task => return Err(ended.ok().flatten().unwrap_or_else(not_ready)),
-            () = tokio::time::sleep(READY_WAIT) => Err(None),
-        };
-        let connection = Connection {
-            shards,
-            stopping,
-            task,
-        };
-        match outcome {
-            Ok(()) => {
-                if let Some(old) = self.replace_connection(Some(connection)) {
-                    close(old).await;
-                }
-                Ok(())
-            }
-            Err(error) => {
-                close(connection).await;
-                Err(error.unwrap_or_else(not_ready))
-            }
+        // serenity's HTTP client has no timeout of its own.
+        let authorized = tokio::time::timeout(AUTHORIZE_WAIT, async {
+            let me = self.http.get_current_user().await?;
+            tracing::info!(channel = %self.id, bot = %me.name, "discord bot authorized");
+            let handler = Handler {
+                channel: self.id.clone(),
+                http: self.http.clone(),
+                me: BotIdentity::new(me.id),
+                addressing: self.addressing.clone(),
+                sink,
+                counts: Default::default(),
+                ready: Mutex::new(Some(ready)),
+            };
+            ClientBuilder::new_with_http(Http::new(&self.token), intents())
+                .event_handler(handler)
+                .await
+        })
+        .await
+        .map_err(|_| DomainError::unavailable("Discord did not answer in time"))?;
+        let client = authorized.map_err(|e| domain_error(&e))?;
+        *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        let (connection, ended) = Connection::spawn(self.id.clone(), client, self.failure.clone());
+        // Stored before waiting, so `stop` still finds it when `start` is cancelled.
+        if let Some(old) = self.replace_connection(Some(connection)) {
+            old.close().await;
         }
+        let outcome = tokio::select! {
+            ready = is_ready => ready.map_err(|_| not_ready()),
+            ended = ended => Err(ended.unwrap_or_else(|_| not_ready())),
+            () = tokio::time::sleep(READY_WAIT) => Err(not_ready()),
+        };
+        if outcome.is_err()
+            && let Some(connection) = self.replace_connection(None)
+        {
+            connection.close().await;
+        }
+        outcome
     }
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
@@ -182,7 +141,7 @@ impl Channel for DiscordChannel {
 
     async fn stop(&self) -> Result<(), DomainError> {
         if let Some(connection) = self.replace_connection(None) {
-            close(connection).await;
+            connection.close().await;
         }
         Ok(())
     }
@@ -198,23 +157,6 @@ fn reply(text: String) -> CreateMessage {
 
 fn not_ready() -> DomainError {
     DomainError::unavailable("the Discord gateway did not get ready in time")
-}
-
-/// Closes the shards, waiting a little for a clean close before aborting.
-async fn close(connection: Connection) {
-    let Connection {
-        shards,
-        stopping,
-        mut task,
-    } = connection;
-    stopping.store(true, Ordering::SeqCst);
-    let closed = async {
-        shards.shutdown_all().await;
-        let _ = (&mut task).await;
-    };
-    if tokio::time::timeout(STOP_GRACE, closed).await.is_err() {
-        task.abort();
-    }
 }
 
 /// Discord channel id of a conversation; ids are non-zero 64-bit snowflakes.

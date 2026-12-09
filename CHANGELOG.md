@@ -94,3 +94,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Discord: replies no longer ping anyone. Mentions in the model's text, such
   as `@everyone`, `@here`, roles or users, are sent with no allowed mentions,
   so a guest or injected content cannot make the bot ping a server.
+- Discord: a start that ran past the supervisor's 30-second limit could leave
+  its gateway running unseen, and the restarted channel then answered every
+  message twice. The connection is now kept from the moment it opens and
+  closed however the start ends, and the token check is limited to 5 seconds.
