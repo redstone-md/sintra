@@ -62,6 +62,13 @@ follow [Semantic Versioning](https://semver.org/).
 - `--acl` and `--db` for `sintra serve` and `sintra chat`.
 - Reply splitting at paragraph, line or space boundaries for platform message
   limits (channels).
+- Telegram adapter (cargo feature `telegram`, on by default): long polling over
+  rustls through teloxide; private chats are always answered, groups when the
+  bot is mentioned, replied to or called by a name from `voice.names`; typing
+  indicator, replies split at 4096 characters, group size from Telegram for the
+  reply's audience; errors never carry the token. Setup in `docs/channels.md`.
+- `GroupAddressing` (channels) and `Addressing::strip_typed` (voice): the name
+  or mention is removed from a typed message without normalizing the rest.
 - Release workflow, run only for `v*` tags or by hand: formatting, clippy,
   tests, the minimum Rust version, the 300-line limit and the dashboard build,
   then Linux x86-64 and arm64 archives (glibc 2.31+, cross-compiled with

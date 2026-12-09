@@ -73,9 +73,9 @@ set its token (`export TELEGRAM_BOT_TOKEN=...` or in the dashboard) and run
 `sintra serve`. The state shows in `/api/v1/status`. A message from an account
 `acl.toml` does not list is ignored and logged at `info` as
 `account=telegram:<id>`; run with `SINTRA_LOG=info` to see it and copy the id.
-The Telegram and Discord adapters are in progress; until they land, an enabled
-channel with a token reports `error`. Details:
-[configuration.md](configuration.md#channels).
+Setting up the Telegram bot: [channels.md](channels.md#telegram). The Discord
+adapter is in progress; until it lands, an enabled Discord channel with a token
+reports `error`. Details: [configuration.md](configuration.md#channels).
 
 ## Checks before a commit
 

@@ -11,6 +11,18 @@ repository.workspace = true
 sintra-shared.workspace = true
 async-trait.workspace = true
 serde.workspace = true
+sintra-voice.workspace = true
+teloxide = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["sync", "time"] }
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[features]
+default = []
+# Telegram bot adapter (teloxide, long polling, rustls only).
+telegram = ["dep:teloxide", "dep:tokio", "dep:tracing"]
 
 [lints]
 workspace = true

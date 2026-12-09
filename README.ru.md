@@ -18,9 +18,9 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
 
 > **Статус:** ранняя разработка. Агент отвечает в терминале и веб-панели через
 > настоящих LLM-провайдеров с инструментами и политикой доступа и хранит историю
-> чатов в SQLite; грамматики команд на русском и английском работают. Хост
-> каналов, список людей в `acl.toml` и супервизор каналов готовы; адаптеры
-> Telegram и Discord, речь и воспроизведение музыки в работе; см.
+> чатов в SQLite; грамматики команд на русском и английском работают. Sintra
+> отвечает в Telegram, люди и права заданы в `acl.toml`; адаптер Discord, речь
+> и воспроизведение музыки в работе; см.
 > [роадмап](docs/architecture.md#roadmap).
 
 ## Содержание
@@ -115,7 +115,8 @@ export GROQ_API_KEY=...
 Пустить людей через каналы чата: скопируйте
 [configs/acl.example.toml](configs/acl.example.toml) в `acl.toml` рядом с
 `sintra.toml`, впишите id их аккаунтов и включите канал в `[channels]`
-([docs/configuration.md](docs/configuration.md#channels)).
+([docs/configuration.md](docs/configuration.md#channels)). Как завести бота
+Telegram, работа в группах и как узнать свой id: [docs/channels.md](docs/channels.md).
 
 Открыть веб-панель (Node.js нужен только для сборки):
 
@@ -169,6 +170,7 @@ web/                         # веб-панель (React, shadcn/ui), соби�
 - [Провайдеры](docs/providers.md)
 - [Веб-панель](docs/dashboard.md)
 - [Начало работы](docs/getting-started.md)
+- [Каналы чата](docs/channels.md)
 - [Конфигурация](docs/configuration.md)
 - [Решения (ADR)](docs/adr/)
 - [Список изменений](CHANGELOG.md)

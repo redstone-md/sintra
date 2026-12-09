@@ -6,7 +6,10 @@
 //! audio, so behaviour degrades gracefully.
 
 pub mod domain;
+#[cfg(feature = "telegram")]
+pub mod telegram;
 
+pub use domain::addressing::GroupAddressing;
 pub use domain::caps::Caps;
 pub use domain::channel::{Channel, InboundSink};
 pub use domain::event::{ConversationKind, InboundEvent, Modality, OutboundMessage, VoiceMeta};

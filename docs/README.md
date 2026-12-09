@@ -11,5 +11,6 @@
 | [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |
 | [api.md](api.md) | Gateway HTTP API used by the dashboard |
 | [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |
+| [channels.md](channels.md) | Telegram: bot token, groups, finding your id |
 | [configuration.md](configuration.md) | `sintra.toml`, environment variables, `acl.toml` |
 | [adr/](adr/) | Architecture decision records |

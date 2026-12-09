@@ -88,7 +88,8 @@ seconds. The state of each channel is in `GET /api/v1/status`
 ([api.md](api.md#status)).
 
 Who may talk to Sintra in a channel is set in [`acl.toml`](#acltoml); without
-it every channel message is ignored.
+it every channel message is ignored. Setting up each platform, and how groups
+are handled: [channels.md](channels.md).
 
 ## `sintra chat`
 

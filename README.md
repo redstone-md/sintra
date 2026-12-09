@@ -19,8 +19,8 @@ RAM, with speech recognition and synthesis on the Pi itself.
 > **Status:** early development. The agent answers in the terminal and the web
 > dashboard through real LLM providers with tools and the access policy, and
 > keeps chat history in SQLite; the Russian and English command grammars work.
-> The channel host, `acl.toml` people and the channel supervisor are in place;
-> the Telegram and Discord adapters, speech and music playback are in progress;
+> Sintra answers in Telegram, with people and access in `acl.toml`; the Discord
+> adapter, speech and music playback are in progress;
 > see the [roadmap](docs/architecture.md#roadmap).
 
 ## Table of contents
@@ -114,7 +114,8 @@ in the next call.
 Let people in through the chat channels: copy
 [configs/acl.example.toml](configs/acl.example.toml) to `acl.toml` beside
 `sintra.toml`, put in their account ids and switch the channel on in
-`[channels]` ([docs/configuration.md](docs/configuration.md#channels)).
+`[channels]` ([docs/configuration.md](docs/configuration.md#channels)). Telegram
+bot setup, groups and finding your id: [docs/channels.md](docs/channels.md).
 
 Open the web dashboard (Node.js is needed only to build it):
 
@@ -168,6 +169,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Providers](docs/providers.md)
 - [Web dashboard](docs/dashboard.md)
 - [Getting started](docs/getting-started.md)
+- [Chat channels](docs/channels.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)
 - [Changelog](CHANGELOG.md)
