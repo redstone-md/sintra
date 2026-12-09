@@ -13,6 +13,6 @@
 | [dashboard.md](dashboard.md) | Веб-панель: экраны, сборка, разработка, список компонентов |
 | [api.md](api.md) | HTTP API шлюза, которым пользуется веб-панель |
 | [getting-started.md](getting-started.md) | Сборка, тесты, CLI, кросс-компиляция |
-| [channels.md](channels.md) | Telegram: токен бота, группы, как узнать свой id |
+| [channels.md](channels.md) | Telegram и Discord: токены ботов, группы и серверы, как узнать свой id |
 | [configuration.md](configuration.md) | `sintra.toml`, переменные окружения, `acl.toml` |
 | [adr/](adr/) | Архитектурные решения (ADR) |

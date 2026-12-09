@@ -41,7 +41,7 @@ Both binaries are GPL-3.0-or-later.
 
 Code is grouped by domain. Each crate keeps its layers inside:
 `domain/` (types and ports, no I/O), `application/` (use cases over the ports)
-and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram; later Discord).
+and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 
 | Crate | Domain |
 |---|---|
@@ -50,7 +50,7 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram; later Discord
 | `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback, HTTP adapters (OpenAI-compatible, Anthropic), `LiveChain` |
 | `sintra-agent` | Agent loop over the chain and the tool registry, `HistoryStore` port with in-memory and SQLite history |
 | `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`) |
-| `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting, group addressing (`GroupAddressing`); the Telegram adapter behind the `telegram` feature |
+| `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting, group addressing (`GroupAddressing`); the Telegram and Discord adapters behind the `telegram` and `discord` features |
 | `sintra-host` | `ChannelHost` (channel message to agent turn to reply), `ChannelSupervisor`, channel status |
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
@@ -97,11 +97,13 @@ seconds, and at start, it compares the running adapters with `[channels]` and
 the bot tokens in `SecretStore`: it starts a channel that is enabled and has a
 token, stops one that is disabled or lost its token, and restarts one whose
 token or `voice.names` changed. Tokens are compared by hash and never logged.
-Adapters live in `sintra-channels` behind cargo features (`telegram`), so the
-channel port and its adapters never depend on the agent. They share
-`GroupAddressing`: private messages are always handed on, group messages only
-when they mention the bot, reply to it or call it by a name from `voice.names`,
-with the mention or name removed. Platform setup is in [channels.md](channels.md).
+Adapters live in `sintra-channels` behind cargo features (`telegram`,
+`discord`), so the channel port and its adapters never depend on the agent.
+They share `GroupAddressing`: private messages are always handed on, group
+messages only when they mention the bot, reply to it or call it by a name from
+`voice.names`, with the mention or name removed. They also share a member-count
+cache (ten minutes) that sets a group reply's audience. Platform setup is in
+[channels.md](channels.md).
 
 Adapters are built by a `ChannelFactory` per platform; the binary registers one
 for each adapter compiled in, and an enabled channel without one reports an

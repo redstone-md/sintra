@@ -12,6 +12,7 @@ sintra-shared.workspace = true
 async-trait.workspace = true
 serde.workspace = true
 sintra-voice.workspace = true
+serenity = { workspace = true, optional = true }
 teloxide = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true, features = ["sync", "time"] }
 tracing = { workspace = true, optional = true }
@@ -23,6 +24,8 @@ serde_json.workspace = true
 default = []
 # Telegram bot adapter (teloxide, long polling, rustls only).
 telegram = ["dep:teloxide", "dep:tokio", "dep:tracing"]
+# Discord text adapter (serenity gateway, rustls only).
+discord = ["dep:serenity", "dep:tokio", "dep:tracing"]
 
 [lints]
 workspace = true

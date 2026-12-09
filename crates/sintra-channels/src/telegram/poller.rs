@@ -2,10 +2,11 @@
 
 use super::error::{domain_error, is_fatal};
 use super::mapping::{BotIdentity, to_event};
-use super::members::MemberCounts;
+use super::members;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::channel::InboundSink;
 use crate::domain::event::ConversationKind;
+use crate::domain::members::MemberCounts;
 use sintra_shared::ChannelId;
 use std::future::IntoFuture;
 use std::sync::{Arc, Mutex};
@@ -13,7 +14,7 @@ use std::time::Duration;
 use teloxide::Bot;
 use teloxide::payloads::GetUpdatesSetters;
 use teloxide::prelude::Requester;
-use teloxide::types::{AllowedUpdate, Message, UpdateKind};
+use teloxide::types::{AllowedUpdate, ChatId, Message, UpdateKind};
 use tokio::sync::watch;
 
 /// Seconds Telegram holds a `getUpdates` request open when there is nothing new.
@@ -37,7 +38,7 @@ pub(crate) struct Poller {
 impl Poller {
     /// Receives until `stop` flips or polling fails for good.
     pub(crate) async fn run(self, mut stop: watch::Receiver<bool>) {
-        let members = MemberCounts::default();
+        let counts = MemberCounts::default();
         let mut offset = 0;
         let mut failures = 0;
         loop {
@@ -57,7 +58,7 @@ impl Poller {
                     for update in updates {
                         offset = update.id.as_offset();
                         if let UpdateKind::Message(message) = update.kind {
-                            self.forward(&message, &members).await;
+                            self.forward(&message, &counts).await;
                         }
                     }
                 }
@@ -80,13 +81,17 @@ impl Poller {
         self.acknowledge(offset).await;
     }
 
-    async fn forward(&self, message: &Message, members: &MemberCounts) {
+    async fn forward(&self, message: &Message, counts: &MemberCounts<ChatId>) {
         let Some(mut event) = to_event(&self.channel, message, &self.me, &self.addressing) else {
             return;
         };
         if let ConversationKind::Group { .. } = event.kind {
             event.kind = ConversationKind::Group {
-                members: members.people(&self.bot, message.chat.id).await,
+                members: counts
+                    .people(message.chat.id, || {
+                        members::people(&self.bot, message.chat.id)
+                    })
+                    .await,
             };
         }
         self.sink.push(event).await;

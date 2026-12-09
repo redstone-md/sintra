@@ -13,6 +13,13 @@ Every channel works the same way:
 - messages from bots, and from accounts `acl.toml` does not list, are ignored;
 - long replies are split at paragraph, line or space boundaries.
 
+| | Telegram | Discord |
+|---|---|---|
+| Cargo feature | `telegram` | `discord` |
+| Token | `TELEGRAM_BOT_TOKEN` | `DISCORD_BOT_TOKEN` |
+| `acl.toml` account | `telegram:<user id>` | `discord:<user id>` |
+| Reply limit | 4096 characters | 2000 characters |
+
 The adapters are cargo features of the `sintra` binary, on by default. Build
 without one with `cargo build -p sintra --no-default-features`; an enabled
 channel without its adapter then reports `error` in `/api/v1/status`.
@@ -89,3 +96,77 @@ to private chats stay off.
   reports `error` and retries after 30 seconds.
 - After six failed polls in a row (about a minute without Telegram), the
   channel reports `error`, and the supervisor reconnects it.
+
+## Discord
+
+The adapter (feature `discord`) connects to the Discord gateway through
+serenity over rustls. Like Telegram, it needs only outbound HTTPS and
+WebSocket connections to `discord.com` and `gateway.discord.gg`; no public
+address or open port. It reads text in guild channels, threads and direct
+messages; voice is planned separately ([voice.md](voice.md)).
+
+1. Open the [Discord developer portal](https://discord.com/developers/applications),
+   choose **New Application** and name it.
+2. On the **Bot** page, choose **Reset Token** and copy the token. Under
+   **Privileged Gateway Intents** switch on **Message Content Intent**: Sintra
+   asks for it to read message text, and without it Discord refuses the
+   connection; the channel then reports `error` with "enable the Message
+   Content intent".
+3. Invite the bot: on **OAuth2**, URL Generator, tick the scope `bot` and the
+   permissions **Send Messages** and **Read Message History** (add **Send
+   Messages in Threads** to be answered in threads), open the generated URL and
+   pick your server. The bot needs to see the channel too, so check
+   **View Channels** if the channel is private.
+4. Give Sintra the token as `DISCORD_BOT_TOKEN`, in the environment or in the
+   dashboard (Settings, secrets), which stores it in `sintra.secrets.toml`.
+   Never put it in `sintra.toml`. If it leaks, reset it in the portal and set
+   the new one.
+5. Switch the channel on:
+
+   ```toml
+   [channels.discord]
+   enabled = true
+   ```
+
+6. Run `sintra serve` with `SINTRA_LOG=info`. The log shows
+   `discord bot authorized` and `discord gateway ready`, and `/api/v1/status`
+   shows `discord` as `connected`. A wrong token shows `error` with
+   "Discord rejected DISCORD_BOT_TOKEN"; the token itself is never logged.
+
+### Your Discord id
+
+`acl.toml` lists Discord people by numeric user id:
+
+```toml
+[[people]]
+id = "alex"
+roles = ["owner"]
+accounts = ["discord:987654321098765432"]
+```
+
+Write to the bot in a direct message while Sintra runs with `SINTRA_LOG=info`;
+the log shows `account=discord:<id>`. Or switch on **Developer Mode** in
+Discord (User Settings, Advanced), right-click your name and choose
+**Copy User ID**. Restart `sintra serve` after editing `acl.toml`.
+
+### Servers
+
+In a server channel or thread Sintra answers a message that mentions the bot
+(`@Sintra`), replies to one of its messages, or starts with one of the names in
+`voice.names`. Each sender is checked against `acl.toml` separately. The
+reply's audience is the server's approximate member count, read from Discord
+and cached for ten minutes; if Discord does not report it, the audience is 2.
+A server channel is usually smaller than the server, so the count errs on the
+side of keeping private tools off.
+
+### Limits
+
+- Text messages only; attachments, stickers, embeds, edits and system
+  messages are ignored, and so are messages from bots and webhooks.
+- Replies are plain text up to 2000 characters per message; longer replies are
+  split. Discord renders the model's Markdown.
+- Mentions of a role the bot has, `@everyone` and `@here` do not count as
+  addressing the bot.
+- serenity reconnects on its own after network trouble. A rejected token or a
+  missing intent stops the channel with `error`, and the supervisor retries
+  after 30 seconds.

@@ -5,6 +5,8 @@
 //! agent what a channel can do, for example whether it can stream edits or play
 //! audio, so behaviour degrades gracefully.
 
+#[cfg(feature = "discord")]
+pub mod discord;
 pub mod domain;
 #[cfg(feature = "telegram")]
 pub mod telegram;

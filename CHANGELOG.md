@@ -67,6 +67,14 @@ follow [Semantic Versioning](https://semver.org/).
   bot is mentioned, replied to or called by a name from `voice.names`; typing
   indicator, replies split at 4096 characters, group size from Telegram for the
   reply's audience; errors never carry the token. Setup in `docs/channels.md`.
+- Discord text adapter (cargo feature `discord`, on by default): the serenity
+  gateway over rustls with the Guild Messages, Direct Messages and Message
+  Content intents; direct messages are always answered, server channels and
+  threads when the bot is mentioned, replied to or called by a name from
+  `voice.names`; typing indicator, replies split at 2000 characters, the
+  server's member count for the reply's audience; a rejected token or a
+  missing Message Content intent shows as the channel's error without the
+  token. Setup in `docs/channels.md`.
 - `GroupAddressing` (channels) and `Addressing::strip_typed` (voice): the name
   or mention is removed from a typed message without normalizing the rest.
 - Release workflow, run only for `v*` tags or by hand: formatting, clippy,
