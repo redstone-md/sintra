@@ -10,7 +10,7 @@ fn telegram() -> ChannelId {
 }
 
 #[test]
-fn the_shipped_example_resolves_people_and_guests() {
+fn the_shipped_example_resolves_people_and_ignores_strangers() {
     let acl = Acl::from_toml(EXAMPLE).expect("example acl must stay valid");
     let alex = acl
         .directory
@@ -26,16 +26,29 @@ fn the_shipped_example_resolves_people_and_guests() {
     });
     assert_eq!(decision, Decision::Allow);
 
+    // getting-started.md relies on strangers being ignored and logged.
+    assert!(
+        acl.directory
+            .resolve(&telegram(), "42", Locale::En)
+            .is_none()
+    );
+    let same_id_elsewhere =
+        acl.directory
+            .resolve(&ChannelId::new("discord"), "123456789", Locale::En);
+    assert!(same_id_elsewhere.is_none());
+
+    let with_guests = EXAMPLE.replace("# [guests]", "[guests]").replacen(
+        "# roles = [\"guest\"]",
+        "roles = [\"guest\"]",
+        1,
+    );
+    let acl = Acl::from_toml(&with_guests).expect("uncommented guests stay valid");
     let guest = acl
         .directory
         .resolve(&telegram(), "42", Locale::En)
         .unwrap();
     assert_eq!(guest.id.as_str(), "guest:telegram:42");
     assert!(guest.has_role("guest"));
-    let same_id_elsewhere =
-        acl.directory
-            .resolve(&ChannelId::new("discord"), "123456789", Locale::En);
-    assert!(!same_id_elsewhere.unwrap().has_role("owner"));
 }
 
 #[test]

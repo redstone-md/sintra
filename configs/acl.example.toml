@@ -17,9 +17,10 @@ id = "sam"
 roles = ["member"]
 accounts = ["telegram:555000111"]
 
-# Senders not listed above. Remove this table to ignore them.
-[guests]
-roles = ["guest"]
+# Senders not listed above. Uncomment to answer them as guests; they are then
+# no longer logged as ignored, and every stranger can spend your LLM quota.
+# [guests]
+# roles = ["guest"]
 
 # Ordered rules: the first rule whose roles and capability globs match decides;
 # no match means deny.
@@ -38,6 +39,7 @@ min_assurance = "account"   # room | voiceprint | account
 confirm = "inline"          # none | inline | owner
 max_audience = 1            # deny when more people would read or hear the answer
 
-[[rules]]
-roles = ["guest"]
-allow = ["time.*"]
+# What guests may use, once [guests] is uncommented.
+# [[rules]]
+# roles = ["guest"]
+# allow = ["time.*"]

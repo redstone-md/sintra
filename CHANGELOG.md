@@ -115,3 +115,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Channels: the group member count was fetched for every addressed message,
   even from senders `acl.toml` ignores, stalling the Telegram poll loop. It is
   now fetched only for senders the host answers (`InboundSink::knows`).
+- `configs/acl.example.toml` answered every stranger as a guest, so the
+  documented way to find your account id in the log never worked and anyone
+  could spend the owner's LLM quota. `[guests]` and the guest rule are now
+  commented out.
