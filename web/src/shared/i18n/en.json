@@ -8,7 +8,8 @@
     "playground": "Phrase playground",
     "docs": "Documentation",
     "signOut": "Sign out",
-    "language": "Русский"
+    "language": "Русский",
+    "settings": "Settings"
   },
   "auth": {
     "title": "Sign in to Sintra",
@@ -103,5 +104,165 @@
     "retry": "Retry",
     "error": "Could not load data",
     "loading": "Loading"
+  },
+  "keySource": {
+    "env": "From an environment variable",
+    "file": "From the secrets file"
+  },
+  "settings": {
+    "tabs": {
+      "providers": "Providers",
+      "voice": "Voice",
+      "music": "Music",
+      "general": "General"
+    },
+    "unsaved": "Unsaved changes",
+    "saved": "Saved to sintra.toml",
+    "save": "Save",
+    "reset": "Discard",
+    "saveFailed": "The configuration was not saved",
+    "remove": "Remove {{name}}",
+    "add": "Add",
+    "voice": {
+      "title": "Voice",
+      "description": "When Sintra treats speech in a voice room as meant for it, and how loud it may play.",
+      "listen": "Listening modes",
+      "listenHint": "Any active mode can trigger. At least one stays on.",
+      "modeHints": {
+        "wake": "A wake word detected on the Pi, before speech recognition",
+        "addressed": "The name at the start or end of a phrase, or set off by commas",
+        "open": "Every phrase; only for one-to-one calls"
+      },
+      "names": "Answers to",
+      "namesPlaceholder": "Add a spelling and press Enter",
+      "namesHint": "Empty list: the built-in spellings синтра, сентра, sintra, cintra. A list replaces them.",
+      "ceilingHint": "Highest volume a voice command can set, up to {{max}} %."
+    },
+    "music": {
+      "title": "Music sources",
+      "description": "Where Sintra may look for audio. At least one stays on.",
+      "sources": {
+        "radio": "Internet radio",
+        "soundcloud": "SoundCloud",
+        "youtube": "YouTube",
+        "local": "Local files",
+        "url": "Direct links",
+        "spotify": "Spotify"
+      },
+      "hints": {
+        "radio": "radio-browser.info stations; «включи джаз» picks a station",
+        "soundcloud": "Tracks and sets through yt-dlp",
+        "youtube": "Audio through yt-dlp",
+        "local": "Files in the music folder on the Pi",
+        "url": "A stream or file link said or pasted in chat",
+        "spotify": "Your Premium account through librespot"
+      },
+      "spotifyTitle": "Spotify is opt-in",
+      "spotifyText": "Playback goes through librespot, which Spotify's developer policy does not allow, and the account may be blocked. Turn it on only for your own Premium account. See docs/music.md."
+    },
+    "general": {
+      "title": "General",
+      "description": "Hardware profile and where the configuration lives.",
+      "profileHints": {
+        "pi4": "Reference target: one local speech stream, 2 synthesis threads",
+        "pi5": "More headroom: two local speech streams",
+        "desktop": "x86_64 or Apple Silicon: several streams, larger models"
+      },
+      "path": "Configuration file",
+      "pathHint": "Saving rewrites this file; comments in it are not kept."
+    }
+  },
+  "providers": {
+    "add": "Add provider",
+    "addTitle": "New provider",
+    "editTitle": "Edit {{name}}",
+    "sheetHint": "Changes go into the draft; press Save on the page to write them. A key is stored at once.",
+    "name": "Name",
+    "nameTaken": "Another provider has this name",
+    "kind": "Protocol",
+    "kinds": {
+      "openai-compatible": "OpenAI-compatible",
+      "anthropic": "Anthropic Messages"
+    },
+    "baseUrl": "Base URL",
+    "model": "Model",
+    "modelHint": "From models.dev. Sintra needs tool calling.",
+    "keyEnv": "Key name",
+    "keyEnvHint": "Environment variable or secrets-file entry that holds the key. Leave empty for keyless local servers.",
+    "cancel": "Cancel",
+    "apply": "Apply",
+    "up": "Move up",
+    "down": "Move down",
+    "edit": "Edit",
+    "emptyTitle": "No providers",
+    "emptyText": "Add at least one provider; the configuration cannot be saved without one."
+  },
+  "keys": {
+    "label": "API key",
+    "placeholder": "Paste the key",
+    "replacePlaceholder": "Paste a new key to replace it",
+    "store": "Store",
+    "hint": "Stored in sintra.secrets.toml next to the configuration (mode 0600). It is never shown again.",
+    "envWins": "{{env}} is set in the environment of the Sintra process and takes precedence over the file.",
+    "badName": "Use capital letters, digits and _, for example GROQ_API_KEY.",
+    "remove": "Remove stored key",
+    "status": {
+      "env": "env",
+      "file": "stored"
+    }
+  },
+  "presets": {
+    "title": "Add a provider",
+    "description": "Pick a preset: the URL, key name and a default model are filled in.",
+    "search": "Search providers",
+    "none": "No such provider",
+    "groups": {
+      "free": "Free tier",
+      "local": "On your network",
+      "paid": "Paid",
+      "custom": "Other"
+    },
+    "custom": "Custom OpenAI-compatible endpoint",
+    "free": "free tier",
+    "local": "local",
+    "signup": "Get a key",
+    "signupFor": "Get a {{name}} key"
+  },
+  "models": {
+    "choose": "Choose a model",
+    "search": "Search by name or id",
+    "none": "No models match",
+    "count": "{{shown}} of {{total}}",
+    "useCustom": "Use “{{id}}”",
+    "customPlaceholder": "model id, e.g. llama3.1:8b",
+    "filters": {
+      "tools": "Tool calling",
+      "free": "Free",
+      "current": "Hide deprecated"
+    },
+    "caps": {
+      "tools": "tools",
+      "reasoning": "reasoning",
+      "image": "images",
+      "audio": "audio",
+      "pdf": "PDF",
+      "openWeights": "open weights"
+    },
+    "context": "Context window, tokens",
+    "costHint": "Input / output, USD per 1M tokens",
+    "free": "free",
+    "status": {
+      "alpha": "alpha",
+      "beta": "beta",
+      "deprecated": "deprecated"
+    },
+    "contextFact": "context {{value}}",
+    "outputFact": "output {{value}}",
+    "knowledgeFact": "knowledge to {{value}}",
+    "releaseFact": "released {{value}}",
+    "noTools": "This model has no tool calling: Sintra cannot run commands or MCP tools with it.",
+    "notInCatalog": "Not in the models.dev catalogue; make sure the provider serves this id.",
+    "unavailable": "Model catalogue unavailable",
+    "unavailableHint": "models.dev could not be reached from the Pi. Type the model id by hand."
   }
 }

@@ -1,0 +1,101 @@
+import type { ConfigInput, ConfigView, KeySource, ProviderInput } from "@/shared/api/schema"
+import type { Preset } from "@/shared/api/catalog-schema"
+
+/** A provider being edited; `uid` keys list rows while names are still changing. */
+export type DraftProvider = ProviderInput & { uid: number }
+
+export type Draft = Omit<ConfigInput, "llm"> & { llm: { providers: DraftProvider[] } }
+
+export const LISTEN_MODES = ["wake", "addressed", "open"] as const
+export const SOURCES = ["radio", "soundcloud", "youtube", "local", "url", "spotify"] as const
+export const PROFILES = ["pi4", "pi5", "desktop"] as const
+export const KINDS = ["openai-compatible", "anthropic"] as const
+export const MAX_VOLUME = 150
+
+let nextUid = 1
+
+export function newProvider(fields: Partial<ProviderInput> = {}): DraftProvider {
+  return {
+    uid: nextUid++,
+    name: "",
+    preset: null,
+    kind: "openai-compatible",
+    base_url: "",
+    model: "",
+    api_key_env: null,
+    ...fields,
+  }
+}
+
+export function providerFromPreset(preset: Preset, taken: string[]): DraftProvider {
+  return newProvider({
+    name: uniqueName(preset.id, taken),
+    preset: preset.id,
+    kind: preset.kind,
+    base_url: preset.base_url,
+    model: preset.default_model ?? "",
+    api_key_env: preset.api_key_env,
+  })
+}
+
+function uniqueName(base: string, taken: string[]): string {
+  if (!taken.includes(base)) return base
+  let n = 2
+  while (taken.includes(`${base}-${n}`)) n++
+  return `${base}-${n}`
+}
+
+export function toDraft(view: ConfigView): Draft {
+  return {
+    profile: view.profile,
+    llm: {
+      providers: view.llm.providers.map((p) =>
+        newProvider({ name: p.name, preset: p.preset, kind: p.kind, base_url: p.base_url, model: p.model, api_key_env: p.api_key_env }),
+      ),
+    },
+    voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
+    music: { sources: [...view.music.sources] },
+  }
+}
+
+/** The request body; empty optional strings become `null`. */
+export function toInput(draft: Draft): ConfigInput {
+  return {
+    ...draft,
+    llm: {
+      providers: draft.llm.providers.map((p) => ({
+        name: p.name,
+        preset: p.preset,
+        kind: p.kind,
+        base_url: p.base_url,
+        model: p.model,
+        api_key_env: p.api_key_env?.trim() ? p.api_key_env.trim() : null,
+      })),
+    },
+  }
+}
+
+export function sameConfig(a: Draft, b: Draft): boolean {
+  return JSON.stringify(toInput(a)) === JSON.stringify(toInput(b))
+}
+
+/** Key status by variable name, from the saved view. */
+export type KeySources = Record<string, KeySource>
+
+export function keySourcesOf(view: ConfigView): KeySources {
+  const sources: KeySources = {}
+  for (const p of view.llm.providers) if (p.api_key_env) sources[p.api_key_env] = p.key_source
+  return sources
+}
+
+export function move<T>(items: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= items.length) return items
+  const next = [...items]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+export function toggle<T>(items: readonly T[], item: T, on: boolean): T[] {
+  return on ? (items.includes(item) ? [...items] : [...items, item]) : items.filter((i) => i !== item)
+}

@@ -1,12 +1,17 @@
-import type { z } from "zod"
+import { z } from "zod"
+import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
   configSchema,
   parseResultSchema,
   statusSchema,
+  type ConfigInput,
   type ConfigView,
   type ParseResult,
   type Status,
 } from "@/shared/api/schema"
+
+// 204 responses carry no body; `request` reads it as null.
+const noContent = z.null().transform((): void => undefined)
 
 /** Raised for any failed gateway call; `status` is 0 for network errors. */
 export class ApiError extends Error {
@@ -39,6 +44,34 @@ export class GatewayClient {
 
   config(): Promise<ConfigView> {
     return this.request("/api/v1/config", configSchema)
+  }
+
+  saveConfig(config: ConfigInput): Promise<ConfigView> {
+    return this.request("/api/v1/config", configSchema, {
+      method: "PUT",
+      body: JSON.stringify(config),
+    })
+  }
+
+  setSecret(name: string, value: string): Promise<void> {
+    return this.request(`/api/v1/secrets/${encodeURIComponent(name)}`, noContent, {
+      method: "PUT",
+      body: JSON.stringify({ value }),
+    })
+  }
+
+  deleteSecret(name: string): Promise<void> {
+    return this.request(`/api/v1/secrets/${encodeURIComponent(name)}`, noContent, {
+      method: "DELETE",
+    })
+  }
+
+  async presets(): Promise<Preset[]> {
+    return (await this.request("/api/v1/catalog/presets", presetsSchema)).presets
+  }
+
+  models(preset: string): Promise<ModelList> {
+    return this.request(`/api/v1/catalog/presets/${encodeURIComponent(preset)}/models`, modelListSchema)
   }
 
   parse(phrase: string): Promise<ParseResult> {

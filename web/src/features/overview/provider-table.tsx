@@ -51,7 +51,7 @@ export function ProviderTable({ providers, className }: { providers: Provider[];
 function KeyBadge({ provider }: { provider: Provider }) {
   const { t } = useTranslation()
   if (!provider.api_key_env) return <Badge variant="outline">{t("overview.keyNone")}</Badge>
-  if (provider.key_present) return <Badge>{t("overview.keySet")}</Badge>
+  if (provider.key_source) return <Badge title={t(`keySource.${provider.key_source}`)}>{t("overview.keySet")}</Badge>
   return (
     <Badge variant="destructive" title={t("overview.keyMissingTitle", { env: provider.api_key_env })}>
       {t("overview.keyMissing")}

@@ -1,0 +1,89 @@
+import { useCallback } from "react"
+import { useTranslation } from "react-i18next"
+
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useClient } from "@/features/auth/session-context"
+import { ProviderList } from "@/features/settings/providers/provider-list"
+import { SaveBar } from "@/features/settings/save-bar"
+import { GeneralSection } from "@/features/settings/sections/general-section"
+import { MusicSection } from "@/features/settings/sections/music-section"
+import { VoiceSection } from "@/features/settings/sections/voice-section"
+import { useSettings } from "@/features/settings/use-settings"
+import type { ConfigView } from "@/shared/api/schema"
+import { useResource } from "@/shared/lib/use-resource"
+import { LoadError } from "@/shared/ui/load-error"
+
+const TABS = ["providers", "voice", "music", "general"] as const
+
+export function SettingsPage() {
+  const client = useClient()
+  const load = useCallback(() => client.config(), [client])
+  const [resource, reload] = useResource(load)
+
+  if (resource.state === "loading") {
+    return (
+      <div className="flex flex-col gap-4 px-4 lg:px-6" aria-busy="true">
+        <Skeleton className="h-9 w-80" />
+        <Skeleton className="h-96" />
+      </div>
+    )
+  }
+  if (resource.state === "error") {
+    return (
+      <div className="px-4 lg:px-6">
+        <LoadError error={resource.error} onRetry={reload} />
+      </div>
+    )
+  }
+  return <SettingsEditor saved={resource.data} />
+}
+
+function SettingsEditor({ saved }: { saved: ConfigView }) {
+  const { t } = useTranslation()
+  const settings = useSettings(saved)
+  const { draft, update } = settings
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 px-4 lg:px-6">
+      <Tabs defaultValue="providers" className="gap-4">
+        <TabsList className="w-full sm:w-fit">
+          {TABS.map((tab) => (
+            <TabsTrigger key={tab} value={tab}>
+              {t(`settings.tabs.${tab}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="providers">
+          <ProviderList
+            providers={draft.llm.providers}
+            keySources={settings.keySources}
+            onChange={(providers) => update({ llm: { providers } })}
+            onKeyChange={settings.setKeySource}
+          />
+        </TabsContent>
+        <TabsContent value="voice">
+          <VoiceSection voice={draft.voice} onChange={(voice) => update({ voice })} />
+        </TabsContent>
+        <TabsContent value="music">
+          <MusicSection music={draft.music} onChange={(music) => update({ music })} />
+        </TabsContent>
+        <TabsContent value="general">
+          <GeneralSection
+            profile={draft.profile}
+            path={settings.view.path}
+            onChange={(profile) => update({ profile })}
+          />
+        </TabsContent>
+      </Tabs>
+      <SaveBar
+        dirty={settings.dirty}
+        saving={settings.saving}
+        error={settings.error}
+        saved={settings.justSaved}
+        onSave={settings.save}
+        onReset={settings.reset}
+      />
+    </div>
+  )
+}

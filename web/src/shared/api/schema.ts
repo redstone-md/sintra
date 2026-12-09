@@ -10,16 +10,20 @@ export const statusSchema = z.object({
   uptime_secs: z.number(),
 })
 
+export const keySourceSchema = z.enum(["env", "file"]).nullable()
+
 export const providerSchema = z.object({
   name: z.string(),
+  preset: z.string().nullable(),
   kind: z.string(),
   base_url: z.string(),
   model: z.string(),
   api_key_env: z.string().nullable(),
-  key_present: z.boolean(),
+  key_source: keySourceSchema,
 })
 
 export const configSchema = z.object({
+  path: z.string(),
   profile: z.string(),
   llm: z.object({ providers: z.array(providerSchema) }),
   voice: z.object({
@@ -55,7 +59,12 @@ export const parseResultSchema = z.object({
 
 export type Status = z.infer<typeof statusSchema>
 export type Provider = z.infer<typeof providerSchema>
+export type KeySource = z.infer<typeof keySourceSchema>
 export type ConfigView = z.infer<typeof configSchema>
 export type FastIntent = z.infer<typeof fastIntentSchema>
 export type VolumeChange = z.infer<typeof volumeSchema>
 export type ParseResult = z.infer<typeof parseResultSchema>
+
+/** Body of `PUT /api/v1/config`: the view without `path` and `key_source`. */
+export type ProviderInput = Omit<Provider, "key_source">
+export type ConfigInput = Omit<ConfigView, "path" | "llm"> & { llm: { providers: ProviderInput[] } }

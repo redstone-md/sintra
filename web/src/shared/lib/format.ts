@@ -21,3 +21,17 @@ export function hostOf(url: string): string {
     return url
   }
 }
+
+/** Token counts in compact form: 131072 → "131K". */
+export function formatTokens(tokens: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 0 }).format(tokens)
+}
+
+/** US dollars per million tokens: "$0.15". */
+export function formatCost(usd: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: usd < 1 ? 3 : 2,
+  }).format(usd)
+}

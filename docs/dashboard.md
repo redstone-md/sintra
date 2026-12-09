@@ -10,6 +10,22 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage |
 | Overview | Status and uptime, hardware profile, the LLM fallback chain with key status, listening modes, volume ceiling, music sources |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
+| Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key |
+| Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
+| Settings: music | Enabled sources; Spotify shows a policy warning |
+| Settings: general | Hardware profile and the path of `sintra.toml` |
+
+All settings tabs edit one draft. The save bar appears when it differs from the
+saved configuration; Save sends `PUT /api/v1/config` and shows the validation
+message on 422. Keys are the exception: they are stored at once with
+`PUT /api/v1/secrets/{name}` and never read back. The API is described in
+[api.md](api.md).
+
+The model picker hides models without tool calling and deprecated models by
+default; both filters, and a free-only filter, can be switched in the list. A
+model id that is not in the catalogue can be typed in. When models.dev cannot be
+reached, or the preset has no catalogue entry (Ollama, llama.cpp, vLLM), the
+field is a plain input.
 
 The interface is in Russian and English (switch in the header) and follows the
 system light or dark theme.
@@ -47,7 +63,11 @@ web/src/
 ├── features/
 │   ├── auth/       # token sign-in and session
 │   ├── overview/   # stat cards, provider table, listening card
-│   └── playground/ # phrase form and parse result
+│   ├── playground/ # phrase form and parse result
+│   └── settings/
+│       ├── domain/     # the config draft and list helpers
+│       ├── providers/  # chain list, preset picker, provider sheet, model picker, key field
+│       └── sections/   # voice, music and general tabs
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract
     ├── i18n/       # en.json, ru.json
@@ -74,6 +94,13 @@ wiring are hand-written.
 | Loading indicators | spinner, skeleton | shadcn/ui | `npx shadcn@latest add @shadcn/spinner` |
 | Errors | alert | shadcn/ui | `npx shadcn@latest add @shadcn/alert` |
 | Provider table | table | shadcn/ui | installed with dashboard-01 |
+| Settings tabs | tabs | shadcn/ui | `npx shadcn@latest add tabs` |
+| Preset picker, model picker | command, dialog, popover | shadcn/ui | `npx shadcn@latest add command dialog popover` |
+| Provider editor | sheet, select, field, input-group | shadcn/ui | `npx shadcn@latest add select` (sheet and field already installed; input-group comes with command) |
+| Listening modes, sources, filters | checkbox, switch | shadcn/ui | `npx shadcn@latest add checkbox switch` |
+| Volume ceiling | slider | shadcn/ui | `npx shadcn@latest add slider` |
+| Chain rows | item, empty | shadcn/ui | installed earlier |
+| Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Fonts | Inter, JetBrains Mono | Fontsource (self-hosted) | `npm install @fontsource-variable/inter @fontsource-variable/jetbrains-mono` |
 
 The theme's fonts are self-hosted so the dashboard works without internet

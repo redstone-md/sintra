@@ -40,7 +40,7 @@ export function OverviewPage() {
 function OverviewCards({ status, config }: { status: Status; config: ConfigView }) {
   const { t, i18n } = useTranslation()
   const providers = config.llm.providers
-  const ready = providers.filter((p) => p.key_present || !p.api_key_env).length
+  const ready = providers.filter((p) => p.key_source !== null || !p.api_key_env).length
   const cards: StatCard[] = [
     {
       label: t("overview.status"),
