@@ -19,4 +19,6 @@ pub use domain::caps::Caps;
 pub use domain::channel::{Channel, InboundSink};
 pub use domain::event::{ConversationKind, InboundEvent, Modality, OutboundMessage, VoiceMeta};
 pub use domain::factory::{ChannelFactory, ChannelSettings};
-pub use domain::split::{DISCORD_MAX_CHARS, TELEGRAM_MAX_CHARS, split_message};
+pub use domain::split::{
+    DISCORD_MAX_CHARS, Measure, TELEGRAM_MAX_CHARS, split_message, split_message_by,
+};

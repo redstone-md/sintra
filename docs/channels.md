@@ -18,7 +18,7 @@ Every channel works the same way:
 | Cargo feature | `telegram` | `discord` |
 | Token | `TELEGRAM_BOT_TOKEN` | `DISCORD_BOT_TOKEN` |
 | `acl.toml` account | `telegram:<user id>` | `discord:<user id>` |
-| Reply limit | 4096 characters | 2000 characters |
+| Reply limit | 4096 UTF-16 units (an emoji counts as 2) | 2000 characters |
 
 The adapters are cargo features of the `sintra` binary, on by default. Build
 without one with `cargo build -p sintra --no-default-features`; an enabled
@@ -89,8 +89,8 @@ to private chats stay off.
 
 - Text messages only; photos, voice notes, stickers and captions are ignored,
   and so are edits of earlier messages.
-- Replies are plain text up to 4096 characters per message; Markdown from the
-  model is sent as is.
+- Replies are plain text up to 4096 UTF-16 units per message, as Telegram
+  counts them (most emoji take two); Markdown from the model is sent as is.
 - In a forum group, replies go to the General topic.
 - One process may poll a bot at a time. A second Sintra, or another program,
   using the same token makes Telegram end the first poll; the channel then

@@ -7,7 +7,7 @@ use crate::domain::addressing::GroupAddressing;
 use crate::domain::caps::Caps;
 use crate::domain::channel::{Channel, InboundSink};
 use crate::domain::event::OutboundMessage;
-use crate::domain::split::{TELEGRAM_MAX_CHARS, split_message};
+use crate::domain::split::{Measure, TELEGRAM_MAX_CHARS, split_message_by};
 use async_trait::async_trait;
 use sintra_shared::{ChannelId, ConversationId, DomainError};
 use std::sync::{Arc, Mutex};
@@ -97,7 +97,7 @@ impl Channel for TelegramChannel {
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
         let chat = chat_id(&message.conversation)?;
-        for part in split_message(&message.text, TELEGRAM_MAX_CHARS) {
+        for part in split_message_by(&message.text, TELEGRAM_MAX_CHARS, Measure::Utf16) {
             let sent = match self.bot.send_message(chat, part.clone()).await {
                 Err(RequestError::RetryAfter(wait)) => {
                     tokio::time::sleep(wait.duration()).await;

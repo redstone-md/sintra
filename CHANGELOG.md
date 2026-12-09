@@ -98,3 +98,6 @@ follow [Semantic Versioning](https://semver.org/).
   its gateway running unseen, and the restarted channel then answered every
   message twice. The connection is now kept from the moment it opens and
   closed however the start ends, and the token check is limited to 5 seconds.
+- Telegram: replies with many emoji were rejected as too long, because the
+  split counted characters while Telegram counts UTF-16 units. Telegram
+  replies are now split by UTF-16 length (`split_message_by`, `Measure`).
