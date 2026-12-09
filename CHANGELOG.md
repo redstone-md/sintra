@@ -42,5 +42,8 @@ follow [Semantic Versioning](https://semver.org/).
   playground; Russian and English, light and dark.
 - Architecture, voice, music, provider and configuration docs, and ADRs 0001-0006.
 - English and Russian READMEs with a banner.
-- CI on x86-64 and arm64: formatting, clippy, tests, the minimum Rust version,
-  the 300-line file limit and the dashboard build.
+- Release workflow, run only for `v*` tags or by hand: formatting, clippy,
+  tests, the minimum Rust version, the 300-line limit and the dashboard build,
+  then Linux x86-64 and arm64 archives (glibc 2.31+, cross-compiled with
+  cargo-zigbuild) with the dashboard and SHA256SUMS on a GitHub release.
+  Pushes and pull requests run no CI.

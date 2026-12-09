@@ -4,7 +4,7 @@
 
 **English** · [Русский](README.ru.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/redstone-md/sintra/ci.yml?branch=main&label=CI)](https://github.com/redstone-md/sintra/actions)
+[![Release](https://img.shields.io/github/v/release/redstone-md/sintra?include_prereleases&label=release)](https://github.com/redstone-md/sintra/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange)](rust-toolchain.toml)
 
@@ -56,7 +56,18 @@ RAM, with speech recognition and synthesis on the Pi itself.
 
 ## Quick start
 
-Prerequisites: Rust 1.89 or newer, Git.
+Release archives for Linux x86-64 and arm64 (Raspberry Pi 4/5, 64-bit OS) hold
+the binary, the dashboard and an example config:
+
+```bash
+gh release download --repo redstone-md/sintra --pattern '*aarch64*' --pattern SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf sintra-*-aarch64-unknown-linux-gnu.tar.gz
+cd sintra-*-aarch64-unknown-linux-gnu
+./sintra check-config --config configs/sintra.example.toml
+```
+
+From source (Rust 1.89 or newer, Git):
 
 ```bash
 git clone https://github.com/redstone-md/sintra.git
@@ -150,7 +161,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 3. Run the checks: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`.
 4. Open a pull request into `main`.
 
-Source files stay under 300 lines; CI enforces it.
+Source files stay under 300 lines; the release workflow enforces it.
 
 ## License
 

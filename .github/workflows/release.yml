@@ -1,0 +1,135 @@
+name: Release
+
+# Runs only for version tags (and by hand), so pushes and pull requests cost no minutes.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Oldest glibc the archives run on: Raspberry Pi OS 11 (bullseye) ships 2.31.
+  GLIBC: "2.31"
+
+jobs:
+  check:
+    name: Checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the workspace version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          test "v$version" = "$GITHUB_REF_NAME" \
+            || { echo "tag $GITHUB_REF_NAME != v$version in Cargo.toml"; exit 1; }
+      - name: No source file over 300 lines
+        run: |
+          over=$(git ls-files -z '*.rs' '*.toml' '*.md' '*.yml' '*.ts' '*.tsx' \
+            ':!:web/src/components/ui/**' ':!:CHANGELOG.md' \
+            | xargs -0 wc -l | awk '$2 != "total" && $1 > 300 {print}')
+          if [ -n "$over" ]; then echo "Files over 300 lines:"; echo "$over"; exit 1; fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+
+  msrv:
+    name: Rust 1.89
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets --locked
+
+  web:
+    name: Dashboard
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 1
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: [check, msrv, web]
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      # Cross-compiles on x86-64: arm64 runners are not free for private repositories.
+      - run: pip install cargo-zigbuild
+      - run: cargo zigbuild --release --locked -p sintra --target ${{ matrix.target }}.${{ env.GLIBC }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web-dist
+      - name: Package
+        run: |
+          name="sintra-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          mkdir -p "$name/configs"
+          cp "target/${{ matrix.target }}/release/sintra" "$name/"
+          cp -r web-dist "$name/web"
+          cp configs/sintra.example.toml "$name/configs/"
+          cp LICENSE README.md README.ru.md CHANGELOG.md "$name/"
+          tar -czf "$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.target }}
+          path: sintra-*.tar.gz
+          retention-days: 3
+
+  publish:
+    name: GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          merge-multiple: true
+      - run: sha256sum sintra-*.tar.gz > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            sintra-*.tar.gz
+            SHA256SUMS
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

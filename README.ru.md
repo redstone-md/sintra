@@ -4,7 +4,7 @@
 
 [English](README.md) · **Русский**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/redstone-md/sintra/ci.yml?branch=main&label=CI)](https://github.com/redstone-md/sintra/actions)
+[![Release](https://img.shields.io/github/v/release/redstone-md/sintra?include_prereleases&label=release)](https://github.com/redstone-md/sintra/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange)](rust-toolchain.toml)
 
@@ -57,7 +57,18 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
 
 ## Быстрый старт
 
-Нужны Rust 1.89 или новее и Git.
+Архивы релизов для Linux x86-64 и arm64 (Raspberry Pi 4/5, 64-битная ОС)
+содержат бинарник, веб-панель и пример конфигурации:
+
+```bash
+gh release download --repo redstone-md/sintra --pattern '*aarch64*' --pattern SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf sintra-*-aarch64-unknown-linux-gnu.tar.gz
+cd sintra-*-aarch64-unknown-linux-gnu
+./sintra check-config --config configs/sintra.example.toml
+```
+
+Из исходников (Rust 1.89 или новее, Git):
 
 ```bash
 git clone https://github.com/redstone-md/sintra.git
@@ -154,7 +165,7 @@ web/                         # веб-панель (React, shadcn/ui), соби�
 3. Запустите проверки: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`.
 4. Откройте pull request в `main`.
 
-Файлы исходников не длиннее 300 строк; CI это проверяет.
+Файлы исходников не длиннее 300 строк; это проверяет релизный workflow.
 
 ## Лицензия
 

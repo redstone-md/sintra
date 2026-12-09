@@ -60,8 +60,45 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+## Install from a release
+
+Each release carries `sintra-<tag>-x86_64-unknown-linux-gnu.tar.gz`,
+`sintra-<tag>-aarch64-unknown-linux-gnu.tar.gz` and `SHA256SUMS`. An archive
+holds `sintra`, the built dashboard in `web/`, `configs/sintra.example.toml`,
+the licence and the READMEs. The binaries need glibc 2.31 or newer
+(Raspberry Pi OS 11 and later, 64-bit).
+
+```bash
+gh release download --repo redstone-md/sintra --pattern '*aarch64*' --pattern SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf sintra-*-aarch64-unknown-linux-gnu.tar.gz
+cd sintra-*-aarch64-unknown-linux-gnu
+export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
+./sintra serve --config configs/sintra.example.toml --web-dir web
+```
+
 ## Building for a Raspberry Pi
 
-CI builds and tests `aarch64-unknown-linux-gnu` on native arm64 runners
-(`.github/workflows/ci.yml`). Building on the Pi itself works but is slow;
-release archives for arm64 come with the first release.
+Cross-compile from an x86-64 machine the way the release workflow does:
+
+```bash
+pip install cargo-zigbuild
+rustup target add aarch64-unknown-linux-gnu
+cargo zigbuild --release -p sintra --target aarch64-unknown-linux-gnu.2.31
+```
+
+Building on the Pi itself works but is slow.
+
+## Making a release
+
+CI runs only in `.github/workflows/release.yml`, for tags `v*` or a manual run;
+pushes and pull requests start nothing. Run the checks above locally before
+pushing. To release:
+
+1. Set `version` in `[workspace.package]` of `Cargo.toml` and move the
+   `Unreleased` entries in `CHANGELOG.md` under the new version.
+2. Commit, then `git tag v0.2.0 && git push origin main v0.2.0`.
+
+The workflow refuses a tag that differs from the Cargo version. A tag with a
+hyphen (`v0.2.0-rc.1`) is published as a pre-release. A manual run builds the
+archives as workflow artifacts without publishing.
