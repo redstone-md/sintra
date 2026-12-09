@@ -15,6 +15,15 @@ pub struct CompletionRequest {
     pub max_tokens: u32,
 }
 
+/// Tokens billed for one completion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
+pub struct Usage {
+    /// Prompt tokens.
+    pub input_tokens: u32,
+    /// Generated tokens.
+    pub output_tokens: u32,
+}
+
 /// The model's answer.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Completion {
@@ -24,6 +33,10 @@ pub struct Completion {
     pub tool_calls: Vec<ToolCall>,
     /// Name of the provider that answered, for logs and metrics.
     pub provider: String,
+    /// Model that answered, as the provider reports it.
+    pub model: String,
+    /// Token counts, when the provider reports them.
+    pub usage: Option<Usage>,
 }
 
 /// Why a provider failed, which decides whether the chain moves on.
@@ -62,6 +75,13 @@ impl From<ProviderError> for DomainError {
             ProviderError::Rejected(m) => DomainError::invalid(m),
         }
     }
+}
+
+/// Finds provider keys by name; implemented over the environment and the
+/// secrets file, and read on every request so a new key applies at once.
+pub trait KeyLookup: Send + Sync {
+    /// The key, or `None` when it is not set.
+    fn key(&self, name: &str) -> Option<String>;
 }
 
 /// An LLM backend.

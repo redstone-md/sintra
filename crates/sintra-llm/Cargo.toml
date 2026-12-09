@@ -9,6 +9,8 @@ repository.workspace = true
 
 [dependencies]
 sintra-shared.workspace = true
+sintra-config.workspace = true
+reqwest.workspace = true
 async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true

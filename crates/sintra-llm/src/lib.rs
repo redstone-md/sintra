@@ -6,7 +6,12 @@
 
 pub mod application;
 pub mod domain;
+pub mod infrastructure;
 
 pub use application::chain::ProviderChain;
 pub use domain::message::{Message, Role, ToolCall, ToolSpec};
-pub use domain::provider::{Completion, CompletionRequest, Provider, ProviderError};
+pub use domain::provider::{
+    Completion, CompletionRequest, KeyLookup, Provider, ProviderError, Usage,
+};
+pub use infrastructure::factory::{LiveChain, ProviderFactory};
+pub use infrastructure::http::HttpProvider;
