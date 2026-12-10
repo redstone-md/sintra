@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 - Cargo workspace with domain crates: shared kernel, identity, LLM, tools,
   channels, media, voice, config and the speech protocol.
