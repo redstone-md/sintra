@@ -103,6 +103,40 @@ export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
 ./sintra serve --config configs/sintra.example.toml --web-dir web
 ```
 
+## Running on a server
+
+A machine with 8 or more hardware threads and 16 GB or more, such as a Ryzen 5
+3600X with 32 GB under Debian 13, can run the `server` profile: up to 16
+speakers decoded at once, a second pass with GigaAM v3 and Parakeet TDT 0.6B
+for the final transcript, and Supertonic voices ([speech.md](speech.md#profiles)).
+In `sintra.toml`:
+
+```toml
+profile = "server"
+
+[speech]
+locales = ["ru", "en"]
+default_locale = "ru"
+# The server defaults, written out; omit any of these to keep the default.
+# stt = { ru = "zipformer-ru-small", en = "zipformer-en-large" }
+# second_pass = true
+# second_pass_stt = { ru = "gigaam-v3-ru", en = "parakeet-tdt-0.6b-v3" }
+# tts = { ru = "supertonic-ru-m1", en = "supertonic-en-f1" }
+```
+
+`profile = "auto"` chooses `server` on such a machine as well and logs the
+choice. Then fetch the models (1.12 GB, SHA-256 checked) and check a turn:
+
+```bash
+sintra-speech -c sintra.toml models download
+sintra-speech -c sintra.toml models verify
+sintra-speech -c sintra.toml say --locale ru -o ru.wav "Синтра, включи джаз"
+sintra voice-test -c sintra.toml --locale ru --reply-out reply.wav ru.wav
+```
+
+The engine takes about 1.4 GB of memory with both languages and the two
+default voices loaded.
+
 ## Building for a Raspberry Pi
 
 Cross-compile from an x86-64 machine the way the release workflow does:

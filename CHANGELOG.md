@@ -7,12 +7,33 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- Model archives whose entries start with `./` (Parakeet 110M) unpack.
 - Volume: a number is always percent («громкость 3» is 3 %, no longer read
   on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the
   level and never reaches 0 % (only mute does); a level above
   `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
 
 ### Added
+- `profile = "server"` for many-core machines with 16 GB or more: 16 parallel
+  decodes, 2 STT and 4 TTS threads, 4000 MB for voices, the larger streaming
+  English zipformer, a second pass with GigaAM v3 and Parakeet TDT 0.6B v3,
+  and Supertonic voices ([docs/speech.md](docs/speech.md#profiles)).
+- `profile = "auto"`: picks `pi4`, `pi5`, `desktop` or `server` from the
+  Raspberry Pi board name, hardware threads and `/proc/meminfo`, logged at INFO.
+- Second-pass recognition (ADR 0009): with `[speech] second_pass` (default on
+  for `desktop` and `server`) each finished utterance is decoded again by an
+  offline NeMo transducer, biased toward the assistant's name, and that text
+  is the final transcript; the streaming text is the fallback. On synthesized
+  commands Russian WER fell from 16.5% to 1.5% and the name was heard in 29
+  of 32 instead of 23; English WER from 41.5% to 5.3% and the name in 59 of
+  64 instead of none. `[speech] second_pass_stt` names the models per language.
+- Catalog: `zipformer-en-large`, `gigaam-v3-ru`, `parakeet-tdt-110m-en`,
+  `parakeet-tdt-0.6b-v3`, twenty Supertonic 3 voices (ten speakers, Russian
+  and English, 44.1 kHz, OpenRAIL-M) and five Piper `high` English voices;
+  the dashboard lists them in the Voices tab with the new `high` quality.
+- `sintra-speech models download` without names fetches the configured
+  profile's models, second pass included, once per shared archive.
+- Dashboard: `server` and `auto` in the hardware profile select (en, ru).
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
   language, tone, reply length) in `sintra.db` with an FTS5 index. Tools
@@ -173,6 +194,11 @@ follow [Semantic Versioning](https://semver.org/).
   for extra system prompt text; the tool list is rebuilt every round.
 
 ### Changed
+- Default models depend on the profile (`catalog::default_for` takes it);
+  `desktop` now keeps 1500 MB of voices instead of 1200 and turns the second
+  pass on.
+- Hotwords also work with character vocabularies (GigaAM) and cased BPE
+  vocabularies (Parakeet), which get both "Sintra" and "sintra".
 - Speech protocol version 2: `Synthesize` carries optional `voice` and
   `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
   `sintra` and `sintra-speech` together.

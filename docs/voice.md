@@ -241,6 +241,32 @@ token.
 | Music (yt-dlp and ffmpeg spikes, librespot) | 150-300 MB |
 | **Peak** | **about 1.0-1.4 GB** |
 
+## Latency and memory, server profile
+
+Measured on a shared 4-core Xeon at 2.1 GHz under load from other builds;
+a Ryzen 5 3600X is expected to be 2-2.5 times faster. Decode is the time
+from the VAD end of turn to the final transcript, warm `sintra-speech serve`.
+
+| Profile | Speech RSS after load / after use | Decode ru p50 / p90 | Decode en p50 / p90 |
+|---|---|---|---|
+| `pi4` | 288 / 312 MiB | 22 / 28 ms | 12 / 14 ms |
+| `desktop` | 666 / 730 MiB | 271 / 334 ms | 105 / 125 ms |
+| `server` | 1320 / 1419 MiB | 239 / 404 ms | 335 / 414 ms |
+
+`sintra voice-test` on `server`, warm, `tts_threads = 4`:
+
+| Stage | ru | en |
+|---|---|---|
+| Second-pass decode | 311 ms | 330 ms |
+| Final transcript after the last frame | 611 ms | 691 ms |
+| First reply audio, long first sentence (Supertonic) | 813 ms | 874 ms |
+| First reply audio, short first clause | 698 ms | 370 ms |
+
+The `desktop` profile with Piper reaches first audio in 95-108 ms. Supertonic
+synthesizes a whole sentence before it plays, so its first-audio time grows
+with the length of the first sentence; on the Ryzen a short clause stays near
+the 300 ms budget, a long one does not.
+
 ## Conversation
 
 Each room keeps one `Conversation` (`sintra-voice`, `domain/conversation/`,

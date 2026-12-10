@@ -23,7 +23,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones. See [skills.md](skills.md) |
 | Settings: persona | `[agent.persona]` (name, character, default tone) and `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply) |
-| Settings: general | Hardware profile and the path of `sintra.toml` |
+| Settings: general | Hardware profile (`pi4`, `pi5`, `desktop`, `server` or `auto`) and the path of `sintra.toml` |
 
 On a narrow screen the row of settings tabs scrolls sideways. All settings
 tabs edit one draft. The save bar appears when it differs from the

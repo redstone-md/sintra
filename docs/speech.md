@@ -1,7 +1,8 @@
 # Local speech: `sintra-speech`
 
 `sintra-speech` runs voice activity detection, speech recognition and speech
-synthesis on the same machine as Sintra, a Raspberry Pi 4 by default. Nothing
+synthesis on the same machine as Sintra, a Raspberry Pi 4 by default, or a
+desktop or server with larger models ([Profiles](#profiles)). Nothing
 is sent to a cloud speech service. It is a separate process (ADR 0003) that
 `sintra` talks to over a Unix socket.
 
@@ -38,13 +39,17 @@ Per input stream (one per Discord speaker or device):
 5. After `end_of_turn_ms` of silence the VAD ends the turn: `Activity
    { speaking: false }`, then `Final` with the text, the language, start and
    end in ms since the stream opened, the decode time and a rough confidence.
+6. With a [second pass](#second-pass) (`desktop` and `server`), the turn's
+   audio is decoded again by an offline model and that text is the `Final`;
+   the streaming text is the fallback.
 
 Synthesis: `Synthesize { id, locale, text, voice, speed }` is queued per
-connection and spoken in order by a **Piper** voice, one sentence at a time, so
+connection and spoken in order by a **Piper** or **Supertonic** voice, one sentence at a time, so
 the first sentence is sent while the next is generated. `voice` names a catalog
 voice and `speed` a rate; both are optional ([Voices](#voices)). `Speech` chunks carry at most one
-second of mono 16-bit PCM at the voice's own rate (22050 Hz for the medium
-voices) and end with `last: true`, also after `Cancel` or an error.
+second of mono 16-bit PCM at the voice's own rate (22050 Hz for Piper
+voices, 44100 Hz for Supertonic) and end with `last: true`, also after
+`Cancel` or an error.
 
 Text comes out in lower case without punctuation, as the grammars in
 `sintra-voice` expect.
@@ -68,6 +73,11 @@ models ship only `tokens.txt`, so a BPE vocabulary is derived from it into
 
 The English model gains nothing: it loses the first word of synthesized
 English speech whatever the bias ("Sintra, play some jazz" → "y some jas").
+The second pass fixes both: its models are biased toward the same names (a
+character vocabulary for GigaAM, a derived BPE vocabulary for Parakeet, both
+the capitalized and lower-case spelling for cased models) and hear the name
+in 27-29 of 32 Russian and 57-62 of 64 English commands
+([Second pass](#second-pass)).
 
 ## Languages
 
@@ -84,27 +94,118 @@ languages apart by sound, so running both recognizers on every turn would
 double the CPU per speaker; on a `desktop` profile that is a possible later
 option. Each `Final` says which model produced it.
 
+## Profiles
+
+`profile` in `sintra.toml` sizes the engine and picks the default models;
+any model can still be named per language in `[speech]`
+([configuration.md](configuration.md#profile)).
+
+| | `pi4` (default) | `pi5` | `desktop` | `server` |
+|---|---|---|---|---|
+| Parallel decodes | 2 | 4 | 8 | 16 |
+| STT threads per stream and second pass | 1 | 1 | 2 | 2 |
+| TTS threads | 2 | 3 | 4 | 4 |
+| `tts_memory_mb` | 300 | 600 | 1500 | 4000 |
+| Streaming STT ru | `zipformer-ru-small` | same | same | same |
+| Streaming STT en | `zipformer-en-20m` | same | same | `zipformer-en-large` |
+| Second pass | off | off | on | on |
+| Second pass ru | (`gigaam-v3-ru`) | (same) | `gigaam-v3-ru` | `gigaam-v3-ru` |
+| Second pass en | (`parakeet-tdt-110m-en`) | (same) | `parakeet-tdt-110m-en` | `parakeet-tdt-0.6b-v3` |
+| Voice ru | `piper-ru-dmitri` | same | same | `supertonic-ru-m1` |
+| Voice en | `piper-en-ljspeech` | same | same | `supertonic-en-f1` |
+| Download with both languages | 287 MB | 287 MB | 562 MB | 1.12 GB |
+
+`profile = "auto"` picks one of these at start and logs it at INFO. With
+`second_pass = true` a Pi profile uses the models in brackets; on a Pi 4
+GigaAM's RTF would be around 0.3-0.5, which delays every final transcript by
+about a second.
+
+`sintra-speech models download` without names fetches what the configured
+profile uses, second pass included.
+
+## Second pass
+
+The streaming recognizers give partial text within tens of milliseconds, but
+their final text is weak, the name worst of all. With a second pass the engine
+keeps each utterance's audio (up to 30 s) and decodes it again with an
+offline NeMo transducer when the turn ends; that text is the `Final`. On an
+error, or a longer turn, the streaming final is used. Partials still come
+from the streaming model, so barge-in and the follow-up window react as
+before. ADR 0009 records the choice.
+
+Offline models write case and punctuation ("Okay Sintra, what's the weather
+tomorrow?"); the engine lower-cases and strips punctuation like the streaming
+models' output. Parakeet writes numbers as digits ("30%"), GigaAM as words.
+
+**Candidates.** Every model the sherpa-onnx 1.13.8 `asr-models` release offers
+for Russian or English that could beat the defaults, measured with the same
+harness: 22 Russian and 22 English synthesized commands, 4 Russian Piper
+voices and 8 English ones, each clean and with white noise at 12 dB SNR, plus
+three LibriSpeech clips. "Name" counts commands whose transcript contains
+«синтра» or "sintra"; no model inserted the name into the six phrases without
+it («встретимся в центре города», "meet me at the central station"). Two ONNX
+threads, 4-core Xeon at 2.1 GHz; "final" is the decode time after the end of
+the audio.
+
+| Model | Lang | WER clean / noisy / LibriSpeech | Name clean / noisy | Final p50 | RTF | RSS | Licence |
+|---|---|---|---|---|---|---|---|
+| `zipformer-ru-small`, streaming, boost 5 | ru | 16.5% / 21.0% | 23/32, 21/32 | 0-22 ms | 0.04 | 76 MB | Apache-2.0 |
+| T-one, streaming CTC, no hotwords | ru | 40.5% / 46.6% | 9/32, 7/32 | 41 ms | 0.16 | 520 MB | Apache-2.0 |
+| zipformer ru 2024-09-18, offline, boost 1.5 | ru | 14.2% / 20.3% | 18/32, 11/32 | 53 ms | 0.02 | 116 MB | Apache-2.0 |
+| GigaAM v2 RNNT, boost 1.5 | ru | 6.1% / 7.4% | 26/32, 28/32 | 381 ms | 0.15 | 294 MB | MIT |
+| GigaAM v3 CTC, no hotwords | ru | 11.5% / 19.6% | 16/32, 10/32 | 170 ms | 0.07 | 290 MB | MIT |
+| **GigaAM v3 RNNT, boost 1.0** (`gigaam-v3-ru`) | ru | **1.5% / 5.5%** | **29/32, 27/32** | 220 ms | 0.09 | 285 MB | MIT |
+| Parakeet TDT 0.6B v3, boost 1.5 | ru | 10.1% / 18.9% | 24/32, 22/32 | 313 ms | 0.12 | 782 MB | CC-BY-4.0 |
+| `zipformer-en-20m`, streaming, boost 5 | en | 41.5% / 44.9% / 5.2% | 0/64, 0/64 | 10 ms | 0.04 | 83 MB | Apache-2.0 |
+| zipformer en 2023-06-26, streaming (`zipformer-en-large`) | en | 43.4% / 41.3% / 0.0% | 0/64, 0/64 | 22 ms | 0.08 | 128 MB | Apache-2.0 |
+| **Parakeet TDT 110M, boost 2.0** (`parakeet-tdt-110m-en`) | en | 9.2% / 9.2% / 2.6% | 58/64, 60/64 | 106 ms | 0.04 | 190 MB | CC-BY-4.0 |
+| Parakeet TDT 0.6B v2, boost 2.5 | en | 9.7% / 12.3% / 2.6% | 61/64, 59/64 | 303 ms | 0.12 | 767 MB | CC-BY-4.0 |
+| **Parakeet TDT 0.6B v3, boost 2.5** (`parakeet-tdt-0.6b-v3`) | en | **5.3% / 4.6%** / 2.6% | 59/64, 57/64 | 311 ms | 0.12 | 782 MB | CC-BY-4.0 |
+
+- GigaAM v3's character vocabulary needs a small boost: at 2.5 its name hits
+  fall to 13/32 and at 3.5 to 4/32, with glued forms like «синтрасинтра».
+  The catalog stores the tuned boost per model; `name_boost` scales it.
+- Both English streaming models drop the leading name of synthesized speech
+  whatever the bias; the larger one is better on real speech (0% against 5.2%
+  on LibriSpeech), so `server` uses it for steadier partials.
+- Four threads per decode were slower than two on the 4-core host (GigaAM 322
+  against 220 ms). On a 6-core Ryzen, two threads per decode leave room for
+  three decodes at once.
+- A Ryzen 5 3600X at 4.4 GHz is about 2-2.5 times faster per core than the
+  test host: expect the second pass to add 90-110 ms (GigaAM) and 120-160 ms
+  (Parakeet 0.6B) after the end of a short command.
+- Whisper was not measured: its decoder runs once per output token, which on
+  a CPU costs more than a transducer with an encoder of the same size, and
+  Parakeet already reaches 2.6% on the LibriSpeech clips (one word in 38).
+
 ## Models
 
 All models come from the official
 [k2-fsa/sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases);
-their SHA-256 is pinned in `crates/sintra-speech/src/domain/catalog.rs`, and a
+their SHA-256 is pinned in `crates/sintra-speech-protocol/src/domain/catalog/`, and a
 mismatch is refused. `models download` keeps only the files that are loaded
-(test WAVs and fp32 duplicates are skipped) and writes a manifest with the hash
+(test WAVs, export scripts and fp32 duplicates are skipped) and writes a manifest with the hash
 of every file, which `models verify` checks.
 
-| Name | Kind | Language | Download | On disk | Licence |
+| Name | Kind | Language | Download | Licence | Profiles |
 |---|---|---|---|---|---|
-| `silero-vad` | VAD | both | 0.6 MB | 0.6 MB | MIT |
-| `zipformer-ru-small` (default) | STT | ru | 24 MB | 28 MB | Apache-2.0 |
-| `zipformer-en-20m` (default) | STT | en | 128 MB | 42 MB | Apache-2.0 |
-| `piper-ru-dmitri` (default) | TTS | ru | 67 MB | 79 MB | MIT, CC0 data |
-| `piper-en-ljspeech` (default) | TTS | en | 67 MB | 80 MB | MIT, public-domain data |
+| `silero-vad` | VAD | both | 0.6 MB | MIT | all |
+| `zipformer-ru-small` | STT | ru | 24 MB | Apache-2.0 | all |
+| `zipformer-en-20m` | STT | en | 128 MB | Apache-2.0 | `pi4`, `pi5`, `desktop` |
+| `zipformer-en-large` | STT | en | 310 MB | Apache-2.0 | `server` |
+| `gigaam-v3-ru` | second pass | ru | 167 MB | MIT | `desktop`, `server` |
+| `parakeet-tdt-110m-en` | second pass | en | 108 MB | CC-BY-4.0 | `desktop` |
+| `parakeet-tdt-0.6b-v3` | second pass | en | 487 MB | CC-BY-4.0 | `server` |
+| `piper-ru-dmitri` | TTS | ru | 67 MB | MIT, CC0 data | `pi4`, `pi5`, `desktop` |
+| `piper-en-ljspeech` | TTS | en | 67 MB | MIT, public-domain data | `pi4`, `pi5`, `desktop` |
+| `supertonic-ru-m1`, `supertonic-en-f1` | TTS | both | 129 MB, shared | OpenRAIL-M | `server` |
 
-Seventeen more voices are listed under [Voices](#voices). Most of each voice
-on disk is the espeak-ng data it phonemizes with. Release archives ship no
-models: `models download` fetches them once, and the dashboard's Voices tab
-downloads single voices.
+CC-BY-4.0 asks for attribution of NVIDIA's Parakeet models where they are
+redistributed; Sintra downloads them from the sherpa-onnx release and ships
+none. Forty more voices are listed under [Voices](#voices). Most of a
+Piper voice on disk is the espeak-ng data it phonemizes with. Release archives
+ship no models: `models download` fetches them once, and the dashboard's
+Voices tab downloads single voices.
 
 ## Voices
 
@@ -113,7 +214,7 @@ default and `!` for a dataset licence that forbids commercial use or does not
 say. `sintra-speech models download piper-ru-irina` installs one, and
 `say --voice piper-ru-irina --speed 1.2` tries it.
 
-All voices are Piper VITS networks from the sherpa-onnx `tts-models` release,
+The voices below are Piper VITS networks from the sherpa-onnx `tts-models` release,
 downloaded and hashed for the catalog; the licence column is the dataset's,
 from each `MODEL_CARD` (the networks are MIT). RTF is on 2 threads on the x86
 host below, the best of three runs of the same sentence per language (the host
@@ -151,14 +252,71 @@ Pi (Kokoro has no Russian and an RTF near 3 there). The English multi-speaker
 network and cost as the voices above; it is left out because choosing among
 hundreds of numbered speakers is no choice for a person.
 
+### High-quality voices (`desktop`, `server`)
+
+For a machine with fast cores the catalog adds Supertonic 3 and five Piper
+`high` voices. Supertonic 3 (Supertone, 2026) is a flow-matching model with
+ten speakers (F1-F5, M1-M5) for 31 languages, Russian and English among them,
+at 44.1 kHz; it reads text with its own frontend, so it needs no espeak-ng and
+runs in sherpa-onnx 1.13.8 (ADR 0008 stays). Each speaker is a catalog entry
+per language (`supertonic-ru-f1` … `supertonic-en-m5`), all one 129 MB
+download that one loaded model serves. The engine synthesizes Supertonic
+sentence by sentence with 4 flow steps. Its weights are under OpenRAIL-M:
+commercial use is allowed, but the licence lists forbidden uses that pass on
+to anyone given the model. Piper `high` voices use a network four to five
+times larger than `medium` at the same 22.05 kHz.
+
+| Name | Speaker | Gender | Licence | Gain |
+|---|---|---|---|---|
+| `supertonic-ru-m1` (`server` default) … `-m5` | Supertonic M1-M5, RU | male | OpenRAIL-M | -1.0 to +3.1 dB |
+| `supertonic-ru-f1` … `-f5` | Supertonic F1-F5, RU | female | OpenRAIL-M | -0.4 to +2.7 dB |
+| `supertonic-en-f1` (`server` default) … `-f5` | Supertonic F1-F5, US | female | OpenRAIL-M | +1.3 to +4.0 dB |
+| `supertonic-en-m1` … `-m5` | Supertonic M1-M5, US | male | OpenRAIL-M | +2.2 to +3.8 dB |
+| `piper-en-ljspeech-high` | Linda (high), US | female | public domain | +1.7 dB |
+| `piper-en-gb-cori-high` | Cori (high), GB | female | public domain (LibriVox) | +5.5 dB |
+| `piper-en-libritts-high` | LibriTTS speaker 0, US | female | CC BY 4.0 | +2.5 dB |
+| `piper-en-ryan-high` | Ryan (high), US | male | ! CC BY-NC-SA 4.0 | -3.8 dB |
+| `piper-en-lessac-high` | Lessac (high), US | female | ! Blizzard 2013, research only | -4.2 dB |
+
+There is no Russian Piper `high` voice. Gains were measured like the ones
+above, on the preview sentence.
+
+**TTS candidates.** First audio is the time from a request to the first
+sentence's samples, measured per sentence over seven Russian or English
+sentences of a typical reply (1-10 words each), 4 threads on the 4-core
+test host; the Ryzen column divides by 2-2.5. Round trip is the WER of the
+synthesized sentences transcribed by the second-pass models, a measure of
+intelligibility rather than naturalness.
+
+| Model | Rate | RTF | First audio p50 / max | Ryzen p50 / max (est.) | Round trip ru / en | RSS |
+|---|---|---|---|---|---|---|
+| Piper `medium` (dmitri, lessac) | 22.05 kHz | 0.05 | 77 / 148 ms | 35 / 70 ms | 5.7% / 2.0% | 92 MB |
+| Piper `high` (ryan) | 22.05 kHz | 0.19 | 297 / 691 ms | 120-150 / 280-350 ms | — / 2.0% | 156 MB |
+| Supertonic 3, 3 steps | 44.1 kHz | 0.16-0.17 | 438-481 / 633-715 ms | 175-240 / 255-360 ms | | 190 MB |
+| **Supertonic 3, 4 steps** | 44.1 kHz | 0.18-0.20 | 501-520 / 629-813 ms | **200-260** / 250-410 ms | 0.0-5.7% / 4.0-6.0% | 190 MB |
+| Supertonic 3, 5 steps | 44.1 kHz | 0.23-0.24 | 615-655 / 877-1015 ms | 245-330 / 350-510 ms | | 190 MB |
+| Kokoro v1.0 (fp32), en only | 24 kHz | 0.32 | 649 / 1277 ms | 260-325 / 510-640 ms | — / 0.0% | 414 MB |
+| Kokoro v1.0 int8, en only | 24 kHz | 1.16 | — | — | — | 218 MB |
+
+Supertonic with 4 steps is the `server` default: the only higher-quality
+Russian option, at 44.1 kHz, with a typical first sentence near 200-260 ms
+on the Ryzen; a long first sentence (5 s of speech) takes up to about 400 ms.
+Kokoro has no Russian, its first audio is over budget and it would need its
+own lexicon frontend, so it is not in the catalog. Silero TTS (Russian,
+CC BY-NC-SA) does not run in sherpa-onnx. Matcha-TTS and Kitten in sherpa-onnx
+have no Russian model either.
+
 **Memory.** A loaded medium voice adds 90-100 MB to a running engine (measured
 with `probe --voice` against `serve`: 382 MB warm with the two defaults, then
 478, 580, 666, 741 and 839 MB after five more voices). A standalone `say`
 process with one voice peaks at 180-250 MB, most of it ONNX Runtime. The
 engine loads each language's default voice at start and other voices on first
 use, and unloads the least recently used one when the loaded voices would pass
-`speech.tts_memory_mb` (300 MB on `pi4`: three voices; 600 on `pi5`, 1200 on
-`desktop`). A voice being spoken while it is unloaded finishes its request.
+`speech.tts_memory_mb` (300 MB on `pi4`: three voices; 600 on `pi5`, 1500 on
+`desktop`, 4000 on `server`, enough for every catalog voice). A Supertonic
+speaker is counted as 190 MB although its speakers share one model, so the
+budget errs on the safe side. A voice being spoken while it is unloaded
+finishes its request.
 
 **Which voice speaks.** For each reply, the core asks for the voice the
 answered person chose for that language, else the one chosen for the voice
@@ -172,7 +330,8 @@ speech). With `speech.tts_normalize` (default on) each voice's samples are
 scaled by its catalog gain, measured to bring its speech to -20 dBFS; after
 it the same sentences measure -20.5 to -18.7 dBFS. Peaks stay below 0 dBFS.
 
-**Speed and pitch.** `speed` is passed to Piper as `length_scale = 1 / speed`,
+**Speed and pitch.** `speed` is passed to Piper as `length_scale = 1 / speed`
+and to Supertonic as its speed factor,
 0.5-2.0; `speech.tts_rate` is the default in percent. At 1.5 a 6.2 s Russian
 sentence takes 4.6 s. Piper has no pitch control; shifting pitch would need a
 resampler or vocoder pass per chunk, so it is not offered.
@@ -206,6 +365,23 @@ back as "тинтера включи пожалуйста джаст на рад
 ("sintra please play some jazz" became "ra please play some jas"). Two
 LibriSpeech files from the English model's test set (24 s, 64 words) came back
 with two errors: the first word of one file and one rare word.
+
+### Per profile
+
+`sintra-speech transcribe` over the same recordings with each profile's
+default models: 32 Russian and 64 English phrases with the name, clean and
+with noise at 12 dB SNR, plus LibriSpeech for English. Names counts phrases
+where the transcript contains the assistant's name. Latency is in
+[Voice](voice.md#latency-and-memory-server-profile).
+
+| Profile | Lang | WER clean / noisy / LibriSpeech | Names clean, noisy | Peak RSS |
+|---|---|---|---|---|
+| `pi4` | ru | 11.0 / 15.0% / — | 23/32, 21/32 | 101 MiB |
+| `pi4` | en | 42.1 / 45.6 / 5.2% | 0/64, 0/64 | 101 MiB |
+| `desktop` | ru | 1.5 / 5.0% / — | 29/32, 27/32 | 377 MiB |
+| `desktop` | en | 8.1 / 4.2 / 2.6% | 58/64, 59/64 | 377 MiB |
+| `server` | ru | 1.5 / 5.0% / — | 29/32, 27/32 | 368 MiB |
+| `server` | en | 4.4 / 4.0 / 2.6% | 60/64, 56/64 | 1120 MiB |
 
 ## Protocol
 
