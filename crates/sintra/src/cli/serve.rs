@@ -6,7 +6,8 @@ use anyhow::Context;
 use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_gateway::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
-    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    GatewayToken, McpService, ParseService, ProviderTestService, SecretService, SkillService,
+    StatusService, TokenAuth,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
@@ -57,6 +58,8 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         .build()?;
     let _entered = tokio.enter();
     let voice = voice_hub(&runtime, Arc::new(history.state()))?;
+    let mcp = runtime.extensions.mcp.clone();
+    let _keeper = mcp.spawn_keeper();
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
     let registry = Arc::new(ChannelRegistry::new());
@@ -94,7 +97,12 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         chat: ChatService::new(commands),
         chatgpt: ChatgptAuthService::new(runtime.chatgpt.clone()),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
-        parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+        parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
+        mcp: McpService::new(store, mcp, runtime.secrets.clone()),
+        skills: SkillService::new(
+            runtime.extensions.skills.clone(),
+            runtime.extensions.installer()?,
+        ),
     };
     tokio.block_on(serve(options, services, supervisor))
 }

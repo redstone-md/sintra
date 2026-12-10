@@ -44,6 +44,7 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
                 Some((store, key)) => store.history(key).await?,
                 None => Vec::new(),
             };
+            runtime.extensions.mcp.connect_due().await;
             let chain = runtime.chain.current();
             let reply = agent
                 .run(&chain, &ctx, &mut history, message)

@@ -1,6 +1,7 @@
 //! Wires the configuration, keys, access policy, LLM chain and agent that every
 //! command shares.
 
+use crate::extensions::Extensions;
 use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
@@ -21,6 +22,7 @@ pub struct Runtime {
     pub chain: Arc<LiveChain>,
     pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
+    pub extensions: Extensions,
 }
 
 impl Runtime {
@@ -54,25 +56,29 @@ impl Runtime {
                 Acl::owner_only()
             }
         };
+        let extensions = Extensions::load(&store, &secrets)?;
         Ok(Self {
             store,
             secrets,
             chain,
             chatgpt,
             acl,
+            extensions,
         })
     }
 
-    /// The agent with the built-in tools behind the access policy, limited by
-    /// `[agent]` as configured at start.
+    /// The agent with the built-in, MCP and skill tools behind the access
+    /// policy, limited by `[agent]` as configured at start.
     pub fn agent(&self) -> Agent {
         self.agent_with_voice(None)
     }
 
     /// The agent, with the music and voice tools when `voice` is set.
     pub fn agent_with_voice(&self, voice: Option<Arc<dyn VoiceControl>>) -> Agent {
-        let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
+        let gate = ToolGate::new(self.acl.policy.clone());
+        let mut tools = ToolRegistry::new(gate.clone());
         register_builtin(&mut tools);
+        self.extensions.register(&mut tools);
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
         }
@@ -83,7 +89,8 @@ impl Runtime {
             summary_keep_messages: config.summary_keep_messages,
             ..AgentOptions::default()
         };
-        Agent::new(Arc::new(tools), options)
+        self.extensions
+            .extend(Agent::new(Arc::new(tools), options), gate)
     }
 
     /// Opens the history database, by default `sintra.db` beside the configuration.
