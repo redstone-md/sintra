@@ -53,3 +53,5 @@ export function useRecognition() {
 
   return { saved, error, saving, save, reload, setKeySource }
 }
+
+export type RecognitionState = ReturnType<typeof useRecognition>

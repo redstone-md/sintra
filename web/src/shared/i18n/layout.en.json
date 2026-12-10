@@ -1,0 +1,136 @@
+{
+  "layout": {
+    "categories": {
+      "assistant": {
+        "title": "Assistant",
+        "description": "Who the assistant is, what it remembers about people and how much of a conversation each reply carries."
+      },
+      "models": {
+        "title": "Models",
+        "description": "The LLM providers tried in order, and every key and token this configuration names."
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "How Sintra behaves in a voice room: when it listens, how a conversation flows, how loud and how expressive it is."
+      },
+      "speech": {
+        "title": "Speech engine",
+        "description": "The hardware profile, the voices that speak and who writes the final transcripts. Voices and recognition save with their own buttons."
+      },
+      "media": {
+        "title": "Media",
+        "description": "Where music comes from. Sounds for the soundpad are managed on their own page."
+      },
+      "automation": {
+        "title": "Automation",
+        "description": "What the agent can do by itself: tools, web search and scheduled jobs."
+      },
+      "channels": {
+        "title": "Channels",
+        "description": "Telegram and Discord bots. Bot tokens are stored at once; the Connect switch waits for Save."
+      },
+      "system": {
+        "title": "System",
+        "description": "The configuration file and the preferences of this dashboard."
+      }
+    },
+    "cards": {
+      "sharedContext": {
+        "title": "Shared context",
+        "description": "What a reply may see of the same person's other conversations."
+      },
+      "history": {
+        "title": "History and summaries",
+        "description": "How many messages a reply carries and when older ones are summarized."
+      },
+      "listening": {
+        "title": "Listening",
+        "description": "When speech in a voice room counts as meant for Sintra."
+      },
+      "volume": {
+        "title": "Volume"
+      },
+      "expressive": {
+        "title": "Expressive speech"
+      },
+      "restore": {
+        "title": "After a restart"
+      },
+      "weather": {
+        "title": "Weather"
+      },
+      "searchKeys": {
+        "title": "Search keys",
+        "description": "Brave and Tavily need keys; several names rotate when one runs out."
+      },
+      "profile": {
+        "description": "Sets how many speakers are decoded at once and which speech models run. Applied after a restart."
+      },
+      "configFile": {
+        "title": "Configuration file",
+        "description": "Everything on these pages is saved to this file."
+      },
+      "interface": {
+        "title": "Interface",
+        "description": "Kept in this browser, not in sintra.toml."
+      },
+      "voiceDefaults": {
+        "description": "The voice per language and the speaking rate, applied at the engine's next start."
+      },
+      "voiceLibrary": {
+        "title": "Voice library"
+      },
+      "nvidiaKey": {
+        "title": "NVIDIA key",
+        "description": "Needed only for cloud final transcripts."
+      },
+      "keys": {
+        "title": "Keys and tokens",
+        "description": "Every key and bot token this configuration names. Store or remove one where it is used.",
+        "empty": "No keys named yet"
+      },
+      "related": {
+        "title": "Managed on their own pages",
+        "description": "Lists and live state that do not belong in sintra.toml."
+      },
+      "access": {
+        "title": "Who may talk to Sintra",
+        "text": "People, their accounts on each channel and their roles are listed in acl.toml next to the configuration. Without it only the owner uses tools and channel messages are ignored. Restart after editing it.",
+        "link": "acl.toml reference"
+      }
+    },
+    "related": {
+      "soundpad": "Sounds, previews, search and uploads",
+      "schedule": "Scheduled jobs and page watches",
+      "browser": "Tabs of the built-in browser and their live view",
+      "mcp": "MCP servers and their tools",
+      "skills": "Installed skills and the ones switched on"
+    },
+    "overview": {
+      "uptime": "Uptime",
+      "sounds_one": "{{count}} sound stored",
+      "sounds_other": "{{count}} sounds stored",
+      "unavailable": "Not available",
+      "freesoundOn": "Freesound search on",
+      "freesoundOff": "Freesound search needs a key",
+      "browserOff": "Switched off in sintra.toml",
+      "watchesHint": "Pages Sintra checks on its own."
+    },
+    "schedule": {
+      "activeJobs": "Active jobs",
+      "totalJobs_one": "{{count}} job in total",
+      "totalJobs_other": "{{count}} jobs in total",
+      "nextRun": "Next run",
+      "activeWatches": "Active watches",
+      "watchesOff": "Watches are off in sintra.toml",
+      "on": "On",
+      "off": "Off",
+      "firing": "Jobs fire on time",
+      "paused": "Nothing fires"
+    },
+    "browser": {
+      "openTitle": "Open a page",
+      "openHint": "Opens in a new tab of Sintra's browser, owned by this dashboard."
+    }
+  }
+}

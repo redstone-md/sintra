@@ -1,10 +1,9 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, ServerIcon, Trash2Icon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, LinkIcon, PencilIcon, PlusIcon, ServerIcon, Trash2Icon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import {
@@ -20,6 +19,7 @@ import { ProviderTestButton, ProviderTestResult } from "@/features/settings/prov
 import { useProviderTest } from "@/features/settings/providers/use-provider-test"
 import { ProviderSheet } from "@/features/settings/providers/provider-sheet"
 import { hostOf } from "@/shared/lib/format"
+import { SettingsCard } from "@/shared/ui/settings-card"
 
 type ProviderListProps = {
   providers: DraftProvider[]
@@ -41,45 +41,43 @@ export function ProviderList({ providers, keySources, onChange, onKeyChange }: P
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("overview.chain")}</CardTitle>
-        <CardDescription>{t("overview.chainHint")}</CardDescription>
-        <CardAction>
-          <Button size="sm" onClick={() => setPicking(true)}>
-            <PlusIcon />
-            <span className="hidden sm:inline">{t("providers.add")}</span>
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {providers.length === 0 ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ServerIcon />
-              </EmptyMedia>
-              <EmptyTitle>{t("providers.emptyTitle")}</EmptyTitle>
-              <EmptyDescription>{t("providers.emptyText")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ItemGroup className="gap-2">
-            {providers.map((provider, index) => (
-              <ProviderRow
-                key={provider.uid}
-                provider={provider}
-                index={index}
-                last={index === providers.length - 1}
-                keySources={keySources}
-                onMove={(to) => onChange(move(providers, index, to))}
-                onEdit={() => setEditing({ provider, isNew: false })}
-                onRemove={() => onChange(providers.filter((p) => p.uid !== provider.uid))}
-              />
-            ))}
-          </ItemGroup>
-        )}
-      </CardContent>
+    <SettingsCard
+      icon={LinkIcon}
+      title={t("overview.chain")}
+      description={t("overview.chainHint")}
+      action={
+        <Button size="sm" onClick={() => setPicking(true)}>
+          <PlusIcon />
+          <span className="hidden sm:inline">{t("providers.add")}</span>
+        </Button>
+      }
+    >
+      {providers.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ServerIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("providers.emptyTitle")}</EmptyTitle>
+            <EmptyDescription>{t("providers.emptyText")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ItemGroup className="gap-2">
+          {providers.map((provider, index) => (
+            <ProviderRow
+              key={provider.uid}
+              provider={provider}
+              index={index}
+              last={index === providers.length - 1}
+              keySources={keySources}
+              onMove={(to) => onChange(move(providers, index, to))}
+              onEdit={() => setEditing({ provider, isNew: false })}
+              onRemove={() => onChange(providers.filter((p) => p.uid !== provider.uid))}
+            />
+          ))}
+        </ItemGroup>
+      )}
       <PresetPicker
         open={picking}
         onOpenChange={setPicking}
@@ -97,7 +95,7 @@ export function ProviderList({ providers, keySources, onChange, onKeyChange }: P
         onClose={() => setEditing(null)}
         onKeyChange={onKeyChange}
       />
-    </Card>
+    </SettingsCard>
   )
 }
 

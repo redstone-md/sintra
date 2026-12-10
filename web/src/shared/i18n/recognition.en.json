@@ -1,8 +1,5 @@
 {
   "settings": {
-    "tabs": {
-      "recognition": "Recognition"
-    },
     "recognition": {
       "title": "Speech recognition",
       "description": "Sintra recognizes speech on this machine while it is spoken, so barge-in and addressing work offline. The final transcript of each utterance, the text the assistant answers, can come from NVIDIA's hosted Whisper large-v3 instead: more accurate, free with an NVIDIA API key, and the local text is used whenever the cloud fails or is slow.",
