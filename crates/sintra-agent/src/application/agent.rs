@@ -3,6 +3,7 @@
 use crate::application::compaction::Compactor;
 use crate::application::prompt::{PROMPT_CACHE_KEY, SYSTEM_PROMPT};
 use crate::application::tool_runner::ToolRunner;
+use crate::domain::error::TurnError;
 use crate::domain::events::{AgentEvent, AgentObserver};
 use crate::domain::reply::{AgentReply, Step};
 use sintra_llm::{
@@ -10,6 +11,7 @@ use sintra_llm::{
 };
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
+use tokio_util::sync::CancellationToken;
 
 /// Stored in place of an empty final answer.
 const EMPTY_REPLY: &str = "(no reply)";
@@ -81,6 +83,28 @@ impl Agent {
         observer: &dyn AgentObserver,
     ) -> Result<AgentReply, ProviderError> {
         self.turn(chain, ctx, history, text, Some(observer)).await
+    }
+
+    /// Like [`run`](Self::run), or [`run_observed`](Self::run_observed) when
+    /// `observer` is set, ending with [`TurnError::Cancelled`] as soon as
+    /// `cancel` fires. A cancelled turn adds nothing to `history`; a summary
+    /// folded in before it stays.
+    pub async fn run_until_cancelled(
+        &self,
+        chain: &ProviderChain,
+        ctx: &ToolContext,
+        history: &mut Vec<Message>,
+        text: &str,
+        observer: Option<&dyn AgentObserver>,
+        cancel: &CancellationToken,
+    ) -> Result<AgentReply, TurnError> {
+        // Dropping the turn is safe: every change to `history` happens between
+        // awaits, so it is never left half-written.
+        tokio::select! {
+            biased;
+            () = cancel.cancelled() => Err(TurnError::Cancelled),
+            result = self.turn(chain, ctx, history, text, observer) => result.map_err(TurnError::from),
+        }
     }
 
     async fn turn(

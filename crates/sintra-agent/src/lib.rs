@@ -3,7 +3,8 @@
 //! One turn sends the conversation and the tools the principal may use to the
 //! LLM chain, runs the tool calls the model asks for through the ACL, and repeats
 //! until the model answers in text. [`Agent::run_observed`] streams the turn as
-//! [`AgentEvent`]s; older history is folded into a summary note. History
+//! [`AgentEvent`]s and
+//! [`Agent::run_until_cancelled`] stops one on a `CancellationToken`; older history is folded into a summary note. History
 //! between turns is kept by a [`HistoryStore`]: in memory ([`SessionStore`])
 //! or in SQLite ([`SqliteHistory`]).
 
@@ -14,6 +15,7 @@ pub mod infrastructure;
 pub use application::agent::{Agent, AgentOptions};
 pub use application::sessions::SessionStore;
 pub use domain::MAX_MESSAGE_CHARS;
+pub use domain::error::TurnError;
 pub use domain::events::{AgentEvent, AgentObserver};
 pub use domain::history::{HistoryError, HistoryStore, trim_history};
 pub use domain::reply::{AgentReply, Step, StepStatus};

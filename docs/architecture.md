@@ -263,6 +263,12 @@ reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as
 The events serialize as JSON with a `type` tag for the WebSocket and channel
 edits. `Agent::run` keeps answering in one piece.
 
+`Agent::run_until_cancelled` takes an optional observer and a
+`tokio_util` `CancellationToken`; when the token fires the turn is dropped at
+once and returns `TurnError::Cancelled`. Every change to the history happens
+between awaits, so a cancelled turn adds none of its messages. The channel
+host and the dashboard keep one token per conversation for `/stop`.
+
 Before a turn, when the estimated history (`estimate_messages`: about four
 characters per token for ASCII, two and a half for other scripts, plus four
 per message) passes `agent.summary_after_tokens`, the chain summarizes the

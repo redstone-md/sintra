@@ -61,3 +61,36 @@ async fn a_model_stuck_calling_tools_is_made_to_answer_without_a_crash() {
     let last = history.last().unwrap();
     assert!(!last.content.is_empty(), "an empty answer is never stored");
 }
+
+/// Never answers, like a provider thinking for minutes.
+struct Hangs;
+
+#[async_trait::async_trait]
+impl sintra_llm::Provider for Hangs {
+    fn name(&self) -> &str {
+        "hangs"
+    }
+
+    async fn complete(
+        &self,
+        _request: &sintra_llm::CompletionRequest,
+    ) -> Result<sintra_llm::Completion, sintra_llm::ProviderError> {
+        std::future::pending().await
+    }
+}
+
+#[tokio::test]
+async fn a_cancelled_turn_ends_at_once_and_leaves_history_alone() {
+    let (agent, _, _) = setup(OWNER_ALL, Vec::new());
+    let chain = sintra_llm::ProviderChain::new(vec![std::sync::Arc::new(Hangs) as _]);
+    let cancel = tokio_util::sync::CancellationToken::new();
+    let stop = cancel.clone();
+    tokio::spawn(async move { stop.cancel() });
+    let mut history = vec![Message::text(Role::User, "earlier")];
+    let result = agent
+        .run_until_cancelled(&chain, &owner(), &mut history, "think", None, &cancel)
+        .await;
+
+    assert!(matches!(result, Err(crate::TurnError::Cancelled)));
+    assert_eq!(history.len(), 1);
+}

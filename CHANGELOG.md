@@ -32,6 +32,9 @@ follow [Semantic Versioning](https://semver.org/).
   context overflow drops the older half of the history and retries once.
 - Heuristic token estimator (`estimate_text`, `estimate_messages`) in
   `sintra-llm`.
+- Cancellable turns: `Agent::run_until_cancelled` stops a turn when its
+  `CancellationToken` fires and returns `TurnError::Cancelled` without
+  touching the history.
 
 ## [0.1.0] - 2026-12-10
 
