@@ -194,3 +194,18 @@ async fn streaming_falls_back_only_before_the_first_delta() {
     );
     assert_eq!(seen.lock().unwrap().as_str(), "a");
 }
+
+#[tokio::test]
+async fn a_preferred_provider_answers_first_and_shares_the_cooldowns() {
+    let nim = Scripted::new("nim", vec![Ok(())]);
+    let groq = Scripted::new("groq", vec![Ok(())]);
+    let base = chain(&[&nim, &groq]);
+    let preferred = base.preferring("GROQ").expect("a configured provider");
+    assert_eq!(
+        preferred.complete(&request()).await.unwrap().provider,
+        "groq"
+    );
+    assert!(Arc::ptr_eq(preferred.cooldowns(), base.cooldowns()));
+    assert_eq!(preferred.providers().len(), 2);
+    assert!(base.preferring("openai").is_none());
+}

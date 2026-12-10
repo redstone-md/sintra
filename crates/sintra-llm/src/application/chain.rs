@@ -42,6 +42,29 @@ impl ProviderChain {
         }
     }
 
+    /// The providers in preference order.
+    pub fn providers(&self) -> &[Arc<dyn Provider>] {
+        &self.providers
+    }
+
+    /// The same chain with the provider called `name` (ASCII case ignored)
+    /// moved to the front, over the same cooldowns; `None` when no provider
+    /// has that name. Lets one conversation prefer another configured model.
+    pub fn preferring(&self, name: &str) -> Option<Self> {
+        let at = self
+            .providers
+            .iter()
+            .position(|p| p.name().eq_ignore_ascii_case(name))?;
+        let mut providers = self.providers.clone();
+        let chosen = providers.remove(at);
+        providers.insert(0, chosen);
+        Some(Self {
+            providers,
+            cooldowns: self.cooldowns.clone(),
+            retry: self.retry,
+        })
+    }
+
     /// The cooldown map, to clear it after a key changes.
     pub fn cooldowns(&self) -> &Arc<Cooldowns> {
         &self.cooldowns

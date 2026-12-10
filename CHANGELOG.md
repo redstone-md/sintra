@@ -35,6 +35,8 @@ follow [Semantic Versioning](https://semver.org/).
 - Cancellable turns: `Agent::run_until_cancelled` stops a turn when its
   `CancellationToken` fires and returns `TurnError::Cancelled` without
   touching the history.
+- `ProviderChain::preferring` builds the chain with one provider moved to the
+  front over the same cooldowns; `ProviderChain::providers` lists them.
 
 ## [0.1.0] - 2026-12-10
 
