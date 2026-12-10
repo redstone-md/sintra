@@ -45,7 +45,8 @@ RAM, with speech recognition and synthesis on the Pi itself.
 - **Runs on a Raspberry Pi 4:** local VAD, speech recognition and synthesis on
   four Cortex-A72 cores; the LLM is any OpenAI-compatible endpoint.
 - **Free providers in a chain:** NVIDIA NIM, Gemini, Groq, OpenRouter or your own
-  llama.cpp; on a rate limit Sintra moves to the next one.
+  llama.cpp; on a rate limit Sintra moves to the next one and rests the failing
+  one with a growing cooldown. Replies stream token by token.
 - **Access control first:** people and their Telegram and Discord accounts are
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden

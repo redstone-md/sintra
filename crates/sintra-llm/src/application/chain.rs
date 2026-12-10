@@ -1,98 +1,146 @@
 //! Falls through providers in order. Free tiers rate-limit often, so a chain of
 //! several free providers behaves like one reliable endpoint.
 
-use crate::domain::provider::{Completion, CompletionRequest, Provider, ProviderError};
+use crate::application::cooldown::Cooldowns;
+use crate::domain::error::ProviderError;
+use crate::domain::provider::{Completion, CompletionRequest, OnDelta, Provider};
+use backon::{ExponentialBuilder, Retryable};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 /// Ordered providers; the first that answers wins.
+///
+/// A provider whose model failed recently is skipped while it cools down,
+/// unless every provider is cooling. An outage gets a short jittered retry on
+/// the same provider before the chain moves on.
 pub struct ProviderChain {
     providers: Vec<Arc<dyn Provider>>,
+    cooldowns: Arc<Cooldowns>,
+    retry: ExponentialBuilder,
 }
 
 impl ProviderChain {
-    /// Creates a chain. The order is the preference order from the config.
+    /// Creates a chain with its own cooldowns. The order is the preference
+    /// order from the config.
     pub fn new(providers: Vec<Arc<dyn Provider>>) -> Self {
-        Self { providers }
+        Self::with_cooldowns(providers, Arc::new(Cooldowns::new()))
+    }
+
+    /// Creates a chain over shared cooldowns, which outlive the chain.
+    pub fn with_cooldowns(providers: Vec<Arc<dyn Provider>>, cooldowns: Arc<Cooldowns>) -> Self {
+        Self {
+            providers,
+            cooldowns,
+            // Two retries, 0.5 s then about 1 s, jittered so restarts of many
+            // clients do not hit a recovering server together.
+            retry: ExponentialBuilder::default()
+                .with_min_delay(Duration::from_millis(500))
+                .with_max_delay(Duration::from_secs(4))
+                .with_max_times(2)
+                .with_jitter(),
+        }
+    }
+
+    /// The cooldown map, to clear it after a key changes.
+    pub fn cooldowns(&self) -> &Arc<Cooldowns> {
+        &self.cooldowns
     }
 
     /// Asks each provider in turn until one answers. Stops early on an error that
     /// another provider would repeat.
     pub async fn complete(&self, request: &CompletionRequest) -> Result<Completion, ProviderError> {
+        self.run(request, None).await
+    }
+
+    /// Like [`complete`](Self::complete), passing text to `on_delta` as it is
+    /// generated. Once a provider has sent text, its failure ends the call:
+    /// another provider would repeat text the caller already showed.
+    pub async fn stream(
+        &self,
+        request: &CompletionRequest,
+        on_delta: &OnDelta<'_>,
+    ) -> Result<Completion, ProviderError> {
+        self.run(request, Some(on_delta)).await
+    }
+
+    async fn run(
+        &self,
+        request: &CompletionRequest,
+        on_delta: Option<&OnDelta<'_>>,
+    ) -> Result<Completion, ProviderError> {
+        let ready: Vec<&Arc<dyn Provider>> = self
+            .providers
+            .iter()
+            .filter(|p| self.cooldowns.remaining(&key(p.as_ref())).is_none())
+            .collect();
+        let candidates = if ready.is_empty() {
+            self.providers.iter().collect()
+        } else {
+            ready
+        };
         let mut last = ProviderError::Unavailable("no providers configured".into());
-        for provider in &self.providers {
-            match provider.complete(request).await {
-                Ok(completion) => return Ok(completion),
-                Err(error) if error.is_retryable() => {
-                    tracing::warn!(
-                        provider = provider.name(),
-                        ?error,
-                        "provider failed, trying next"
-                    );
-                    last = error;
+        let mut overflow = None;
+        for provider in candidates {
+            let provider = provider.as_ref();
+            let emitted = AtomicBool::new(false);
+            let result = (|| attempt(provider, request, on_delta, &emitted))
+                .retry(self.retry)
+                .when(|e| {
+                    matches!(e, ProviderError::Unavailable(_)) && !emitted.load(Ordering::Relaxed)
+                })
+                .notify(|error, wait| {
+                    tracing::debug!(provider = provider.name(), %error, ?wait, "retrying");
+                })
+                .await;
+            let key = key(provider);
+            let error = match result {
+                Ok(completion) => {
+                    self.cooldowns.succeed(&key);
+                    return Ok(completion);
                 }
-                Err(error) => return Err(error),
+                Err(error) => error,
+            };
+            let cooldown = self.cooldowns.fail(&key, &error);
+            if emitted.load(Ordering::Relaxed) || !error.is_retryable() {
+                return Err(error);
+            }
+            tracing::warn!(
+                provider = provider.name(),
+                kind = error.kind(),
+                ?cooldown,
+                "provider failed, trying next"
+            );
+            if matches!(error, ProviderError::ContextOverflow(_)) {
+                overflow = Some(error);
+            } else {
+                last = error;
             }
         }
-        Err(last)
+        // An overflow tells the caller to shorten the conversation, which may
+        // let the providers that failed for other reasons succeed later.
+        Err(overflow.unwrap_or(last))
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use async_trait::async_trait;
+fn key(provider: &dyn Provider) -> String {
+    Cooldowns::key(provider.name(), provider.model())
+}
 
-    struct Fixed(&'static str, Result<(), ProviderError>);
-
-    #[async_trait]
-    impl Provider for Fixed {
-        fn name(&self) -> &str {
-            self.0
+async fn attempt(
+    provider: &dyn Provider,
+    request: &CompletionRequest,
+    on_delta: Option<&OnDelta<'_>>,
+    emitted: &AtomicBool,
+) -> Result<Completion, ProviderError> {
+    match on_delta {
+        None => provider.complete(request).await,
+        Some(sink) => {
+            let forward = |text: &str| {
+                emitted.store(true, Ordering::Relaxed);
+                sink(text);
+            };
+            provider.stream(request, &forward).await
         }
-        async fn complete(&self, _: &CompletionRequest) -> Result<Completion, ProviderError> {
-            self.1.clone().map(|()| Completion {
-                provider: self.0.into(),
-                ..Completion::default()
-            })
-        }
-    }
-
-    fn chain(steps: Vec<Fixed>) -> ProviderChain {
-        ProviderChain::new(
-            steps
-                .into_iter()
-                .map(|p| Arc::new(p) as Arc<dyn Provider>)
-                .collect(),
-        )
-    }
-
-    #[tokio::test]
-    async fn rate_limited_provider_falls_through_to_the_next() {
-        let c = chain(vec![
-            Fixed("nim", Err(ProviderError::RateLimited)),
-            Fixed("groq", Ok(())),
-        ]);
-        let answer = c.complete(&CompletionRequest::default()).await.unwrap();
-        assert_eq!(answer.provider, "groq");
-    }
-
-    #[tokio::test]
-    async fn a_misconfigured_provider_falls_through_to_the_next() {
-        let c = chain(vec![
-            Fixed("nim", Err(ProviderError::Misconfigured("401".into()))),
-            Fixed("groq", Ok(())),
-        ]);
-        let answer = c.complete(&CompletionRequest::default()).await.unwrap();
-        assert_eq!(answer.provider, "groq");
-    }
-
-    #[tokio::test]
-    async fn a_rejected_request_is_not_retried_elsewhere() {
-        let rejected = Err(ProviderError::Rejected("bad schema".into()));
-        let c = chain(vec![Fixed("nim", rejected.clone()), Fixed("groq", Ok(()))]);
-        assert_eq!(
-            c.complete(&CompletionRequest::default()).await,
-            Err(ProviderError::Rejected("bad schema".into()))
-        );
     }
 }

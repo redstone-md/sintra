@@ -1,6 +1,6 @@
 //! Details shared by both wire formats.
 
-use crate::domain::provider::ProviderError;
+use crate::domain::error::ProviderError;
 use reqwest::StatusCode;
 
 /// Tool names travel as `[a-zA-Z0-9_-]{1,64}` on both APIs, so the dots of
@@ -18,29 +18,67 @@ pub(crate) fn decode_tool_name(name: &str) -> String {
 /// `error.message` (or the start of the body) is kept.
 pub(crate) fn status_error(status: StatusCode, body: &str) -> ProviderError {
     let detail = format!("HTTP {}: {}", status.as_u16(), error_message(body));
+    let lower = body.to_lowercase();
+    if names_billing(&lower) || status.as_u16() == 402 {
+        return ProviderError::Billing(detail);
+    }
     match status.as_u16() {
         429 => ProviderError::RateLimited,
         401..=404 => ProviderError::Misconfigured(detail),
-        400 | 413 | 422 => classify_request_error(body, detail),
+        400 | 413 | 422 => classify_request_error(&lower, detail),
         _ => ProviderError::Unavailable(detail),
     }
 }
 
-/// Some providers answer 400 or 413 for problems of the account, not the
-/// request: Gemini for a bad key, Anthropic for an empty balance, Groq for a
-/// per-minute token limit or one model's broken tool call. Those must move the
-/// chain on; only a request every provider would refuse stops it.
-fn classify_request_error(body: &str, detail: String) -> ProviderError {
-    let body = body.to_lowercase();
-    let has = |needles: &[&str]| needles.iter().any(|n| body.contains(n));
-    if has(&[
-        "api key",
-        "api_key",
-        "apikey",
+/// Classifies an error a provider reports inside a stream that started fine.
+pub(crate) fn stream_error(message: &str) -> ProviderError {
+    let lower = message.to_lowercase();
+    let detail = format!("stream: {}", error_message(message));
+    if names_context_overflow(&lower) {
+        ProviderError::ContextOverflow(detail)
+    } else if lower.contains("rate limit") || lower.contains("rate_limit") {
+        ProviderError::RateLimited
+    } else {
+        ProviderError::Unavailable(detail)
+    }
+}
+
+/// OpenAI reports an exhausted paid quota as 429 `insufficient_quota`, and
+/// Anthropic an empty balance as 400; waiting a minute fixes neither.
+fn names_billing(body: &str) -> bool {
+    [
         "credit balance",
         "billing",
-        "permission",
-    ]) {
+        "insufficient_quota",
+        "insufficient balance",
+    ]
+    .iter()
+    .any(|n| body.contains(n))
+}
+
+fn names_context_overflow(body: &str) -> bool {
+    [
+        "context_length_exceeded",
+        "context length",
+        "context window",
+        "maximum context",
+        "prompt is too long",
+        "input is too long",
+        "too many input tokens",
+    ]
+    .iter()
+    .any(|n| body.contains(n))
+}
+
+/// Some providers answer 400 or 413 for problems of the account, not the
+/// request: Gemini for a bad key, Groq for a per-minute token limit or one
+/// model's broken tool call. Those must move the chain on; only a request every
+/// provider would refuse stops it.
+fn classify_request_error(body: &str, detail: String) -> ProviderError {
+    let has = |needles: &[&str]| needles.iter().any(|n| body.contains(n));
+    if names_context_overflow(body) {
+        ProviderError::ContextOverflow(detail)
+    } else if has(&["api key", "api_key", "apikey", "permission"]) {
         ProviderError::Misconfigured(detail)
     } else if has(&[
         "rate limit",
@@ -136,6 +174,25 @@ mod tests {
         );
         let tool = r#"{"error":{"code":"tool_use_failed","message":"Failed to call a function"}}"#;
         assert!(status_error(StatusCode::BAD_REQUEST, tool).is_retryable());
+    }
+
+    #[test]
+    fn billing_and_context_overflow_get_their_own_classes() {
+        let quota = r#"{"error":{"message":"You exceeded your current quota","code":"insufficient_quota"}}"#;
+        assert!(matches!(
+            status_error(StatusCode::TOO_MANY_REQUESTS, quota),
+            ProviderError::Billing(_)
+        ));
+        let anthropic = r#"{"error":{"message":"Your credit balance is too low"}}"#;
+        assert!(matches!(
+            status_error(StatusCode::BAD_REQUEST, anthropic),
+            ProviderError::Billing(_)
+        ));
+        let long = r#"{"error":{"message":"prompt is too long: 210000 tokens > 200000 maximum"}}"#;
+        assert!(matches!(
+            status_error(StatusCode::BAD_REQUEST, long),
+            ProviderError::ContextOverflow(_)
+        ));
     }
 
     #[test]

@@ -37,13 +37,13 @@
 | Gemini native API | yes | missing (reachable through Gemini's OpenAI-compatible endpoint) | adopt-later, only if thinking or grounding features are needed | P9 |
 | Azure, Bedrock | build-tag gated | missing | Azure: adopt-later through the OpenAI-compatible path. Bedrock: skip, the AWS SDK adds a lot to the binary | P9 / skip |
 | Fallback chain | candidates with abort/retry classes | done: ProviderChain with error classes | — | — |
-| Cooldown with exponential backoff | 1m→5m→25m→1h; billing 5h→24h | partial: moves on after an error but keeps no cooldown state | adopt: a cooldown map keyed by provider+model+key | P1 |
+| Cooldown with exponential backoff | 1m→5m→25m→1h; billing 5h→24h | done: `Cooldowns` keyed by provider+model, rate limit and outage 1m→5m→25m→1h, misconfigured 5m→25m→1h→5h, billing 5h→24h; skipped unless all cool | per-key cooldowns arrive with multiple keys | P1 |
 | Multiple API keys per model | expanded into virtual fallbacks | missing | adopt | P3 |
 | RPM token bucket per model | yes | missing (rates are per principal only) | adopt: the `governor` crate or reuse the existing token bucket | P3 |
 | Round-robin over the same model alias | yes | missing | adopt-later | P9 |
-| Token streaming (SSE) | yes, idle timeout | missing | adopt: needed for chat edits, the web chat and clause-by-clause TTS | P1 |
+| Token streaming (SSE) | yes, idle timeout | done: `Provider::stream` for both wire formats, 90 s idle timeout, non-streaming fallback when refused; the chain falls back only before the first delta | channels and the web chat consume it later in P1 | P1 |
 | Thinking level / reasoning content | per model | missing | adopt: a `reasoning` field per provider; never forward reasoning to voice | P3 |
-| Prompt caching | Anthropic `cache_control`, OpenAI `prompt_cache_key` | missing | adopt: cheap and saves money with a stable system prompt | P1 |
+| Prompt caching | Anthropic `cache_control`, OpenAI `prompt_cache_key` | done: `cache_control` on the first system block; `prompt_cache_key` to api.openai.com only | — | P1 |
 | Vision / image model + fallbacks | yes | missing | adopt | P6 |
 | Light/heavy model routing | rule classifier | missing | adopt. Sintra already has a voice fast path that needs no LLM, so routing is the next tier: cheap model for simple turns | P7 |
 | OAuth subscription logins (ChatGPT/Codex, Claude setup-token, Antigravity) | yes | missing | skip: these use consumer subscriptions outside the API terms, the endpoints are unofficial, and they break often | skip |
@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | Iterative tool loop | max 20 iterations, configurable | done: 6 rounds fixed, then `tool_choice: none` | make the round limit configurable | P1 |
 | Argument validation against JSON Schema | yes | done | — | — |
-| Transient LLM retry with backoff | yes | partial | adopt | P1 |
+| Transient LLM retry with backoff | yes | done: two jittered retries (`backon`) on an outage before moving on | — | P1 |
 | Emergency compaction on context overflow | yes | missing | adopt with the summarizer | P1 |
 | `/stop` cancels a turn | yes | missing | adopt: a cancellation token per lane | P1 |
 | Steering (new message injected mid-turn) | queue of 10, one-at-a-time or all | missing | adopt for text. Voice barge-in is the same idea and is built in P4 | P7 |

@@ -9,6 +9,18 @@ follow [Semantic Versioning](https://semver.org/).
 ### Added
 - Feature-parity plan against picoclaw in `docs/parity/`: a matrix of its
   features with Sintra's status and decision, and phases P1–P9.
+- Token streaming (llm): `Provider::stream` over server-sent events for
+  OpenAI-compatible and Anthropic providers with a 90 s idle timeout and a
+  non-streaming fallback when a provider refuses; `ProviderChain::stream`
+  falls back only before the first delta.
+- Provider cooldowns (llm): `Cooldowns` keyed by provider and model with
+  exponential backoff per error class, shared across chain rebuilds; cooling
+  providers are skipped unless all are cooling.
+- Two jittered retries of an unavailable provider before the chain moves on.
+- Prompt caching: Anthropic `cache_control` on the system prompt block and
+  OpenAI `prompt_cache_key` for `api.openai.com`.
+- Error classes `billing` and `context_overflow` in `ProviderError` and the
+  provider test API.
 
 ## [0.1.0] - 2026-12-10
 

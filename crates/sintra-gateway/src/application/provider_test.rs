@@ -27,9 +27,7 @@ impl ProviderTestService {
                 Message::text(Role::System, "Reply with the single word OK."),
                 Message::text(Role::User, "ping"),
             ],
-            tools: Vec::new(),
-            max_tokens: 0,
-            forbid_tool_calls: false,
+            ..CompletionRequest::default()
         };
         let started = Instant::now();
         let result = provider.complete(&request).await;

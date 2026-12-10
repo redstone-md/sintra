@@ -100,8 +100,6 @@ fn storage(error: sintra_agent::HistoryError) -> GatewayError {
 fn llm_error(error: ProviderError) -> GatewayError {
     GatewayError::Llm(match error {
         ProviderError::RateLimited => "every provider is rate limited".to_owned(),
-        ProviderError::Unavailable(m)
-        | ProviderError::Misconfigured(m)
-        | ProviderError::Rejected(m) => m,
+        other => other.detail(),
     })
 }

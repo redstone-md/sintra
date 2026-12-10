@@ -208,11 +208,39 @@ names an account problem (bad key, empty balance, token limit) or a
 model-specific failure, which some providers report as 400 or 413. The default chain uses
 free tiers: NVIDIA NIM, Gemini, Groq. See [providers.md](providers.md).
 
+Errors fall into classes (`ProviderError`): `rate_limited`, `unavailable`,
+`misconfigured`, `billing` (402, an empty balance, OpenAI's
+`insufficient_quota`), `context_overflow` and `rejected`. An `unavailable`
+provider is retried twice with jittered exponential backoff (0.5 s, then about
+1 s, via `backon`) before the chain moves on. A failure then cools the
+provider's model down in `Cooldowns`, keyed by provider and model, one step
+further for each failure in a row: rate limits and outages 1 m, 5 m, 25 m,
+1 h; misconfiguration 5 m, 25 m, 1 h, 5 h; billing 5 h, 24 h. A success clears
+the entry. Cooling providers are skipped unless every provider is cooling,
+then all are tried in order. A context overflow moves on too (another model
+may have a larger window); when the chain runs out it reports the overflow so
+the agent can shorten the conversation.
+
+`Provider::stream` passes generated text to a callback as it arrives and
+returns the whole completion, tool calls and usage included. `HttpProvider`
+reads server-sent events (`eventsource-stream`) of both wire formats and fails
+as `unavailable` after 90 s without an event or when the stream stops
+mid-answer. A server that answers a streaming request with plain JSON is read
+whole; one that rejects it (400 or 422) is asked again without streaming.
+`ProviderChain::stream` falls back to the next provider only before the first
+text delta, because the caller has already shown that text.
+
+Prompt caching: the Anthropic body sends system messages as blocks and marks
+the first one, the fixed system prompt, with `cache_control: ephemeral`, so
+the tools and that prompt are cached. `CompletionRequest::cache_key` becomes
+OpenAI's `prompt_cache_key`, sent only to `api.openai.com` because strict
+OpenAI-compatible servers reject unknown fields.
+
 `HttpProvider` speaks either wire format and reads its key from `SecretStore`
 on every request, so a key saved in the dashboard applies at once. Tool names
 travel with `__` for `.` because both APIs allow only `[a-zA-Z0-9_-]`.
 `LiveChain` rebuilds the chain when a saved configuration replaces the current
-one.
+one; the cooldowns live in `ProviderFactory` and survive the rebuild.
 
 ## Agent loop
 

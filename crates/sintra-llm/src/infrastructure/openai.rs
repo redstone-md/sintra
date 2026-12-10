@@ -1,16 +1,21 @@
 //! `POST /chat/completions`, as served by NIM, Groq, Gemini, OpenRouter, Ollama
 //! and the rest.
 
+use crate::domain::error::ProviderError;
 use crate::domain::message::{Message, Role, ToolCall};
-use crate::domain::provider::{CompletionRequest, ProviderError, Usage};
+use crate::domain::provider::{CompletionRequest, Usage};
 use crate::infrastructure::http::Reply;
 use crate::infrastructure::wire::{decode_tool_name, encode_tool_name, parse_arguments};
 use serde_json::{Value, json};
 
-/// Request body.
-pub(crate) fn body(model: &str, request: &CompletionRequest) -> Value {
+/// Request body. `prompt_cache_key` goes only to endpoints known to accept
+/// it, because strict OpenAI-compatible servers reject unknown fields.
+pub(crate) fn body(model: &str, request: &CompletionRequest, prompt_cache_key: bool) -> Value {
     let messages: Vec<Value> = request.messages.iter().map(message).collect();
     let mut body = json!({ "model": model, "messages": messages });
+    if let Some(key) = request.cache_key.as_ref().filter(|_| prompt_cache_key) {
+        body["prompt_cache_key"] = json!(key);
+    }
     if !request.tools.is_empty() {
         let tools: Vec<Value> = request
             .tools
@@ -153,10 +158,12 @@ mod tests {
                 description: "Current time".into(),
                 parameters: json!({"type": "object"}),
             }],
-            max_tokens: 0,
-            forbid_tool_calls: false,
+            cache_key: Some("sintra".into()),
+            ..CompletionRequest::default()
         };
-        let body = body("m", &request);
+        assert!(body("m", &request, false).get("prompt_cache_key").is_none());
+        let body = body("m", &request, true);
+        assert_eq!(body["prompt_cache_key"], "sintra");
         assert_eq!(body["tools"][0]["function"]["name"], "time__now");
         assert_eq!(body["messages"][1]["content"], Value::Null);
         assert_eq!(body["messages"][2]["tool_call_id"], "c1");

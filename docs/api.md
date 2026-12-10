@@ -234,6 +234,7 @@ not, looks its key up like the chain does, and asks for a one-word reply:
 ```
 
 `error.kind` is `rate_limited`, `unavailable` (network, timeout, 5xx),
-`misconfigured` (401, 402, 403, 404, or a missing key) or `rejected` (400,
-422). The status is 200 either way; 422 only when the provider object itself
+`misconfigured` (401, 403, 404, or a missing key), `billing` (402, an empty
+balance or exhausted paid quota), `context_overflow` (the prompt does not fit
+the model) or `rejected` (400, 422). The status is 200 either way; 422 only when the provider object itself
 is invalid.

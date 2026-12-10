@@ -1,8 +1,8 @@
 //! The port every LLM backend implements.
 
+use crate::domain::error::ProviderError;
 use crate::domain::message::{Message, ToolCall, ToolSpec};
 use async_trait::async_trait;
-use sintra_shared::DomainError;
 
 /// A completion request, independent of the provider's wire format.
 #[derive(Debug, Clone, Default)]
@@ -16,6 +16,9 @@ pub struct CompletionRequest {
     /// Offer the tools but forbid calling them, to force a text answer. The tool
     /// definitions stay because providers reject tool history without them.
     pub forbid_tool_calls: bool,
+    /// Names the stable prompt prefix so providers that route by it
+    /// (OpenAI's `prompt_cache_key`) reuse their cache; `None` sends nothing.
+    pub cache_key: Option<String>,
 }
 
 /// Tokens billed for one completion.
@@ -25,6 +28,19 @@ pub struct Usage {
     pub input_tokens: u32,
     /// Generated tokens.
     pub output_tokens: u32,
+}
+
+impl Usage {
+    /// Sums two optional counts; `None` only when both are missing.
+    pub fn add(total: Option<Usage>, more: Option<Usage>) -> Option<Usage> {
+        match (total, more) {
+            (Some(a), Some(b)) => Some(Usage {
+                input_tokens: a.input_tokens.saturating_add(b.input_tokens),
+                output_tokens: a.output_tokens.saturating_add(b.output_tokens),
+            }),
+            (a, b) => a.or(b),
+        }
+    }
 }
 
 /// The model's answer.
@@ -42,54 +58,8 @@ pub struct Completion {
     pub usage: Option<Usage>,
 }
 
-/// Why a provider failed, which decides whether the chain moves on.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProviderError {
-    /// HTTP 429 or a quota error: try the next provider.
-    RateLimited,
-    /// Network error, timeout or HTTP 5xx: try the next provider.
-    Unavailable(String),
-    /// This provider cannot serve anyone until its config changes (HTTP 401, 402,
-    /// 403 or 404: a missing key, unpaid account or retired model): try the next
-    /// provider.
-    Misconfigured(String),
-    /// The request itself is malformed (HTTP 400 or 422): every provider would refuse
-    /// it, so the chain stops.
-    Rejected(String),
-}
-
-impl ProviderError {
-    /// Whether another provider might succeed with the same request.
-    pub fn is_retryable(&self) -> bool {
-        matches!(
-            self,
-            Self::RateLimited | Self::Unavailable(_) | Self::Misconfigured(_)
-        )
-    }
-
-    /// Short class name for logs and the API: `rate_limited`, `unavailable`,
-    /// `misconfigured` or `rejected`.
-    pub fn kind(&self) -> &'static str {
-        match self {
-            Self::RateLimited => "rate_limited",
-            Self::Unavailable(_) => "unavailable",
-            Self::Misconfigured(_) => "misconfigured",
-            Self::Rejected(_) => "rejected",
-        }
-    }
-}
-
-impl From<ProviderError> for DomainError {
-    fn from(error: ProviderError) -> Self {
-        match error {
-            ProviderError::RateLimited => DomainError::unavailable("all providers rate limited"),
-            ProviderError::Unavailable(m) | ProviderError::Misconfigured(m) => {
-                DomainError::unavailable(m)
-            }
-            ProviderError::Rejected(m) => DomainError::invalid(m),
-        }
-    }
-}
+/// Receives generated text as it arrives, one fragment per call.
+pub type OnDelta<'a> = dyn Fn(&str) + Send + Sync + 'a;
 
 /// Finds provider keys by name; implemented over the environment and the
 /// secrets file, and read on every request so a new key applies at once.
@@ -104,6 +74,26 @@ pub trait Provider: Send + Sync {
     /// Short name from the config, such as `nim` or `groq`.
     fn name(&self) -> &str;
 
+    /// Configured model id; with the name it keys the chain's cooldowns.
+    fn model(&self) -> &str {
+        ""
+    }
+
     /// Runs one completion.
     async fn complete(&self, request: &CompletionRequest) -> Result<Completion, ProviderError>;
+
+    /// Runs one completion and passes text to `on_delta` as it is generated.
+    /// The returned completion holds the whole text, tool calls and usage.
+    /// Backends without streaming deliver the text in one piece.
+    async fn stream(
+        &self,
+        request: &CompletionRequest,
+        on_delta: &OnDelta<'_>,
+    ) -> Result<Completion, ProviderError> {
+        let completion = self.complete(request).await?;
+        if !completion.text.is_empty() {
+            on_delta(&completion.text);
+        }
+        Ok(completion)
+    }
 }

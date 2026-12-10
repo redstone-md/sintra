@@ -1,7 +1,8 @@
 //! `POST /messages` of the Anthropic API.
 
+use crate::domain::error::ProviderError;
 use crate::domain::message::{Message, Role, ToolCall};
-use crate::domain::provider::{CompletionRequest, ProviderError, Usage};
+use crate::domain::provider::{CompletionRequest, Usage};
 use crate::infrastructure::http::Reply;
 use crate::infrastructure::openai::count;
 use crate::infrastructure::wire::{decode_tool_name, encode_tool_name};
@@ -13,15 +14,24 @@ const EMPTY_REPLY: &str = "(no reply)";
 /// The API requires `max_tokens`; used when the request leaves it at 0.
 const DEFAULT_MAX_TOKENS: u32 = 2048;
 
-/// Request body. System messages join into `system`; tool results become
-/// `tool_result` blocks of a user turn; consecutive turns of one role merge,
-/// because the API wants them alternating.
+/// Request body. System messages become `system` blocks, the first one marked
+/// for prompt caching because it is the stable prefix (the rest, such as a
+/// conversation summary, change); tool results become `tool_result` blocks of
+/// a user turn; consecutive turns of one role merge, because the API wants
+/// them alternating.
 pub(crate) fn body(model: &str, request: &CompletionRequest) -> Value {
-    let system: Vec<&str> = request
+    let system: Vec<Value> = request
         .messages
         .iter()
-        .filter(|m| m.role == Role::System)
-        .map(|m| m.content.as_str())
+        .filter(|m| m.role == Role::System && !m.content.trim().is_empty())
+        .enumerate()
+        .map(|(position, m)| {
+            let mut block = json!({ "type": "text", "text": m.content });
+            if position == 0 {
+                block["cache_control"] = json!({ "type": "ephemeral" });
+            }
+            block
+        })
         .collect();
     let mut turns: Vec<(&str, Vec<Value>)> = Vec::new();
     for message in request.messages.iter().filter(|m| m.role != Role::System) {
@@ -41,7 +51,7 @@ pub(crate) fn body(model: &str, request: &CompletionRequest) -> Value {
     };
     let mut body = json!({ "model": model, "max_tokens": max_tokens, "messages": messages });
     if !system.is_empty() {
-        body["system"] = json!(system.join("\n\n"));
+        body["system"] = Value::Array(system);
     }
     if !request.tools.is_empty() {
         let tools: Vec<Value> = request
@@ -159,7 +169,8 @@ mod tests {
             ..CompletionRequest::default()
         };
         let body = body("claude", &request);
-        assert_eq!(body["system"], "Be brief.");
+        assert_eq!(body["system"][0]["text"], "Be brief.");
+        assert_eq!(body["system"][0]["cache_control"]["type"], "ephemeral");
         assert_eq!(body["max_tokens"], DEFAULT_MAX_TOKENS);
         let messages = body["messages"].as_array().unwrap();
         assert_eq!(messages.len(), 3);

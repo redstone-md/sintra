@@ -1,7 +1,9 @@
 //! Builds providers and the chain from `sintra.toml`.
 
 use crate::application::chain::ProviderChain;
-use crate::domain::provider::{KeyLookup, Provider, ProviderError};
+use crate::application::cooldown::Cooldowns;
+use crate::domain::error::ProviderError;
+use crate::domain::provider::{KeyLookup, Provider};
 use crate::infrastructure::http::HttpProvider;
 use sintra_config::{Config, ConfigStore, ProviderConfig, SecretName, SecretStore};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -16,11 +18,13 @@ impl KeyLookup for SecretStore {
     }
 }
 
-/// Shares one HTTP client and one key store between providers.
+/// Shares one HTTP client, one key store and one cooldown map between
+/// providers and the chains built from them.
 #[derive(Clone)]
 pub struct ProviderFactory {
     client: reqwest::Client,
     keys: Arc<dyn KeyLookup>,
+    cooldowns: Arc<Cooldowns>,
 }
 
 impl ProviderFactory {
@@ -33,7 +37,11 @@ impl ProviderFactory {
             .timeout(Duration::from_secs(120))
             .build()
             .map_err(|e| ProviderError::Unavailable(e.to_string()))?;
-        Ok(Self { client, keys })
+        Ok(Self {
+            client,
+            keys,
+            cooldowns: Arc::new(Cooldowns::new()),
+        })
     }
 
     /// One provider.
@@ -45,16 +53,22 @@ impl ProviderFactory {
         ))
     }
 
-    /// The chain in config order.
+    /// The chain in config order, over the factory's cooldowns.
     pub fn chain(&self, config: &Config) -> ProviderChain {
-        ProviderChain::new(
+        ProviderChain::with_cooldowns(
             config
                 .llm
                 .providers
                 .iter()
                 .map(|p| self.provider(p))
                 .collect(),
+            self.cooldowns.clone(),
         )
+    }
+
+    /// The cooldowns every chain from this factory shares.
+    pub fn cooldowns(&self) -> &Arc<Cooldowns> {
+        &self.cooldowns
     }
 }
 

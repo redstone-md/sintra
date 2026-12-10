@@ -66,6 +66,7 @@ impl Agent {
                 tools: tools.clone(),
                 max_tokens: 0,
                 forbid_tool_calls: last,
+                cache_key: None,
             };
             let completion = chain.complete(&request).await?;
             usage = add(usage, completion.usage);

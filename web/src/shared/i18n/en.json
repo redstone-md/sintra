@@ -282,6 +282,8 @@
       "rate_limited": "Rate limited",
       "unavailable": "Unavailable",
       "misconfigured": "Check key, model or URL",
+      "billing": "Out of credit or paid quota",
+      "context_overflow": "Prompt too long for the model",
       "rejected": "Request rejected"
     }
   }

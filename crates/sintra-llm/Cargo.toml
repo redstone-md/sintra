@@ -12,12 +12,19 @@ sintra-shared.workspace = true
 sintra-config.workspace = true
 reqwest.workspace = true
 async-trait.workspace = true
+backon.workspace = true
+eventsource-stream.workspace = true
+futures-util.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["time"] }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-tokio.workspace = true
+axum.workspace = true
+rustls.workspace = true
+tokio = { workspace = true, features = ["net", "test-util"] }
 
 [lints]
 workspace = true

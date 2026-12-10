@@ -2,7 +2,9 @@
 
 Any OpenAI-compatible `/v1/chat/completions` endpoint can be a provider, plus
 the Anthropic Messages API. Providers form a chain in `sintra.toml`; the chain
-moves to the next one after HTTP 429, a 5xx or a network error.
+moves to the next one after HTTP 429, a 5xx or a network error (after two
+short retries), and keeps a failing provider aside for a cooldown that grows
+with each failure in a row. See [architecture.md](architecture.md#llm).
 
 The dashboard offers these and other providers as presets (see
 `crates/sintra-catalog`), with model lists and capabilities from

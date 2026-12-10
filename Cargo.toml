@@ -50,6 +50,8 @@ tower-http = { version = "0.7.1", features = ["fs", "trace"] }
 axum = { version = "0.8.9", features = ["ws"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json", "stream", "http2"] }
 eventsource-stream = "0.2.3"
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+backon = { version = "1.7.0", default-features = false, features = ["std", "tokio-sleep"] }
 # The reqwest serenity links against, to give its HTTP client timeouts.
 reqwest-serenity = { package = "reqwest", version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 serenity = { version = "0.12.5", default-features = false, features = ["client", "gateway", "model", "cache", "voice", "rustls_backend"] }

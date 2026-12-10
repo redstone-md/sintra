@@ -43,7 +43,8 @@ pub struct ProviderTestResult {
 /// A failed test, classified like the chain does.
 #[derive(Debug, Clone, Serialize)]
 pub struct ProviderTestError {
-    /// `rate_limited`, `unavailable`, `misconfigured` or `rejected`.
+    /// `rate_limited`, `unavailable`, `misconfigured`, `billing`,
+    /// `context_overflow` or `rejected`.
     pub kind: &'static str,
     /// Details from the provider.
     pub message: String,
@@ -51,13 +52,9 @@ pub struct ProviderTestError {
 
 impl From<ProviderError> for ProviderTestError {
     fn from(error: ProviderError) -> Self {
-        let kind = error.kind();
-        let message = match error {
-            ProviderError::RateLimited => "rate limited".to_owned(),
-            ProviderError::Unavailable(m)
-            | ProviderError::Misconfigured(m)
-            | ProviderError::Rejected(m) => m,
-        };
-        Self { kind, message }
+        Self {
+            kind: error.kind(),
+            message: error.detail(),
+        }
     }
 }

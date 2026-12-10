@@ -21,7 +21,14 @@ export const chatReplySchema = z.object({
   elapsed_ms: z.number(),
 })
 
-export const providerErrorKindSchema = z.enum(["rate_limited", "unavailable", "misconfigured", "rejected"])
+export const providerErrorKindSchema = z.enum([
+  "rate_limited",
+  "unavailable",
+  "misconfigured",
+  "billing",
+  "context_overflow",
+  "rejected",
+])
 
 export const providerTestSchema = z.object({
   ok: z.boolean(),
