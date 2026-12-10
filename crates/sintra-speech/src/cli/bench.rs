@@ -11,7 +11,7 @@ use crate::domain::settings::Settings;
 use crate::infrastructure::memory::rss_mib;
 use crate::infrastructure::models::store::ModelStore;
 use crate::infrastructure::sherpa::vad::SileroFactory;
-use crate::infrastructure::sherpa::{load_recognizer, voice_bank};
+use crate::infrastructure::sherpa::{load_recognizer, load_second_pass, voice_bank};
 use anyhow::{Context, anyhow, bail};
 use sherpa_onnx::{LinearResampler, Wave};
 use sintra_shared::Locale;
@@ -110,20 +110,24 @@ pub fn transcribe(
         bail!("{} is not a VAD model", settings.vad.name);
     };
     let threads = threads.unwrap_or(settings.stt_threads);
-    let recognizer = load_recognizer(
-        settings,
-        &store,
-        locale,
-        spec,
-        threads,
-        Arc::new(Permits::new(1)),
-    )?;
+    let permits = Arc::new(Permits::new(1));
+    let recognizer = load_recognizer(settings, &store, locale, spec, threads, permits.clone())?;
+    let mut second_pass = HashMap::new();
+    let mut models = spec.name.to_string();
+    if let Some((_, pass)) = settings.second_pass.iter().find(|(l, _)| *l == locale)
+        && store.is_installed(pass)
+    {
+        let transcriber = load_second_pass(settings, &store, locale, pass, permits)?;
+        second_pass.insert(locale, Arc::new(transcriber) as _);
+        models = format!("{models} + {}", pass.name);
+    }
     let engines = Arc::new(Engines {
         vad: Arc::new(SileroFactory::new(
             store.dir(settings.vad).join(vad_file),
             settings.end_of_turn,
         )),
         stt: HashMap::from([(locale, Arc::new(recognizer) as _)]),
+        second_pass,
         tts: VoiceBank::none(locale),
         default_locale: locale,
         max_streams: 1,
@@ -152,9 +156,8 @@ pub fn transcribe(
     let elapsed = started.elapsed().as_secs_f64();
     let seconds = pcm.len() as f64 / f64::from(SAMPLE_RATE);
     println!(
-        "{seconds:.2} s of audio in {elapsed:.2} s, RTF {:.3} ({threads} threads, {}, VAD included)",
-        elapsed / seconds.max(1e-6),
-        spec.name
+        "{seconds:.2} s of audio in {elapsed:.2} s, RTF {:.3} ({threads} threads, {models}, VAD included)",
+        elapsed / seconds.max(1e-6)
     );
     print_memory();
     Ok(())

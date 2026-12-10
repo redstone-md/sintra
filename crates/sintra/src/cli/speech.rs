@@ -61,6 +61,7 @@ fn beside_self() -> Option<PathBuf> {
 /// the local model directory unless the engine runs on another machine.
 pub fn defaults(config: &Config, config_path: &Path) -> SpeechDefaults {
     let speech = &config.speech;
+    let profile = config.profile.resolve();
     let voices = speech
         .locales
         .iter()
@@ -68,7 +69,7 @@ pub fn defaults(config: &Config, config_path: &Path) -> SpeechDefaults {
             let name = speech
                 .tts
                 .get(locale)
-                .unwrap_or_else(|| catalog::default_for(ModelKind::Tts, locale));
+                .unwrap_or_else(|| catalog::default_for(ModelKind::Tts, locale, profile));
             (locale, name.to_string())
         })
         .collect();

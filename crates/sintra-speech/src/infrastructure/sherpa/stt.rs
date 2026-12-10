@@ -48,8 +48,8 @@ impl ZipformerRecognizer {
                 },
                 tokens: path(files.tokens),
                 num_threads: threads as i32,
-                modeling_unit: hotwords.map(|_| "bpe".into()),
-                bpe_vocab: hotwords.and_then(|(h, _)| file(&h.vocab)),
+                modeling_unit: hotwords.map(|(h, _)| h.unit.into()),
+                bpe_vocab: hotwords.and_then(|(h, _)| h.vocab.as_deref().and_then(file)),
                 ..Default::default()
             },
             // Beam search costs little over greedy on these small models (RTF

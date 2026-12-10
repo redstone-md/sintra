@@ -5,8 +5,12 @@
 //! confirms speech a few hundred milliseconds after it starts, so the stream
 //! keeps a short pre-roll of audio and feeds it to the recognizer at onset,
 //! which keeps the first syllable in the transcript.
+//!
+//! With a second-pass model for the language, the utterance's audio is kept
+//! and decoded again when the turn ends; that text is the `Final`.
 
 use crate::application::engines::Engines;
+use crate::application::second_pass::{UtteranceAudio, final_result};
 use crate::domain::pcm::{samples_to_ms, to_f32};
 use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
 use sintra_shared::Locale;
@@ -23,9 +27,19 @@ const PREROLL_SAMPLES: usize = SAMPLE_RATE as usize;
 /// An utterance being recognized.
 struct Utterance {
     recognition: Box<dyn Recognition>,
+    audio: Option<UtteranceAudio>,
     locale: Locale,
     start_sample: u64,
     last_partial: String,
+}
+
+impl Utterance {
+    fn accept(&mut self, samples: &[f32]) {
+        self.recognition.accept(samples);
+        if let Some(audio) = self.audio.as_mut() {
+            audio.push(samples);
+        }
+    }
 }
 
 /// The listening state of one stream.
@@ -80,7 +94,7 @@ impl Listener {
             (true, true) => self.listen(&samples, emit),
             (true, false) => {
                 if let Some(u) = self.current.as_mut() {
-                    u.recognition.accept(&samples);
+                    u.accept(&samples);
                 }
                 self.end(emit);
             }
@@ -110,23 +124,28 @@ impl Listener {
         if !self.transcribe {
             return;
         }
-        let mut recognition = recognizer.start();
         let preroll: Vec<f32> = self.preroll.iter().copied().collect();
-        recognition.accept(&preroll);
-        recognition.accept(samples);
-        self.current = Some(Utterance {
-            recognition,
+        let mut utterance = Utterance {
+            recognition: recognizer.start(),
+            audio: self
+                .engines
+                .second_pass
+                .contains_key(&self.locale)
+                .then(UtteranceAudio::default),
             locale: self.locale,
             start_sample: self.position - preroll.len() as u64,
             last_partial: String::new(),
-        });
+        };
+        utterance.accept(&preroll);
+        utterance.accept(samples);
+        self.current = Some(utterance);
     }
 
     fn listen(&mut self, samples: &[f32], emit: &mut dyn FnMut(SpeechToCore)) {
         let Some(u) = self.current.as_mut() else {
             return;
         };
-        u.recognition.accept(samples);
+        u.accept(samples);
         let partial = u.recognition.partial();
         if !partial.text.is_empty() && partial.text != u.last_partial {
             u.last_partial.clone_from(&partial.text);
@@ -147,7 +166,11 @@ impl Listener {
             return;
         };
         let decided = Instant::now();
-        let result = u.recognition.finish();
+        let second_pass = self.engines.second_pass.get(&u.locale);
+        let pass = second_pass
+            .zip(u.audio.as_ref())
+            .map(|(t, a)| (t.as_ref(), a));
+        let result = final_result(pass, u.recognition.as_mut());
         let decode_ms = decided.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
         if result.text.is_empty() {
             return;

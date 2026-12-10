@@ -41,6 +41,13 @@ pub trait Recognition: Send {
     fn finish(&mut self) -> Recognized;
 }
 
+/// A loaded offline recognizer for one language: the second pass that
+/// decodes a whole finished utterance again.
+pub trait Transcriber: Send + Sync {
+    /// Decodes 16 kHz samples of one utterance.
+    fn transcribe(&self, samples: &[f32]) -> Result<Recognized, String>;
+}
+
 /// Receives synthesized audio as it is produced; returns false to stop.
 pub type ChunkSink = Box<dyn FnMut(&[f32]) -> bool + Send + 'static>;
 

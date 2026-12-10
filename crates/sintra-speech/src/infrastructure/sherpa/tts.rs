@@ -19,13 +19,21 @@ pub struct PiperVoice {
 impl PiperVoice {
     /// Loads the voice in `dir` with `threads` ONNX threads.
     pub fn load(dir: &Path, files: &VoiceFiles, threads: usize) -> Result<Self, String> {
+        let VoiceFiles::Piper {
+            model,
+            tokens,
+            data_dir,
+        } = files
+        else {
+            return Err(format!("{} is not a Piper voice", dir.display()));
+        };
         let path = |f: &str| Some(dir.join(f).display().to_string());
         let config = OfflineTtsConfig {
             model: OfflineTtsModelConfig {
                 vits: OfflineTtsVitsModelConfig {
-                    model: path(files.model),
-                    tokens: path(files.tokens),
-                    data_dir: path(files.data_dir),
+                    model: path(model),
+                    tokens: path(tokens),
+                    data_dir: path(data_dir),
                     ..Default::default()
                 },
                 num_threads: threads as i32,

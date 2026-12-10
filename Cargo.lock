@@ -5224,6 +5224,7 @@ version = "0.2.0"
 dependencies = [
  "postcard",
  "serde",
+ "sintra-config",
  "sintra-shared",
  "thiserror 2.0.21",
  "tokio",

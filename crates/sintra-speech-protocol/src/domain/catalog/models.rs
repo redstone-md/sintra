@@ -48,4 +48,20 @@ pub(super) const MODELS: &[ModelSpec] = &[
         }),
         licence: "Apache-2.0",
     },
+    ModelSpec {
+        name: "zipformer-en-large",
+        kind: ModelKind::Stt,
+        locale: Some(Locale::En),
+        url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
+        sha256: "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
+        size: 310_414_022,
+        dir: "sherpa-onnx-streaming-zipformer-en-2023-06-26",
+        layout: Layout::Transducer(TransducerFiles {
+            encoder: "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+            decoder: "decoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+            joiner: "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+            tokens: "tokens.txt",
+        }),
+        licence: "Apache-2.0",
+    },
 ];
