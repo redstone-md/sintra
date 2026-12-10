@@ -12,6 +12,7 @@ import { useClient } from "@/features/auth/session-context"
 import { ParseResultCard } from "@/features/playground/parse-result-card"
 import type { ParseResult } from "@/shared/api/schema"
 import { EmptyState } from "@/shared/ui/empty-state"
+import { MasonryGrid } from "@/shared/ui/masonry-grid"
 import { Page, PageHeader } from "@/shared/ui/page"
 
 const EXAMPLES = [
@@ -53,7 +54,7 @@ export function PlaygroundPage() {
   return (
     <Page>
       <PageHeader title={t("playground.title")} description={t("playground.description")} />
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <MasonryGrid columns={2}>
         <Card>
           <CardContent className="flex flex-col gap-4">
             <form onSubmit={submit} className="flex items-end gap-2">
@@ -105,7 +106,7 @@ export function PlaygroundPage() {
             description={t("playground.emptyText")}
           />
         )}
-      </div>
+      </MasonryGrid>
     </Page>
   )
 }

@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { GlobeIcon } from "lucide-react"
+import { AppWindowIcon, GlobeIcon, LinkIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { StatCard } from "@/components/section-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -13,10 +13,12 @@ import { TabList } from "@/features/browser/tab-list"
 import type { BrowserState } from "@/shared/api/browser-schema"
 import { notifyError } from "@/shared/lib/notify"
 import { useResource } from "@/shared/lib/use-resource"
+import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
 import { LoadError } from "@/shared/ui/load-error"
 import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 import { RefreshButton } from "@/shared/ui/refresh-button"
+import { SettingsCard } from "@/shared/ui/settings-card"
 import { StatusDot } from "@/shared/ui/status-dot"
 
 /** The built-in browser: its tabs, a live view of one, and a page the owner opens by hand. */
@@ -55,25 +57,36 @@ function BrowserBody({ state, reload }: { state: BrowserState; reload: () => voi
   const selected = state.tabs.find((tab) => tab.id === picked) ?? state.tabs.at(-1) ?? null
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="gap-1.5">
-          <StatusDot tone={state.running ? "success" : "muted"} />
-          {state.running ? t("browser.running") : t("browser.stopped")}
-        </Badge>
-        <Badge variant="outline">{state.headless ? t("browser.headless") : t("browser.headed")}</Badge>
-        <Badge variant="outline">{t("browser.tabsCount", { count: state.tabs.length, max: state.max_tabs })}</Badge>
-      </div>
-      <OpenForm onOpened={reload} />
-      <div className="grid items-start gap-4 xl:grid-cols-5">
-        <div className="min-w-0 xl:col-span-2">
+    // Bento: state and the open form on top, the tab list beside the wider live view.
+    <BentoGrid columns={3}>
+      <BentoTile>
+        <StatCard
+          label={t("browser.tabs")}
+          icon={AppWindowIcon}
+          value={state.tabs.length}
+          footer={
+            <>
+              <StatusDot tone={state.running ? "live" : "muted"} />
+              {state.running ? t("browser.running") : t("browser.stopped")}
+            </>
+          }
+          hint={`${state.headless ? t("browser.headless") : t("browser.headed")} · ${t("browser.tabsCount", { count: state.tabs.length, max: state.max_tabs })}`}
+        />
+      </BentoTile>
+      <BentoTile size="wide">
+        <SettingsCard icon={LinkIcon} title={t("layout.browser.openTitle")} description={t("layout.browser.openHint")}>
+          <OpenForm onOpened={reload} />
+        </SettingsCard>
+      </BentoTile>
+      <BentoTile className="*:flex-none">
+        <SettingsCard icon={GlobeIcon} title={t("browser.tabs")}>
           <TabList tabs={state.tabs} selected={selected?.id ?? null} onSelect={setPicked} onChanged={reload} />
-        </div>
-        <div className="min-w-0 xl:col-span-3">
-          <LiveView key={selected?.id ?? "none"} tab={selected} />
-        </div>
-      </div>
-    </div>
+        </SettingsCard>
+      </BentoTile>
+      <BentoTile size="wide" className="*:flex-none">
+        <LiveView key={selected?.id ?? "none"} tab={selected} />
+      </BentoTile>
+    </BentoGrid>
   )
 }
 
@@ -98,7 +111,7 @@ function OpenForm({ onOpened }: { onOpened: () => void }) {
     )
   }
   return (
-    <form onSubmit={submit} className="flex max-w-2xl gap-2">
+    <form onSubmit={submit} className="flex gap-2">
       <Input
         type="url"
         inputMode="url"

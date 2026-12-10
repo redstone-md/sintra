@@ -4,7 +4,7 @@ import { SparklesIcon, Trash2Icon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { useClient } from "@/features/auth/session-context"
 import { ActiveSkillsCard } from "@/features/skills/active-card"
 import { InstallCard } from "@/features/skills/install-card"
@@ -12,7 +12,9 @@ import type { Skill } from "@/shared/api/extensions-schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { notifyError, notifySuccess } from "@/shared/lib/notify"
 import { EmptyState } from "@/shared/ui/empty-state"
+import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
 import { LoadError } from "@/shared/ui/load-error"
+import { MasonryGrid } from "@/shared/ui/masonry-grid"
 import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 
@@ -26,17 +28,18 @@ export function SkillsPage() {
   return (
     <Page>
       <PageHeader title={t("skills.title")} description={t("skills.hint")} />
-      <div className="grid items-start gap-4 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          {resource.state === "loading" && <PageSkeleton blocks={["h-20", "h-20", "h-20"]} />}
-          {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
-          {resource.state === "ready" && <SkillList skills={resource.data} onChanged={reload} />}
-        </div>
-        <div className="flex flex-col gap-4">
-          <ActiveSkillsCard />
+      {/* The two tools side by side above the collection, which packs as masonry. */}
+      <BentoGrid>
+        <BentoTile size="wide">
           <InstallCard onInstalled={reload} />
-        </div>
-      </div>
+        </BentoTile>
+        <BentoTile size="wide">
+          <ActiveSkillsCard />
+        </BentoTile>
+      </BentoGrid>
+      {resource.state === "loading" && <PageSkeleton blocks={["h-20", "h-20", "h-20"]} />}
+      {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
+      {resource.state === "ready" && <SkillList skills={resource.data} onChanged={reload} />}
     </Page>
   )
 }
@@ -58,7 +61,7 @@ function SkillList({ skills, onChanged }: { skills: Skill[]; onChanged: () => vo
     }
   }
   return (
-    <ItemGroup className="gap-2">
+    <MasonryGrid>
       {skills.map((skill) => (
         <Item key={skill.name} variant="outline" className="bg-card">
           <ItemContent className="min-w-0">
@@ -71,7 +74,7 @@ function SkillList({ skills, onChanged }: { skills: Skill[]; onChanged: () => vo
                 </Badge>
               )}
             </ItemTitle>
-            <ItemDescription className="line-clamp-2">{skill.description}</ItemDescription>
+            <ItemDescription className="line-clamp-3">{skill.description}</ItemDescription>
             {skill.source && <p className="font-mono text-xs break-all text-muted-foreground">{skill.source}</p>}
           </ItemContent>
           {skill.tier === "user" && (
@@ -89,6 +92,6 @@ function SkillList({ skills, onChanged }: { skills: Skill[]; onChanged: () => vo
           )}
         </Item>
       ))}
-    </ItemGroup>
+    </MasonryGrid>
   )
 }
