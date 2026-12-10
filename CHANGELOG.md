@@ -97,6 +97,9 @@ follow [Semantic Versioning](https://semver.org/).
 - `docs/speech.md` and ADR 0008.
 - `[speech]` keys `name_boost` (default 5), `spawn` (default true) and
   `binary`; a dashboard save keeps the whole `[speech]` section.
+- `sintra-speech` biases each recognizer toward the assistant's name with
+  sherpa-onnx hotwords (`speech.name_boost`); Russian synthesized commands
+  heard with the name went from 1 of 5 to 4 of 5.
 
 ### Changed
 - `sherpa-onnx` is pinned to `=1.13.8` with shared libraries instead of 2.0.3:

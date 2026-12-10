@@ -6,6 +6,9 @@ use sintra_shared::Locale;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
+/// The name as each recognizer should hear it, when `[voice] names` is unset.
+const DEFAULT_NAMES: &[&str] = &["синтра", "sintra"];
+
 /// Everything `sintra-speech` needs to start.
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -33,6 +36,10 @@ pub struct Settings {
     pub max_streams: usize,
     /// Silence that ends a turn, in seconds.
     pub end_of_turn: f32,
+    /// Spellings of the assistant's name that recognition is biased toward.
+    pub names: Vec<String>,
+    /// Bias per name token; 0 turns it off.
+    pub name_boost: f32,
 }
 
 impl Settings {
@@ -88,7 +95,17 @@ impl Settings {
             max_decoders: profile.max_local_stt_streams(),
             max_streams: 16,
             end_of_turn: speech.end_of_turn_ms as f32 / 1000.0,
+            names: DEFAULT_NAMES.iter().map(|n| n.to_string()).collect(),
+            name_boost: f32::from(speech.name_boost),
         })
+    }
+
+    /// Uses the configured `[voice] names` instead of the defaults.
+    pub fn with_names(mut self, names: &[String]) -> Self {
+        if !names.is_empty() {
+            self.names = names.to_vec();
+        }
+        self
     }
 
     /// Every model the settings load, the VAD first.

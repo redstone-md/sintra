@@ -48,6 +48,26 @@ voices) and end with `last: true`, also after `Cancel` or an error.
 Text comes out in lower case without punctuation, as the grammars in
 `sintra-voice` expect.
 
+### The assistant's name
+
+The small recognizers rarely saw "Синтра" in training and write "тинтера" or
+"тимтера", so addressing by name failed. Each recognizer is biased toward the
+names in its script (`[voice] names`, else "синтра" and "sintra") with
+sherpa-onnx hotwords during beam search, `speech.name_boost` per token. The
+models ship only `tokens.txt`, so a BPE vocabulary is derived from it into
+`<models_dir>/.cache/` at start. On synthesized Russian commands (the
+`piper-ru-dmitri` voice, fed through the Discord path):
+
+| `name_boost` | Name heard in 5 commands | 5 phrases without the name |
+|---|---|---|
+| 0 | 1 | all correct |
+| 5 (default) | 4 | all correct |
+| 6 | 5 | one word changed ("какая" → "скай") |
+| 7-8 | 5 | one phrase collapsed to "с" |
+
+The English model gains nothing: it loses the first word of synthesized
+English speech whatever the bias ("Sintra, play some jazz" → "y some jas").
+
 ## Languages
 
 Russian and English are loaded side by side (`speech.locales`); each costs one

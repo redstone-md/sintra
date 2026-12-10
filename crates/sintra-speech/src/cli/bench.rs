@@ -10,7 +10,7 @@ use crate::domain::ports::Synthesizer;
 use crate::domain::settings::Settings;
 use crate::infrastructure::memory::rss_mib;
 use crate::infrastructure::models::store::ModelStore;
-use crate::infrastructure::sherpa::stt::ZipformerRecognizer;
+use crate::infrastructure::sherpa::load_recognizer;
 use crate::infrastructure::sherpa::tts::PiperVoice;
 use crate::infrastructure::sherpa::vad::SileroFactory;
 use anyhow::{Context, anyhow, bail};
@@ -86,16 +86,18 @@ pub fn transcribe(
         .iter()
         .find(|(l, _)| *l == locale)
         .ok_or_else(|| anyhow!("{locale:?} is not in speech.locales"))?;
-    let Layout::Transducer(files) = &spec.layout else {
-        bail!("{} is not a transducer", spec.name);
-    };
     let Layout::Single(vad_file) = settings.vad.layout else {
         bail!("{} is not a VAD model", settings.vad.name);
     };
     let threads = threads.unwrap_or(settings.stt_threads);
-    let recognizer =
-        ZipformerRecognizer::load(&store.dir(spec), files, threads, Arc::new(Permits::new(1)))
-            .map_err(anyhow::Error::msg)?;
+    let recognizer = load_recognizer(
+        settings,
+        &store,
+        locale,
+        spec,
+        threads,
+        Arc::new(Permits::new(1)),
+    )?;
     let engines = Arc::new(Engines {
         vad: Arc::new(SileroFactory::new(
             store.dir(settings.vad).join(vad_file),

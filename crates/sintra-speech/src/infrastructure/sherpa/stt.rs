@@ -3,6 +3,7 @@
 use crate::application::permits::Permits;
 use crate::domain::catalog::TransducerFiles;
 use crate::domain::ports::{Recognition, Recognized, Recognizer};
+use crate::infrastructure::sherpa::hotwords::Hotwords;
 use sherpa_onnx::{
     OnlineModelConfig, OnlineRecognizer, OnlineRecognizerConfig, OnlineStream,
     OnlineTransducerModelConfig,
@@ -27,13 +28,16 @@ pub struct ZipformerRecognizer {
 }
 
 impl ZipformerRecognizer {
-    /// Loads the model in `dir` with `threads` ONNX threads per decode.
+    /// Loads the model in `dir` with `threads` ONNX threads per decode,
+    /// boosting `hotwords` by `boost` per token when given.
     pub fn load(
         dir: &Path,
         files: &TransducerFiles,
         threads: usize,
+        hotwords: Option<(&Hotwords, f32)>,
         permits: Arc<Permits>,
     ) -> Result<Self, String> {
+        let file = |p: &Path| Some(p.display().to_string());
         let path = |f: &str| Some(dir.join(f).display().to_string());
         let config = OnlineRecognizerConfig {
             model_config: OnlineModelConfig {
@@ -44,6 +48,8 @@ impl ZipformerRecognizer {
                 },
                 tokens: path(files.tokens),
                 num_threads: threads as i32,
+                modeling_unit: hotwords.map(|_| "bpe".into()),
+                bpe_vocab: hotwords.and_then(|(h, _)| file(&h.vocab)),
                 ..Default::default()
             },
             // Beam search costs little over greedy on these small models (RTF
@@ -52,6 +58,8 @@ impl ZipformerRecognizer {
             max_active_paths: 4,
             // The VAD decides where a turn ends.
             enable_endpoint: false,
+            hotwords_file: hotwords.and_then(|(h, _)| file(&h.phrases)),
+            hotwords_score: hotwords.map_or(0.0, |(_, boost)| boost),
             ..Default::default()
         };
         let recognizer = OnlineRecognizer::create(&config)

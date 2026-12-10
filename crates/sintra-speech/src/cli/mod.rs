@@ -148,14 +148,16 @@ impl Cli {
 
 /// Reads the `[speech]` section, or the defaults when the file does not exist.
 fn load_settings(path: &Path) -> anyhow::Result<Settings> {
-    let (speech, profile) = if path.exists() {
+    let (speech, profile, names) = if path.exists() {
         let config = Config::load(path)?;
-        (config.speech, config.profile)
+        (config.speech, config.profile, config.voice.names)
     } else {
         tracing::info!("{} not found; using the pi4 defaults", path.display());
-        (SpeechConfig::default(), Profile::Pi4)
+        (SpeechConfig::default(), Profile::Pi4, Vec::new())
     };
-    Settings::resolve(&speech, profile, path).map_err(anyhow::Error::msg)
+    Ok(Settings::resolve(&speech, profile, path)
+        .map_err(anyhow::Error::msg)?
+        .with_names(&names))
 }
 
 fn parse_locale(text: &str) -> Result<Locale, String> {
