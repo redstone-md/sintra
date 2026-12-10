@@ -61,6 +61,7 @@ export function WatchTable({ watches, onChanged }: { watches: Watch[]; onChanged
                 {watch.label}
               </div>
               <div className="truncate font-mono text-xs text-muted-foreground" title={watch.url}>
+                {watch.tab && `${watch.tab} · `}
                 {watch.path ? `${watch.url} · ${watch.path}` : watch.url}
               </div>
               <div className="text-xs text-muted-foreground">

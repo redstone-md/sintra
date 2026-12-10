@@ -244,6 +244,27 @@ Watches the agent sets on web pages to react when they change
 | `default_ttl_minutes` | `120` | Lifetime when the request names none, 1 to `max_ttl_minutes` |
 | `max_ttl_minutes` | `720` | Longest lifetime, 1 to 10080; longer requests are cut to it |
 | `max_failures` | `5` | Failed checks in a row that stop a watch, 1 to 100 |
+## `[browser]`
+
+The built-in browser ([browser.md](browser.md)). Read at start; the dashboard
+does not edit it.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Offer the `browser.*` tools, tab watches and the dashboard's Browser page |
+| `executable` | unset | Chrome or Chromium to launch; found on `PATH` (`chromium`, `google-chrome`, …) and in the usual install paths when unset |
+| `cdp_url` | unset | DevTools address of a running browser (`http://127.0.0.1:9222` or `ws://…`); Sintra attaches instead of launching and leaves it running |
+| `headless` | `true` | Run without a window; `false` needs a display |
+| `display` | unset | X display for a headed browser, such as `:99` from Xvfb |
+| `sandbox` | `true` | Chrome's sandbox; set `false` only when Sintra runs as root |
+| `profile_dir` | `browser-profile` beside `sintra.toml` | Cookies, sign-ins and site data; a relative path is taken from the configuration's directory; created with mode 0700 |
+| `max_tabs` | `4` | Open tabs at once, across all conversations, 1 to 20 |
+| `idle_close_minutes` | `30` | A tab unused this long is closed, 1 to 1440; the browser quits once none is left |
+| `allowed_hosts` | `[]` | Hosts opened even though private or local, such as `127.0.0.1` or `game.lan`; a name covers its subdomains |
+| `blocked_hosts` | `[]` | Hosts never opened, with their subdomains; wins over `allowed_hosts` |
+| `allow_eval` | `false` | Offer `browser.eval`, which runs the model's JavaScript in a page |
+| `snapshot_max_chars` | `6000` | Longest page snapshot the model gets, 1000 to 50000 |
+
 ## `[mcp]`
 
 MCP servers whose tools the agent uses: transports, keys, discovery and the

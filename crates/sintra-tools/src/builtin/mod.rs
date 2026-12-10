@@ -1,6 +1,7 @@
 //! Tools that ship with Sintra. Each group of everyday tools lives in its
 //! own module and is switched on in `[tools]`.
 
+mod browser;
 mod calc;
 mod clock;
 mod common;
@@ -19,6 +20,7 @@ mod web;
 use crate::application::registry::ToolRegistry;
 use std::sync::Arc;
 
+pub use browser::{PublicAddressGuard, register_browser};
 pub use everyday::{Everyday, register_everyday};
 pub use memory::register_memory;
 pub use schedule::register_schedule;

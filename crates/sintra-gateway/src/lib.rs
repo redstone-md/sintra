@@ -4,7 +4,8 @@
 //! web dashboard. The API reads and saves the configuration, stores provider
 //! keys, signs a ChatGPT account in, manages MCP servers and skills, lists
 //! provider presets and models, lists and cancels scheduled jobs, manages the
-//! soundpad, edits what the assistant remembers about each person, runs phrases
+//! soundpad, shows and steers the built-in browser's tabs, edits what the
+//! assistant remembers about each person, runs phrases
 //! through the voice interpreter, and lists, downloads and previews the speech
 //! voices; it never returns secret values.
 
@@ -14,6 +15,7 @@ pub mod infrastructure;
 pub mod presentation;
 
 pub use application::auth::TokenAuth;
+pub use application::browser::BrowserAdminService;
 pub use application::catalog::CatalogService;
 pub use application::chat::ChatService;
 pub use application::chatgpt_auth::ChatgptAuthService;

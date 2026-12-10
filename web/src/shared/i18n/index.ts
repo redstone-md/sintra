@@ -1,5 +1,7 @@
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
+import enBrowser from "@/shared/i18n/browser.en.json"
+import ruBrowser from "@/shared/i18n/browser.ru.json"
 import enChatgpt from "@/shared/i18n/chatgpt.en.json"
 import ruChatgpt from "@/shared/i18n/chatgpt.ru.json"
 import enConnections from "@/shared/i18n/connections.en.json"
@@ -36,9 +38,10 @@ type Extensions = typeof enExtensions
 type MemoryStrings = typeof enMemory
 type Shell = typeof enShell
 type SoundpadStrings = typeof enSoundpad
+type BrowserStrings = typeof enBrowser
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// speech recognition, the schedule, memory, MCP servers, skills, the soundpad and the app shell live in their own files
+// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, the browser and the app shell live in their own files
 // per language to keep each file short.
 function withConnections(
   base: Strings,
@@ -52,6 +55,7 @@ function withConnections(
   memory: MemoryStrings,
   shell: Shell,
   soundpad: SoundpadStrings,
+  browser: BrowserStrings,
 ) {
   return {
     ...base,
@@ -62,7 +66,8 @@ function withConnections(
     ...extensions,
     memory: memory.memory,
     soundpad: soundpad.soundpad,
-    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav },
+    browser: browser.browser,
+    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav, ...browser.nav },
     intent: { ...base.intent, ...voices.intent },
     settings: {
       ...base.settings,
@@ -106,6 +111,7 @@ void i18n.use(initReactI18next).init({
         enMemory,
         enShell,
         enSoundpad,
+        enBrowser,
       ),
     },
     ru: {
@@ -121,6 +127,7 @@ void i18n.use(initReactI18next).init({
         ruMemory,
         ruShell,
         ruSoundpad,
+        ruBrowser,
       ),
     },
   },

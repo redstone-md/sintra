@@ -3,6 +3,7 @@ import {
   AlarmClockIcon,
   BotMessageSquareIcon,
   BrainIcon,
+  GlobeIcon,
   LayoutDashboardIcon,
   MessageSquareTextIcon,
   PlugIcon,
@@ -26,6 +27,7 @@ export const NAVIGATION: readonly NavEntry[] = [
   { route: "mcp", icon: PlugIcon, group: "extensions" },
   { route: "skills", icon: SparklesIcon, group: "extensions" },
   { route: "soundpad", icon: Volume2Icon, group: "extensions" },
+  { route: "browser", icon: GlobeIcon, group: "extensions" },
   { route: "settings", icon: SettingsIcon, group: "system" },
 ]
 

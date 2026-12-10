@@ -9,8 +9,8 @@ mod sounds;
 mod voices;
 
 use crate::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
-    GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
+    BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
+    Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
     SoundService, StatusService, TokenAuth, VoiceService, WatchService,
 };
@@ -143,6 +143,7 @@ impl Fixture {
             mcp: McpService::new(store, mcp, secrets.clone()),
             skills: SkillService::new(skills, installer, active),
             sounds: SoundService::new(sound_fetcher(dir.path()), secrets),
+            browser: BrowserAdminService::new(None),
         };
         Self {
             dir,

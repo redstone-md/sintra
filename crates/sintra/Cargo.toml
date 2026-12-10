@@ -29,6 +29,7 @@ sintra-tools.workspace = true
 sintra-scheduler.workspace = true
 sintra-voice.workspace = true
 sintra-gateway.workspace = true
+sintra-browser.workspace = true
 anyhow.workspace = true
 axum.workspace = true
 rustls.workspace = true

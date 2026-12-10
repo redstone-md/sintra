@@ -1,5 +1,6 @@
 //! Wires the watches: kept in `sintra.db`, read through the guarded web
-//! client, `[watch]` limits, and turns started in the channels' conversations.
+//! client or the built-in browser's tabs, `[watch]` limits, and turns
+//! started in the channels' conversations.
 
 use crate::runtime::Runtime;
 use sintra_agent::SqliteHistory;
@@ -14,8 +15,11 @@ use std::time::Duration;
 pub fn watcher(runtime: &Runtime, history: &SqliteHistory) -> anyhow::Result<Arc<Watcher>> {
     let settings = settings(&runtime.store.get().watch);
     tracing::info!(enabled = settings.enabled, "watches configured");
-    let reader = PageReader::new(runtime.store.clone())
+    let mut reader = PageReader::new(runtime.store.clone())
         .map_err(|e| anyhow::anyhow!("cannot set up the watch reader: {}", e.message()))?;
+    if let Some(browser) = &runtime.browser {
+        reader = reader.with_browser(browser.clone());
+    }
     Ok(Arc::new(Watcher::new(
         Arc::new(history.watches()),
         Arc::new(reader),

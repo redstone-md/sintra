@@ -1,6 +1,7 @@
 //! Wires the services into a running server.
 
 use crate::application::auth::TokenAuth;
+use crate::application::browser::BrowserAdminService;
 use crate::application::catalog::CatalogService;
 use crate::application::chat::ChatService;
 use crate::application::chatgpt_auth::ChatgptAuthService;
@@ -59,6 +60,8 @@ pub struct GatewayServices {
     pub skills: SkillService,
     /// `/sounds`.
     pub sounds: SoundService,
+    /// `/browser`.
+    pub browser: BrowserAdminService,
 }
 
 /// The HTTP gateway.

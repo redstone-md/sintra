@@ -9,6 +9,7 @@ import { CommandMenu } from "@/app/shell/command-menu"
 import { useGatewayStatus } from "@/app/shell/use-gateway-status"
 import { useSession } from "@/features/auth/session-context"
 import { TokenGate } from "@/features/auth/token-gate"
+import { BrowserPage } from "@/features/browser/browser-page"
 import { McpPage } from "@/features/mcp/mcp-page"
 import { MemoryPage } from "@/features/memory/memory-page"
 import { OverviewPage } from "@/features/overview/overview-page"
@@ -31,6 +32,7 @@ const PAGES = {
   mcp: <McpPage />,
   skills: <SkillsPage />,
   soundpad: <SoundpadPage />,
+  browser: <BrowserPage />,
   settings: <SettingsPage />,
 } satisfies Record<Route, React.ReactNode>
 

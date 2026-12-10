@@ -17,6 +17,7 @@ sintra-soundpad.workspace = true
 sintra-config.workspace = true
 sintra-memory.workspace = true
 sintra-scheduler.workspace = true
+sintra-browser.workspace = true
 async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -32,9 +33,10 @@ tokio = { workspace = true, features = ["net", "time", "sync"] }
 tracing.workspace = true
 
 [dev-dependencies]
+axum.workspace = true
 tempfile.workspace = true
 rustls.workspace = true
-tokio = { workspace = true, features = ["macros", "rt"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread"] }
 
 [lints]
 workspace = true

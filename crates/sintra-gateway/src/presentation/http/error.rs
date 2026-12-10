@@ -6,6 +6,7 @@ use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use sintra_browser::BrowserError;
 use sintra_catalog::CatalogError;
 use sintra_llm::AuthError;
 use sintra_scheduler::{ScheduleError, WatchError};
@@ -79,6 +80,7 @@ impl From<GatewayError> for ApiError {
                 ErrorKind::Unavailable => StatusCode::BAD_GATEWAY,
                 _ => StatusCode::INTERNAL_SERVER_ERROR,
             },
+            GatewayError::Browser(ref browser) => browser_status(browser),
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
@@ -97,6 +99,19 @@ fn skill_status(error: &SkillError) -> StatusCode {
         SkillError::Download(_) => StatusCode::BAD_GATEWAY,
         SkillError::TooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
         SkillError::NoDataDir | SkillError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
+    }
+}
+
+fn browser_status(error: &BrowserError) -> StatusCode {
+    match error {
+        BrowserError::Disabled => StatusCode::SERVICE_UNAVAILABLE,
+        BrowserError::Launch(_) | BrowserError::Page(_) => StatusCode::BAD_GATEWAY,
+        BrowserError::NoTab | BrowserError::UnknownTab(_) | BrowserError::NoElement(_) => {
+            StatusCode::NOT_FOUND
+        }
+        BrowserError::Refused(_) | BrowserError::EvalDisabled => StatusCode::FORBIDDEN,
+        BrowserError::TooManyTabs(_) => StatusCode::CONFLICT,
+        BrowserError::Timeout(_) | BrowserError::Invalid(_) => StatusCode::BAD_REQUEST,
     }
 }
 

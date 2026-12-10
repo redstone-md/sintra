@@ -34,7 +34,10 @@ weather, calc, currency, web, note, list, memory and profile tools; guests get o
 `http.request` is outside `web.*`: it sends data with any method, so only a
 rule that names it (or the owner's `*`) allows it. With the scheduler, the
 watch tools `watch.create`, `watch.list` and `watch.cancel` poll a page and
-make the agent speak up when it changes ([watch.md](watch.md)).
+make the agent speak up when it changes ([watch.md](watch.md)). With
+`[browser] enabled` the `browser.*` tools drive a real Chrome for games, web
+apps and pages that need scripts or a sign-in ([browser.md](browser.md)); like
+`watch.*` they are outside `web.*` and owner-only in the example policy.
 
 Third parties receive only what a request needs: the search query, the page
 address, a place name or coordinates, nothing about the person asking. Results

@@ -24,7 +24,7 @@ impl Resolve for GuardedResolver {
 
 /// The addresses, or an error when there are none or one is not public.
 /// All must pass: a client trying them in turn would reach a private one.
-fn vet(host: &str, addrs: Vec<SocketAddr>) -> Result<Addrs, io::Error> {
+pub(crate) fn vet(host: &str, addrs: Vec<SocketAddr>) -> Result<Addrs, io::Error> {
     if addrs.is_empty() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,

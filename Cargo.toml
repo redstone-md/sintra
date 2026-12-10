@@ -30,6 +30,7 @@ sintra-scheduler = { path = "crates/sintra-scheduler" }
 sintra-mcp = { path = "crates/sintra-mcp" }
 sintra-skills = { path = "crates/sintra-skills" }
 sintra-soundpad = { path = "crates/sintra-soundpad" }
+sintra-browser = { path = "crates/sintra-browser" }
 
 # Used now
 anyhow = "1.0.105"
@@ -130,6 +131,9 @@ tonic-prost-build = "0.14.10"
 prost = "0.14.6"
 # protoc for the build script, so no system protobuf compiler is needed.
 protoc-bin-vendored = "3.3.0"
+# The built-in browser: an async DevTools protocol client over tokio. Its
+# default `bytes` feature is off; nothing here needs it.
+chromiumoxide = { version = "0.9.1", default-features = false }
 # Scheduler: cron expressions evaluated in IANA zones through jiff.
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 

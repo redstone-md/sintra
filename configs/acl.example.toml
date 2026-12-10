@@ -30,10 +30,11 @@ accounts = ["telegram:555000111"]
 # lets `/model <name>` switch a conversation's provider, `remind.others`
 # (reminders, timers and tasks for another person) and `message.others`
 # (message.send to another person or chat); `*` covers all of them.
-# `watch.*` (pages Sintra watches to speak up on a change) and `http.request`
-# (an API call with any method and body) are not covered by `web.*`: only the
-# owner has them unless a rule names them. `sound.fetch` saves internet
-# downloads to the soundpad, so the member rule below leaves it out.
+# `watch.*` (pages Sintra watches to speak up on a change), `http.request`
+# (an API call with any method and body) and `browser.*` (the built-in browser,
+# which acts on sites as Sintra) are not covered by `web.*`: only the owner has
+# them unless a rule names them. `sound.fetch` saves internet downloads to the
+# soundpad, so the member rule below leaves it out.
 [[rules]]
 roles = ["owner"]
 allow = ["*"]

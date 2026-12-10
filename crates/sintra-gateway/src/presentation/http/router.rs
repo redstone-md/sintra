@@ -2,7 +2,7 @@
 
 use crate::presentation::http::server::GatewayServices;
 use crate::presentation::http::{
-    auth, chatgpt, extensions, handlers, memory, recognition, sounds, voices, watches,
+    auth, browser, chatgpt, extensions, handlers, memory, recognition, sounds, voices, watches,
 };
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -39,6 +39,11 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/schedule/{id}", delete(handlers::cancel_job))
         .route("/watches", get(watches::list))
         .route("/watches/{id}", delete(watches::cancel))
+        .route("/browser", get(browser::view))
+        .route("/browser/tabs", post(browser::open))
+        .route("/browser/tabs/{id}", delete(browser::close))
+        .route("/browser/tabs/{id}/screenshot", get(browser::screenshot))
+        .route("/browser/tabs/{id}/input", post(browser::input))
         .route("/memory/people", get(memory::people))
         .route("/memory/people/{id}", get(memory::person))
         .route("/memory/people/{id}/profile", put(memory::save_profile))

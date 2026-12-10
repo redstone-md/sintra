@@ -1,6 +1,7 @@
 //! Gateway use cases.
 
 pub mod auth;
+pub mod browser;
 pub mod catalog;
 pub mod chat;
 pub mod chatgpt_auth;

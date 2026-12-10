@@ -66,6 +66,9 @@ pub enum GatewayError {
     /// Installing, reading or removing a skill failed.
     #[error(transparent)]
     Skill(#[from] sintra_skills::SkillError),
+    /// The built-in browser refused or failed.
+    #[error(transparent)]
+    Browser(#[from] sintra_browser::BrowserError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

@@ -8,6 +8,7 @@ export const watchSchema = z.object({
   id: z.number(),
   label: z.string(),
   url: z.string(),
+  tab: z.string().nullable(),
   extract: z.enum(["text", "json", "css", "regex"]),
   path: z.string().nullable(),
   headers: z.array(z.string()),
