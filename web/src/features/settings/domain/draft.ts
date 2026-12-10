@@ -14,6 +14,12 @@ export const KINDS = ["openai-compatible", "anthropic", "chatgpt"] as const
 export const CHATGPT_BASE_URL = "https://chatgpt.com/backend-api/codex"
 export const MAX_VOLUME = 150
 export const MAX_RESTORE_AGE_MINUTES = 7 * 24 * 60
+export const FOLLOW_UP_SCOPES = ["speaker", "room"] as const
+export const BARGE_IN_SCOPES = ["anyone", "answered"] as const
+/** Allowed ranges of the conversation keys, as the gateway checks them. */
+export const FOLLOW_UP_SECONDS = { min: 0, max: 60 } as const
+export const CHAT_IDLE_MINUTES = { min: 1, max: 60 } as const
+export const BARGE_IN_MS = { min: 100, max: 2000 } as const
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 
 let nextUid = 1

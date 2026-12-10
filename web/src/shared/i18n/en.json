@@ -142,7 +142,29 @@
       "restore": "Restore after a restart",
       "restoreHint": "After a restart or crash, rejoin the voice channels Sintra was in if people are still there, and bring back the music queue and volume. /leave forgets it. Applies after a restart.",
       "restoreMaxAge": "Restore window, minutes",
-      "restoreMaxAgeHint": "Saved voice state older than this is not restored (1 to {{max}})."
+      "restoreMaxAgeHint": "Saved voice state older than this is not restored (1 to {{max}}).",
+      "conversation": "Conversation",
+      "conversationHint": "After a reply people can go on talking without the name; \"Sintra, let's chat\" turns on chat mode until \"stop chatting\". Talking over a reply stops it and cancels the answer. Applies after a restart.",
+      "followUpSeconds": "Follow-up window, seconds",
+      "followUpSecondsHint": "How long after a reply the name is not needed ({{min}} to {{max}}, 0 turns it off).",
+      "followUpScope": "Follow-ups from",
+      "chatIdleMinutes": "Chat mode ends after, minutes",
+      "chatIdleMinutesHint": "Quiet minutes after which chat mode turns itself off ({{min}} to {{max}}).",
+      "bargeInMs": "Interrupt after, milliseconds",
+      "bargeInMsHint": "How long someone must talk over a reply to stop it ({{min}} to {{max}}).",
+      "bargeInScope": "Who can interrupt",
+      "scopes": {
+        "speaker": "The person answered",
+        "room": "Anyone in the room",
+        "answered": "The person answered",
+        "anyone": "Anyone listed"
+      },
+      "scopeHints": {
+        "speaker": "Only the person Sintra answered may skip the name.",
+        "room": "Anyone listed in acl.toml may skip the name.",
+        "answered": "Only the person being answered stops a reply by talking over it.",
+        "anyone": "Anyone listed in acl.toml stops a reply by talking over it."
+      }
     },
     "music": {
       "title": "Music sources",

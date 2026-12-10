@@ -54,6 +54,11 @@ export const configSchema = z.object({
     volume_ceiling: z.number(),
     restore: z.boolean(),
     restore_max_age_minutes: z.number(),
+    follow_up_seconds: z.number(),
+    follow_up_scope: z.enum(["speaker", "room"]),
+    chat_idle_minutes: z.number(),
+    barge_in_scope: z.enum(["answered", "anyone"]),
+    barge_in_ms: z.number(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
   channels: z.object({
