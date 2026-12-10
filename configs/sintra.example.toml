@@ -53,6 +53,27 @@ summary_after_tokens = 6000
 # Latest messages a summary keeps word for word (2-100, below history_messages).
 summary_keep_messages = 10
 
+[agent.persona]
+# The assistant's name, its character and the default reply tone. A person's
+# own tone ("говори со мной кратко") replaces the tone for that person.
+name = "Sintra"
+personality = ""
+tone = ""
+
+[memory]
+# Long-term facts and a profile per person (city, time zone, how to address
+# them, tone, reply length), kept in sintra.db. See docs/memory.md.
+enabled = true
+# Facts kept per person (10-1000).
+max_facts_per_person = 100
+# Longest "what you know about this person" block added to a turn (200-8000).
+prompt_budget_chars = 1200
+# Facts matching the message added to that block, besides keyed and pinned ones (0-50).
+prompt_facts = 8
+# false: store only what the person explicitly asks to remember. true: the
+# model may also store stable facts the person states about themselves.
+auto_remember = false
+
 # Everyday tools (see docs/tools.md). A change of groups applies after a
 # restart; the other settings apply to the next call.
 [tools]

@@ -89,7 +89,7 @@ impl Runtime {
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
         }
-        let config = self.store.get().agent;
+        let config = self.store.get().agent.clone();
         let options = AgentOptions {
             max_tool_rounds: config.max_tool_rounds,
             summary_after_tokens: config.summary_after_tokens,

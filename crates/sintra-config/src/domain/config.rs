@@ -3,6 +3,7 @@
 use crate::domain::agent::AgentConfig;
 use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
+use crate::domain::memory::MemoryConfig;
 use crate::domain::profile::Profile;
 use crate::domain::speech::SpeechConfig;
 use crate::domain::tools::ToolsConfig;
@@ -64,6 +65,9 @@ pub struct Config {
     /// Built-in tool groups and their settings.
     #[serde(default)]
     pub tools: ToolsConfig,
+    /// Long-term memory of facts and profiles per person.
+    #[serde(default)]
+    pub memory: MemoryConfig,
 }
 
 impl Config {
@@ -123,6 +127,7 @@ impl Config {
         self.agent.validate().map_err(ConfigError::Invalid)?;
         self.speech.validate().map_err(ConfigError::Invalid)?;
         self.tools.validate().map_err(ConfigError::Invalid)?;
+        self.memory.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         self.voice
             .validate_conversation()

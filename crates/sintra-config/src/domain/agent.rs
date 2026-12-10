@@ -1,10 +1,11 @@
 //! Limits of the agent loop and its conversation memory.
 
+use crate::domain::persona::PersonaConfig;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
 /// The `[agent]` section.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AgentConfig {
     /// Completions with tool calls in one turn before the model must answer
@@ -17,6 +18,8 @@ pub struct AgentConfig {
     pub summary_after_tokens: usize,
     /// Latest messages a summary leaves word for word.
     pub summary_keep_messages: usize,
+    /// `[agent.persona]`: the assistant's name, character and default tone.
+    pub persona: PersonaConfig,
 }
 
 impl AgentConfig {
@@ -64,7 +67,7 @@ impl AgentConfig {
         if self.summary_keep_messages >= self.history_messages {
             return Err("agent.summary_keep_messages must be below agent.history_messages".into());
         }
-        Ok(())
+        self.persona.validate()
     }
 }
 
@@ -75,6 +78,7 @@ impl Default for AgentConfig {
             history_messages: 40,
             summary_after_tokens: 6_000,
             summary_keep_messages: 10,
+            persona: PersonaConfig::default(),
         }
     }
 }

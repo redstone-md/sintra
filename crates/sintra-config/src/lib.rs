@@ -9,6 +9,8 @@ pub use domain::channels::{ChannelKind, ChannelToggle, ChannelsConfig, DiscordTo
 pub use domain::chatgpt::{ChatgptAccount, ChatgptTokens};
 pub use domain::config::{Config, ConfigError};
 pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};
+pub use domain::memory::MemoryConfig;
+pub use domain::persona::PersonaConfig;
 pub use domain::profile::Profile;
 pub use domain::secret::{SecretName, SecretSource};
 pub use domain::speech::{LocaleModels, SpeechConfig};

@@ -5,6 +5,8 @@ pub mod channels;
 pub mod chatgpt;
 pub mod config;
 pub mod llm;
+pub mod memory;
+pub mod persona;
 pub mod profile;
 pub mod secret;
 pub mod speech;
