@@ -5,7 +5,8 @@ use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
-use sintra_tools::{ToolRegistry, register_builtin, register_voice};
+use sintra_scheduler::Scheduler;
+use sintra_tools::{ToolRegistry, register_builtin, register_schedule, register_voice};
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -71,10 +72,23 @@ impl Runtime {
 
     /// The agent, with the music and voice tools when `voice` is set.
     pub fn agent_with_voice(&self, voice: Option<Arc<dyn VoiceControl>>) -> Agent {
+        self.agent_with(voice, None)
+    }
+
+    /// The agent, with the music and voice tools when `voice` is set and the
+    /// timer, reminder and message tools when `scheduler` is.
+    pub fn agent_with(
+        &self,
+        voice: Option<Arc<dyn VoiceControl>>,
+        scheduler: Option<Arc<Scheduler>>,
+    ) -> Agent {
         let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
         register_builtin(&mut tools);
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
+        }
+        if let Some(scheduler) = scheduler {
+            register_schedule(&mut tools, scheduler);
         }
         let config = self.store.get().agent;
         let options = AgentOptions {
