@@ -176,7 +176,7 @@
 | Telegram text | yes | done | — | — |
 | Telegram media in (photos, voice, albums), media out, quoted reply | yes | missing | adopt: voice notes → ASR in P4, images in P6, quoted reply in P1 | P1 / P4 / P6 |
 | Discord text | yes | done | — | — |
-| Discord voice (listen + speak) | cloud ASR/TTS, 1.5 s silence VAD | planned (M3) | adopt and exceed (section 3) | P4 |
+| Discord voice (listen + speak) | cloud ASR/TTS, 1.5 s silence VAD | done: songbird per-speaker receive, `/join` and owner follow, fast path, voice agent turns, spoken replies, barge-in; a live DAVE test is open | adopt and exceed (section 3) | P4 |
 | Slack (Socket Mode) | yes | planned (M2) | adopt | P3 |
 | Slack / Teams incoming webhooks (output only) | yes | missing | adopt-later (cheap; useful for cron output) | P8 |
 | Matrix (E2EE) | yes | missing | adopt-later, feature-gated (heavy dependency) | P8 |
@@ -217,8 +217,8 @@
 | Local VAD/STT/KWS/TTS | none | planned (M4: sherpa-onnx, Piper) | adopt; Sintra's main differentiator | P4 |
 | Voice-message transcription in chat channels | yes | missing | adopt | P4 |
 | Per-channel voice capability detection | yes | partial: `Caps` flags voice_in/voice_out/per_speaker_audio | finish wiring | P4 |
-| Sentence splitter for streamed TTS | yes | planned (clause-by-clause) | adopt | P4 |
-| Wake names / addressing, number words, fast-path grammar | none | done (text logic only) | wire it into the voice runtime | P4 |
+| Sentence splitter for streamed TTS | yes | done: clause by clause, played in order | adopt | P4 |
+| Wake names / addressing, number words, fast-path grammar | none | done, wired into Discord voice through `VoiceRouter` | — | P4 |
 
 ## 16 Gateway, ops, CLI
 

@@ -40,6 +40,11 @@ Rules that keep titles and other requests intact:
 The ceiling for volume commands is `voice.volume_ceiling` (default 100, at most
 150). Levels above 100, such as «громкость сто двадцать», are capped by it.
 
+In Discord the same actions are slash or typed commands (`/play`, `/skip`,
+`/pause`, `/resume`, `/stopmusic`, `/np`, `/queue`, `/volume`), and the LLM
+has them as tools (`music.play`, `music.stop`, `music.volume`,
+`music.queue`, ...). See [channels.md](channels.md#voice).
+
 ## Sources
 
 | Source | How | Default | Notes |

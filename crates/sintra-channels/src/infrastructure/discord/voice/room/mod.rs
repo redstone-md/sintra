@@ -1,0 +1,130 @@
+//! One voice channel the bot is in: receive, music, speech and turns.
+
+mod events;
+mod inputs;
+mod music;
+mod receive;
+mod speakers;
+mod tts;
+mod turns;
+
+use super::live::Live;
+use super::settings::VoiceSettings;
+use music::Mix;
+use serenity::all::{ChannelId, GuildId};
+use sintra_shared::DomainError;
+use sintra_voice::domain::speech::CoreToSpeech;
+use sintra_voice::{VoiceCommand, VoiceReport};
+use songbird::{Call, CoreEvent, Event};
+use speakers::Speakers;
+use std::sync::{Arc, Mutex, Weak};
+use tokio::task::JoinHandle;
+use tts::Tts;
+
+/// A joined voice channel.
+pub(crate) struct Room {
+    pub guild: GuildId,
+    pub channel: ChannelId,
+    call: Arc<tokio::sync::Mutex<Call>>,
+    live: Live,
+    settings: Arc<VoiceSettings>,
+    mix: Mutex<Mix>,
+    tts: Mutex<Tts>,
+    speakers: Mutex<Speakers>,
+    tasks: Mutex<Vec<JoinHandle<()>>>,
+    /// A handle to itself for songbird event handlers.
+    me: Weak<Room>,
+}
+
+impl Room {
+    /// Joins `channel` and starts listening.
+    pub async fn open(
+        live: Live,
+        settings: Arc<VoiceSettings>,
+        guild: GuildId,
+        channel: ChannelId,
+    ) -> Result<Arc<Self>, DomainError> {
+        let call =
+            live.songbird.join(guild, channel).await.map_err(|e| {
+                DomainError::unavailable(format!("cannot join the voice channel: {e}"))
+            })?;
+        let level = settings.volume_ceiling.min(Mix::DEFAULT_LEVEL);
+        let room = Arc::new_cyclic(|me| Self {
+            guild,
+            channel,
+            call: call.clone(),
+            live,
+            settings,
+            mix: Mutex::new(Mix::new(level)),
+            tts: Mutex::default(),
+            speakers: Mutex::default(),
+            tasks: Mutex::default(),
+            me: me.clone(),
+        });
+        {
+            let mut call = call.lock().await;
+            // Joining again in the same guild keeps old handlers; start clean.
+            call.remove_all_global_events();
+            for event in [
+                CoreEvent::SpeakingStateUpdate,
+                CoreEvent::VoiceTick,
+                CoreEvent::ClientDisconnect,
+            ] {
+                call.add_global_event(Event::Core(event), receive::Receiver::new(&room));
+            }
+        }
+        let events = events::spawn(Arc::downgrade(&room), room.settings.speech.subscribe());
+        room.lock_tasks().push(events);
+        tracing::info!(guild = %guild, channel = %channel, "joined a voice channel");
+        Ok(room)
+    }
+
+    /// Stops everything and leaves the channel.
+    pub async fn close(&self) {
+        for task in self.lock_tasks().drain(..) {
+            task.abort();
+        }
+        self.stop_speaking().await;
+        let streams = self.speakers().drain_streams();
+        for stream in streams {
+            let _ = self
+                .settings
+                .speech
+                .send(CoreToSpeech::Close { stream })
+                .await;
+        }
+        if let Err(error) = self.live.songbird.remove(self.guild).await {
+            tracing::debug!(guild = %self.guild, %error, "voice connection already gone");
+        }
+        tracing::info!(guild = %self.guild, "left the voice channel");
+    }
+
+    /// Runs a command other than join and leave, which the hub handles.
+    pub async fn execute(&self, command: VoiceCommand) -> Result<VoiceReport, DomainError> {
+        match command {
+            VoiceCommand::Play(query) => self.play(query).await,
+            VoiceCommand::Pause => self.pause().await,
+            VoiceCommand::Resume => self.resume().await,
+            VoiceCommand::Stop => self.stop().await,
+            VoiceCommand::Skip => self.skip().await,
+            VoiceCommand::NowPlaying => Ok(VoiceReport::NowPlaying(self.now_playing().await)),
+            VoiceCommand::Queue => Ok(VoiceReport::Queue(self.titles().await)),
+            VoiceCommand::Volume(change) => Ok(self.change_volume(change).await),
+            VoiceCommand::Join => Ok(VoiceReport::Joined),
+            VoiceCommand::Leave => Ok(VoiceReport::Left),
+        }
+    }
+
+    /// People in the channel besides bots: the audience of anything said here.
+    pub fn audience(&self) -> usize {
+        self.live.humans_in(self.guild, self.channel).len().max(1)
+    }
+
+    fn lock_tasks(&self) -> std::sync::MutexGuard<'_, Vec<JoinHandle<()>>> {
+        self.tasks.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn speakers(&self) -> std::sync::MutexGuard<'_, Speakers> {
+        self.speakers.lock().unwrap_or_else(|p| p.into_inner())
+    }
+}

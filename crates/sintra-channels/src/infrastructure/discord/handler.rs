@@ -4,12 +4,14 @@ use super::commands;
 use super::error::domain_error;
 use super::mapping::{BotIdentity, to_event};
 use super::pending::PendingInteractions;
+use super::voice::VoiceHub;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::channel::InboundSink;
 use crate::domain::event::{ConversationKind, InboundEvent, Modality};
 use crate::infrastructure::members::MemberCounts;
 use serenity::all::{
     Command, CommandInteraction, Context, EventHandler, GuildId, Http, Interaction, Message, Ready,
+    VoiceState,
 };
 use sintra_shared::{ChannelId, ConversationId};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,6 +35,8 @@ pub(crate) struct Handler {
     pub pending: Arc<PendingInteractions>,
     /// Set once the application commands are registered; `READY` repeats on reconnects.
     pub registered: AtomicBool,
+    /// Voice rooms and music, when voice is on.
+    pub voice: Option<VoiceHub>,
 }
 
 impl Handler {
@@ -47,6 +51,9 @@ impl Handler {
     /// Pushes `message` to the sink if it is meant for the assistant and the
     /// connection is still open.
     async fn forward(&self, message: &Message) {
+        if self.voice_text(message).await {
+            return;
+        }
         let Some(mut event) = to_event(&self.channel, message, &self.me, &self.addressing) else {
             return;
         };
@@ -67,6 +74,12 @@ impl Handler {
     /// command as text; the host's reply edits the deferred response.
     async fn command(&self, interaction: &CommandInteraction) {
         let user = &interaction.user;
+        if user.bot || !self.sink.knows(&self.channel, &user.id.get().to_string()) {
+            return;
+        }
+        if self.voice_interaction(interaction).await {
+            return;
+        }
         let Some(text) = commands::text(&interaction.data.name, &interaction.data.options) else {
             return;
         };
@@ -116,7 +129,9 @@ impl Handler {
         if self.registered.swap(true, Ordering::SeqCst) {
             return;
         }
-        if let Err(error) = Command::set_global_commands(&self.http, commands::definitions()).await
+        if let Err(error) =
+            Command::set_global_commands(&self.http, commands::definitions(self.voice.is_some()))
+                .await
         {
             // Typed commands still work; only the menu is missing.
             tracing::warn!(channel = %self.channel, error = %domain_error(&error), "cannot register discord commands");
@@ -161,6 +176,14 @@ impl EventHandler for Handler {
             && !self.stopped(&ctx)
         {
             self.command(&command).await;
+        }
+    }
+
+    async fn voice_state_update(&self, ctx: Context, _old: Option<VoiceState>, new: VoiceState) {
+        if let Some(hub) = &self.voice
+            && !self.stopped(&ctx)
+        {
+            hub.on_voice_state(&new).await;
         }
     }
 

@@ -119,10 +119,47 @@ token.
 | Music (yt-dlp and ffmpeg spikes, librespot) | 150-300 MB |
 | **Peak** | **about 1.0-1.4 GB** |
 
+## Discord voice pipeline
+
+Code: `sintra-channels/src/infrastructure/discord/voice/`.
+
+1. `VoiceHub` keeps one room per guild across adapter restarts. Songbird is
+   set to decode received audio (`DecodeMode::Decode`, 48 kHz stereo).
+2. `SpeakingStateUpdate` maps each SSRC to a Discord user id. A user is
+   admitted once per room: listed in `acl.toml` (`InboundSink::knows`) means a
+   speech stream is opened (`Open` with the person's locale and the wake
+   word when `wake` listening is on); anyone else is ignored and logged by
+   account.
+3. Every 20 ms `VoiceTick` feeds each listed speaker's packet through their
+   `SpeakerPipeline` and sends the 320-sample frames. Discord sends nothing
+   while a person is quiet, so 1.2 s of silence frames follow their last
+   packet for the engine's VAD to close the turn.
+4. `Final` transcripts go through `VoiceRouter` with the speaker's armed
+   state (wake word or bare name within 8 s). A fast command runs on the
+   room if `acl.toml` gives a plain allow for its capability with the room
+   size as audience; titles and "what's playing" are spoken back. Any other
+   phrase becomes an `InboundEvent` with `Modality::Voice`, the voice channel
+   as conversation and the room size as audience; its reply comes back
+   through the adapter's `send` and is spoken.
+5. Replies are cut into clauses (sentence ends, at least 24 characters, no
+   Markdown), each sent as `Synthesize`; finished clauses play in order as
+   16 kHz mono raw tracks. Music is ducked to 25 % while speech plays.
+6. Barge-in: the person being answered talking for 160 ms (RMS above 1500),
+   or the engine reporting `Activity { speaking: true }` on their stream,
+   stops the speech and cancels queued clauses.
+
+Music plays from the songbird queue: radio streams through `HttpRequest`,
+everything else through songbird's yt-dlp input. Radio candidates are opened
+in order with 6 s each until one plays, because directory entries are often
+dead. Volume starts at 50 % (under the ceiling) and applies to every queued
+track.
+
 ## Discord specifics
 
 - Discord requires DAVE end-to-end encryption for voice since 1 March 2026.
-  `songbird` 0.6.1 decrypts per user with `davey`; M0 verifies receive on a live
-  channel. Stage channels are exempt from DAVE.
+  `songbird` 0.6.1 always advertises DAVE (`max_dave_protocol_version`) and
+  uses `davey` to encrypt what the bot sends and decrypt each user's packets;
+  there is no switch to turn on. A live channel test is still open. Stage
+  channels are exempt from DAVE.
 - Discord delivers each speaker as a separate stream, and the bot's own output is
   not in it, so no echo cancellation is needed.

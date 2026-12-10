@@ -5,6 +5,8 @@ mod chat;
 mod check_config;
 mod parse;
 mod serve;
+#[cfg(feature = "discord")]
+mod voice;
 
 use clap::{Args, Parser, Subcommand};
 use std::net::SocketAddr;

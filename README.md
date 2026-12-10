@@ -36,11 +36,14 @@ RAM, with speech recognition and synthesis on the Pi itself.
 
 ## Features
 
-- **Lives in Discord voice:** knows who is speaking by their Discord account and
-  answers out loud, with end-to-end encrypted voice (DAVE) supported.
-- **Music like a smart speaker:** «Синтра, включи джаз» starts a jazz station;
+- **Lives in Discord voice:** `/join` (or following the owner) brings it into
+  a voice channel; it knows who is speaking by their Discord account, ignores
+  people `acl.toml` does not list, answers out loud and stops when you talk
+  over it. Voice is end-to-end encrypted (DAVE) through songbird.
+- **Music like a smart speaker:** «Синтра, включи джаз» starts a jazz station
+  from radio-browser.info; YouTube and SoundCloud play through yt-dlp;
   "louder", «чуть тише», «громкость сорок», «следующую» work without waiting for
-  the LLM.
+  the LLM, also as `/play`, `/skip`, `/volume` in any Discord chat.
 - **Russian and English as equals:** grammars, voices and speech models for both.
 - **Runs on a Raspberry Pi 4:** local VAD, speech recognition and synthesis on
   four Cortex-A72 cores; the LLM is any OpenAI-compatible endpoint.
@@ -123,6 +126,12 @@ Let people in through the chat channels: copy
 `[channels]` ([docs/configuration.md](docs/configuration.md#channels)). Telegram
 and Discord bot setup, groups and finding your id:
 [docs/channels.md](docs/channels.md).
+
+In Discord, sit in a voice channel and type `/join`, then say «Синтра, включи
+джаз» or type `/play jazz`. YouTube and SoundCloud need
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) on `PATH`. Speech runs on the
+machine itself through `sintra-speech`, set as `voice.speech_socket`; until
+then a loopback answers with a tone ([docs/voice.md](docs/voice.md)).
 
 Open the web dashboard (Node.js is needed only to build it):
 

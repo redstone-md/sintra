@@ -62,12 +62,14 @@ Read at start; restart after changing it.
 | `listen` | `["wake", "addressed"]` | Active listening modes: `wake`, `addressed`, `open` |
 | `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra and cintra |
 | `volume_ceiling` | `100` | Highest volume a command can set, at most 150 |
+| `speech_socket` | unset | Unix socket of the local speech engine `sintra-speech`; unset means a loopback that logs and answers with a tone ([voice.md](voice.md#speech-port)) |
 
 ## `[music]`
 
 | Key | Default | Description |
 |---|---|---|
 | `sources` | `["radio", "soundcloud", "youtube", "local"]` | Enabled sources; add `spotify` to enable it ([music.md](music.md)) |
+| `ytdlp` | `"yt-dlp"` | Program for YouTube, SoundCloud and links: a name on `PATH` or a full path |
 
 ## `[channels]`
 
@@ -84,6 +86,17 @@ enabled = false
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `false` | Connect when the bot token is set |
+
+`[channels.discord]` also takes the voice settings, read at start:
+
+| Key | Default | Description |
+|---|---|---|
+| `voice` | `true` | Join voice channels, listen and play music ([channels.md](channels.md#voice)) |
+| `voice_auto_join` | `false` | Follow people with the `owner` role in `acl.toml` into the voice channel they join |
+| `voice_idle_minutes` | `5` | Minutes alone in a voice channel before leaving it, at least 1 |
+
+The dashboard does not edit `voice.speech_socket`, `music.ytdlp` or these
+voice keys; saving from it keeps their values from the file.
 
 The bot token is a secret with a fixed name, `TELEGRAM_BOT_TOKEN` or
 `DISCORD_BOT_TOKEN`, read from the environment first and then from

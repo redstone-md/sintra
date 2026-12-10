@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use sintra_media::SourceKind;
+use std::path::PathBuf;
 
 /// When Sintra treats speech in a voice room as meant for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -28,6 +29,10 @@ pub struct VoiceConfig {
     /// Highest volume a command can set, in percent.
     #[serde(default = "default_ceiling")]
     pub volume_ceiling: u8,
+    /// Unix socket of the local `sintra-speech` engine. Unset: a loopback
+    /// stand-in logs audio and answers synthesis with a tone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speech_socket: Option<PathBuf>,
 }
 
 fn default_listen() -> Vec<ListenMode> {
@@ -44,6 +49,7 @@ impl Default for VoiceConfig {
             listen: default_listen(),
             names: Vec::new(),
             volume_ceiling: default_ceiling(),
+            speech_socket: None,
         }
     }
 }
@@ -55,6 +61,14 @@ pub struct MusicConfig {
     /// Enabled sources. Spotify must be listed explicitly; it is off by default.
     #[serde(default = "default_sources")]
     pub sources: Vec<SourceKind>,
+    /// The yt-dlp program for YouTube, SoundCloud and links: a name on
+    /// `PATH` or a full path.
+    #[serde(default = "default_ytdlp")]
+    pub ytdlp: String,
+}
+
+fn default_ytdlp() -> String {
+    "yt-dlp".to_owned()
 }
 
 fn default_sources() -> Vec<SourceKind> {
@@ -70,6 +84,7 @@ impl Default for MusicConfig {
     fn default() -> Self {
         Self {
             sources: default_sources(),
+            ytdlp: default_ytdlp(),
         }
     }
 }

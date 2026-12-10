@@ -44,6 +44,7 @@ async fn a_closed_connection_forwards_nothing() {
         stopping: Arc::new(AtomicBool::new(false)),
         pending: Default::default(),
         registered: AtomicBool::new(false),
+        voice: None,
     };
     handler.forward(&direct_message()).await;
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);

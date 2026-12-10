@@ -7,6 +7,18 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Discord voice (channels): `/join`, `/leave`, following the owner
+  (`voice_auto_join`) and leaving after `voice_idle_minutes` alone; per-user
+  receive mapped from SSRC to the Discord account, listed speakers streamed
+  as 16 kHz frames to the speech port, unknown ones ignored; final
+  transcripts through `VoiceRouter` to fast commands or agent turns with
+  `Modality::Voice`; spoken replies clause by clause with music ducking and
+  barge-in; music queue from radio (with failover between stations) and
+  yt-dlp; `/play`, `/pause`, `/resume`, `/skip`, `/stopmusic`, `/np`,
+  `/queue` and `/volume` as slash and typed commands.
+- Config: `voice.speech_socket`, `music.ytdlp`, and `voice`,
+  `voice_auto_join` and `voice_idle_minutes` in `[channels.discord]`; the
+  dashboard keeps them on save.
 - Music and voice tools: `music.play`, `music.stop`, `music.pause`,
   `music.resume`, `music.skip`, `music.volume`, `music.queue`, `voice.join`
   and `voice.leave` over the `VoiceControl` port, each gated by the

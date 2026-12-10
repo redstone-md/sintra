@@ -50,12 +50,18 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         options.acl.clone(),
     )?;
     let history = runtime.history(options.db.clone())?;
+    // Entered before anything that spawns, such as the speech client.
+    let tokio = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let _entered = tokio.enter();
+    let voice = voice_hub(&runtime)?;
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
     let registry = Arc::new(ChannelRegistry::new());
     let board = Arc::new(ChannelStatusBoard::new());
     let commands = Arc::new(CommandService::new(
-        runtime.agent(),
+        runtime.agent_with_voice(voice_control(&voice)),
         runtime.chain.clone(),
         history,
         ToolGate::new(runtime.acl.policy.clone()),
@@ -68,7 +74,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let supervisor = ChannelSupervisor::new(
         store.clone(),
         runtime.secrets.clone(),
-        channels::factories(),
+        channels::factories(voice),
         Arc::new(host),
         registry,
         board.clone(),
@@ -88,10 +94,33 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         provider_test: ProviderTestService::new(runtime.chain.clone()),
         parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
     };
-    tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()?
-        .block_on(serve(options, services, supervisor))
+    tokio.block_on(serve(options, services, supervisor))
+}
+
+/// The Discord voice hub, when Discord is compiled in and its voice is on.
+#[cfg(feature = "discord")]
+fn voice_hub(runtime: &Runtime) -> anyhow::Result<Option<channels::VoiceHub>> {
+    crate::cli::voice::hub(&runtime.store.get(), &runtime.acl)
+}
+
+#[cfg(not(feature = "discord"))]
+fn voice_hub(_runtime: &Runtime) -> anyhow::Result<Option<channels::VoiceHub>> {
+    Ok(None)
+}
+
+/// The hub as the port the music and voice tools use.
+#[cfg(feature = "discord")]
+fn voice_control(
+    voice: &Option<channels::VoiceHub>,
+) -> Option<Arc<dyn sintra_voice::VoiceControl>> {
+    voice.clone().map(|hub| Arc::new(hub) as _)
+}
+
+#[cfg(not(feature = "discord"))]
+fn voice_control(
+    _voice: &Option<channels::VoiceHub>,
+) -> Option<Arc<dyn sintra_voice::VoiceControl>> {
+    None
 }
 
 async fn serve(

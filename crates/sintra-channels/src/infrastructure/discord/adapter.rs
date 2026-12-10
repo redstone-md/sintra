@@ -5,6 +5,7 @@ use super::error::domain_error;
 use super::handler::Handler;
 use super::mapping::BotIdentity;
 use super::pending::PendingInteractions;
+use super::voice::{self, Live, VoiceHub, parse_voice_handle};
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::caps::Caps;
 use crate::domain::channel::{Channel, InboundSink};
@@ -17,6 +18,7 @@ use serenity::all::{
 };
 use serenity::builder::Builder;
 use sintra_shared::{ChannelId, ConversationId, DomainError};
+use songbird::SerenityInit;
 use std::num::NonZeroU64;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -44,15 +46,18 @@ pub struct DiscordChannel {
     connection: Mutex<Option<Connection>>,
     failure: Arc<Mutex<Option<String>>>,
     pending: Arc<PendingInteractions>,
+    voice: Option<VoiceHub>,
 }
 
 impl DiscordChannel {
     /// Creates a stopped adapter for the bot `token`, answering in guilds to
-    /// `addressing`. Fails only when the HTTP client cannot be built.
+    /// `addressing`, with voice rooms and music when `voice` is set. Fails
+    /// only when the HTTP client cannot be built.
     pub fn new(
         id: ChannelId,
         token: String,
         addressing: GroupAddressing,
+        voice: Option<VoiceHub>,
     ) -> Result<Self, DomainError> {
         Ok(Self {
             id,
@@ -62,6 +67,7 @@ impl DiscordChannel {
             connection: Mutex::new(None),
             failure: Arc::new(Mutex::new(None)),
             pending: Arc::default(),
+            voice,
         })
     }
 
@@ -107,12 +113,18 @@ fn http(token: &str) -> Result<Http, DomainError> {
     Ok(HttpBuilder::new(token).client(client).build())
 }
 
-/// Guild and direct messages with their text. Message Content is privileged:
+/// Guild and direct messages with their text, and for voice the guilds and
+/// voice states (who sits in which channel). Message Content is privileged:
 /// the bot owner switches it on in the developer portal.
-fn intents() -> GatewayIntents {
-    GatewayIntents::GUILD_MESSAGES
+fn intents(voice: bool) -> GatewayIntents {
+    let text = GatewayIntents::GUILD_MESSAGES
         | GatewayIntents::DIRECT_MESSAGES
-        | GatewayIntents::MESSAGE_CONTENT
+        | GatewayIntents::MESSAGE_CONTENT;
+    if voice {
+        text | GatewayIntents::GUILDS | GatewayIntents::GUILD_VOICE_STATES
+    } else {
+        text
+    }
 }
 
 #[async_trait]
@@ -130,6 +142,8 @@ impl Channel for DiscordChannel {
         let (ready, is_ready) = oneshot::channel();
         let stopping = Arc::new(AtomicBool::new(false));
         let gateway_http = http(&self.token)?;
+        let songbird = self.voice.as_ref().map(|_| voice::songbird());
+        let host = sink.clone();
         let authorized = tokio::time::timeout(AUTHORIZE_WAIT, async {
             let me = self.http.get_current_user().await?;
             tracing::info!(channel = %self.id, bot = %me.name, "discord bot authorized");
@@ -144,14 +158,28 @@ impl Channel for DiscordChannel {
                 stopping: stopping.clone(),
                 pending: self.pending.clone(),
                 registered: AtomicBool::new(false),
+                voice: self.voice.clone(),
             };
-            ClientBuilder::new_with_http(gateway_http, intents())
-                .event_handler(handler)
-                .await
+            let builder = ClientBuilder::new_with_http(gateway_http, intents(songbird.is_some()))
+                .event_handler(handler);
+            match &songbird {
+                Some(songbird) => builder.register_songbird_with(songbird.clone()).await,
+                None => builder.await,
+            }
         })
         .await
         .map_err(|_| DomainError::unavailable("Discord did not answer in time"))?;
         let client = authorized.map_err(|e| domain_error(&e))?;
+        if let (Some(hub), Some(songbird)) = (&self.voice, songbird) {
+            hub.attach(Live {
+                songbird,
+                http: self.http.clone(),
+                cache: client.cache.clone(),
+                sink: host,
+                channel: self.id.clone(),
+                client: voice::stream_client()?,
+            });
+        }
         *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
         let (connection, ended) =
             Connection::spawn(self.id.clone(), client, self.failure.clone(), stopping);
@@ -173,6 +201,13 @@ impl Channel for DiscordChannel {
     }
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
+        // A reply to a spoken turn is spoken back in its voice channel.
+        if let (Some(hub), Some((guild, user))) = (
+            &self.voice,
+            message.reply_handle.as_deref().and_then(parse_voice_handle),
+        ) {
+            return hub.speak(guild, user, &message.text).await;
+        }
         let deferred = message
             .reply_handle
             .as_deref()
@@ -205,6 +240,9 @@ impl Channel for DiscordChannel {
     }
 
     async fn stop(&self) -> Result<(), DomainError> {
+        if let Some(hub) = &self.voice {
+            hub.detach().await;
+        }
         if let Some(connection) = self.replace_connection(None) {
             connection.close().await;
         }

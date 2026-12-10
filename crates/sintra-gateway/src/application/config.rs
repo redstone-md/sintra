@@ -50,7 +50,8 @@ impl ConfigService {
     }
 
     /// Validates, saves and applies a new configuration.
-    pub fn update(&self, config: Config) -> Result<ConfigDto, GatewayError> {
+    pub fn update(&self, mut config: Config) -> Result<ConfigDto, GatewayError> {
+        config.keep_file_only(&self.store.get());
         self.store.replace(config).map_err(|error| match error {
             ConfigError::Invalid(_) | ConfigError::Parse(_) => {
                 GatewayError::InvalidConfig(error.to_string())

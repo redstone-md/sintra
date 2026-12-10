@@ -19,6 +19,7 @@ sintra-config.workspace = true
 sintra-identity.workspace = true
 sintra-host.workspace = true
 sintra-llm.workspace = true
+sintra-media.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
 sintra-voice.workspace = true

@@ -7,3 +7,4 @@ pub mod event;
 pub mod factory;
 pub mod menu;
 pub mod split;
+pub mod voice_menu;

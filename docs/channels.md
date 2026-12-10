@@ -148,7 +148,8 @@ The adapter (feature `discord`) connects to the Discord gateway through
 serenity over rustls. Like Telegram, it needs only outbound HTTPS and
 WebSocket connections to `discord.com` and `gateway.discord.gg`; no public
 address or open port. It reads text in guild channels, threads and direct
-messages; voice is planned separately ([voice.md](voice.md)).
+messages, and with `[channels.discord] voice = true` (the default) it joins
+voice channels, listens and plays music ([voice](#voice)).
 
 1. Open the [Discord developer portal](https://discord.com/developers/applications),
    choose **New Application** and name it.
@@ -160,7 +161,8 @@ messages; voice is planned separately ([voice.md](voice.md)).
 3. Invite the bot: on **OAuth2**, URL Generator, tick the scopes `bot` and
    `applications.commands` and the
    permissions **Send Messages** and **Read Message History** (add **Send
-   Messages in Threads** to be answered in threads), open the generated URL and
+   Messages in Threads** to be answered in threads, and **Connect** and
+   **Speak** for voice), open the generated URL and
    pick your server. The bot needs to see the channel too, so check
    **View Channels** if the channel is private.
 4. Give Sintra the token as `DISCORD_BOT_TOKEN`, in the environment or in the
@@ -187,6 +189,44 @@ at once (Discord shows "thinking"), passed to Sintra as `/<name> <argument>`,
 and the answer replaces the "thinking" note; a long answer continues in
 follow-up messages. Slash commands from accounts `acl.toml` does not list get
 no answer, so Discord shows them that the application did not respond.
+
+### Voice
+
+With voice on, the adapter also asks for the `GUILDS` and
+`GUILD_VOICE_STATES` intents (not privileged) and registers these commands
+next to the chat menu:
+
+| Command | Does |
+|---|---|
+| `/join`, `/leave` | Join your voice channel, leave it |
+| `/play <query>` | Play a genre (internet radio), artist, track or link; joins your channel if needed |
+| `/pause`, `/resume`, `/skip`, `/stopmusic` | Transport; `/stopmusic` clears the queue (`/stop` stays "stop the answer") |
+| `/np`, `/queue` | What is playing, the queue |
+| `/volume <level>` | `40`, `+10`, `-10`, `mute`, `unmute`; capped by `voice.volume_ceiling` |
+
+The same commands typed as messages (`/play джаз`) work in any text channel
+or direct message: Sintra finds the voice channel you sit in. They run at
+once, without the LLM, and only for accounts `acl.toml` allows the matching
+capability (`voice.join`, `music.play`, ...) with a plain allow; strangers
+get no answer. The LLM has the same actions as tools.
+
+In the voice channel Sintra listens to each person separately. Speakers
+`acl.toml` does not list are ignored and never streamed to the speech
+engine. A phrase that calls Sintra by name («Синтра, включи джаз»), or
+follows the wake word or a bare «Синтра», goes through the fast path
+(music, volume, transport) or becomes an agent turn whose reply is spoken.
+Music is ducked to a quarter while Sintra speaks, and talking over the
+reply stops it.
+
+Sintra leaves a voice channel after `voice_idle_minutes` (default 5) with
+nobody but bots in it. With `voice_auto_join = true` it follows people with
+the `owner` role in `acl.toml` into the voice channel they join.
+
+Without `voice.speech_socket` a loopback stands in for the speech engine: it
+logs who is streamed and answers each reply with a short tone, so joining,
+music and commands can be tried before the local models are installed. If
+speech synthesis is unavailable, spoken replies are posted in the voice
+channel's chat instead.
 
 ### Your Discord id
 

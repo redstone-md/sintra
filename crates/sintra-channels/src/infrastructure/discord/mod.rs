@@ -1,4 +1,5 @@
-//! Discord text adapter (feature `discord`): the serenity gateway over rustls.
+//! Discord adapter (feature `discord`): the serenity gateway over rustls for
+//! text, and songbird for voice and music.
 
 mod adapter;
 mod commands;
@@ -8,6 +9,9 @@ mod factory;
 mod handler;
 mod mapping;
 mod pending;
+mod voice;
+mod voice_commands;
 
 pub use adapter::DiscordChannel;
 pub use factory::{DISCORD, DiscordFactory};
+pub use voice::{VoiceHub, VoiceSettings};

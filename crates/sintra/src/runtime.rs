@@ -5,7 +5,8 @@ use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{LiveChain, ProviderFactory};
-use sintra_tools::{ToolRegistry, register_builtin};
+use sintra_tools::{ToolRegistry, register_builtin, register_voice};
+use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -62,8 +63,16 @@ impl Runtime {
     /// The agent with the built-in tools behind the access policy, limited by
     /// `[agent]` as configured at start.
     pub fn agent(&self) -> Agent {
+        self.agent_with_voice(None)
+    }
+
+    /// The agent, with the music and voice tools when `voice` is set.
+    pub fn agent_with_voice(&self, voice: Option<Arc<dyn VoiceControl>>) -> Agent {
         let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
         register_builtin(&mut tools);
+        if let Some(voice) = voice {
+            register_voice(&mut tools, voice);
+        }
         let config = self.store.get().agent;
         let options = AgentOptions {
             max_tool_rounds: config.max_tool_rounds,

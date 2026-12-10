@@ -84,6 +84,18 @@ impl Config {
         Self::from_toml(&text)
     }
 
+    /// Copies the settings the dashboard does not edit from `current`, so a
+    /// save from the dashboard keeps them: the speech socket, yt-dlp and the
+    /// Discord voice switches.
+    pub fn keep_file_only(&mut self, current: &Config) {
+        self.voice.speech_socket = current.voice.speech_socket.clone();
+        self.music.ytdlp = current.music.ytdlp.clone();
+        let discord = &mut self.channels.discord;
+        discord.voice = current.channels.discord.voice;
+        discord.voice_auto_join = current.channels.discord.voice_auto_join;
+        discord.voice_idle_minutes = current.channels.discord.voice_idle_minutes;
+    }
+
     /// Checks that the values are consistent.
     pub fn validate(&self) -> Result<(), ConfigError> {
         if self.llm.providers.is_empty() {
@@ -114,6 +126,16 @@ impl Config {
                 "voice.volume_ceiling must be at most {}",
                 Self::MAX_VOLUME
             )));
+        }
+        if self.music.ytdlp.trim().is_empty() {
+            return Err(ConfigError::Invalid(
+                "music.ytdlp must name a program".into(),
+            ));
+        }
+        if self.channels.discord.voice_idle_minutes == 0 {
+            return Err(ConfigError::Invalid(
+                "channels.discord.voice_idle_minutes must be at least 1".into(),
+            ));
         }
         if self.voice.listen.is_empty() {
             return Err(ConfigError::Invalid(

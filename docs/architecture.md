@@ -49,11 +49,11 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-identity` | Principals, roles, assurance, `acl.toml` (`Acl`: policy and `Directory` of people), `ToolGate` |
 | `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback, HTTP adapters (OpenAI-compatible, Anthropic), `LiveChain` |
 | `sintra-agent` | Agent loop over the chain and the tool registry, `HistoryStore` port with in-memory and SQLite history |
-| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`) |
-| `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting, group addressing (`GroupAddressing`), the native command menu (`COMMAND_MENU`); the Telegram and Discord adapters and their member-count cache in `infrastructure/`, behind the `telegram` and `discord` features |
+| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`; `music.*` and `voice.*` over `VoiceControl`) |
+| `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting, group addressing (`GroupAddressing`), the native command menus (`COMMAND_MENU`, `VOICE_MENU`); the Telegram and Discord adapters and their member-count cache in `infrastructure/`, behind the `telegram` and `discord` features; Discord voice rooms, music and spoken replies (`VoiceHub`, songbird) |
 | `sintra-host` | `ChannelHost` (channel message to agent turn to reply), `CommandService` (slash commands, per-conversation cancellation and model choice, shared with the dashboard), `ChannelSupervisor`, channel status |
-| `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
-| `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
+| `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, `MusicCatalog`, genre dictionary; `RadioBrowser` and `YtDlp` sources |
+| `sintra-voice` | Addressing by name, fast-path grammars for music and volume, `VoiceRouter`, `VoiceCommand` and the `VoiceControl` port, the `SpeechPort` with `LoopbackSpeech` and `SocketSpeech`, `SpeakerPipeline` (48 kHz stereo to 16 kHz mono frames) |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
 | `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |
@@ -155,7 +155,9 @@ once:
 
 1. `songbird` delivers decoded audio per speaker. The voice gateway maps each
    SSRC to a Discord user id, so the speaker is known with `Assurance::Account`.
-2. The core resamples to 16 kHz and streams 20 ms frames to `sintra-speech`.
+2. The core downmixes and resamples to 16 kHz mono (`rubato`) and streams
+   20 ms frames to `sintra-speech` through the `SpeechPort`. Details:
+   [voice.md](voice.md#discord-voice-pipeline).
 3. `sintra-speech` runs VAD, keyword spotting and streaming STT, and returns
    `Activity`, `Wake`, `Partial` and `Final` events.
 4. `Addressing` decides whether the phrase was meant for Sintra (see listening

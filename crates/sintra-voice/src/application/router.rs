@@ -41,6 +41,11 @@ impl VoiceRouter {
         }
     }
 
+    /// The active listening modes.
+    pub fn modes(&self) -> ListenModes {
+        self.modes
+    }
+
     /// The decision for a final transcript. `armed` is true when the speaker
     /// said the wake word or the bare name just before.
     pub fn decide(&self, transcript: &str, armed: bool) -> VoiceDecision {

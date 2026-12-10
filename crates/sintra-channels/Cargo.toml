@@ -12,8 +12,12 @@ sintra-shared.workspace = true
 async-trait.workspace = true
 serde.workspace = true
 sintra-voice.workspace = true
+sintra-media.workspace = true
 reqwest-serenity = { workspace = true, optional = true }
 serenity = { workspace = true, optional = true }
+songbird = { workspace = true, optional = true }
+# Only to switch on the codecs songbird decodes music with.
+symphonia = { workspace = true, optional = true }
 teloxide = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true, features = ["sync", "time"] }
 tracing = { workspace = true, optional = true }
@@ -26,8 +30,9 @@ tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "test-ut
 default = []
 # Telegram bot adapter (teloxide, long polling, rustls only).
 telegram = ["dep:teloxide", "dep:tokio", "dep:tracing"]
-# Discord text adapter (serenity gateway, rustls only).
-discord = ["dep:serenity", "dep:reqwest-serenity", "dep:tokio", "dep:tracing"]
+# Discord adapter: text over the serenity gateway, voice and music with
+# songbird (DAVE through davey); rustls only.
+discord = ["dep:serenity", "dep:songbird", "dep:symphonia", "dep:reqwest-serenity", "dep:tokio", "dep:tracing"]
 
 [lints]
 workspace = true
