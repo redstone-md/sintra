@@ -4818,6 +4818,7 @@ dependencies = [
  "serde_json",
  "sintra-identity",
  "sintra-llm",
+ "sintra-memory",
  "sintra-shared",
  "sintra-tools",
  "tempfile",
@@ -4972,6 +4973,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "sintra-memory"
+version = "0.2.0"
+dependencies = [
+ "async-trait",
+ "jiff 1.1.1",
+ "serde",
+ "sintra-config",
+ "sintra-shared",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "sintra-shared"
 version = "0.2.0"
 dependencies = [
@@ -5025,14 +5039,17 @@ dependencies = [
  "fend-core",
  "jiff 1.1.1",
  "reqwest 0.13.5",
+ "rustls 0.23.48",
  "serde",
  "serde_json",
  "sintra-config",
  "sintra-identity",
  "sintra-llm",
  "sintra-media",
+ "sintra-memory",
  "sintra-shared",
  "sintra-voice",
+ "tempfile",
  "tokio",
  "tracing",
  "url",

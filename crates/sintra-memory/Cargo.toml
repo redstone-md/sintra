@@ -1,0 +1,22 @@
+[package]
+name = "sintra-memory"
+description = "Long-term memory of Sintra: facts and profiles kept per person, recalled into the prompt."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-config.workspace = true
+sintra-shared.workspace = true
+async-trait.workspace = true
+jiff.workspace = true
+serde.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true
