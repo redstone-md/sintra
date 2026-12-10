@@ -7,13 +7,14 @@ use crate::infrastructure::models::store::ModelStore;
 use crate::infrastructure::sherpa::load_engines;
 use sintra_speech_protocol::Endpoint;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
 /// Loads the models and serves until Ctrl-C or SIGTERM.
 pub fn run(
     mut settings: Settings,
+    config_path: &Path,
     socket: Option<PathBuf>,
     tcp: Option<SocketAddr>,
 ) -> anyhow::Result<()> {
@@ -31,8 +32,9 @@ pub fn run(
         voices = ?engines.tts.loaded(),
         "models loaded"
     );
-    let server = SpeechServer::new(engines);
     super::runtime()?.block_on(async move {
+        // The gRPC channel of a final pass needs the runtime to exist.
+        let server = SpeechServer::new(engines, super::cloud::final_pass(config_path)?);
         let unix = Endpoint::Unix(settings.socket.clone());
         let unix_listener = unix.bind().await?;
         tracing::info!(endpoint = %unix, "listening");
