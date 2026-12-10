@@ -228,6 +228,12 @@ impl VoiceHub {
         });
     }
 
+    /// The play request a chat message addressed to the assistant makes,
+    /// read by the voice fast-path grammar.
+    pub(crate) fn typed_play(&self, text: &str) -> Option<sintra_media::MusicQuery> {
+        self.inner.settings.router.typed_play(text)
+    }
+
     /// People in `user`'s voice channel, at least 1: the audience of a command.
     pub(crate) fn audience(&self, user: UserId) -> usize {
         self.live()

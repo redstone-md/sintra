@@ -1,19 +1,11 @@
 //! Songbird inputs for music tracks and synthesized speech.
 
+use super::pipe::FfmpegYtDlp;
 use sintra_media::{SourceKind, Track};
 use songbird::input::codecs::{get_codec_registry, get_probe};
-use songbird::input::{
-    AudioStream, AudioStreamError, AuxMetadata, ChildContainer, Compose, HttpRequest, Input,
-    RawAdapter, YoutubeDl,
-};
+use songbird::input::{HttpRequest, Input, RawAdapter};
 use std::io::Cursor;
-use std::process::{Command, Stdio};
 use std::time::Duration;
-use symphonia::core::io::{MediaSource, ReadOnlySource};
-
-/// Sample rate and channel count ffmpeg decodes music to for songbird.
-const MUSIC_RATE: u32 = 48_000;
-const MUSIC_CHANNELS: u32 = 2;
 
 /// A lazy input for a track: radio streams are fetched directly, everything
 /// else goes through yt-dlp and ffmpeg when playback starts, `start` into it.
@@ -25,123 +17,12 @@ fn music(
 ) -> Input {
     match track.source {
         SourceKind::Radio => HttpRequest::new(client, track.locator.clone()).into(),
-        _ => Input::Lazy(Box::new(FfmpegYtDlp {
+        _ => Input::Lazy(Box::new(FfmpegYtDlp::new(
             ytdlp,
             client,
-            locator: track.locator.clone(),
+            track.locator.clone(),
             start,
-            metadata: None,
-        })),
-    }
-}
-
-/// yt-dlp piped through ffmpeg into songbird's raw f32 PCM format.
-///
-/// SoundCloud serves AAC as multi-frame ADTS HLS segments. Symphonia accepts
-/// only one AAC frame in an ADTS packet, so songbird's own yt-dlp/HLS input
-/// rejects those tracks before the first sound. ffmpeg handles the same HLS
-/// correctly; decoding it here also normalizes every catalog source to PCM.
-struct FfmpegYtDlp {
-    ytdlp: &'static str,
-    client: reqwest_serenity::Client,
-    locator: String,
-    /// Where to begin, for a track resumed after a restart.
-    start: Duration,
-    metadata: Option<AuxMetadata>,
-}
-
-impl FfmpegYtDlp {
-    fn fail(message: impl Into<String>) -> AudioStreamError {
-        AudioStreamError::Fail(message.into().into())
-    }
-}
-
-#[async_trait::async_trait]
-impl Compose for FfmpegYtDlp {
-    fn create(&mut self) -> Result<AudioStream<Box<dyn MediaSource>>, AudioStreamError> {
-        Err(AudioStreamError::Unsupported)
-    }
-
-    async fn create_async(
-        &mut self,
-    ) -> Result<AudioStream<Box<dyn MediaSource>>, AudioStreamError> {
-        let mut download = Command::new(self.ytdlp)
-            .args([
-                "--ignore-config",
-                "--no-progress",
-                "--no-warnings",
-                "-f",
-                "ba[abr>0][vcodec=none]/best",
-                "--no-playlist",
-                "-o",
-                "-",
-                "--",
-            ])
-            .arg(&self.locator)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(|e| Self::fail(format!("cannot start yt-dlp: {e}")))?;
-        let Some(stdout) = download.stdout.take() else {
-            let _ = download.kill();
-            return Err(Self::fail("yt-dlp did not expose its output"));
-        };
-        let mut decoder = Command::new("ffmpeg");
-        decoder.args(["-hide_banner", "-loglevel", "error"]);
-        if !self.start.is_zero() {
-            // On a pipe ffmpeg decodes up to the position and drops it, which
-            // is far quicker than real time and needs no seekable source.
-            decoder.args(["-ss", &format!("{:.3}", self.start.as_secs_f64())]);
-        }
-        let decoder = decoder
-            .args([
-                "-i",
-                "pipe:0",
-                "-vn",
-                "-f",
-                "f32le",
-                "-acodec",
-                "pcm_f32le",
-                "-ac",
-                "2",
-                "-ar",
-                "48000",
-                "pipe:1",
-            ])
-            .stdin(Stdio::from(stdout))
-            .stdout(Stdio::piped())
-            .spawn();
-        let decoder = match decoder {
-            Ok(decoder) => decoder,
-            Err(error) => {
-                let _ = download.kill();
-                let _ = download.wait();
-                return Err(Self::fail(format!("cannot start ffmpeg: {error}")));
-            }
-        };
-        // The last child is the byte source; killing it closes yt-dlp's pipe too.
-        let children = ChildContainer::new(vec![download, decoder]);
-        let source = ReadOnlySource::new(children);
-        let pcm = RawAdapter::new(source, MUSIC_RATE, MUSIC_CHANNELS);
-        Ok(AudioStream {
-            input: Box::new(pcm),
-        })
-    }
-
-    fn should_create_async(&self) -> bool {
-        true
-    }
-
-    async fn aux_metadata(&mut self) -> Result<AuxMetadata, AudioStreamError> {
-        if let Some(metadata) = &self.metadata {
-            return Ok(metadata.clone());
-        }
-        let mut query =
-            YoutubeDl::new_ytdl_like(self.ytdlp, self.client.clone(), self.locator.clone())
-                .user_args(vec!["--ignore-config".into()]);
-        let metadata = query.aux_metadata().await?;
-        self.metadata = Some(metadata.clone());
-        Ok(metadata)
+        ))),
     }
 }
 

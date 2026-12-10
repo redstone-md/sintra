@@ -62,6 +62,10 @@ backon = { version = "1.7.0", default-features = false, features = ["std", "toki
 reqwest-serenity = { package = "reqwest", version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 serenity = { version = "0.12.5", default-features = false, features = ["client", "gateway", "model", "cache", "voice", "rustls_backend"] }
 songbird = { version = "0.6.1", features = ["receive", "builtin-queue"] }
+# Folds Cyrillic and Latin titles to ASCII for matching search results.
+deunicode = "1.6.2"
+# Decodes entities in the Spotify page metadata that links resolve through.
+html-escape = "0.3.1"
 # Same major as songbird's resampler, so one copy is compiled.
 rubato = "0.16.2"
 # WAV files for `sintra voice-test`.

@@ -4,6 +4,8 @@ use crate::application::fast_path::FastPath;
 use crate::domain::addressing::Addressing;
 use crate::domain::intent::FastIntent;
 use crate::domain::listen::ListenModes;
+use crate::domain::normalize::normalize;
+use sintra_media::MusicQuery;
 
 /// The outcome for one transcript.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,6 +75,25 @@ impl VoiceRouter {
     }
 }
 
+impl VoiceRouter {
+    /// A play request typed in a chat and already addressed to the assistant
+    /// ("включи 9 грамм тень", "play lofi"), read by the same grammar as
+    /// speech. Only play commands qualify: other typed phrases go to the
+    /// agent. A link keeps its exact spelling, which normalizing would lose.
+    pub fn typed_play(&self, text: &str) -> Option<MusicQuery> {
+        let FastIntent::Play(mut query) = self.fast_path.parse(&normalize(text))? else {
+            return None;
+        };
+        if let Some(link) = text
+            .split_whitespace()
+            .find(|w| w.starts_with("https://") || w.starts_with("http://"))
+        {
+            query.text = link.to_owned();
+        }
+        Some(query)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{VoiceDecision, VoiceRouter};
@@ -135,5 +156,22 @@ mod tests {
             router(wake_only).decide("синтра стоп", false),
             VoiceDecision::Ignore
         );
+    }
+
+    #[test]
+    fn typed_play_requests_skip_the_agent() {
+        let r = router(ListenModes::default());
+        assert_eq!(
+            r.typed_play("Включи 9 грамм тень"),
+            Some(sintra_media::MusicQuery::new("9 грамм тень"))
+        );
+        let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=X";
+        assert_eq!(
+            r.typed_play(&format!("поставь {link}")),
+            Some(sintra_media::MusicQuery::new(link))
+        );
+        assert_eq!(r.typed_play("погромче"), None);
+        assert_eq!(r.typed_play("включи свет"), None);
+        assert_eq!(r.typed_play("какая погода"), None);
     }
 }

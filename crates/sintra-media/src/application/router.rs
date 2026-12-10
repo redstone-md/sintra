@@ -1,64 +1,86 @@
-//! Chooses which sources to try for a request, in order.
+//! Chooses which sources to try for a request, in order, and what to ask each.
 
-use crate::domain::genre::GenreDictionary;
 use crate::domain::query::{MusicQuery, SourceKind};
+use crate::domain::request::RequestKind;
 use crate::domain::source::MusicSource;
 use std::sync::Arc;
 
-/// Orders the registered sources for a query.
+/// Orders the registered sources for a request.
 ///
 /// - A source the user named ("на радио", "from soundcloud") is the only candidate.
 /// - A URL goes to the URL source.
-/// - A genre or mood ("включи джаз") prefers endless streams: radio first.
-/// - Anything else is a specific artist or track: catalogue sources first.
+/// - A genre or mood ("включи джаз") prefers endless streams: radio first,
+///   then a catalogue search for a mix of it.
+/// - A genre with a modifier ("реп классика") is a catalogue search for a mix.
+/// - Anything else is a specific artist or track: catalogue sources in the
+///   order `[music] sources` lists them.
 pub struct SourceRouter {
     sources: Vec<Arc<dyn MusicSource>>,
-    genre_order: Vec<SourceKind>,
-    track_order: Vec<SourceKind>,
-    genres: GenreDictionary,
 }
 
+/// Sources that search a catalogue of tracks rather than stations or links.
+const CATALOGUES: [SourceKind; 4] = [
+    SourceKind::SoundCloud,
+    SourceKind::YouTube,
+    SourceKind::Spotify,
+    SourceKind::Local,
+];
+
 impl SourceRouter {
-    /// Default order for genre and mood requests.
-    pub const GENRE_ORDER: [SourceKind; 4] = [
-        SourceKind::Radio,
-        SourceKind::Spotify,
-        SourceKind::SoundCloud,
-        SourceKind::YouTube,
-    ];
-
-    /// Default order for a specific artist, album or track.
-    pub const TRACK_ORDER: [SourceKind; 4] = [
-        SourceKind::Spotify,
-        SourceKind::SoundCloud,
-        SourceKind::YouTube,
-        SourceKind::Local,
-    ];
-
-    /// Creates a router over the enabled sources with the default orders.
+    /// Creates a router over the enabled sources, in configured order.
     pub fn new(sources: Vec<Arc<dyn MusicSource>>) -> Self {
-        Self {
-            sources,
-            genre_order: Self::GENRE_ORDER.to_vec(),
-            track_order: Self::TRACK_ORDER.to_vec(),
-            genres: GenreDictionary,
-        }
+        Self { sources }
     }
 
-    /// Sources to try for the query, best first. Empty when nothing can serve it.
-    pub fn route(&self, query: &MusicQuery) -> Vec<Arc<dyn MusicSource>> {
-        let order: &[SourceKind] = match query.source {
-            Some(kind) => &[kind],
-            None if query.is_url() => &[SourceKind::Url],
-            None if self.genres.is_genre(&query.text) => &self.genre_order,
-            None => &self.track_order,
+    /// Each source to try for a request of `kind`, best first, with the
+    /// query it is asked. Empty when nothing can serve it.
+    pub fn plan(
+        &self,
+        query: &MusicQuery,
+        kind: &RequestKind,
+    ) -> Vec<(Arc<dyn MusicSource>, MusicQuery)> {
+        let with_text = |text: &str| MusicQuery {
+            text: text.to_owned(),
+            source: query.source,
         };
-        order
-            .iter()
-            .filter_map(|kind| self.sources.iter().find(|s| s.kind() == *kind))
-            .filter(|s| s.accepts(query))
-            .cloned()
+        self.sources_for(query, kind)
+            .into_iter()
+            .map(|source| {
+                let radio = source.kind() == SourceKind::Radio;
+                let asked = match kind {
+                    RequestKind::Station { tag } if radio => with_text(tag),
+                    RequestKind::Station { tag } => with_text(&format!("{tag} mix")),
+                    RequestKind::Mix { genre, .. } if radio => with_text(genre),
+                    RequestKind::Mix { search, .. } => with_text(search),
+                    RequestKind::Generic => with_text(""),
+                    RequestKind::Link | RequestKind::Specific => query.clone(),
+                };
+                (source, asked)
+            })
+            .filter(|(source, asked)| source.accepts(asked))
             .collect()
+    }
+
+    fn sources_for(&self, query: &MusicQuery, kind: &RequestKind) -> Vec<Arc<dyn MusicSource>> {
+        let by_kind = |kind: SourceKind| self.sources.iter().filter(move |s| s.kind() == kind);
+        let catalogues = || {
+            self.sources
+                .iter()
+                .filter(|s| CATALOGUES.contains(&s.kind()))
+        };
+        match (query.source, kind) {
+            (Some(named), _) => by_kind(named).cloned().collect(),
+            (None, RequestKind::Link) => by_kind(SourceKind::Url).cloned().collect(),
+            (None, RequestKind::Station { .. } | RequestKind::Generic) => {
+                by_kind(SourceKind::Radio)
+                    .chain(catalogues())
+                    .cloned()
+                    .collect()
+            }
+            (None, RequestKind::Mix { .. } | RequestKind::Specific) => {
+                catalogues().cloned().collect()
+            }
+        }
     }
 }
 
@@ -76,8 +98,8 @@ mod tests {
         fn kind(&self) -> SourceKind {
             self.0
         }
-        fn accepts(&self, _: &MusicQuery) -> bool {
-            true
+        fn accepts(&self, q: &MusicQuery) -> bool {
+            self.0 == SourceKind::Radio || !q.text.is_empty()
         }
         async fn search(&self, _: &MusicQuery, _: usize) -> Result<Vec<Track>, DomainError> {
             Ok(Vec::new())
@@ -94,7 +116,8 @@ mod tests {
     }
 
     fn kinds(r: &SourceRouter, q: MusicQuery) -> Vec<SourceKind> {
-        r.route(&q).iter().map(|s| s.kind()).collect()
+        let kind = crate::domain::genre::GenreDictionary.classify(&q.text);
+        r.plan(&q, &kind).iter().map(|(s, _)| s.kind()).collect()
     }
 
     #[test]
@@ -108,6 +131,19 @@ mod tests {
             kinds(&r, MusicQuery::new("кино группа крови")),
             [SourceKind::SoundCloud]
         );
+        assert_eq!(
+            kinds(&r, MusicQuery::new("реп классика")),
+            [SourceKind::SoundCloud]
+        );
+    }
+
+    #[test]
+    fn each_source_is_asked_in_its_own_terms() {
+        let r = router(&[SourceKind::Radio, SourceKind::YouTube]);
+        let q = MusicQuery::new("джаз");
+        let kind = crate::domain::genre::GenreDictionary.classify(&q.text);
+        let asked: Vec<String> = r.plan(&q, &kind).into_iter().map(|(_, q)| q.text).collect();
+        assert_eq!(asked, ["jazz", "jazz mix"]);
     }
 
     #[test]

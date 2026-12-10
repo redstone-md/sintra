@@ -1,8 +1,9 @@
 //! The music queue, volume and ducking of a room.
 
 use super::Room;
-use super::inputs;
-use sintra_media::{MusicQuery, Track as Found};
+use super::requests::{Found, REPEAT_WINDOW};
+use sintra_media::MusicQuery;
+use sintra_media::domain::recent::Recent;
 use sintra_shared::DomainError;
 use sintra_voice::{SavedTrack, VoiceReport, VolumeChange};
 use songbird::tracks::{Track, TrackHandle, TrackQueue};
@@ -13,12 +14,16 @@ use std::time::Duration;
 /// A track id as a plain integer, so no uuid dependency is needed.
 type Uuid = u128;
 
-/// Volume state of a room.
+/// Volume and queue state of a room.
 pub(super) struct Mix {
     level: u8,
     muted_from: Option<u8>,
     ducked: bool,
     titles: HashMap<Uuid, String>,
+    /// The last request that found something, repeated by "включи музыку".
+    pub last_request: Option<MusicQuery>,
+    /// Tracks queued per person lately, so a repeated request adds one.
+    pub recent_tracks: Recent<(u64, String)>,
 }
 
 impl Mix {
@@ -33,10 +38,14 @@ impl Mix {
             muted_from: None,
             ducked: false,
             titles: HashMap::new(),
+            last_request: None,
+            recent_tracks: Recent::new(REPEAT_WINDOW),
         }
     }
 
-    /// Gain songbird applies to music tracks.
+    /// Gain songbird applies to music tracks: the level as a linear
+    /// amplitude factor, so 30 % is 0.3, and a quarter of it while the
+    /// assistant speaks.
     pub fn gain(&self) -> f32 {
         let base = f32::from(self.level) / 100.0;
         if self.ducked { base * Self::DUCK } else { base }
@@ -104,53 +113,37 @@ impl Room {
         self.mix.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    /// Finds the query and queues the first candidate.
-    pub(super) async fn play(&self, query: MusicQuery) -> Result<VoiceReport, DomainError> {
-        let found = self.settings.catalog.find(&query).await?;
-        let title = self.enqueue(found, Duration::ZERO).await?;
-        let position = self.queue().await.len();
-        Ok(if position <= 1 {
-            VoiceReport::Playing(title)
-        } else {
-            VoiceReport::Queued(title)
-        })
-    }
-
-    /// Queues the first of `candidates` that plays, `start` into it, and
-    /// returns its title.
-    pub(super) async fn enqueue(
-        &self,
-        candidates: Vec<Found>,
-        start: Duration,
-    ) -> Result<String, DomainError> {
-        let (track, mut input) = inputs::first_playable(
-            candidates,
-            self.live.client.clone(),
-            self.settings.ytdlp,
-            start,
-        )
-        .await
-        .ok_or_else(|| DomainError::unavailable("none of the found streams plays"))?;
-        let preload = inputs::preload_time(&mut input)
-            .await
-            .map(|at| at.saturating_sub(start));
-        let gain = self.mix().gain();
-        // Not `enqueue`: it runs yt-dlp for metadata while holding the call
-        // lock, which would stall speech, ducking and voice ticks meanwhile.
-        let handle = self
-            .call
-            .lock()
-            .await
-            .enqueue_with_preload(Track::new(input).volume(gain), preload);
+    /// Queues an opened track, `start` into it, and reports whether it
+    /// plays now.
+    pub(super) async fn enqueue(&self, found: Found, start: Duration) -> VoiceReport {
+        let Found {
+            track,
+            input,
+            preload,
+        } = found;
+        let handle = {
+            let mut call = self.call.lock().await;
+            // The gain is read under the call lock, as `apply_gain` does, so
+            // a duck ending meanwhile cannot leave this track ducked.
+            let gain = self.mix().gain();
+            // Not `enqueue`: it runs yt-dlp for metadata while holding the
+            // call lock, which would stall speech, ducking and voice ticks.
+            call.enqueue_with_preload(Track::new(input).volume(gain), preload)
+        };
         let _ = handle.add_event(
             Event::Track(TrackEvent::Error),
             TrackFailed(track.title.clone()),
         );
         self.mix().titles.insert(key(&handle), track.title.clone());
         tracing::info!(guild = %self.guild, source = ?track.source, "queued a track");
-        let title = track.title.clone();
+        let position = self.queue().await.len();
+        let report = if position <= 1 {
+            VoiceReport::Playing(track.title.clone())
+        } else {
+            VoiceReport::Queued(track.title.clone())
+        };
         self.track_queued(&handle, SavedTrack::Resolved(track), start);
-        Ok(title)
+        report
     }
 
     pub(super) async fn pause(&self) -> Result<VoiceReport, DomainError> {
@@ -164,6 +157,7 @@ impl Room {
     }
 
     pub(super) async fn stop(&self) -> Result<VoiceReport, DomainError> {
+        self.requests.clear();
         self.queue().await.stop();
         self.mix().titles.clear();
         Ok(VoiceReport::Stopped)
@@ -180,7 +174,20 @@ impl Room {
         self.queue().await.current().map(|h| self.title(&h))
     }
 
-    pub(super) async fn titles(&self) -> Vec<String> {
+    /// Titles found, the current one first, and requests still searched.
+    pub(super) async fn queue_report(&self) -> VoiceReport {
+        VoiceReport::Queue {
+            titles: self.titles().await,
+            searching: self
+                .requests
+                .queries()
+                .into_iter()
+                .map(|q| q.text)
+                .collect(),
+        }
+    }
+
+    async fn titles(&self) -> Vec<String> {
         let handles = self.queue().await.current_queue();
         let mut mix = self.mix();
         // Forget titles of tracks that have ended.
@@ -210,8 +217,9 @@ impl Room {
     }
 
     async fn apply_gain(&self) {
+        let call = self.call.lock().await;
         let gain = self.mix().gain();
-        for handle in self.queue().await.current_queue() {
+        for handle in call.queue().current_queue() {
             let _ = handle.set_volume(gain);
         }
     }

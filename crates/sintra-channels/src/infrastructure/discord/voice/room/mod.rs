@@ -6,7 +6,9 @@ mod health;
 mod inputs;
 mod memory;
 mod music;
+mod pipe;
 mod receive;
+mod requests;
 mod speakers;
 mod tts;
 mod turns;
@@ -27,6 +29,7 @@ use tokio::task::JoinHandle;
 use tts::Tts;
 use watch::Watch;
 
+pub(crate) use requests::{Reply, Requester};
 pub(crate) use speakers::TAIL_MARGIN;
 
 /// A joined voice channel.
@@ -40,6 +43,8 @@ pub(crate) struct Room {
     memory: RoomMemory,
     tts: Mutex<Tts>,
     speakers: Mutex<Speakers>,
+    /// Play requests whose search has not finished.
+    requests: requests::Requests,
     watch: Mutex<Watch>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// A handle to itself for songbird event handlers.
@@ -61,19 +66,23 @@ impl Room {
     ) -> Result<Arc<Self>, DomainError> {
         let call = live.songbird.get_or_insert(guild);
         let level = settings.volume_ceiling.min(Mix::DEFAULT_LEVEL);
-        let room = Arc::new_cyclic(|me| Self {
-            guild,
-            channel,
-            call: call.clone(),
-            live,
-            settings,
-            mix: Mutex::new(Mix::new(level)),
-            memory: RoomMemory::default(),
-            tts: Mutex::default(),
-            speakers: Mutex::default(),
-            watch: Mutex::default(),
-            tasks: Mutex::default(),
-            me: me.clone(),
+        let room = Arc::new_cyclic(|me: &Weak<Room>| {
+            let (requests, player) = requests::requests(me.clone());
+            Self {
+                guild,
+                channel,
+                call: call.clone(),
+                live,
+                settings,
+                mix: Mutex::new(Mix::new(level)),
+                memory: RoomMemory::default(),
+                tts: Mutex::default(),
+                speakers: Mutex::default(),
+                requests,
+                watch: Mutex::default(),
+                tasks: Mutex::new(vec![player]),
+                me: me.clone(),
+            }
         });
         {
             let mut call = call.lock().await;
@@ -108,6 +117,7 @@ impl Room {
     pub async fn close(&self) {
         // First, so tracks ending below do not save an emptied room.
         self.memory.close();
+        self.requests.clear();
         for task in self.lock_tasks().drain(..) {
             task.abort();
         }
@@ -127,7 +137,12 @@ impl Room {
     }
 
     /// Runs a command other than join and leave, which the hub handles.
-    pub async fn execute(&self, command: VoiceCommand) -> Result<VoiceReport, DomainError> {
+    /// `requester` hears how a play request ends.
+    pub async fn execute(
+        &self,
+        command: VoiceCommand,
+        requester: Requester,
+    ) -> Result<VoiceReport, DomainError> {
         let changes = !matches!(
             command,
             VoiceCommand::NowPlaying
@@ -136,13 +151,13 @@ impl Room {
                 | VoiceCommand::Leave
         );
         let report = match command {
-            VoiceCommand::Play(query) => self.play(query).await,
+            VoiceCommand::Play(query) => self.play(query, requester).await,
             VoiceCommand::Pause => self.pause().await,
             VoiceCommand::Resume => self.resume().await,
             VoiceCommand::Stop => self.stop().await,
             VoiceCommand::Skip => self.skip().await,
             VoiceCommand::NowPlaying => Ok(VoiceReport::NowPlaying(self.now_playing().await)),
-            VoiceCommand::Queue => Ok(VoiceReport::Queue(self.titles().await)),
+            VoiceCommand::Queue => Ok(self.queue_report().await),
             VoiceCommand::Volume(change) => Ok(self.change_volume(change).await),
             VoiceCommand::Join => Ok(VoiceReport::Joined),
             VoiceCommand::Leave => Ok(VoiceReport::Left),

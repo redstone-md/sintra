@@ -129,7 +129,10 @@ fn rehearse(intent: FastIntent, ceiling: u8) -> VoiceReport {
         VoiceCommand::Stop => VoiceReport::Stopped,
         VoiceCommand::Skip => VoiceReport::Skipped(None),
         VoiceCommand::NowPlaying => VoiceReport::NowPlaying(None),
-        VoiceCommand::Queue => VoiceReport::Queue(Vec::new()),
+        VoiceCommand::Queue => VoiceReport::Queue {
+            titles: Vec::new(),
+            searching: Vec::new(),
+        },
         VoiceCommand::Join => VoiceReport::Joined,
         VoiceCommand::Leave => VoiceReport::Left,
         VoiceCommand::Volume(VolumeChange::Mute) => VoiceReport::Muted,

@@ -3,7 +3,7 @@
 
 use super::hub::VoiceHub;
 use super::live::Live;
-use super::room::Room;
+use super::room::{Reply, Requester, Room};
 use async_trait::async_trait;
 use serenity::all::{ChannelId, GuildId, UserId};
 use sintra_shared::{DomainError, ErrorKind, Locale, Origin};
@@ -54,6 +54,25 @@ fn check(
         "Not allowed."
     };
     Err(DomainError::new(ErrorKind::Forbidden, text))
+}
+
+/// Who asked and where to tell them how a request ends: spoken when the
+/// request came from the room itself (a spoken agent turn, whose
+/// conversation is the voice channel), else posted in the text conversation
+/// it was typed in.
+fn requester(origin: &Origin, user: UserId, locale: Locale, room: &Room) -> Requester {
+    let typed_in = origin
+        .conversation
+        .as_str()
+        .parse::<std::num::NonZeroU64>()
+        .ok()
+        .map(ChannelId::from)
+        .filter(|channel| *channel != room.channel);
+    Requester {
+        user: user.get(),
+        locale,
+        reply: typed_in.map_or(Reply::Speak, Reply::Text),
+    }
 }
 
 #[async_trait]
@@ -109,14 +128,13 @@ impl VoiceControl for VoiceHub {
                     Some(room) => room,
                     None => self.join(here.0, here.1).await?,
                 };
-                room.execute(VoiceCommand::Play(query)).await
+                let requester = requester(origin, user, locale, &room);
+                room.execute(VoiceCommand::Play(query), requester).await
             }
             other => {
-                self.room_for(&live, user)
-                    .await
-                    .ok_or_else(not_joined)?
-                    .execute(other)
-                    .await
+                let room = self.room_for(&live, user).await.ok_or_else(not_joined)?;
+                let requester = requester(origin, user, locale, &room);
+                room.execute(other, requester).await
             }
         }
     }

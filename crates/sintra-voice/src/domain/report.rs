@@ -13,6 +13,25 @@ pub enum VoiceReport {
     Playing(String),
     /// Queued a title behind others.
     Queued(String),
+    /// Accepted a request whose search runs in the background; a notice
+    /// follows when it plays or fails.
+    Searching {
+        /// What was asked.
+        query: String,
+        /// Place in the queue, 1 when it plays as soon as it is found.
+        position: usize,
+    },
+    /// The same request from the same person moments ago is still on its way.
+    AlreadyRequested(String),
+    /// A background search found nothing playable.
+    NotFound {
+        /// What was asked.
+        query: String,
+        /// Why, as the source said it.
+        reason: String,
+    },
+    /// The request named nothing to play and there was nothing to repeat.
+    NothingToPlay,
     /// Paused.
     Paused,
     /// Resumed.
@@ -23,8 +42,14 @@ pub enum VoiceReport {
     Skipped(Option<String>),
     /// The current title, if anything plays.
     NowPlaying(Option<String>),
-    /// Titles in the queue, the current one first.
-    Queue(Vec<String>),
+    /// The queue: titles found, the current one first, then requests still
+    /// being searched.
+    Queue {
+        /// Titles found, the current one first.
+        titles: Vec<String>,
+        /// Requests still being searched, oldest first.
+        searching: Vec<String>,
+    },
     /// The volume now, in percent.
     Volume(u8),
     /// Muted.
@@ -61,6 +86,38 @@ impl VoiceReport {
                     format!("Queued: {title}")
                 }
             }
+            Self::Searching { query, position: 1 } => {
+                if ru {
+                    format!("Ищу «{query}», сейчас включу.")
+                } else {
+                    format!("Searching for \"{query}\"; it starts as soon as it is found.")
+                }
+            }
+            Self::Searching { query, position } => {
+                if ru {
+                    format!("Ищу «{query}», в очереди: {position}.")
+                } else {
+                    format!("Searching for \"{query}\"; it will be number {position} in the queue.")
+                }
+            }
+            Self::AlreadyRequested(query) => {
+                if ru {
+                    format!("«{query}» уже ищу.")
+                } else {
+                    format!("Already searching for \"{query}\".")
+                }
+            }
+            Self::NotFound { query, reason } => {
+                if ru {
+                    format!("Не получилось включить «{query}»: {reason}")
+                } else {
+                    format!("Could not play \"{query}\": {reason}")
+                }
+            }
+            Self::NothingToPlay => pick(
+                "What should I play? Name an artist, a song or a genre.",
+                "Что включить? Назовите исполнителя, песню или жанр.",
+            ),
             Self::Paused => pick("Paused.", "Пауза."),
             Self::Resumed => pick("Resumed.", "Продолжаю."),
             Self::Stopped => pick("Stopped.", "Остановила."),
@@ -82,15 +139,20 @@ impl VoiceReport {
                 }
             }
             Self::NowPlaying(None) => pick("Nothing is playing.", "Сейчас ничего не играет."),
-            Self::Queue(titles) if titles.is_empty() => {
+            Self::Queue { titles, searching } if titles.is_empty() && searching.is_empty() => {
                 pick("The queue is empty.", "Очередь пуста.")
             }
-            Self::Queue(titles) => titles
-                .iter()
-                .enumerate()
-                .map(|(i, t)| format!("{}. {t}", i + 1))
-                .collect::<Vec<_>>()
-                .join("\n"),
+            Self::Queue { titles, searching } => {
+                let mark = if ru { "ищу" } else { "searching" };
+                titles
+                    .iter()
+                    .cloned()
+                    .chain(searching.iter().map(|q| format!("{q} ({mark})")))
+                    .enumerate()
+                    .map(|(i, t)| format!("{}. {t}", i + 1))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            }
             Self::Volume(level) => {
                 if ru {
                     format!("Громкость {level}%.")
@@ -110,11 +172,17 @@ impl VoiceReport {
     }
 
     /// Whether a spoken request should hear this report. Transport changes
-    /// are audible by themselves, so speaking them would only interrupt.
+    /// are audible by themselves, so speaking them would only interrupt; a
+    /// search is announced once, when it plays or fails.
     pub fn worth_saying(&self) -> bool {
         matches!(
             self,
-            Self::Playing(_) | Self::Queued(_) | Self::NowPlaying(_) | Self::Queue(_)
+            Self::Playing(_)
+                | Self::Queued(_)
+                | Self::NowPlaying(_)
+                | Self::Queue { .. }
+                | Self::NotFound { .. }
+                | Self::NothingToPlay
         )
     }
 }

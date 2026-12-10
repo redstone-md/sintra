@@ -4,12 +4,21 @@
 
 use super::Room;
 use super::music::key;
+use super::requests::{Reply, Requester, open_first};
+use sintra_shared::Locale;
 use sintra_voice::{SavedTrack, VoiceSnapshot};
 use songbird::tracks::{PlayMode, TrackHandle};
 use songbird::{Event, EventContext, EventHandler, TrackEvent};
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
+
+/// Who a request brought back after a restart answers: nobody.
+const QUIET: Requester = Requester {
+    user: 0,
+    locale: Locale::En,
+    reply: Reply::Quiet,
+};
 
 /// A queued track as it would be saved, and where playback of it began.
 struct Queued {
@@ -82,6 +91,9 @@ impl Room {
             None => None,
         };
         let (volume, muted_from) = self.mix().levels();
+        // Requests still being searched come after every found track, as
+        // they will play.
+        let searching = self.requests.queries();
         // Held until sent, so a snapshot never lands after `close`.
         let mut state = self.memory.lock();
         if state.closed {
@@ -102,7 +114,11 @@ impl Room {
             volume,
             muted_from,
             paused: playing.is_some_and(|info| matches!(info.playing, PlayMode::Pause)),
-            queue: queue.into_iter().map(|q| q.track.clone()).collect(),
+            queue: queue
+                .into_iter()
+                .map(|q| q.track.clone())
+                .chain(searching.into_iter().map(SavedTrack::Pending))
+                .collect(),
             position_ms: u64::try_from(position.as_millis()).unwrap_or(u64::MAX),
         };
         if state.last.as_ref() != Some(&snapshot) {
@@ -125,8 +141,17 @@ impl Room {
                 Duration::ZERO
             };
             let queued = match entry {
-                SavedTrack::Resolved(track) => self.enqueue(vec![track], start).await.map(drop),
-                SavedTrack::Pending(query) => self.play(query).await.map(drop),
+                SavedTrack::Resolved(track) => {
+                    let client = self.live.client.clone();
+                    match open_first(vec![track], &self.settings, client, start).await {
+                        Ok(found) => {
+                            self.enqueue(found, start).await;
+                            Ok(())
+                        }
+                        Err(error) => Err(error),
+                    }
+                }
+                SavedTrack::Pending(query) => self.play(query, QUIET).await.map(drop),
             };
             if let Err(error) = queued {
                 tracing::info!(guild = %self.guild, error = %error.message(), "a saved track did not come back");

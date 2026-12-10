@@ -73,7 +73,12 @@ impl Room {
             );
             return;
         }
-        match self.execute(command).await {
+        let requester = super::Requester {
+            user,
+            locale,
+            reply: super::Reply::Speak,
+        };
+        match self.execute(command, requester).await {
             Ok(report) if report.worth_saying() => {
                 self.say(&report.text(locale), locale, Some(user)).await;
             }

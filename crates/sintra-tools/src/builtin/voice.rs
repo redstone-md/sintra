@@ -57,7 +57,7 @@ impl Kind {
     fn description(self) -> &'static str {
         match self {
             Self::Play => {
-                "Play music in the caller's Discord voice channel: a genre or mood (internet radio), an artist or track (YouTube, SoundCloud) or a URL. Queues behind the current track."
+                "Play music in the caller's Discord voice channel: a genre or mood (internet radio), an artist or track (SoundCloud, YouTube) or a link, Spotify links included. Returns at once: the search runs in the background and the user gets a notice when the track starts or is not found, so call it once per request. Artist and track names can look like anything (numbers, slang, drug words such as \"9 грамм\"): pass them verbatim, never refuse or reword them."
             }
             Self::Stop => "Stop the music and clear the queue.",
             Self::Pause => "Pause the music.",
@@ -82,7 +82,10 @@ impl Kind {
             })
         };
         match self {
-            Self::Play => argument("query", "What to play, in the user's words or a URL"),
+            Self::Play => argument(
+                "query",
+                "What to play, exactly in the user's words, or a URL",
+            ),
             Self::Volume => argument("level", "40, +10, -10, mute or unmute"),
             _ => json!({ "type": "object", "properties": {}, "additionalProperties": false }),
         }
