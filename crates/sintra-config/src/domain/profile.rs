@@ -25,6 +25,15 @@ impl Profile {
         }
     }
 
+    /// ONNX threads per streaming recognizer. One per stream keeps cores free
+    /// for other speakers: VAD gates decoding to the moments someone speaks.
+    pub fn stt_threads(self) -> usize {
+        match self {
+            Self::Pi4 | Self::Pi5 => 1,
+            Self::Desktop => 2,
+        }
+    }
+
     /// Threads for Piper TTS. On a Pi 4, 2 threads give RTF about 0.48 and leave
     /// cores for recognition and music.
     pub fn tts_threads(self) -> usize {

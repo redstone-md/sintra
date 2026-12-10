@@ -4,6 +4,7 @@ use crate::domain::agent::AgentConfig;
 use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::profile::Profile;
+use crate::domain::speech::SpeechConfig;
 use crate::domain::voice::{MusicConfig, VoiceConfig};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -56,6 +57,9 @@ pub struct Config {
     /// Chat platforms.
     #[serde(default)]
     pub channels: ChannelsConfig,
+    /// The local speech process.
+    #[serde(default)]
+    pub speech: SpeechConfig,
 }
 
 impl Config {
@@ -99,6 +103,7 @@ impl Config {
             "llm provider names",
         )?;
         self.agent.validate().map_err(ConfigError::Invalid)?;
+        self.speech.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         unique(self.music.sources.iter(), "music.sources")?;
         if self.music.sources.is_empty() {
