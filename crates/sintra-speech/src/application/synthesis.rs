@@ -7,6 +7,7 @@
 //! close it.
 
 use crate::application::engines::Engines;
+use crate::application::voice_bank::Voice;
 use crate::domain::pcm::to_i16;
 use sintra_shared::Locale;
 use sintra_speech_protocol::{SpeechToCore, SynthesisId};
@@ -19,10 +20,22 @@ use tokio::sync::mpsc;
 /// LLM produces them, so a long queue means the voice cannot keep up.
 const MAX_QUEUED: usize = 64;
 
+/// One request to speak.
+pub struct Request {
+    /// Request id.
+    pub id: SynthesisId,
+    /// Language of the text.
+    pub locale: Locale,
+    /// What to say.
+    pub text: String,
+    /// Catalog name of the voice, if the core chose one.
+    pub voice: Option<String>,
+    /// Speaking rate, if the core chose one.
+    pub speed: Option<f32>,
+}
+
 struct Job {
-    id: SynthesisId,
-    locale: Locale,
-    text: String,
+    request: Request,
     cancelled: Arc<AtomicBool>,
 }
 
@@ -40,7 +53,7 @@ impl SynthesisQueue {
         let worker_flags = flags.clone();
         tokio::task::spawn_blocking(move || {
             while let Some(job) = rx.blocking_recv() {
-                let id = job.id;
+                let id = job.request.id;
                 speak(&engines, job, &out);
                 worker_flags
                     .lock()
@@ -52,18 +65,14 @@ impl SynthesisQueue {
     }
 
     /// Queues a request; refuses it when the queue is full.
-    pub fn submit(&self, id: SynthesisId, locale: Locale, text: String) -> Result<(), String> {
+    pub fn submit(&self, request: Request) -> Result<(), String> {
+        let id = request.id;
         let cancelled = Arc::new(AtomicBool::new(false));
         self.flags
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(id, cancelled.clone());
-        let job = Job {
-            id,
-            locale,
-            text,
-            cancelled,
-        };
+        let job = Job { request, cancelled };
         self.jobs.try_send(job).map_err(|_| {
             self.flags
                 .lock()
@@ -86,54 +95,63 @@ impl SynthesisQueue {
     }
 }
 
-/// Speaks one request, streaming audio to `out` in chunks of at most a second.
+/// Speaks one request and always closes it with an empty `last` chunk.
 fn speak(engines: &Engines, job: Job, out: &mpsc::Sender<SpeechToCore>) {
-    let id = job.id;
-    let locale = engines.pick(&engines.tts, Some(job.locale));
-    let voice = engines.tts.get(&locale).cloned();
+    let request = &job.request;
     let mut sample_rate = 0;
-    if let Some(voice) = voice.filter(|_| !job.cancelled.load(Ordering::SeqCst)) {
-        sample_rate = voice.sample_rate();
-        let chunk_out = out.clone();
-        let cancelled = job.cancelled.clone();
-        let sink = Box::new(move |samples: &[f32]| {
-            if cancelled.load(Ordering::SeqCst) {
-                return false;
-            }
-            for chunk in samples.chunks(sample_rate as usize) {
-                let message = SpeechToCore::Speech {
-                    id,
-                    pcm: to_i16(chunk),
-                    sample_rate,
-                    last: false,
-                };
-                if chunk_out.blocking_send(message).is_err() {
-                    return false;
-                }
-            }
-            !cancelled.load(Ordering::SeqCst)
-        });
+    if !job.cancelled.load(Ordering::SeqCst) {
+        let spoken = engines
+            .tts
+            .voice(request.locale, request.voice.as_deref(), request.speed)
+            .and_then(|voice| {
+                sample_rate = voice.synthesizer.sample_rate();
+                stream(&voice, &job, sample_rate, out)
+            });
         // A cancelled run may end in an error from the engine; that is expected.
-        if let Err(message) = voice.speak(&job.text, sink)
+        if let Err(message) = spoken
             && !job.cancelled.load(Ordering::SeqCst)
         {
             let _ = out.blocking_send(SpeechToCore::Error {
                 stream: None,
-                id: Some(id),
+                id: Some(request.id),
                 message,
             });
         }
-    } else if !job.cancelled.load(Ordering::SeqCst) {
-        let _ = out.blocking_send(SpeechToCore::Error {
-            stream: None,
-            id: Some(id),
-            message: "no voice is loaded".into(),
-        });
     }
     let _ = out.blocking_send(SpeechToCore::Speech {
-        id,
+        id: request.id,
         pcm: Vec::new(),
         sample_rate,
         last: true,
     });
+}
+
+/// Streams one request's audio to `out` in chunks of at most a second.
+fn stream(
+    voice: &Voice,
+    job: &Job,
+    sample_rate: u32,
+    out: &mpsc::Sender<SpeechToCore>,
+) -> Result<(), String> {
+    let id = job.request.id;
+    let chunk_out = out.clone();
+    let cancelled = job.cancelled.clone();
+    let sink = Box::new(move |samples: &[f32]| {
+        if cancelled.load(Ordering::SeqCst) {
+            return false;
+        }
+        for chunk in samples.chunks(sample_rate as usize) {
+            let message = SpeechToCore::Speech {
+                id,
+                pcm: to_i16(chunk),
+                sample_rate,
+                last: false,
+            };
+            if chunk_out.blocking_send(message).is_err() {
+                return false;
+            }
+        }
+        !cancelled.load(Ordering::SeqCst)
+    });
+    voice.speak(&job.request.text, sink)
 }

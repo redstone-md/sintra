@@ -9,6 +9,17 @@ use std::path::{Path, PathBuf};
 /// The name as each recognizer should hear it, when `[voice] names` is unset.
 const DEFAULT_NAMES: &[&str] = &["синтра", "sintra"];
 
+/// How voices sound unless a request says otherwise.
+#[derive(Debug, Clone, Copy)]
+pub struct VoiceDefaults {
+    /// Speaking rate as a factor of normal.
+    pub speed: f32,
+    /// Apply each voice's measured gain.
+    pub normalize: bool,
+    /// Memory for loaded voices, in MB.
+    pub memory_mb: u32,
+}
+
 /// Everything `sintra-speech` needs to start.
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -24,8 +35,10 @@ pub struct Settings {
     pub vad: &'static ModelSpec,
     /// Recognizer per loaded language.
     pub stt: Vec<(Locale, &'static ModelSpec)>,
-    /// Voice per loaded language.
+    /// Default voice per loaded language.
     pub tts: Vec<(Locale, &'static ModelSpec)>,
+    /// Speed, loudness and memory of the voices.
+    pub voices: VoiceDefaults,
     /// ONNX threads per recognition stream.
     pub stt_threads: usize,
     /// ONNX threads for synthesis.
@@ -55,7 +68,7 @@ impl Settings {
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
         let pick = |kind: ModelKind, locale: Locale, chosen: Option<&str>| {
-            let name = chosen.unwrap_or_else(|| catalog::default_for(profile, kind, locale));
+            let name = chosen.unwrap_or_else(|| catalog::default_for(kind, locale));
             let spec = catalog::find(name).ok_or_else(|| {
                 format!("unknown model {name:?}; see `sintra-speech models list`")
             })?;
@@ -82,14 +95,16 @@ impl Settings {
         Ok(Self {
             socket: base.join(&speech.socket),
             tcp: speech.tcp,
-            models_dir: match &speech.models_dir {
-                Some(dir) => base.join(dir),
-                None => default_models_dir(),
-            },
+            models_dir: speech.models_dir(config_path),
             default_locale: speech.default_locale,
             vad: pick(ModelKind::Vad, speech.default_locale, None)?,
             stt,
             tts,
+            voices: VoiceDefaults {
+                speed: speech.tts_speed(),
+                normalize: speech.tts_normalize,
+                memory_mb: speech.tts_memory_mb.unwrap_or(profile.tts_memory_mb()),
+            },
             stt_threads: speech.stt_threads.unwrap_or(profile.stt_threads()),
             tts_threads: speech.tts_threads.unwrap_or(profile.tts_threads()),
             max_decoders: profile.max_local_stt_streams(),
@@ -114,19 +129,6 @@ impl Settings {
         all.extend(self.stt.iter().map(|(_, m)| *m));
         all.extend(self.tts.iter().map(|(_, m)| *m));
         all
-    }
-}
-
-/// `$XDG_DATA_HOME/sintra/models`, else `~/.local/share/sintra/models`, else
-/// `models` in the working directory.
-fn default_models_dir() -> PathBuf {
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
-    match data {
-        Some(dir) => dir.join("sintra/models"),
-        None => PathBuf::from("models"),
     }
 }
 

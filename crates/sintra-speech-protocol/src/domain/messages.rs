@@ -4,7 +4,14 @@ use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
 
 /// Bumped on any incompatible change; both sides refuse a mismatch at handshake.
-pub const PROTOCOL_VERSION: u16 = 1;
+/// Version 2 added the voice and speed of [`CoreToSpeech::Synthesize`].
+pub const PROTOCOL_VERSION: u16 = 2;
+
+/// Slowest speaking rate a request may ask for, as a factor of normal.
+pub const MIN_SPEED: f32 = 0.5;
+
+/// Fastest speaking rate a request may ask for.
+pub const MAX_SPEED: f32 = 2.0;
 
 /// Sample rate of all PCM sent to the speech process.
 pub const SAMPLE_RATE: u32 = 16_000;
@@ -77,6 +84,12 @@ pub enum CoreToSpeech {
         locale: Locale,
         /// Text of one clause or sentence.
         text: String,
+        /// Catalog name of the voice, such as `piper-ru-irina`; `None` or a
+        /// voice that is not installed uses the language's configured voice.
+        voice: Option<String>,
+        /// Speaking rate as a factor of normal, clamped to
+        /// [`MIN_SPEED`]-[`MAX_SPEED`]; `None` uses `[speech] tts_speed`.
+        speed: Option<f32>,
     },
     /// Drops queued or running synthesis, used for barge-in.
     Cancel {

@@ -1,6 +1,6 @@
 //! `sintra-speech models list|download|verify`.
 
-use crate::domain::catalog::{self, CATALOG, ModelSpec};
+use crate::domain::catalog::{self, ModelSpec};
 use crate::domain::settings::Settings;
 use crate::infrastructure::models::download;
 use crate::infrastructure::models::store::ModelStore;
@@ -12,7 +12,7 @@ pub fn list(settings: &Settings) -> anyhow::Result<()> {
     let store = ModelStore::new(settings.models_dir.clone());
     let used = settings.models();
     println!("models dir: {}", store.root().display());
-    for spec in CATALOG {
+    for spec in catalog::all() {
         let mark = if used.iter().any(|u| u.name == spec.name) {
             "*"
         } else {

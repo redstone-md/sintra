@@ -28,6 +28,7 @@ pub fn run(
     tracing::info!(
         seconds = format!("{:.1}", started.elapsed().as_secs_f32()),
         rss_mib = format!("{rss:.0}"),
+        voices = ?engines.tts.loaded(),
         "models loaded"
     );
     let server = SpeechServer::new(engines);

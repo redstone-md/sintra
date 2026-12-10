@@ -50,7 +50,7 @@ impl Listener {
         transcribe: bool,
     ) -> Result<Self, String> {
         let vad = engines.vad.create()?;
-        let locale = engines.pick(&engines.stt, locale);
+        let locale = engines.pick(locale);
         Ok(Self {
             stream,
             engines,
@@ -66,7 +66,7 @@ impl Listener {
 
     /// Switches the language from the next utterance on.
     pub fn set_locale(&mut self, locale: Locale) {
-        self.locale = self.engines.pick(&self.engines.stt, Some(locale));
+        self.locale = self.engines.pick(Some(locale));
     }
 
     /// Feeds one frame and reports events through `emit`.

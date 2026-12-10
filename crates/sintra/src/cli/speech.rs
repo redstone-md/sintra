@@ -3,7 +3,10 @@
 
 use sintra_config::{Config, ListenMode};
 use sintra_voice::domain::speech::Endpoint;
-use sintra_voice::{Addressing, FastPath, ListenModes, SocketSpeech, SpeechCommand, VoiceRouter};
+use sintra_voice::domain::speech::catalog::{self, ModelKind};
+use sintra_voice::{
+    Addressing, FastPath, ListenModes, SocketSpeech, SpeechCommand, SpeechDefaults, VoiceRouter,
+};
 use std::path::{Path, PathBuf};
 
 /// The executable's name, looked up beside `sintra` and then on PATH.
@@ -28,15 +31,21 @@ pub fn engine(config: &Config, config_path: &Path) -> SocketSpeech {
     if !spawn {
         return client;
     }
-    let binary = match &speech.binary {
-        Some(path) => dir.join(path),
-        None => beside_self().unwrap_or_else(|| PathBuf::from(ENGINE)),
-    };
     client.supervising(SpeechCommand {
-        binary,
+        binary: binary(config, config_path),
         config: config_path.to_path_buf(),
         socket,
     })
+}
+
+/// The engine executable: `[speech] binary` beside the configuration, else
+/// next to `sintra`, else `sintra-speech` on PATH.
+pub fn binary(config: &Config, config_path: &Path) -> PathBuf {
+    let dir = config_path.parent().unwrap_or(Path::new("."));
+    match &config.speech.binary {
+        Some(path) => dir.join(path),
+        None => beside_self().unwrap_or_else(|| PathBuf::from(ENGINE)),
+    }
 }
 
 /// `sintra-speech` in the directory of the running `sintra`, where the
@@ -44,6 +53,28 @@ pub fn engine(config: &Config, config_path: &Path) -> SocketSpeech {
 fn beside_self() -> Option<PathBuf> {
     let path = std::env::current_exe().ok()?.parent()?.join(ENGINE);
     path.is_file().then_some(path)
+}
+
+/// What voice choices need from `[speech]`. Installed voices are checked in
+/// the local model directory unless the engine runs on another machine.
+pub fn defaults(config: &Config, config_path: &Path) -> SpeechDefaults {
+    let speech = &config.speech;
+    let voices = speech
+        .locales
+        .iter()
+        .map(|&locale| {
+            let name = speech
+                .tts
+                .get(locale)
+                .unwrap_or_else(|| catalog::default_for(ModelKind::Tts, locale));
+            (locale, name.to_string())
+        })
+        .collect();
+    SpeechDefaults {
+        voices,
+        speed: speech.tts_speed(),
+        models_dir: speech.tcp.is_none().then(|| speech.models_dir(config_path)),
+    }
 }
 
 /// The router from `[voice] names` and `listen`.

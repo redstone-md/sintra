@@ -110,6 +110,11 @@ impl VoiceHub {
         self.inner.settings.memory.as_ref()
     }
 
+    /// The voices people and rooms chose.
+    pub(super) fn preferences(&self) -> &sintra_voice::VoicePreferences {
+        &self.inner.settings.preferences
+    }
+
     pub(super) async fn room(&self, guild: GuildId) -> Option<Arc<Room>> {
         self.inner.rooms.lock().await.get(&guild).cloned()
     }

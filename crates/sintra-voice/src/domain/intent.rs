@@ -1,5 +1,6 @@
 //! Commands the fast path understands.
 
+use crate::domain::voice_choice::VoiceChange;
 use serde::{Deserialize, Serialize};
 use sintra_media::MusicQuery;
 
@@ -79,6 +80,8 @@ pub enum FastIntent {
     NowPlaying,
     /// Change the volume.
     Volume(VolumeChange),
+    /// Change Sintra's own voice or speaking rate.
+    Voice(VoiceChange),
 }
 
 #[cfg(test)]

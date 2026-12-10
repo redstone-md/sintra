@@ -2,6 +2,7 @@
 
 mod time;
 mod voice;
+mod voice_choice;
 
 use crate::application::registry::ToolRegistry;
 use std::sync::Arc;

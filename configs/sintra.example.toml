@@ -85,6 +85,13 @@ end_of_turn_ms = 500
 # tts = { ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }
 # stt_threads = 1  # default from the profile: 1 on a Pi
 # tts_threads = 2
+# Default speaking rate in percent (50-200); people can ask for their own.
+# tts_rate = 100
+# Bring every voice to the same loudness.
+# tts_normalize = true
+# RAM for voices loaded on demand, in MB (default from the profile: 300 on a
+# Pi 4, about three voices).
+# tts_memory_mb = 300
 # Bias recognition toward [voice] names (0-20, 0 off); above 6 it starts to
 # replace ordinary words with the name.
 name_boost = 5

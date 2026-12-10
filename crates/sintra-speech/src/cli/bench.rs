@@ -4,15 +4,14 @@
 use crate::application::engines::Engines;
 use crate::application::listener::Listener;
 use crate::application::permits::Permits;
-use crate::domain::catalog::Layout;
+use crate::application::voice_bank::VoiceBank;
+use crate::domain::catalog::{self, Layout};
 use crate::domain::pcm::to_i16;
-use crate::domain::ports::Synthesizer;
 use crate::domain::settings::Settings;
 use crate::infrastructure::memory::rss_mib;
 use crate::infrastructure::models::store::ModelStore;
-use crate::infrastructure::sherpa::load_recognizer;
-use crate::infrastructure::sherpa::tts::PiperVoice;
 use crate::infrastructure::sherpa::vad::SileroFactory;
+use crate::infrastructure::sherpa::{load_recognizer, voice_bank};
 use anyhow::{Context, anyhow, bail};
 use sherpa_onnx::{LinearResampler, Wave};
 use sintra_shared::Locale;
@@ -22,25 +21,42 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
+/// What `say` speaks and how.
+pub struct SayOptions {
+    /// Language, unless `voice` names a voice.
+    pub locale: Locale,
+    /// Catalog name of the voice [default: the language's configured voice].
+    pub voice: Option<String>,
+    /// Speaking rate [default: `[speech] tts_rate`].
+    pub speed: Option<f32>,
+    /// ONNX threads [default: from the profile].
+    pub threads: Option<usize>,
+}
+
 /// Synthesizes `text` into a WAV file.
 pub fn say(
     settings: &Settings,
-    locale: Locale,
-    threads: Option<usize>,
+    options: SayOptions,
     text: &str,
     output: &Path,
 ) -> anyhow::Result<()> {
     let store = ModelStore::new(settings.models_dir.clone());
-    let (_, spec) = settings
-        .tts
-        .iter()
-        .find(|(l, _)| *l == locale)
-        .ok_or_else(|| anyhow!("{locale:?} is not in speech.locales"))?;
-    let Layout::Voice(files) = &spec.layout else {
-        bail!("{} is not a voice", spec.name);
-    };
-    let threads = threads.unwrap_or(settings.tts_threads);
-    let voice = PiperVoice::load(&store.dir(spec), files, threads).map_err(anyhow::Error::msg)?;
+    let mut locale = options.locale;
+    if let Some(name) = &options.voice {
+        let spec = catalog::find(name)
+            .filter(|s| s.voice().is_some())
+            .ok_or_else(|| anyhow!("unknown voice {name:?}; see `sintra-speech voices list`"))?;
+        if !store.is_installed(spec) {
+            bail!("voice {name} is not installed; run `sintra-speech models download {name}`");
+        }
+        locale = spec.locale.unwrap_or(locale);
+    }
+    let threads = options.threads.unwrap_or(settings.tts_threads);
+    let before = rss_mib().map_or(0.0, |(rss, _)| rss);
+    let bank = voice_bank(settings, &store, threads);
+    let voice = bank
+        .voice(locale, options.voice.as_deref(), options.speed)
+        .map_err(anyhow::Error::msg)?;
     let audio = Arc::new(Mutex::new(Vec::<f32>::new()));
     let sink_audio = audio.clone();
     let started = Instant::now();
@@ -58,18 +74,22 @@ pub fn say(
         .map_err(anyhow::Error::msg)?;
     let elapsed = started.elapsed().as_secs_f64();
     let samples = audio.lock().unwrap_or_else(PoisonError::into_inner).clone();
-    let rate = voice.sample_rate();
+    let rate = voice.synthesizer.sample_rate();
     if !sherpa_onnx::write(&output.display().to_string(), &samples, rate as i32) {
         bail!("cannot write {}", output.display());
     }
     let seconds = samples.len() as f64 / f64::from(rate);
     println!(
-        "{}: {seconds:.2} s of audio at {rate} Hz in {elapsed:.2} s, RTF {:.3} ({threads} threads, {})",
+        "{}: {seconds:.2} s of audio at {rate} Hz in {elapsed:.2} s, RTF {:.3} ({threads} threads, {}, speed {:.2})",
         output.display(),
         elapsed / seconds.max(1e-6),
-        spec.name
+        voice.spec.name,
+        voice.speed
     );
     print_memory();
+    if let Some((rss, _)) = rss_mib() {
+        println!("voice: {:.0} MiB resident", rss - before);
+    }
     Ok(())
 }
 
@@ -104,7 +124,7 @@ pub fn transcribe(
             settings.end_of_turn,
         )),
         stt: HashMap::from([(locale, Arc::new(recognizer) as _)]),
-        tts: HashMap::<Locale, Arc<dyn Synthesizer>>::new(),
+        tts: VoiceBank::none(locale),
         default_locale: locale,
         max_streams: 1,
     });

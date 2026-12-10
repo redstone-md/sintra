@@ -4,15 +4,13 @@
 //! directory gets a manifest with the archive's pinned hash and the SHA-256 of
 //! every kept file. `verify` compares against it.
 
+use crate::domain::catalog::MANIFEST;
 use crate::domain::catalog::ModelSpec;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-
-/// Manifest file name inside each model directory.
-pub const MANIFEST: &str = ".sintra-model.json";
 
 /// What was installed, written after the archive's hash matched the catalog.
 #[derive(Debug, Serialize, Deserialize)]
@@ -58,7 +56,7 @@ impl ModelStore {
 
     /// Whether a model was fully installed.
     pub fn is_installed(&self, spec: &ModelSpec) -> bool {
-        self.dir(spec).join(MANIFEST).is_file()
+        spec.installed_in(&self.root)
     }
 
     /// Writes the manifest of a freshly unpacked model directory.

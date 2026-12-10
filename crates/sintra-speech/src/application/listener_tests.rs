@@ -1,5 +1,6 @@
 use super::*;
-use crate::domain::ports::{Recognizer, Synthesizer, VoiceDetector, VoiceDetectorFactory};
+use crate::application::voice_bank::VoiceBank;
+use crate::domain::ports::{Recognizer, VoiceDetector, VoiceDetectorFactory};
 use std::collections::HashMap;
 
 /// Speech is any frame louder than a threshold; no hangover.
@@ -56,7 +57,7 @@ fn engines() -> Arc<Engines> {
     Arc::new(Engines {
         vad: Arc::new(LoudVadFactory),
         stt,
-        tts: HashMap::<Locale, Arc<dyn Synthesizer>>::new(),
+        tts: VoiceBank::none(Locale::Ru),
         default_locale: Locale::Ru,
         max_streams: 4,
     })

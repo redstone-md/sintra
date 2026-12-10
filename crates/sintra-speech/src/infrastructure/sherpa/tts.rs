@@ -49,10 +49,15 @@ impl Synthesizer for PiperVoice {
         self.sample_rate
     }
 
-    fn speak(&self, text: &str, sink: ChunkSink) -> Result<(), String> {
+    fn speak(&self, text: &str, speed: f32, sink: ChunkSink) -> Result<(), String> {
         let sink = Arc::new(Mutex::new(sink));
         let streamed = Arc::new(AtomicBool::new(false));
         let (callback_sink, callback_streamed) = (sink.clone(), streamed.clone());
+        // sherpa-onnx turns speed into Piper's length_scale (1 / speed).
+        let generation = GenerationConfig {
+            speed,
+            ..GenerationConfig::default()
+        };
         // The callback gets each newly generated sentence, not a running total.
         let callback = move |samples: &[f32], _progress: f32| -> bool {
             callback_streamed.store(true, Ordering::SeqCst);
@@ -61,7 +66,7 @@ impl Synthesizer for PiperVoice {
         };
         let audio = self
             .tts
-            .generate_with_config(text, &GenerationConfig::default(), Some(callback))
+            .generate_with_config(text, &generation, Some(callback))
             .ok_or_else(|| "synthesis failed".to_string())?;
         if !streamed.load(Ordering::SeqCst) {
             // Some models generate in one piece without calling back.

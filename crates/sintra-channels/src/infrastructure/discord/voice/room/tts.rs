@@ -94,6 +94,7 @@ impl Room {
             return;
         }
         self.tts().answering = to;
+        let style = self.voice_style(locale, to).await;
         let mut deadline = Instant::now() + GRACE;
         for part in parts {
             let id = next_id();
@@ -109,6 +110,8 @@ impl Room {
                 id,
                 locale,
                 text: part,
+                voice: style.voice.clone(),
+                speed: style.speed,
             };
             if let Err(error) = self.settings.speech.send(request).await {
                 tracing::info!(guild = %self.guild, error = %error.message(), "speech unavailable; sending the reply privately");
