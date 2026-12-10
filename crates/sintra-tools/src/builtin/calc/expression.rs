@@ -99,7 +99,8 @@ mod tests {
     #[test]
     fn arithmetic_and_units_are_evaluated() {
         assert_eq!(evaluate("2^10 + 15% * 200").unwrap(), "1054");
-        assert_eq!(evaluate("5 km to m").unwrap(), "5000 m");
+        assert_eq!(evaluate("15% of 2400").unwrap(), "360");
+        assert_eq!(evaluate("5 miles to km").unwrap(), "8.04672 km");
         assert!(evaluate("100 °F to °C").unwrap().contains("37.7"));
         assert!(evaluate("1/0").is_err());
         assert!(evaluate("rm -rf /").is_err());
