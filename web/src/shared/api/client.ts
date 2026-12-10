@@ -10,6 +10,7 @@ import {
   type DeviceStart,
 } from "@/shared/api/chatgpt-schema"
 import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
+import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
 import {
   configSchema,
   parseResultSchema,
@@ -152,6 +153,16 @@ export class GatewayClient {
     const response = await this.send(path, {})
     if (!response.ok) throw await this.failure(response)
     return response.blob()
+  }
+
+  /** Scheduled timers, alarms, reminders and agent tasks of everyone. */
+  schedule(): Promise<Schedule> {
+    return this.request("/api/v1/schedule", scheduleSchema)
+  }
+
+  /** Cancels one scheduled job and returns it as it is now. */
+  cancelJob(id: number): Promise<Job> {
+    return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
   }
 
   private async send(path: string, init: RequestInit): Promise<Response> {

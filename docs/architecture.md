@@ -49,11 +49,12 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-identity` | Principals, roles, assurance, `acl.toml` (`Acl`: policy and `Directory` of people), `ToolGate` |
 | `sintra-llm` | `Provider` port, message model, `ProviderChain` fallback, HTTP adapters (OpenAI-compatible, Anthropic), `LiveChain` |
 | `sintra-agent` | Agent loop over the chain and the tool registry, `HistoryStore` port with in-memory and SQLite history |
-| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`; `music.*` and `voice.*` over `VoiceControl`; the everyday groups `web`, `weather`, `calc`, `notes`, `clock`, see [tools.md](tools.md)) |
+| `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`; `music.*` and `voice.*` over `VoiceControl`; the everyday groups `web`, `weather`, `calc`, `notes`, `clock`, see [tools.md](tools.md); `timer.*`, `alarm.*`, `reminder.*`, `schedule.task`, `message.send` over the scheduler) |
 | `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting, group addressing (`GroupAddressing`), the native command menus (`COMMAND_MENU`, `VOICE_MENU`); the Telegram and Discord adapters and their member-count cache in `infrastructure/`, behind the `telegram` and `discord` features; Discord voice rooms, music and spoken replies (`VoiceHub`, songbird) |
 | `sintra-host` | `ChannelHost` (channel message to agent turn to reply), `CommandService` (slash commands, per-conversation cancellation and model choice, shared with the dashboard), `ChannelSupervisor`, channel status |
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, `MusicCatalog`, genre dictionary; `RadioBrowser` and `YtDlp` sources |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume, `VoiceRouter`, `VoiceCommand` and the `VoiceControl` port, the `SpeechPort` with `LoopbackSpeech` and `SocketSpeech`, `SpeakerPipeline` (48 kHz stereo to 16 kHz mono frames) |
+| `sintra-scheduler` | Timers, alarms, reminders and agent tasks: `Job`, `Schedule` (one-shot, interval, cron in an IANA zone), `Scheduler` use cases, `SchedulerRunner`, the `JobStore`, `DeliveryPort` and `TaskPort` ports ([scheduler.md](scheduler.md)); `SqliteJobs` lives in `sintra-agent` |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
 | `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |

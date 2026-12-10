@@ -9,6 +9,7 @@ import { useSession } from "@/features/auth/session-context"
 import { TokenGate } from "@/features/auth/token-gate"
 import { OverviewPage } from "@/features/overview/overview-page"
 import { PlaygroundPage } from "@/features/playground/playground-page"
+import { SchedulePage } from "@/features/schedule/schedule-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { useRoute, type Route } from "@/shared/lib/use-route"
 
@@ -18,6 +19,7 @@ const ChatPage = lazy(() => import("@/features/chat/chat-page").then((m) => ({ d
 const PAGES = {
   overview: <OverviewPage />,
   chat: <ChatPage />,
+  schedule: <SchedulePage />,
   playground: <PlaygroundPage />,
   settings: <SettingsPage />,
 } satisfies Record<Route, React.ReactNode>

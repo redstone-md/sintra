@@ -1,5 +1,6 @@
 //! One voice channel the bot is in: receive, music, speech and turns.
 
+mod chime;
 mod events;
 mod health;
 mod inputs;

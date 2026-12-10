@@ -48,8 +48,18 @@ accepts the same commands.
 | `/model` | The conversation's model and the configured providers |
 | `/model <name>` | Puts the named provider from `[[llm.providers]]` first for this conversation; the others stay as fallbacks. Needs the `command.model` capability in `acl.toml` |
 | `/status` | Version, uptime, model, how many providers are not cooling down, and whether an answer is in progress here |
+| `/reminders` | Your timers, alarms, reminders and scheduled tasks, numbered |
+| `/reminders <number>` | Cancels that job ([scheduler.md](scheduler.md)) |
 
-`/stop`, `/help`, `/start`, `/context`, `/model` and `/status` run as soon as
+Timer phrases («поставь таймер на 5 минут», "set a timer for 10 minutes",
+«сколько осталось на таймере», «отмени таймер») are answered the same way,
+without the model, when `acl.toml` allows the `timer.*` capability.
+Reminders and alarms set in a chat are delivered to that chat or topic;
+Sintra can also write in direct messages, which needs the person to have
+written to the bot first on Telegram and to share a server with it on
+Discord.
+
+`/stop`, `/help`, `/start`, `/context`, `/model`, `/status` and `/reminders` run as soon as
 they arrive; `/clear` and `/btw` wait for the conversation's running turn like
 any message. A `/model` choice lives in memory: a restart, or removing the
 provider from the configuration, returns the conversation to the configured

@@ -86,6 +86,7 @@ impl Acl {
                 id: PrincipalId::new(id),
                 roles: roles(person.roles),
                 locale: person.locale,
+                timezone: person.timezone.map(|zone| zone.trim().to_owned()),
             };
             directory.add_person(entry, accounts);
         }

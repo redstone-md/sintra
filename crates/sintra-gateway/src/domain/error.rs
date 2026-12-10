@@ -48,6 +48,9 @@ pub enum GatewayError {
     /// The speech engine could not download or speak.
     #[error("{0}")]
     Speech(String),
+    /// The scheduler refused or failed.
+    #[error(transparent)]
+    Schedule(#[from] sintra_scheduler::ScheduleError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

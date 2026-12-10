@@ -4,6 +4,7 @@ use crate::domain::catalog::{PresetsDto, SecretRequest};
 use crate::domain::chat::{ChatRequest, ChatResponse, ProviderTestResult};
 use crate::domain::config_view::ConfigDto;
 use crate::domain::parse::ParseRequest;
+use crate::domain::schedule::{JobDto, ScheduleDto};
 use crate::domain::status::StatusDto;
 use crate::presentation::http::error::ApiError;
 use crate::presentation::http::server::GatewayServices;
@@ -109,6 +110,19 @@ pub async fn parse(
 ) -> Result<Json<Interpretation>, ApiError> {
     let Json(request) = request?;
     Ok(Json(services.parse.parse(&request.phrase)?))
+}
+
+/// `GET /api/v1/schedule`.
+pub async fn schedule(State(services): Services) -> Result<Json<ScheduleDto>, ApiError> {
+    Ok(Json(services.schedule.list().await?))
+}
+
+/// `DELETE /api/v1/schedule/{id}`.
+pub async fn cancel_job(
+    State(services): Services,
+    Path(id): Path<i64>,
+) -> Result<Json<JobDto>, ApiError> {
+    Ok(Json(services.schedule.cancel(id).await?))
 }
 
 /// Unknown routes under `/api/v1`.

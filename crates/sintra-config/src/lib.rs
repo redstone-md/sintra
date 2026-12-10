@@ -10,6 +10,7 @@ pub use domain::chatgpt::{ChatgptAccount, ChatgptTokens};
 pub use domain::config::{Config, ConfigError};
 pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};
 pub use domain::profile::Profile;
+pub use domain::scheduler::SchedulerConfig;
 pub use domain::secret::{SecretName, SecretSource};
 pub use domain::speech::{LocaleModels, SpeechConfig};
 pub use domain::tools::{ToolGroup, ToolsConfig, WeatherToolsConfig};

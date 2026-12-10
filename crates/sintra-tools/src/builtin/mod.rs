@@ -6,6 +6,7 @@ mod clock;
 mod common;
 mod everyday;
 mod notes;
+mod schedule;
 mod time;
 mod voice;
 mod voice_choice;
@@ -16,6 +17,7 @@ use crate::application::registry::ToolRegistry;
 use std::sync::Arc;
 
 pub use everyday::{Everyday, register_everyday};
+pub use schedule::register_schedule;
 pub use time::TimeNow;
 pub use voice::register_voice;
 

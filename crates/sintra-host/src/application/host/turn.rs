@@ -41,8 +41,16 @@ impl ChannelHost {
                 channel: event.channel.clone(),
                 conversation: event.conversation.clone(),
                 sender: event.sender.clone(),
+                voice: event
+                    .reply_handle
+                    .clone()
+                    .filter(|_| event.modality == Modality::Voice),
             }),
         };
+        if let Some(reply) = self.quick_timer(&ctx, text).await {
+            self.reply(&event, reply).await;
+            return;
+        }
         let output = match Command::parse(text) {
             Some(command) if command.is_immediate() => {
                 if command == Command::Stop {

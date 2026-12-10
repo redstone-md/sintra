@@ -10,7 +10,8 @@
     "signOut": "Sign out",
     "language": "Русский",
     "settings": "Settings",
-    "chat": "Chat"
+    "chat": "Chat",
+    "schedule": "Schedule"
   },
   "auth": {
     "title": "Sign in to Sintra",
@@ -116,7 +117,8 @@
       "voice": "Voice",
       "music": "Music",
       "channels": "Channels",
-      "general": "General"
+      "general": "General",
+      "schedule": "Schedule"
     },
     "unsaved": "Unsaved changes",
     "saved": "Saved to sintra.toml",

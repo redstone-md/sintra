@@ -7,6 +7,7 @@ pub mod chatgpt_auth;
 pub mod config;
 pub mod parse;
 pub mod provider_test;
+pub mod schedule;
 pub mod secrets;
 pub mod status;
 pub mod voices;

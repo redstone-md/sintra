@@ -90,6 +90,16 @@ pub(super) fn setup_with(
     history: Arc<dyn HistoryStore>,
 ) -> (ChannelHost, Arc<FakeChannel>) {
     let acl = Acl::from_toml(acl).unwrap();
+    let channels = Arc::new(ChannelRegistry::new());
+    let channel = FakeChannel::new("telegram");
+    channels.insert(channel.clone());
+    let commands = commands(&acl, fail, history);
+    let host = ChannelHost::new(Arc::new(commands), acl.directory, channels);
+    (host, channel)
+}
+
+/// The command service over a scripted chain and no tools.
+pub(super) fn commands(acl: &Acl, fail: bool, history: Arc<dyn HistoryStore>) -> CommandService {
     let tools = sintra_tools::ToolRegistry::new(ToolGate::new(acl.policy.clone()));
     let agent = Agent::new(Arc::new(tools), AgentOptions::default());
     let mut providers = vec![Arc::new(Scripted { fail }) as Arc<dyn Provider>];
@@ -98,17 +108,12 @@ pub(super) fn setup_with(
         providers.push(Arc::new(Named("groq")));
     }
     let chain = ProviderChain::new(providers);
-    let channels = Arc::new(ChannelRegistry::new());
-    let channel = FakeChannel::new("telegram");
-    channels.insert(channel.clone());
-    let commands = CommandService::new(
+    CommandService::new(
         agent,
         Arc::new(Fixed(Arc::new(chain))),
         history,
-        ToolGate::new(acl.policy),
-    );
-    let host = ChannelHost::new(Arc::new(commands), acl.directory, channels);
-    (host, channel)
+        ToolGate::new(acl.policy.clone()),
+    )
 }
 
 /// Fails every read and counts the saves.

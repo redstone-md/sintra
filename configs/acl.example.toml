@@ -5,11 +5,14 @@
 # to paste into `accounts` below.
 
 # A person: a stable id, roles, an optional reply language (ru or en; by
-# default the language of each message) and their accounts as <channel>:<user id>.
+# default the language of each message), an optional IANA time zone for
+# reminders and alarms (by default [scheduler] timezone) and their accounts as
+# <channel>:<user id>.
 [[people]]
 id = "alex"
 roles = ["owner"]
 locale = "ru"
+timezone = "Europe/Moscow"
 accounts = ["telegram:123456789", "discord:987654321098765432"]
 
 [[people]]
@@ -23,15 +26,20 @@ accounts = ["telegram:555000111"]
 # roles = ["guest"]
 
 # Ordered rules: the first rule whose roles and capability globs match decides;
-# no match means deny. Capabilities are tool names and `command.model`, which
-# lets `/model <name>` switch a conversation's provider; `*` covers both.
+# no match means deny. Capabilities are tool names, `command.model`, which
+# lets `/model <name>` switch a conversation's provider, `remind.others`
+# (reminders, timers and tasks for another person) and `message.others`
+# (message.send to another person or chat); `*` covers all of them.
 [[rules]]
 roles = ["owner"]
 allow = ["*"]
 
 [[rules]]
 roles = ["member"]
-allow = ["time.*", "music.*", "voice.*", "weather.*", "calc", "currency.*", "web.*", "note.*", "list.*"]
+allow = [
+  "time.*", "music.*", "voice.*", "weather.*", "calc", "currency.*", "web.*", "note.*", "list.*",
+  "timer.*", "alarm.*", "reminder.*", "message.send",
+]
 
 [[rules]]
 roles = ["member"]

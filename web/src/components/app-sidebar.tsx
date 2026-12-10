@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import { AudioLinesIcon, BookOpenIcon, BotMessageSquareIcon, LayoutDashboardIcon, LogOutIcon, MessageSquareTextIcon, SettingsIcon } from "lucide-react"
+import { AlarmClockIcon, AudioLinesIcon, BookOpenIcon, BotMessageSquareIcon, LayoutDashboardIcon, LogOutIcon, MessageSquareTextIcon, SettingsIcon } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
@@ -25,6 +25,7 @@ export function AppSidebar({ route, onSignOut, ...props }: AppSidebarProps) {
   const main = [
     { title: t("nav.overview"), url: "#/overview", icon: <LayoutDashboardIcon />, active: route === "overview" },
     { title: t("nav.chat"), url: "#/chat", icon: <BotMessageSquareIcon />, active: route === "chat" },
+    { title: t("nav.schedule"), url: "#/schedule", icon: <AlarmClockIcon />, active: route === "schedule" },
     { title: t("nav.playground"), url: "#/playground", icon: <MessageSquareTextIcon />, active: route === "playground" },
     { title: t("nav.settings"), url: "#/settings", icon: <SettingsIcon />, active: route === "settings" },
   ]

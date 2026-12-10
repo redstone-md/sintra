@@ -74,14 +74,15 @@ Works now:
   with short replies in Russian or English ([docs/tools.md](docs/tools.md)).
 - **Remembers conversations:** chat history of the dashboard, the channels and
   the terminal is kept in one SQLite file and survives a restart.
-- **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`
-  and `/status` are answered without the model, in Russian or English, and
+- **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`,
+  `/status` and `/reminders` are answered without the model, in Russian or English, and
   appear in the Telegram and Discord command menus
   ([docs/channels.md](docs/channels.md#commands)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
-  and Discord bots with their live state, plus a phrase playground.
+  and Discord bots with their live state, scheduled jobs, plus a phrase
+  playground.
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
   to disk.
@@ -108,6 +109,14 @@ Built, not yet tried on a live Discord server:
   goes back into the voice channel if people are still there and brings back
   the queue, the position of the current track and the volume; `/leave`
   forgets it ([docs/voice.md](docs/voice.md#state-across-restarts)).
+
+- **Timers, alarms and reminders:** «поставь таймер на 5 минут» or "set a
+  timer for 10 minutes" is answered at once without the LLM; «напомни завтра
+  в 9 позвонить маме», alarms on weekdays and agent tasks such as "every
+  morning at 8 tell me the weather" go through the model. Sintra writes back
+  in the same Telegram or Discord chat, a direct message, or says it in the
+  voice room after a chime. Jobs survive restarts
+  ([docs/scheduler.md](docs/scheduler.md)).
 
 Planned:
 
@@ -240,6 +249,7 @@ crates/
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
+├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
@@ -260,6 +270,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Web dashboard](docs/dashboard.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
+- [Timers, alarms and reminders](docs/scheduler.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

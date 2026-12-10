@@ -5,8 +5,11 @@ use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
+use sintra_scheduler::Scheduler;
 use sintra_shared::StateStore;
-use sintra_tools::{Everyday, ToolRegistry, register_builtin, register_everyday, register_voice};
+use sintra_tools::{
+    Everyday, ToolRegistry, register_builtin, register_everyday, register_schedule, register_voice,
+};
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -68,13 +71,15 @@ impl Runtime {
     /// `[agent]` and `[tools]` as configured at start. Notes and lists are
     /// kept in `state`.
     pub fn agent(&self, state: Arc<dyn StateStore>) -> anyhow::Result<Agent> {
-        self.agent_with_voice(None, state)
+        self.agent_with(None, None, state)
     }
 
-    /// The agent, with the music and voice tools when `voice` is set.
-    pub fn agent_with_voice(
+    /// The agent, with the music and voice tools when `voice` is set and the
+    /// timer, reminder and message tools when `scheduler` is.
+    pub fn agent_with(
         &self,
         voice: Option<Arc<dyn VoiceControl>>,
+        scheduler: Option<Arc<Scheduler>>,
         state: Arc<dyn StateStore>,
     ) -> anyhow::Result<Agent> {
         let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
@@ -88,6 +93,9 @@ impl Runtime {
             .map_err(|e| anyhow::anyhow!("cannot set up the tools: {}", e.message()))?;
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
+        }
+        if let Some(scheduler) = scheduler {
+            register_schedule(&mut tools, scheduler);
         }
         let config = self.store.get().agent;
         let options = AgentOptions {

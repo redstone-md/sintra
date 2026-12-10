@@ -13,4 +13,8 @@ pub struct Origin {
     pub conversation: ConversationId,
     /// Platform user id of the sender.
     pub sender: String,
+    /// For a spoken request, the voice room's opaque reply route, so a
+    /// later answer (a reminder) can be spoken in the same room.
+    #[serde(default)]
+    pub voice: Option<String>,
 }

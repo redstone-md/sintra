@@ -77,6 +77,12 @@ export const configSchema = z.object({
     barge_in_ms: z.number(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
+  scheduler: z.object({
+    enabled: z.boolean(),
+    grace_seconds: z.number(),
+    max_jobs_per_person: z.number(),
+    timezone: z.string().optional(),
+  }),
   channels: z.object({
     telegram: channelConfigSchema,
     discord: channelConfigSchema,

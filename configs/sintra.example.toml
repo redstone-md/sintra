@@ -148,6 +148,17 @@ ytdlp = "yt-dlp"
 # unset, Sintra asks what to play.
 # default_request = "lofi"
 
+# Timers, alarms, reminders and scheduled agent tasks (see docs/scheduler.md).
+[scheduler]
+enabled = true
+# After a restart a one-shot job late by at most this many seconds still runs;
+# a later one is reported as missed (0-86400).
+grace_seconds = 300
+# Active jobs one person may own (1-1000).
+max_jobs_per_person = 50
+# IANA zone for people whose acl.toml entry sets no timezone; unset, the host's.
+# timezone = "Europe/Moscow"
+
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to
 # Sintra there is set in acl.toml (see configs/acl.example.toml).

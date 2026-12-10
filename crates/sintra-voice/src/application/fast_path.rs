@@ -1,6 +1,7 @@
 //! Answers music and volume commands in milliseconds, before the LLM is called.
 
 use crate::application::grammar::{Grammar, LexiconGrammar};
+use crate::application::timer::TimerGrammar;
 use crate::application::voice_phrases;
 use crate::domain::intent::FastIntent;
 use sintra_shared::Locale;
@@ -22,8 +23,13 @@ impl Default for FastPath {
 }
 
 impl FastPath {
-    /// Parses addressed, normalized text. `None` means the agent should handle it.
+    /// Parses addressed, normalized text. `None` means the agent should handle
+    /// it. Timer phrases are `None` too: "поставь таймер на 5 минут" is not a
+    /// play request; the channel host answers them through the scheduler.
     pub fn parse(&self, text: &str) -> Option<FastIntent> {
+        if TimerGrammar.parse(text).is_some() {
+            return None;
+        }
         if let Some(change) = voice_phrases::parse(text) {
             return Some(FastIntent::Voice(change));
         }

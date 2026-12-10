@@ -2,6 +2,7 @@
 
 mod cli;
 mod runtime;
+mod scheduler;
 
 use clap::Parser;
 use tracing_subscriber::EnvFilter;

@@ -56,6 +56,7 @@ impl ConfigService {
                 discord: self.channel(&config, ChannelKind::Discord),
             },
             tools: self.tools(&config),
+            scheduler: config.scheduler.clone(),
         }
     }
 

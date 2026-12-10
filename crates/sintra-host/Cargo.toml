@@ -15,7 +15,10 @@ sintra-identity.workspace = true
 sintra-llm.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
+sintra-scheduler.workspace = true
+sintra-voice.workspace = true
 async-trait.workspace = true
+jiff.workspace = true
 serde.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tokio-util.workspace = true

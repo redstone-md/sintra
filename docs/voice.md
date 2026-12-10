@@ -375,6 +375,22 @@ in order with 6 s each until one plays, because directory entries are often
 dead. Volume starts at 50 % (under the ceiling) and applies to every queued
 track.
 
+## Timers and spoken announcements
+
+Timer phrases spoken to Sintra («Синтра, поставь таймер на 5 минут», "Sintra,
+set a timer for 10 minutes", «сколько осталось на таймере», «отмени таймер»)
+are answered by the timer grammar in `sintra-voice/src/application/timer/`
+without the LLM, like music commands. Everything else about time, such as
+«разбуди меня в 7», goes to the agent's scheduler tools.
+
+A job asked for by voice reports in the same voice room: `ChannelHost` keeps
+the room's reply handle in `Origin::voice`, and the scheduler sends the text
+to an `announce:` handle. `VoiceHub::announce` plays a two-tone chime (880 and
+1318.5 Hz, 400 ms), ducks the music and speaks «Напоминаю: …» or «Таймер
+«паста» закончился». If the bot has left the room, nobody is in it or speech
+fails, the text goes to the person's direct messages
+([scheduler.md](scheduler.md#where-results-go)).
+
 ## State across restarts
 
 With `[voice] restore = true` (the default) each room is saved to the

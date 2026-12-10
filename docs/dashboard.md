@@ -10,6 +10,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage |
 | Overview | Status and uptime, hardware profile, the LLM fallback chain with key status, listening modes, volume ceiling, music sources, the live state of each chat channel |
 | Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
+| Schedule | Every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
@@ -17,6 +18,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: music | Enabled sources; Spotify shows a policy warning |
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
 | Settings: tools | Everyday tool groups (switch on or off, applied after a restart), the home location, web search providers in order (reorder, switch off), the SearXNG URL, and the search key names with their status (store or remove a key) |
+| Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 On a narrow screen the row of settings tabs scrolls sideways. All settings
@@ -129,6 +131,8 @@ wiring are hand-written.
 | Chain rows | item, empty | shadcn/ui | installed earlier |
 | Tools tab: groups, location, search providers | card, field, input, switch, item, button | shadcn/ui | installed earlier |
 | Search key fields | input-group, button, badge (the provider key field, reused) | shadcn/ui | installed earlier |
+| Schedule page | card, table, badge, button, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
+| Scheduler settings | card, field, switch, input | shadcn/ui | installed earlier |
 | ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |

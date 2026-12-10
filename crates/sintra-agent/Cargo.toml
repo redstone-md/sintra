@@ -10,9 +10,11 @@ repository.workspace = true
 [dependencies]
 sintra-identity.workspace = true
 sintra-llm.workspace = true
+sintra-scheduler.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
 async-trait.workspace = true
+jiff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 jsonschema.workspace = true

@@ -69,6 +69,31 @@ follow [Semantic Versioning](https://semver.org/).
   `POST /api/v1/speech/voices/{name}/download` and
   `GET /api/v1/speech/voices/{name}/preview`; the dashboard's Settings has a
   Voices tab with downloads, previews, default voices and a speed slider.
+- Scheduler: new crate `sintra-scheduler` with timers, alarms, reminders and
+  agent tasks, one-shot, every interval or cron, in an IANA zone per job,
+  person (`timezone` in `acl.toml`) or `[scheduler] timezone`. Jobs are kept
+  in `sintra.db` (`scheduled_jobs`); the runner sleeps until the next due job,
+  and after a restart runs one-shot jobs up to `grace_seconds` late and
+  reports older ones as missed ([docs/scheduler.md](docs/scheduler.md)).
+- Tools: `timer.set`, `timer.list`, `timer.cancel`, `alarm.set`,
+  `alarm.list`, `alarm.cancel`, `reminder.set`, `reminder.list`,
+  `reminder.cancel`, `schedule.task` and `message.send`. Results go to the
+  same chat or topic, a direct message, or the Discord voice room
+  (`deliver_to`), with direct messages as the fallback. Capabilities
+  `remind.others` and `message.others` guard other people.
+- Timer phrases in Russian and English («поставь таймер на 5 минут», «сколько
+  осталось на таймере», "set a timer for 10 minutes") are answered without
+  the LLM in chats and voice rooms.
+- Discord voice: a two-tone chime, ducked music and a spoken announcement for
+  jobs asked by voice; Discord and Telegram adapters send direct messages
+  (`user:<id>` conversations).
+- Chat command `/reminders` lists the sender's jobs; `/reminders <number>`
+  cancels one.
+- Gateway: `GET /api/v1/schedule` and `DELETE /api/v1/schedule/{id}`; the
+  config view has `scheduler`. Dashboard: a Schedule page and a Schedule tab
+  in Settings.
+- Config: `[scheduler]` with `enabled`, `grace_seconds`,
+  `max_jobs_per_person` and `timezone`.
 - LLM: provider kind `chatgpt` and the "ChatGPT (Codex) account" preset: a
   ChatGPT Plus or Pro plan through the Codex backend's Responses API, with
   streaming, tool calls and the usual fallback and cooldowns.

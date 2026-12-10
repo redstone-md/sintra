@@ -7,6 +7,7 @@ use crate::application::chatgpt_auth::ChatgptAuthService;
 use crate::application::config::ConfigService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
+use crate::application::schedule::ScheduleService;
 use crate::application::secrets::SecretService;
 use crate::application::status::StatusService;
 use crate::application::voices::VoiceService;
@@ -38,6 +39,8 @@ pub struct GatewayServices {
     pub parse: ParseService,
     /// `/speech/voices`.
     pub voices: VoiceService,
+    /// `/schedule`.
+    pub schedule: ScheduleService,
 }
 
 /// The HTTP gateway.

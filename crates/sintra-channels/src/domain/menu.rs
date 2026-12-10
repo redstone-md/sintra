@@ -122,6 +122,18 @@ pub const COMMAND_MENU: &[MenuCommand] = &[
         }),
     },
     MenuCommand {
+        name: "reminders",
+        description: text(
+            "List reminders, timers and alarms, or cancel one",
+            "Напоминания, таймеры и будильники; отмена",
+        ),
+        argument: Some(MenuArgument {
+            name: "cancel",
+            required: false,
+            description: text("Number to cancel", "Номер, который отменить"),
+        }),
+    },
+    MenuCommand {
         name: "status",
         description: text(
             "Show the assistant's status",

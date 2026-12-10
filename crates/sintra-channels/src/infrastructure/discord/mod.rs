@@ -4,6 +4,7 @@
 mod adapter;
 mod commands;
 mod connection;
+mod direct;
 mod error;
 mod factory;
 mod handler;

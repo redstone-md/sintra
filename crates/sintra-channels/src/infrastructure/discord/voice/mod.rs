@@ -2,6 +2,7 @@
 //! spoken replies, and music through songbird (DAVE end-to-end encryption
 //! is handled by songbird with `davey`).
 
+mod announce;
 mod control;
 mod hub;
 mod live;

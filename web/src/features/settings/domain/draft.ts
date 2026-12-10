@@ -20,6 +20,8 @@ export const BARGE_IN_SCOPES = ["anyone", "answered"] as const
 export const FOLLOW_UP_SECONDS = { min: 0, max: 60 } as const
 export const CHAT_IDLE_MINUTES = { min: 1, max: 60 } as const
 export const BARGE_IN_MS = { min: 100, max: 2000 } as const
+export const MAX_GRACE_SECONDS = 86_400
+export const MAX_JOBS_PER_PERSON = 1000
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 export const TOOL_GROUPS = ["web", "weather", "calc", "notes", "clock"] as const
 export const SEARCH_PROVIDERS = ["searxng", "brave", "tavily", "duckduckgo"] as const
@@ -70,6 +72,7 @@ export function toDraft(view: ConfigView): Draft {
     agent: { ...view.agent },
     voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
     music: { sources: [...view.music.sources] },
+    scheduler: { ...view.scheduler },
     channels: {
       telegram: { enabled: view.channels.telegram.enabled },
       discord: { enabled: view.channels.discord.enabled },

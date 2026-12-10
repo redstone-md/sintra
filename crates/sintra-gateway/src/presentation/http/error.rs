@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sintra_catalog::CatalogError;
 use sintra_llm::AuthError;
+use sintra_scheduler::ScheduleError;
 
 /// An error as the API returns it.
 #[derive(Debug)]
@@ -50,6 +51,12 @@ impl From<GatewayError> for ApiError {
                 AuthError::CodeExpired => StatusCode::GONE,
                 AuthError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
                 _ => StatusCode::CONFLICT,
+            },
+            GatewayError::Schedule(ref schedule) => match schedule {
+                ScheduleError::NotFound => StatusCode::NOT_FOUND,
+                ScheduleError::Disabled => StatusCode::SERVICE_UNAVAILABLE,
+                ScheduleError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
+                _ => StatusCode::BAD_REQUEST,
             },
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR

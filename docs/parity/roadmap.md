@@ -32,9 +32,9 @@ General rules for every phase:
 - **Tools in `sintra-tools/src/builtin/`**
   - Done: `web.search` (SearXNG, Brave, Tavily, DuckDuckGo HTML) with key rotation ([tools.md](../tools.md)).
   - Done: `web.fetch` with an SSRF guard (resolve, reject private/loopback/link-local, pin the IP, byte cap) and readable-text extraction.
-  - `message.send`, ACL-checked per target conversation.
-  - `reminder.*` / `schedule.*`.
-- **Scheduler crate**
+  - `message.send`, ACL-checked per target conversation. **Done** (`message.others` for other people and chats).
+  - `reminder.*` / `schedule.*`. **Done**, with `timer.*` and `alarm.*` ([scheduler.md](../scheduler.md)).
+- **Scheduler crate** (**done**, [scheduler.md](../scheduler.md))
   - New crate `sintra-scheduler`, storing jobs in SQLite in `sintra.db`.
   - Supports one-shot, interval and cron jobs, with IANA time zones per job or per person locale.
   - Two job modes: deliver a message, or run an agent turn as the job owner's principal.

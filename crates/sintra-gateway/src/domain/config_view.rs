@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 use sintra_config::{
-    AgentConfig, BargeInScope, FollowUpScope, ListenMode, Profile, ProviderKind, SecretSource,
-    ToolsConfig,
+    AgentConfig, BargeInScope, FollowUpScope, ListenMode, Profile, ProviderKind, SchedulerConfig,
+    SecretSource, ToolsConfig,
 };
 use sintra_media::SourceKind;
 use std::collections::BTreeMap;
@@ -27,6 +27,8 @@ pub struct ConfigDto {
     pub channels: ChannelsDto,
     /// Built-in tool groups and their settings.
     pub tools: ToolsDto,
+    /// Timers, alarms and reminders.
+    pub scheduler: SchedulerConfig,
 }
 
 /// The `[tools]` section with where each search key was found.
