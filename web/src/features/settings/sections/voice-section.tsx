@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { ConversationFields } from "@/features/settings/sections/conversation-fields"
+import { ExpressiveFields } from "@/features/settings/sections/expressive-fields"
 import { LISTEN_MODES, MAX_RESTORE_AGE_MINUTES, MAX_VOLUME, toggle, type Draft } from "@/features/settings/domain/draft"
 
 type Voice = Draft["voice"]
@@ -74,6 +75,7 @@ export function VoiceSection({ voice, onChange }: { voice: Voice; onChange: (voi
             <FieldDescription>{t("settings.voice.ceilingHint", { max: MAX_VOLUME })}</FieldDescription>
           </Field>
           <ConversationFields voice={voice} onChange={onChange} />
+          <ExpressiveFields voice={voice} onChange={onChange} />
           <RestoreFields voice={voice} onChange={onChange} />
         </FieldGroup>
       </CardContent>

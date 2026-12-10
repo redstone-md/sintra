@@ -79,6 +79,8 @@ export const configSchema = z.object({
     chat_idle_minutes: z.number(),
     barge_in_scope: z.enum(["answered", "anyone"]),
     barge_in_ms: z.number(),
+    expressive: z.boolean(),
+    expressive_sounds: z.boolean(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
   scheduler: z.object({

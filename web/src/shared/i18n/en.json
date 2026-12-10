@@ -155,6 +155,10 @@
       "bargeInMs": "Interrupt after, milliseconds",
       "bargeInMsHint": "How long someone must talk over a reply to stop it ({{min}} to {{max}}).",
       "bargeInScope": "Who can interrupt",
+      "expressive": "Expressive speech",
+      "expressiveHint": "The agent may mark up its spoken replies with mood, volume and pauses, such as [happy] or [whisper]. The tags are never read aloud and never shown in text chats. Applies from the next voice reply.",
+      "expressiveSounds": "Sound effects",
+      "expressiveSoundsHint": "It may also play short synthesized sounds: a laugh, a sigh, a ding, a fanfare, a drum roll and more.",
       "scopes": {
         "speaker": "The person answered",
         "room": "Anyone in the room",

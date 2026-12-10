@@ -2,6 +2,7 @@
 
 pub mod commands;
 pub mod delivery;
+pub mod expressive;
 pub mod host;
 mod lanes;
 mod rates;

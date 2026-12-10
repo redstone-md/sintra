@@ -62,7 +62,12 @@ pub(crate) fn system_prompt(
     ctx: &ToolContext,
     spoken: bool,
 ) -> Vec<Message> {
-    let extra: Vec<String> = sections.iter().filter_map(|s| s.section(ctx)).collect();
+    let extra: Vec<String> = sections
+        .iter()
+        .flat_map(|s| [Some(s.section(ctx)), spoken.then(|| s.spoken_section(ctx))])
+        .flatten()
+        .flatten()
+        .collect();
     let mut system = vec![Message::text(Role::System, SYSTEM_PROMPT)];
     if spoken {
         system.push(Message::text(Role::System, VOICE_PROMPT));
