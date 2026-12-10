@@ -1,7 +1,7 @@
 //! Routes, limits and static files.
 
 use crate::presentation::http::server::GatewayServices;
-use crate::presentation::http::{auth, chatgpt, handlers};
+use crate::presentation::http::{auth, chatgpt, extensions, handlers};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
@@ -41,6 +41,15 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
             "/auth/chatgpt/device",
             post(chatgpt::start_device).get(chatgpt::poll_device),
         )
+        .route("/mcp", get(extensions::mcp))
+        .route(
+            "/mcp/servers/{name}",
+            put(extensions::save_server).delete(extensions::remove_server),
+        )
+        .route("/mcp/test", post(extensions::test_server))
+        .route("/skills", get(extensions::skills))
+        .route("/skills/install", post(extensions::install_skill))
+        .route("/skills/{name}", delete(extensions::remove_skill))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(
             services.clone(),

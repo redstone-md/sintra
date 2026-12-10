@@ -42,6 +42,12 @@ pub enum GatewayError {
     /// Signing in to ChatGPT failed.
     #[error(transparent)]
     ChatgptAuth(#[from] sintra_llm::AuthError),
+    /// No MCP server or skill has this name.
+    #[error("{0}")]
+    NotFound(String),
+    /// Installing, reading or removing a skill failed.
+    #[error(transparent)]
+    Skill(#[from] sintra_skills::SkillError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

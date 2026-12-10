@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sintra_catalog::CatalogError;
 use sintra_llm::AuthError;
+use sintra_skills::SkillError;
 
 /// An error as the API returns it.
 #[derive(Debug)]
@@ -50,11 +51,26 @@ impl From<GatewayError> for ApiError {
                 AuthError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
                 _ => StatusCode::CONFLICT,
             },
+            GatewayError::NotFound(_) => StatusCode::NOT_FOUND,
+            GatewayError::Skill(ref skill) => skill_status(skill),
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
         };
         Self::new(status, error.to_string())
+    }
+}
+
+fn skill_status(error: &SkillError) -> StatusCode {
+    match error {
+        SkillError::NotFound(_) | SkillError::NotRemovable(_) => StatusCode::NOT_FOUND,
+        SkillError::InvalidName(_) | SkillError::Invalid(_) | SkillError::InvalidSource(_) => {
+            StatusCode::UNPROCESSABLE_ENTITY
+        }
+        SkillError::AlreadyInstalled(_) | SkillError::Changed => StatusCode::CONFLICT,
+        SkillError::Download(_) => StatusCode::BAD_GATEWAY,
+        SkillError::TooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
+        SkillError::NoDataDir | SkillError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
     }
 }
 
