@@ -237,6 +237,23 @@ default_ttl_minutes = 120        # lifetime when none is asked
 max_ttl_minutes = 720            # longest lifetime (up to 10080)
 max_failures = 5                 # failed checks in a row that stop a watch
 
+# The built-in browser (docs/browser.md): a real Chrome or Chromium for
+# browser games, web apps and pages that need scripts or a sign-in. Install
+# `chromium` first. Human checks are passed by the owner in the dashboard's
+# live view; nothing evades bot detection.
+[browser]
+enabled = false
+headless = true                  # false needs a display, e.g. display = ":99" from Xvfb
+sandbox = true                   # false only when Sintra runs as root
+max_tabs = 4                     # tabs open at once, all conversations (1-20)
+idle_close_minutes = 30          # close unused tabs; quit when none is left
+allowed_hosts = []               # private hosts allowed on purpose, e.g. ["192.168.1.20"]
+blocked_hosts = []
+allow_eval = false               # offer browser.eval (the model's JavaScript)
+snapshot_max_chars = 6000
+# executable = "/usr/bin/chromium"   # found on PATH when unset
+# cdp_url = "http://127.0.0.1:9222"  # attach to a browser you run instead
+
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to
 # Sintra there is set in acl.toml (see configs/acl.example.toml).

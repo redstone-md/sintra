@@ -1,6 +1,7 @@
 //! The root of `sintra.toml`.
 
 use crate::domain::agent::AgentConfig;
+use crate::domain::browser::BrowserConfig;
 use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::mcp::McpConfig;
@@ -77,6 +78,9 @@ pub struct Config {
     /// Watches the agent sets on web pages.
     #[serde(default)]
     pub watch: WatchConfig,
+    /// The built-in browser.
+    #[serde(default)]
+    pub browser: BrowserConfig,
     /// MCP servers.
     #[serde(default)]
     pub mcp: McpConfig,
@@ -111,10 +115,11 @@ impl Config {
     /// Copies the settings the dashboard does not edit from `current`, so a
     /// save from the dashboard keeps them: the speech loopback, the sounds
     /// directory, `[speech]`, yt-dlp, the default music request, the Discord
-    /// voice switches, `[watch]` and `[mcp]`, which has its own endpoints.
+    /// voice switches, `[watch]`, `[browser]` and `[mcp]`, which has its own endpoints.
     pub fn keep_file_only(&mut self, current: &Config) {
         self.mcp = current.mcp.clone();
         self.watch = current.watch.clone();
+        self.browser = current.browser.clone();
         self.voice.speech_loopback = current.voice.speech_loopback;
         self.voice.sounds_dir = current.voice.sounds_dir.clone();
         self.speech = current.speech.clone();
@@ -146,6 +151,7 @@ impl Config {
         self.memory.validate().map_err(ConfigError::Invalid)?;
         self.scheduler.validate().map_err(ConfigError::Invalid)?;
         self.watch.validate().map_err(ConfigError::Invalid)?;
+        self.browser.validate().map_err(ConfigError::Invalid)?;
         self.mcp.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         self.voice

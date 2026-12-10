@@ -1,6 +1,7 @@
 //! Configuration sections.
 
 pub mod agent;
+pub mod browser;
 pub mod channels;
 pub mod chatgpt;
 pub mod config;

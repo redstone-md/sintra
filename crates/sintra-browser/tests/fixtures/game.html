@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Tiny board</title>
+<style>
+  .cell { display: inline-block; width: 60px; height: 60px; border: 1px solid #333; cursor: pointer; text-align: center; line-height: 60px; }
+</style>
+</head>
+<body>
+  <h1>Tiny board</h1>
+  <p id="turn">Your move</p>
+  <div id="board">
+    <div class="cell" data-i="1">Cell 1</div><div class="cell" data-i="2">Cell 2</div><div class="cell" data-i="3">Cell 3</div>
+  </div>
+  <form id="chat"><input name="say" placeholder="Say something"><button type="submit">Send</button></form>
+  <p id="said"></p>
+  <a href="http://10.0.0.1/admin">Router</a>
+  <script>
+    // The other player answers each move a moment later, as in an online game.
+    document.querySelectorAll(".cell").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        if (cell.textContent.length > 1) cell.textContent = "X";
+        document.getElementById("turn").textContent = "Their move";
+        setTimeout(() => {
+          const free = [...document.querySelectorAll(".cell")].find((c) => c.textContent.length > 1);
+          if (free) free.textContent = "O";
+          document.getElementById("turn").textContent = "Your move";
+        }, 400);
+      });
+    });
+    document.getElementById("chat").addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.getElementById("said").textContent = "You said: " + event.target.say.value;
+    });
+  </script>
+</body>
+</html>
