@@ -4446,7 +4446,9 @@ dependencies = [
  "serde_json",
  "sintra-identity",
  "sintra-llm",
+ "sintra-media",
  "sintra-shared",
+ "sintra-voice",
  "tokio",
 ]
 

@@ -200,7 +200,7 @@ allow = ["*"]
 
 [[rules]]
 roles = ["member"]
-allow = ["media.*", "timer.*"]
+allow = ["music.*", "voice.*", "timer.*"]
 
 [[rules]]
 roles = ["member"]
@@ -212,6 +212,13 @@ max_audience = 1            # deny when more people would hear the answer
 
 A call from an identity weaker than `min_assurance` asks the owner to confirm in
 a direct message.
+
+Music and voice capabilities are `music.play`, `music.pause`,
+`music.resume`, `music.stop`, `music.skip`, `music.volume`, `music.queue`
+(also "what's playing"), `voice.join` and `voice.leave`. They cover the LLM
+tools of the same names, the Discord voice commands and spoken fast-path
+commands alike; a spoken or typed command runs only on a plain allow, since
+there is nobody to confirm it.
 
 Besides tool capabilities, the rules grant `command.model`: switching a
 conversation's provider with `/model <name>` ([channels.md](channels.md#commands)).

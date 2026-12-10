@@ -7,3 +7,4 @@ pub mod domain;
 pub use domain::error::{DomainError, ErrorKind};
 pub use domain::ids::{ChannelId, ConversationId, PrincipalId, SessionKey};
 pub use domain::locale::Locale;
+pub use domain::origin::Origin;

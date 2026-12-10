@@ -118,6 +118,7 @@ fn owner(message: &str) -> ToolContext {
         },
         assurance: Assurance::Account,
         audience: 1,
+        origin: None,
     }
 }
 

@@ -18,6 +18,24 @@ pub trait InboundSink: Send + Sync {
     fn knows(&self, _channel: &ChannelId, _sender: &str) -> bool {
         true
     }
+
+    /// Whether `sender` may run an action needing `capability` without a
+    /// turn, such as a voice command, when `audience` people hear the result.
+    /// Only a plain allow counts: there is no one to confirm a fast command.
+    fn permits(
+        &self,
+        channel: &ChannelId,
+        sender: &str,
+        _capability: &str,
+        _audience: usize,
+    ) -> bool {
+        self.knows(channel, sender)
+    }
+
+    /// Reply language of `sender`, when `acl.toml` sets one.
+    fn locale(&self, _channel: &ChannelId, _sender: &str) -> Option<sintra_shared::Locale> {
+        None
+    }
 }
 
 /// A messaging or voice platform adapter.

@@ -7,6 +7,7 @@ use crate::domain::notice::Notice;
 use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
 use sintra_channels::{InboundEvent, OutboundMessage};
 use sintra_identity::{Assurance, Principal};
+use sintra_shared::Origin;
 use sintra_tools::ToolContext;
 use std::time::Duration;
 
@@ -36,6 +37,11 @@ impl ChannelHost {
             principal,
             assurance: Assurance::Account,
             audience: event.audience(),
+            origin: Some(Origin {
+                channel: event.channel.clone(),
+                conversation: event.conversation.clone(),
+                sender: event.sender.clone(),
+            }),
         };
         let output = match Command::parse(text) {
             Some(command) if command.is_immediate() => {

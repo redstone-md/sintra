@@ -93,6 +93,7 @@ fn owner() -> ToolContext {
         },
         assurance: Assurance::Account,
         audience: 1,
+        origin: None,
     }
 }
 

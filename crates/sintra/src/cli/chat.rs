@@ -29,6 +29,7 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
         },
         assurance: Assurance::Account,
         audience: 1,
+        origin: None,
     };
     // Without --session the message stands alone and nothing is stored.
     let stored = match options.session {

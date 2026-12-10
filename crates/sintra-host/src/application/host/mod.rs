@@ -10,7 +10,7 @@ use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use async_trait::async_trait;
 use sintra_channels::{InboundEvent, InboundSink};
-use sintra_identity::{Directory, Principal};
+use sintra_identity::{AccessRequest, Assurance, Decision, Directory, Principal};
 use sintra_shared::{ChannelId, ConversationId, Locale};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
@@ -147,6 +147,29 @@ impl InboundSink for ChannelHost {
             .directory
             .resolve(channel, sender, Locale::En)
             .is_some()
+    }
+
+    fn permits(
+        &self,
+        channel: &ChannelId,
+        sender: &str,
+        capability: &str,
+        audience: usize,
+    ) -> bool {
+        let Some(principal) = self.inner.directory.resolve(channel, sender, Locale::En) else {
+            return false;
+        };
+        let decision = self.inner.commands.gate().check(&AccessRequest {
+            principal: &principal,
+            assurance: Assurance::Account,
+            capability,
+            audience,
+        });
+        decision == Decision::Allow
+    }
+
+    fn locale(&self, channel: &ChannelId, sender: &str) -> Option<Locale> {
+        self.inner.directory.locale(channel, sender)
     }
 }
 

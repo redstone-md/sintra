@@ -7,6 +7,13 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Music and voice tools: `music.play`, `music.stop`, `music.pause`,
+  `music.resume`, `music.skip`, `music.volume`, `music.queue`, `voice.join`
+  and `voice.leave` over the `VoiceControl` port, each gated by the
+  capability of its name; `ToolContext::origin` tells a tool which chat
+  account and conversation called it.
+- `InboundSink::permits` checks a capability for actions without a turn;
+  `Directory::accounts_with_role` and `Directory::locale`.
 - Music sources (media): `RadioBrowser` (radio-browser.info mirrors with
   failover, tag search for genres, MP3 stations), `YtDlp` for YouTube,
   SoundCloud and links, and `MusicCatalog`, which tries the routed sources

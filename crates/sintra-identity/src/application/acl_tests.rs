@@ -32,6 +32,11 @@ fn the_shipped_example_resolves_people_and_ignores_strangers() {
             .resolve(&telegram(), "42", Locale::En)
             .is_none()
     );
+    assert_eq!(
+        acl.directory
+            .accounts_with_role(&ChannelId::new("discord"), "owner"),
+        ["987654321098765432"]
+    );
     let same_id_elsewhere =
         acl.directory
             .resolve(&ChannelId::new("discord"), "123456789", Locale::En);

@@ -54,6 +54,30 @@ impl Directory {
         self.accounts.contains_key(account)
     }
 
+    /// The locale `acl.toml` sets for a listed account, if any.
+    pub fn locale(&self, channel: &ChannelId, sender: &str) -> Option<Locale> {
+        let account = Account::new(channel.clone(), sender);
+        self.accounts
+            .get(&account)
+            .and_then(|&i| self.people[i].locale)
+    }
+
+    /// User ids on `channel` of listed people holding `role`, for example the
+    /// owner's Discord account that voice auto-join follows.
+    pub fn accounts_with_role(&self, channel: &ChannelId, role: &str) -> Vec<String> {
+        let mut ids: Vec<String> = self
+            .accounts
+            .iter()
+            .filter(|&(account, &i)| {
+                account.channel() == channel
+                    && self.people[i].roles.iter().any(|r| r.as_str() == role)
+            })
+            .map(|(account, _)| account.user().to_owned())
+            .collect();
+        ids.sort();
+        ids
+    }
+
     /// The principal behind `sender` on `channel`: a listed person, a guest
     /// (`guest:<channel>:<sender>`) when `[guests]` is set, or `None`.
     /// `message_locale` is used when the person sets no locale.

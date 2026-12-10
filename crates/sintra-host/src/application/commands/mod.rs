@@ -68,6 +68,11 @@ impl CommandService {
         }
     }
 
+    /// The access policy, for actions that run without a turn.
+    pub fn gate(&self) -> &ToolGate {
+        &self.gate
+    }
+
     /// The agent that runs turns and `/btw`.
     pub fn agent(&self) -> &Agent {
         &self.agent

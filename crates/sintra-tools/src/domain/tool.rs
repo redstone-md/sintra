@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use sintra_identity::{Assurance, Principal};
 use sintra_llm::ToolSpec;
-use sintra_shared::DomainError;
+use sintra_shared::{DomainError, Origin};
 
 /// How much harm a call can do. Drives confirmation rules and parallelism.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -27,6 +27,9 @@ pub struct ToolContext {
     pub assurance: Assurance,
     /// How many people hear the answer.
     pub audience: usize,
+    /// The chat account and conversation behind the call; `None` for the
+    /// dashboard and the CLI. Voice tools use it to find the caller's room.
+    pub origin: Option<Origin>,
 }
 
 /// A tool result returned to the model.
