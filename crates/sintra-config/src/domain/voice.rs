@@ -33,6 +33,26 @@ pub struct VoiceConfig {
     /// voice before the models are installed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub speech_loopback: bool,
+    /// After a restart, rejoin the voice channels the bot was in and bring
+    /// back their music queue and volume.
+    #[serde(default = "default_restore")]
+    pub restore: bool,
+    /// State saved longer ago than this many minutes is not restored.
+    #[serde(default = "default_restore_max_age")]
+    pub restore_max_age_minutes: u32,
+}
+
+impl VoiceConfig {
+    /// Longest allowed [`Self::restore_max_age_minutes`]: one week.
+    pub const MAX_RESTORE_AGE_MINUTES: u32 = 7 * 24 * 60;
+}
+
+fn default_restore() -> bool {
+    true
+}
+
+fn default_restore_max_age() -> u32 {
+    6 * 60
 }
 
 fn default_listen() -> Vec<ListenMode> {
@@ -50,6 +70,8 @@ impl Default for VoiceConfig {
             names: Vec::new(),
             volume_ceiling: default_ceiling(),
             speech_loopback: false,
+            restore: default_restore(),
+            restore_max_age_minutes: default_restore_max_age(),
         }
     }
 }

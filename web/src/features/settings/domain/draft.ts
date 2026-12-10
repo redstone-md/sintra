@@ -11,6 +11,7 @@ export const SOURCES = ["radio", "soundcloud", "youtube", "local", "url", "spoti
 export const PROFILES = ["pi4", "pi5", "desktop"] as const
 export const KINDS = ["openai-compatible", "anthropic"] as const
 export const MAX_VOLUME = 150
+export const MAX_RESTORE_AGE_MINUTES = 7 * 24 * 60
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 
 let nextUid = 1

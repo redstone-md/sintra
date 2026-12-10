@@ -78,6 +78,10 @@ pub struct VoiceDto {
     pub names: Vec<String>,
     /// Highest volume a command can set, in percent.
     pub volume_ceiling: u8,
+    /// Rejoin voice channels and restore music after a restart.
+    pub restore: bool,
+    /// Saved voice state older than this many minutes is not restored.
+    pub restore_max_age_minutes: u32,
 }
 
 /// The `[music]` section.
