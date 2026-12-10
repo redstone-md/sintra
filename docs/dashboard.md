@@ -23,6 +23,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
+| Soundpad | Sounds with a play preview, source, length and licence; rename, aliases and tags, removal; internet search (MyInstants, Freesound with a key) with previews and an Add button, a pasted link, a file upload, and the starter pack button. See [soundpad.md](soundpad.md) |
 | Settings: persona | `[agent.persona]` (name, character, default tone), `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) and the conversation context of `[agent]` (history budget, auto or fixed, share of the window, window of an unknown model, messages kept, background summary threshold, messages kept word for word, characters of switched-on skills) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
@@ -57,7 +58,7 @@ field is a plain input.
 ## Layout
 
 The sidebar groups the pages (Overview; Assistant: Chat, Memory, Schedule,
-Phrase playground; Extensions: MCP servers, Skills; System: Settings) and
+Phrase playground; Extensions: MCP servers, Skills, Soundpad; System: Settings) and
 collapses to icons; on a phone it opens as a sheet. The header shows
 breadcrumbs, a gateway badge (`GET /api/v1/status` every 15 seconds: online,
 connecting or unreachable), the command menu, and the theme and language

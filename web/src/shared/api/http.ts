@@ -21,9 +21,11 @@ export class HttpClient {
     try {
       return await fetch(this.baseUrl + path, {
         ...init,
+        // A caller's own headers win, so a file upload can name its type.
         headers: {
           Authorization: `Bearer ${this.token}`,
           "Content-Type": "application/json",
+          ...(init.headers as Record<string, string> | undefined),
         },
       })
     } catch {

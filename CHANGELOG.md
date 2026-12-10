@@ -23,6 +23,9 @@ follow [Semantic Versioning](https://semver.org/).
   `seed` downloads a 14-sound starter pack on request, none ship with Sintra.
 - `/api/v1/sounds` endpoints to list, search, fetch, seed, upload, rename
   and remove soundpad sounds and to read their audio.
+- Dashboard **Soundpad** page (Extensions): sounds with previews, rename,
+  aliases, tags and removal, internet search with previews, links, file
+  uploads and the starter pack.
 - Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself
   with `watch.create`, `watch.list` and `watch.cancel`. A watch polls a public
   address (JSON pointer, CSS selector, regex or the whole text, optional

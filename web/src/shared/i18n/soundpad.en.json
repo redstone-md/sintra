@@ -1,0 +1,58 @@
+{
+  "nav": {
+    "soundpad": "Soundpad"
+  },
+  "soundpad": {
+    "title": "Soundpad",
+    "hint": "Meme sounds the assistant plays in voice rooms: [sound:name] in a reply, sound.play, /sound <name> or «Sintra, sound ba dum tss». Sounds are normalized to one loudness and cut at {{seconds}} s.",
+    "seed": "Download starter pack",
+    "seeded": "Added {{added}}, kept {{kept}}, failed {{failed}}.",
+    "emptyTitle": "No sounds yet",
+    "emptyText": "Download the starter pack, search the internet or upload a file.",
+    "dir": "Folder: {{dir}}",
+    "play": "Play {{name}}",
+    "stop": "Stop",
+    "edit": "Edit",
+    "remove": "Remove",
+    "removed": "Removed {{name}}.",
+    "trimmed": "cut to the limit",
+    "source": {
+      "local": "local",
+      "upload": "uploaded",
+      "myinstants": "MyInstants",
+      "freesound": "Freesound",
+      "link": "link"
+    },
+    "editor": {
+      "title": "Edit {{name}}",
+      "hint": "The assistant finds a sound by its name or any alias, in Russian or English, with typos.",
+      "name": "Name",
+      "aliases": "Aliases, comma-separated",
+      "tags": "Tags, comma-separated",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Saved {{name}}."
+    },
+    "internet": {
+      "title": "From the internet",
+      "hint": "MyInstants, and Freesound when FREESOUND_API_KEY is stored. Paste a sound page, an audio file or a video link to add it directly.",
+      "noFreesound": "Freesound is off: store FREESOUND_API_KEY to search CC-licensed sounds.",
+      "placeholder": "sad trombone, or https://…",
+      "search": "Search",
+      "add": "Add",
+      "addLink": "Add link",
+      "added": "Added {{name}}.",
+      "nothing": "Nothing found.",
+      "local": "Already in the soundpad",
+      "licence": "Licence: {{licence}}"
+    },
+    "upload": {
+      "title": "Upload a file",
+      "hint": "mp3, ogg, opus, wav, flac or m4a, up to 5 MB. Upload only sounds you may use.",
+      "name": "Name",
+      "file": "File",
+      "submit": "Upload",
+      "uploaded": "Uploaded {{name}}."
+    }
+  }
+}

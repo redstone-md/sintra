@@ -13,6 +13,8 @@ import ru from "@/shared/i18n/ru.json"
 import enSchedule from "@/shared/i18n/schedule.en.json"
 import ruSchedule from "@/shared/i18n/schedule.ru.json"
 import enShell from "@/shared/i18n/shell.en.json"
+import enSoundpad from "@/shared/i18n/soundpad.en.json"
+import ruSoundpad from "@/shared/i18n/soundpad.ru.json"
 import ruShell from "@/shared/i18n/shell.ru.json"
 import enTools from "@/shared/i18n/tools.en.json"
 import ruTools from "@/shared/i18n/tools.ru.json"
@@ -33,9 +35,10 @@ type Schedule = typeof enSchedule
 type Extensions = typeof enExtensions
 type MemoryStrings = typeof enMemory
 type Shell = typeof enShell
+type SoundpadStrings = typeof enSoundpad
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// speech recognition, the schedule, memory, MCP servers, skills and the app shell live in their own files
+// speech recognition, the schedule, memory, MCP servers, skills, the soundpad and the app shell live in their own files
 // per language to keep each file short.
 function withConnections(
   base: Strings,
@@ -48,6 +51,7 @@ function withConnections(
   extensions: Extensions,
   memory: MemoryStrings,
   shell: Shell,
+  soundpad: SoundpadStrings,
 ) {
   return {
     ...base,
@@ -57,7 +61,8 @@ function withConnections(
     ...schedule,
     ...extensions,
     memory: memory.memory,
-    nav: { ...base.nav, ...extensions.nav, ...memory.nav },
+    soundpad: soundpad.soundpad,
+    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav },
     intent: { ...base.intent, ...voices.intent },
     settings: {
       ...base.settings,
@@ -100,6 +105,7 @@ void i18n.use(initReactI18next).init({
         enExtensions,
         enMemory,
         enShell,
+        enSoundpad,
       ),
     },
     ru: {
@@ -114,6 +120,7 @@ void i18n.use(initReactI18next).init({
         ruExtensions,
         ruMemory,
         ruShell,
+        ruSoundpad,
       ),
     },
   },
