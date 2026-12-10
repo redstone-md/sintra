@@ -2,6 +2,7 @@
 
 use super::pipe::FfmpegYtDlp;
 use sintra_media::{SourceKind, Track};
+use sintra_voice::application::audio::{resample, to_f32};
 use songbird::input::codecs::{get_codec_registry, get_probe};
 use songbird::input::{HttpRequest, Input, RawAdapter};
 use std::io::Cursor;
@@ -82,14 +83,26 @@ pub(super) async fn preload_time(input: &mut Input) -> Option<Duration> {
         .map(|d| d.saturating_sub(Duration::from_secs(5)))
 }
 
+/// Rate songbird mixes at. Speech is handed over at this rate because
+/// songbird's resampler panics (and `panic = "abort"` takes the process
+/// down) when an input rate needs more frames per chunk than its 960-frame
+/// scratch buffer, which odd rates such as pitch-shifted clips do.
+const MIX_RATE: u32 = 48_000;
+
 /// An input for mono speech at the voice's `rate` (22 050 Hz for Piper
-/// medium voices); songbird resamples it to 48 kHz.
+/// medium voices), resampled here to the mixer's rate.
 pub(super) fn speech(pcm: &[i16], rate: u32) -> Input {
-    let bytes: Vec<u8> = pcm
-        .iter()
-        .flat_map(|s| (f32::from(*s) / 32_768.0).to_le_bytes())
-        .collect();
-    RawAdapter::new(Cursor::new(bytes), rate, 1).into()
+    let mono = to_f32(pcm);
+    let mono = if rate == MIX_RATE || rate == 0 {
+        mono
+    } else {
+        resample(&mono, rate, MIX_RATE).unwrap_or_else(|error| {
+            tracing::warn!(%error, rate, "cannot resample speech, dropping the clip");
+            Vec::new()
+        })
+    };
+    let bytes: Vec<u8> = mono.iter().flat_map(|s| s.to_le_bytes()).collect();
+    RawAdapter::new(Cursor::new(bytes), MIX_RATE, 1).into()
 }
 
 #[cfg(test)]
@@ -97,11 +110,13 @@ mod tests {
     use super::speech;
     use songbird::input::codecs::{get_codec_registry, get_probe};
 
-    /// Guards the `pcm` codec feature: without it speech plays as nothing.
+    /// Guards the `pcm` codec feature (without it speech plays as nothing)
+    /// and the crash a pitch-shifted clip at an odd rate caused in songbird's
+    /// resampler: speech reaches songbird at the mixer's rate.
     #[tokio::test]
-    async fn synthesized_speech_decodes_at_the_voice_rate() {
+    async fn speech_at_an_odd_rate_decodes_at_the_mixer_rate() {
         let pcm: Vec<i16> = (0..3200).map(|n| ((n % 40) * 300) as i16).collect();
-        let mut input = speech(&pcm, 22_050)
+        let mut input = speech(&pcm, 24_028)
             .make_playable_async(get_codec_registry(), get_probe())
             .await
             .expect("raw speech must decode");
@@ -112,12 +127,12 @@ mod tests {
             .expect("a track")
             .codec_params
             .clone();
-        assert_eq!(params.sample_rate, Some(22_050));
+        assert_eq!(params.sample_rate, Some(48_000));
         assert_eq!(params.channels.map(|c| c.count()), Some(1));
         let mut frames = 0;
         while let Ok(packet) = parsed.format.next_packet() {
             frames += parsed.decoder.decode(&packet).expect("decodes").frames();
         }
-        assert_eq!(frames, 3200);
+        assert_eq!(frames, 3200 * 48_000 / 24_028);
     }
 }

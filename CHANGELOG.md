@@ -37,6 +37,11 @@ follow [Semantic Versioning](https://semver.org/).
   waits for it.
 
 ### Fixed
+- Voice: an expressive reply (a mood tag that shifts pitch) no longer
+  crashes `sintra`. Clips at odd sample rates overflowed songbird's
+  resampler buffer and aborted the process; speech is now resampled to
+  48 kHz before it reaches songbird, and whole-buffer resampling no longer
+  cuts the end of clips at odd rate ratios.
 - A persona or mode switched on with a skill was forgotten after a few
   replies: its instructions lived only in a tool result, which history
   trimming and summaries dropped. Summaries now keep standing requests,
