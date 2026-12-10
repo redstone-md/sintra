@@ -5,7 +5,6 @@ pub mod audition;
 pub mod clip;
 pub mod shape;
 pub mod sounds;
-pub mod whisper;
 
 pub use audition::{Audition, Rendered, Step};
 pub use clip::Clip;

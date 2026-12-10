@@ -42,11 +42,8 @@ async fn render(
     for step in &rendered.steps {
         let what = match &step.cue {
             Cue::Say { text, prosody } => format!(
-                "say \"{text}\" (gain {:+.1} dB, speed x{:.2}, pitch {:+.1} st{})",
-                prosody.gain_db,
-                prosody.speed,
-                prosody.pitch,
-                if prosody.whisper { ", whisper" } else { "" }
+                "say \"{text}\" (gain {:+.1} dB, speed x{:.2})",
+                prosody.gain_db, prosody.speed,
             ),
             Cue::Sound(sound) => format!("sound {}", sound.key()),
             Cue::Pause(_) => "pause".to_owned(),

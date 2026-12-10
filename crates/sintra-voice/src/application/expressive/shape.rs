@@ -1,8 +1,7 @@
-//! Voicing synthesized speech after the engine: loudness, whisper and pitch.
-//! The engine only knows speed, so the rest is done to its audio here.
+//! Voicing synthesized speech after the engine: its loudness. The engine
+//! already spoke at the pace the prosody asked for.
 
 use super::clip::Clip;
-use super::whisper::whisper;
 use crate::application::audio::to_f32;
 use crate::domain::expressive::Prosody;
 
@@ -12,24 +11,20 @@ pub const CEILING: f32 = 0.9;
 /// Above this level the limiter starts to bend samples down.
 const KNEE: f32 = 0.75;
 
-/// `pcm` at `rate` Hz voiced as `prosody` asks. The pitch shift is a change
-/// of the playback rate; the engine already spoke slower to make up for it.
+/// `pcm` at `rate` Hz at the loudness `prosody` asks for.
 pub fn shape(pcm: &[i16], rate: u32, prosody: &Prosody) -> Clip {
-    if prosody.is_neutral() {
+    if prosody.gain_db == 0.0 {
         return Clip {
             pcm: pcm.to_vec(),
             rate,
         };
     }
-    let mut samples = to_f32(pcm);
-    if prosody.whisper {
-        samples = whisper(&samples, rate);
-    }
     let gain = 10f32.powf(prosody.gain_db / 20.0);
-    for sample in &mut samples {
-        *sample = limit(*sample * gain);
-    }
-    Clip::from_f32(&samples, prosody.playback_rate(rate))
+    let samples: Vec<f32> = to_f32(pcm)
+        .into_iter()
+        .map(|sample| limit(sample * gain))
+        .collect();
+    Clip::from_f32(&samples, rate)
 }
 
 /// A soft limiter: samples below [`KNEE`] pass, louder ones are bent
@@ -49,22 +44,21 @@ mod tests {
     use super::{CEILING, shape};
     use crate::domain::expressive::{Voicing, Volume};
 
-    /// Loud speech stays under full scale; whispered speech keeps its length.
+    /// Loud speech stays under full scale, and voicing never changes the
+    /// rate or length of the audio: no pitch shift.
     #[test]
-    fn loud_speech_never_clips() {
+    fn voicing_changes_only_loudness() {
         let pcm: Vec<i16> = (0..22_050)
             .map(|n| ((n as f32 * 0.05).sin() * 30_000.0) as i16)
             .collect();
-        let loud = Voicing {
-            volume: Volume::Loud,
-            ..Voicing::default()
-        };
-        let clip = shape(&pcm, 22_050, &loud.prosody());
-        assert!(clip.peak() <= CEILING + 0.001, "{}", clip.peak());
-        let whisper = Voicing {
-            volume: Volume::Whisper,
-            ..Voicing::default()
-        };
-        assert_eq!(shape(&pcm, 22_050, &whisper.prosody()).pcm.len(), pcm.len());
+        for volume in [Volume::Loud, Volume::Whisper] {
+            let voicing = Voicing {
+                volume,
+                ..Voicing::default()
+            };
+            let clip = shape(&pcm, 22_050, &voicing.prosody());
+            assert_eq!((clip.rate, clip.pcm.len()), (22_050, pcm.len()));
+            assert!(clip.peak() <= CEILING + 0.001, "{}", clip.peak());
+        }
     }
 }

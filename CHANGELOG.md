@@ -36,6 +36,13 @@ follow [Semantic Versioning](https://semver.org/).
   summarized on a separate task and swapped in by the next turn, which never
   waits for it.
 
+### Changed
+- Expressive speech sounds natural: moods change only pace (±8% at most)
+  and loudness, no longer pitch. Pitch was shifted by replaying the audio
+  faster or slower, which moved the formants (a chipmunk or robot voice);
+  `[шёпотом]` replaced the voice with filtered noise and is now the same
+  voice, quieter and slower.
+
 ### Fixed
 - Voice: an expressive reply (a mood tag that shifts pitch) no longer
   crashes `sintra`. Clips at odd sample rates overflowed songbird's

@@ -105,7 +105,7 @@ impl VoiceStyle {
     /// This style at the pace `prosody` asks for; `default_speed` stands in
     /// for a speed nobody chose.
     pub fn expressed(&self, prosody: &Prosody, default_speed: f32) -> Self {
-        if prosody.speed == 1.0 && prosody.pitch == 0.0 {
+        if prosody.speed == 1.0 {
             return self.clone();
         }
         Self {

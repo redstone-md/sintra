@@ -321,17 +321,17 @@ bare `[смех]` are all read the same way.
 
 | Tags | Effect |
 |---|---|
-| `[радостно]` `[happy]` | speed x1.06, +1 dB, +1.5 semitones |
-| `[грустно]` `[sad]` | x0.88, -3 dB, -1.5 st |
-| `[взволнованно]` `[excited]` | x1.12, +2 dB, +2.5 st |
-| `[спокойно]` `[calm]` | x0.92, -2 dB, -0.5 st |
-| `[удивлённо]` `[surprised]` | +1 dB, +3 st |
-| `[таинственно]` `[mysterious]` | x0.88, -5 dB, -2 st |
-| `[серьёзно]` `[serious]` | x0.95, -1 st |
-| `[тихо]` `[soft]` | -7 dB |
-| `[громко]` `[loud]` | +4 dB, held under -1 dBFS by a soft limiter |
-| `[шёпотом]` `[whisper]` | whispered (unvoiced), -2 dB, x0.92 |
-| `[быстро]` `[fast]` / `[медленно]` `[slow]` | x1.18 / x0.85 |
+| `[радостно]` `[happy]` | speed x1.05, +1 dB |
+| `[грустно]` `[sad]` | x0.92, -2 dB |
+| `[взволнованно]` `[excited]` | x1.08, +2 dB |
+| `[спокойно]` `[calm]` | x0.95, -1.5 dB |
+| `[удивлённо]` `[surprised]` | x1.04, +1.5 dB |
+| `[таинственно]` `[mysterious]` | x0.93, -3 dB |
+| `[серьёзно]` `[serious]` | x0.97 |
+| `[тихо]` `[soft]` | -6 dB |
+| `[громко]` `[loud]` | +3 dB, held under -1 dBFS by a soft limiter |
+| `[шёпотом]` `[whisper]` | -8 dB, x0.94 |
+| `[быстро]` `[fast]` / `[медленно]` `[slow]` | x1.15 / x0.88 |
 | `[обычно]` `[normal]` | back to the configured voice |
 | `[пауза 400]` `[pause 1.5 s]` | silence, 100 ms to 3 s; 400 ms without a number |
 | `[звук:NAME]` `[sound:NAME]` | a sound effect, below |
@@ -339,6 +339,15 @@ bare `[смех]` are all read the same way.
 A mood, a volume and a pace each hold until another tag of the same kind or
 `[обычно]`, across sentences, and combine: `[грустно] [тихо]` is sad and
 soft. Speeds multiply with the voice's own speed and are clamped to 0.5-2.
+
+Moods change only pace and loudness. Earlier versions also shifted pitch
+by playing the clip faster or slower, which moves the formants with it:
+`[удивлённо]` raised the median pitch from 190 to 223 Hz and the spectral
+centroid by 20%, so the voice sounded like a chipmunk or a robot. The
+whisper replaced the voice with LPC-filtered noise and sounded like hiss.
+Both are gone; now every mood keeps the pitch and the centroid within about
+5% of the plain voice, and the whisper is the same voice, quieter and
+slower.
 
 Sounds (with `expressive_sounds = true`): `смех`/`laugh`, `вздох`/`sigh`,
 `дзынь`/`ding`, `успех`/`success`, `ошибка`/`error`, `фанфары`/`fanfare`,
@@ -359,12 +368,8 @@ How it works (`sintra-voice/src/domain/expressive/`,
   `[Alex]`, `[звук:мяу]`) is dropped and never read aloud; a Markdown link
   or `[1]` is not tag-shaped and stays text.
 - Piper has no emotion control and the speech protocol is unchanged. Speed
-  goes to the engine in `Synthesize`. Pitch is shifted by playing the audio
-  at a higher or lower rate, which also changes the pace, so the engine is
-  asked for a speed divided by the same factor. Gain, the soft limiter and
-  the whisper are applied to the PCM in the core. The whisper keeps each
-  25 ms frame's linear prediction envelope (order 18) and loudness and
-  replaces the voiced excitation with noise.
+  goes to the engine in `Synthesize`; gain and the soft limiter are applied
+  to the PCM in the core.
 - Sounds and pauses join the room's speech queue between the synthesized
   clauses, so everything plays in order and barge-in stops it all.
 - Replies sent to Telegram, Discord text and a privately sent fallback have
@@ -377,10 +382,8 @@ sintra voice-test -c sintra.toml --out demo.wav \
   --say "[радостно] Готово! [звук:фанфары] [пауза 300] [шёпотом] А это секрет."
 ```
 
-It prints every cue with its length and peak and writes one 48 kHz WAV.
-Measured with `piper-ru-dmitri`: whisper -6.6 dB RMS under normal speech
-with voicing 0.12 (normal 0.8-0.9), `[громко]` +4 dB with no clipped samples,
-`[радостно]` raises the median pitch from 198 to 215 Hz.
+It prints every cue with its gain, speed, length and peak and writes one
+48 kHz WAV.
 
 ## Discord voice pipeline
 
