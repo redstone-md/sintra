@@ -4,6 +4,7 @@ mod cli;
 mod extensions;
 mod runtime;
 mod scheduler;
+mod watch;
 
 use clap::Parser;
 use tracing_subscriber::EnvFilter;

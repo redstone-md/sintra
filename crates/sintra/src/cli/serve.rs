@@ -8,13 +8,13 @@ use sintra_gateway::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
     GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, ScheduleService, SecretService, SkillService, StatusService, TokenAuth,
-    VoiceService,
+    VoiceService, WatchService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
 };
 use sintra_identity::ToolGate;
-use sintra_scheduler::SchedulerRunner;
+use sintra_scheduler::{SchedulerRunner, WatchRunner};
 use sintra_shared::StateStore;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -73,11 +73,13 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let registry = Arc::new(ChannelRegistry::new());
     let board = Arc::new(ChannelStatusBoard::new());
     let scheduler = crate::scheduler::scheduler(&runtime, &history, registry.clone());
+    let watcher = crate::watch::watcher(&runtime, &history)?;
     let commands = Arc::new(
         CommandService::new(
             runtime.agent_with(
                 voice_control(&voice),
                 Some(scheduler.clone()),
+                Some(watcher.clone()),
                 state,
                 memory.clone(),
             )?,
@@ -94,6 +96,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         runtime.acl.directory.clone(),
         registry.clone(),
     );
+    let watch_runner = crate::watch::runner(watcher.clone(), host.clone());
     let supervisor = ChannelSupervisor::new(
         store.clone(),
         runtime.secrets.clone(),
@@ -120,6 +123,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
         voices: VoiceService::new(store.clone(), engine),
         schedule: ScheduleService::new(scheduler),
+        watches: WatchService::new(watcher),
         memory: MemoryAdminService::new(memory, runtime.acl.directory.clone()),
         mcp: McpService::new(store, mcp, runtime.secrets.clone()),
         skills: SkillService::new(
@@ -127,7 +131,11 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             runtime.extensions.installer()?,
         ),
     };
-    tokio.block_on(serve(options, services, supervisor, runner))
+    let runners = Runners {
+        jobs: runner,
+        watches: watch_runner,
+    };
+    tokio.block_on(serve(options, services, supervisor, runners))
 }
 
 /// The Discord voice hub, when Discord is compiled in and its voice is on.
@@ -167,11 +175,17 @@ fn voice_control(
     None
 }
 
+/// The background loops that run beside the gateway.
+struct Runners {
+    jobs: SchedulerRunner,
+    watches: WatchRunner,
+}
+
 async fn serve(
     options: ServeOptions,
     services: GatewayServices,
     supervisor: ChannelSupervisor,
-    runner: SchedulerRunner,
+    runners: Runners,
 ) -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(options.listen)
         .await
@@ -179,8 +193,12 @@ async fn serve(
     tracing::info!(listen = %options.listen, web_dir = ?options.web_dir, "gateway started");
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
     let (stop_jobs, jobs_stopped) = tokio::sync::oneshot::channel::<()>();
-    let jobs = tokio::spawn(runner.run(async {
+    let jobs = tokio::spawn(runners.jobs.run(async {
         let _ = jobs_stopped.await;
+    }));
+    let (stop_watches, watches_stopped) = tokio::sync::oneshot::channel::<()>();
+    let watches = tokio::spawn(runners.watches.run(async {
+        let _ = watches_stopped.await;
     }));
     let channels = tokio::spawn(async move {
         supervisor
@@ -194,8 +212,10 @@ async fn serve(
         .serve(listener)
         .await;
     let _ = stop_jobs.send(());
+    let _ = stop_watches.send(());
     let _ = stop.send(());
     jobs.await.context("scheduler")?;
+    watches.await.context("watches")?;
     channels.await.context("channel supervisor")?;
     served?;
     Ok(())

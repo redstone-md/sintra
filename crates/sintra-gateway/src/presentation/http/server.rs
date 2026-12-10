@@ -14,6 +14,7 @@ use crate::application::secrets::SecretService;
 use crate::application::skills::SkillService;
 use crate::application::status::StatusService;
 use crate::application::voices::VoiceService;
+use crate::application::watch::WatchService;
 use crate::presentation::http::router;
 use axum::Router;
 use std::path::PathBuf;
@@ -44,6 +45,8 @@ pub struct GatewayServices {
     pub voices: VoiceService,
     /// `/schedule`.
     pub schedule: ScheduleService,
+    /// `/watches`.
+    pub watches: WatchService,
     /// `/memory`.
     pub memory: MemoryAdminService,
     /// `/mcp`.

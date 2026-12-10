@@ -7,11 +7,11 @@ use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{MemoryPrompt, MemoryService};
-use sintra_scheduler::Scheduler;
+use sintra_scheduler::{Scheduler, Watcher};
 use sintra_shared::StateStore;
 use sintra_tools::{
     Everyday, ToolRegistry, register_builtin, register_everyday, register_memory,
-    register_schedule, register_voice,
+    register_schedule, register_voice, register_watch,
 };
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -82,15 +82,17 @@ impl Runtime {
         state: Arc<dyn StateStore>,
         memory: Arc<MemoryService>,
     ) -> anyhow::Result<Agent> {
-        self.agent_with(None, None, state, memory)
+        self.agent_with(None, None, None, state, memory)
     }
 
-    /// The agent, with the music and voice tools when `voice` is set and the
-    /// timer, reminder and message tools when `scheduler` is.
+    /// The agent, with the music and voice tools when `voice` is set, the
+    /// timer, reminder and message tools when `scheduler` is and the watch
+    /// tools when `watcher` is.
     pub fn agent_with(
         &self,
         voice: Option<Arc<dyn VoiceControl>>,
         scheduler: Option<Arc<Scheduler>>,
+        watcher: Option<Arc<Watcher>>,
         state: Arc<dyn StateStore>,
         memory: Arc<MemoryService>,
     ) -> anyhow::Result<Agent> {
@@ -113,6 +115,9 @@ impl Runtime {
         }
         if let Some(scheduler) = scheduler {
             register_schedule(&mut tools, scheduler);
+        }
+        if let Some(watcher) = watcher {
+            register_watch(&mut tools, watcher);
         }
         if remembers {
             register_memory(&mut tools, memory.clone());

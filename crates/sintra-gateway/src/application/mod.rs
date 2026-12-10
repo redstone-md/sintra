@@ -14,3 +14,4 @@ pub mod secrets;
 pub mod skills;
 pub mod status;
 pub mod voices;
+pub mod watch;

@@ -9,6 +9,7 @@ pub mod memory;
 pub mod router;
 pub mod server;
 pub mod voices;
+pub mod watches;
 
 #[cfg(test)]
 mod tests;
