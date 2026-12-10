@@ -8,6 +8,7 @@ mod everyday;
 mod notes;
 mod time;
 mod voice;
+mod voice_choice;
 mod weather;
 mod web;
 

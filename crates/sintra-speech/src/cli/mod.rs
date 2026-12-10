@@ -4,6 +4,7 @@ mod bench;
 mod models;
 mod probe;
 mod serve;
+mod voices;
 
 use crate::domain::settings::Settings;
 use clap::{Parser, Subcommand};
@@ -47,11 +48,22 @@ enum Command {
         #[command(subcommand)]
         command: ModelsCommand,
     },
-    /// Synthesize text to a WAV file with the configured voice.
+    /// List the voices: installed, configured and their licences.
+    Voices {
+        #[command(subcommand)]
+        command: VoicesCommand,
+    },
+    /// Synthesize text to a WAV file with the configured or a named voice.
     Say {
-        /// Voice language.
+        /// Voice language; ignored when --voice names a voice.
         #[arg(long, value_parser = parse_locale, default_value = "ru")]
         locale: Locale,
+        /// Catalog name of the voice, such as piper-ru-irina.
+        #[arg(long)]
+        voice: Option<String>,
+        /// Speaking rate as a factor of normal, 0.5-2.0.
+        #[arg(long)]
+        speed: Option<f32>,
         /// Output WAV file.
         #[arg(long, short)]
         output: PathBuf,
@@ -80,6 +92,9 @@ enum Command {
         /// Also ask the server to speak this text and report the audio received.
         #[arg(long)]
         say: Option<String>,
+        /// Catalog name of the voice for --say.
+        #[arg(long)]
+        voice: Option<String>,
         /// Unix socket path [default: speech.socket].
         #[arg(long)]
         socket: Option<PathBuf>,
@@ -89,6 +104,12 @@ enum Command {
         /// Input WAV file, mono; resampled to 16 kHz if needed.
         wav: PathBuf,
     },
+}
+
+#[derive(Debug, Subcommand)]
+enum VoicesCommand {
+    /// Show every voice with its language, gender, size and install state.
+    List,
 }
 
 #[derive(Debug, Subcommand)]
@@ -118,12 +139,25 @@ impl Cli {
                 ModelsCommand::Download { names } => models::download(&settings, &names),
                 ModelsCommand::Verify { names } => models::verify(&settings, &names),
             },
+            Command::Voices {
+                command: VoicesCommand::List,
+            } => voices::list(&settings),
             Command::Say {
                 locale,
+                voice,
+                speed,
                 output,
                 threads,
                 text,
-            } => bench::say(&settings, locale, threads, &text, &output),
+            } => {
+                let options = bench::SayOptions {
+                    locale,
+                    voice,
+                    speed,
+                    threads,
+                };
+                bench::say(&settings, options, &text, &output)
+            }
             Command::Transcribe {
                 locale,
                 threads,
@@ -132,6 +166,7 @@ impl Cli {
             Command::Probe {
                 locale,
                 say,
+                voice,
                 socket,
                 tcp,
                 wav,
@@ -140,7 +175,7 @@ impl Cli {
                     (Some(addr), _) => Endpoint::Tcp(addr),
                     (None, socket) => Endpoint::Unix(socket.unwrap_or(settings.socket)),
                 };
-                probe::run(endpoint, locale, say, &wav)
+                probe::run(endpoint, locale, say.map(|text| (text, voice)), &wav)
             }
         }
     }

@@ -6,6 +6,7 @@ pub mod error;
 pub mod handlers;
 pub mod router;
 pub mod server;
+pub mod voices;
 
 #[cfg(test)]
 mod tests;

@@ -14,6 +14,7 @@ mod stream;
 mod talk;
 mod tts;
 mod turns;
+mod voices;
 mod watch;
 
 use super::live::Live;
@@ -156,6 +157,8 @@ impl Room {
                 | VoiceCommand::Queue
                 | VoiceCommand::Join
                 | VoiceCommand::Leave
+                | VoiceCommand::Voice { .. }
+                | VoiceCommand::Voices
         );
         let report = match command {
             VoiceCommand::Play(query) => self.play(query, requester).await,
@@ -168,6 +171,10 @@ impl Room {
             VoiceCommand::Volume(change) => Ok(self.change_volume(change).await),
             VoiceCommand::Join => Ok(VoiceReport::Joined),
             VoiceCommand::Leave => Ok(VoiceReport::Left),
+            VoiceCommand::Voice { change, room } => {
+                self.change_voice(&change, room, &requester).await
+            }
+            VoiceCommand::Voices => Ok(self.settings.preferences.list(requester.locale)),
         };
         if changes {
             self.remember().await;

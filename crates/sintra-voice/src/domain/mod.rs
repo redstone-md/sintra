@@ -13,3 +13,4 @@ pub mod snapshot;
 pub mod speech;
 pub mod spoken;
 pub mod typed;
+pub mod voice_choice;

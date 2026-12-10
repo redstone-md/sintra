@@ -12,6 +12,9 @@
 //! [`SpeakerPipeline`]. [`LoopbackSpeech`] stands in for the engine; the
 //! [`SocketSpeech`] client talks to `sintra-speech`.
 //!
+//! [`VoicePreferences`] keep the voice and speaking rate each person or
+//! room chose, which every spoken reply resolves into a [`VoiceStyle`].
+//!
 //! [`VoiceMemory`] saves each room as a [`VoiceSnapshot`] so a restart can
 //! rejoin it and bring its music back.
 
@@ -26,6 +29,7 @@ pub use application::interpreter::{Interpretation, PhraseInterpreter};
 pub use application::memory::VoiceMemory;
 pub use application::router::{VoiceDecision, VoiceRouter};
 pub use application::trial::{Heard, Spoken, VoiceTrial};
+pub use application::voice_prefs::{SpeechDefaults, VoicePreferences};
 pub use domain::addressing::{Addressed, Addressing};
 pub use domain::clauses::{ClauseSplitter, clauses};
 pub use domain::control::{VoiceCommand, VoiceControl};
@@ -38,4 +42,5 @@ pub use domain::report::VoiceReport;
 pub use domain::snapshot::{Rejoin, SavedTrack, VoiceSnapshot};
 pub use domain::speech::{SpeechLink, SpeechPort, next_id};
 pub use domain::typed::JUNCTION;
+pub use domain::voice_choice::{VoiceChange, VoicePreference, VoiceStyle, VoiceWish};
 pub use infrastructure::speech::{LoopbackSpeech, SocketSpeech, SpeechCommand, SpeechProcess};

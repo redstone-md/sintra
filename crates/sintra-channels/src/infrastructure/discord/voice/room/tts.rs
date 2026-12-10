@@ -57,8 +57,9 @@ impl Room {
         }
     }
 
-    /// Queues one clause for synthesis. When the engine cannot be reached
-    /// the queue is dropped and the caller sends the text privately.
+    /// Queues one clause for synthesis in the chosen voice and speed. When
+    /// the engine cannot be reached the queue is dropped and the caller sends
+    /// the text privately.
     pub(super) async fn speak_clause(
         &self,
         text: &str,
@@ -66,6 +67,7 @@ impl Room {
         to: Option<u64>,
         reply: Option<Arc<ReplyState>>,
     ) -> Result<(), DomainError> {
+        let style = self.voice_style(locale, to).await;
         let id = next_id();
         {
             let mut tts = self.tts();
@@ -76,6 +78,8 @@ impl Room {
             id,
             locale,
             text: text.to_owned(),
+            voice: style.voice,
+            speed: style.speed,
         };
         let Err(error) = self.settings.speech.send(request).await else {
             return Ok(());

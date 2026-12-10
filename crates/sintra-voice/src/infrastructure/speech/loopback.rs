@@ -110,6 +110,8 @@ mod tests {
                 id: 9,
                 locale: Locale::Ru,
                 text: "привет".into(),
+                voice: None,
+                speed: None,
             })
             .await
             .unwrap();

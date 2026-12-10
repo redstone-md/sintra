@@ -10,7 +10,7 @@
 
 use crate::application::engines::Engines;
 use crate::application::listener::Listener;
-use crate::application::synthesis::SynthesisQueue;
+use crate::application::synthesis::{Request, SynthesisQueue};
 use sintra_shared::Locale;
 use sintra_speech_protocol::{
     CoreToSpeech, EndpointListener, PROTOCOL_VERSION, ReadHalf, SpeechToCore, StreamId, WriteHalf,
@@ -124,8 +124,21 @@ impl SpeechServer {
                     // Dropping the sender lets the worker finish the turn and exit.
                     streams.live.remove(&stream);
                 }
-                CoreToSpeech::Synthesize { id, locale, text } => {
-                    if let Err(message) = synthesis.submit(id, locale, text) {
+                CoreToSpeech::Synthesize {
+                    id,
+                    locale,
+                    text,
+                    voice,
+                    speed,
+                } => {
+                    let request = Request {
+                        id,
+                        locale,
+                        text,
+                        voice,
+                        speed,
+                    };
+                    if let Err(message) = synthesis.submit(request) {
                         out.send(SpeechToCore::Error {
                             stream: None,
                             id: Some(id),
@@ -161,8 +174,8 @@ impl SpeechServer {
         SpeechToCore::Ready {
             version: PROTOCOL_VERSION,
             server: concat!("sintra-speech/", env!("CARGO_PKG_VERSION")).into(),
-            stt: Engines::locales(&self.engines.stt),
-            tts: Engines::locales(&self.engines.tts),
+            stt: self.engines.stt_locales(),
+            tts: self.engines.tts.locales(),
         }
     }
 

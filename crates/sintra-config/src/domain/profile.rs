@@ -43,4 +43,14 @@ impl Profile {
             Self::Desktop => 4,
         }
     }
+
+    /// Memory for loaded voices, in MB. A medium Piper voice takes about
+    /// 95 MB, so a Pi 4 with 4 GB keeps three beside the recognizers.
+    pub fn tts_memory_mb(self) -> u32 {
+        match self {
+            Self::Pi4 => 300,
+            Self::Pi5 => 600,
+            Self::Desktop => 1200,
+        }
+    }
 }

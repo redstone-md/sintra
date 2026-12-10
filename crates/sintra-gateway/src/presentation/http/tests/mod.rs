@@ -3,10 +3,12 @@
 mod api;
 mod chat;
 mod chatgpt;
+mod voices;
 
 use crate::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
-    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
+    GatewayServices, GatewayToken, ParseService, ProviderTestService, SecretService, StatusService,
+    TokenAuth, VoiceService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -87,7 +89,8 @@ impl Fixture {
             ))),
             chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
-            parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+            parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
+            voices: VoiceService::new(store, EngineCli::new("/nonexistent".into(), path)),
         };
         Self {
             dir,

@@ -8,13 +8,16 @@
 //! On the wire every message is one frame: a 4-byte big-endian length followed by
 //! the message encoded with `postcard`. The client sends [`CoreToSpeech::Hello`]
 //! first and waits for [`SpeechToCore::Ready`].
+//!
+//! [`catalog`] lists the models both sides know by name, voices included.
 
 pub mod domain;
 pub mod infrastructure;
 
+pub use domain::catalog;
 pub use domain::messages::{
-    CoreToSpeech, FRAME_SAMPLES, ListenOptions, PROTOCOL_VERSION, SAMPLE_RATE, SpeechToCore,
-    StreamId, SynthesisId, TranscriptInfo,
+    CoreToSpeech, FRAME_SAMPLES, ListenOptions, MAX_SPEED, MIN_SPEED, PROTOCOL_VERSION,
+    SAMPLE_RATE, SpeechToCore, StreamId, SynthesisId, TranscriptInfo,
 };
 pub use infrastructure::codec::{FrameError, MAX_FRAME_BYTES, read_frame, write_frame};
 pub use infrastructure::endpoint::{Endpoint, EndpointListener, ReadHalf, WriteHalf};

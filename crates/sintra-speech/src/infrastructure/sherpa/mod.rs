@@ -7,6 +7,7 @@ pub mod vad;
 
 use crate::application::engines::Engines;
 use crate::application::permits::Permits;
+use crate::application::voice_bank::{VoiceBank, VoiceLoader};
 use crate::domain::catalog::{Layout, ModelSpec};
 use crate::domain::ports::{Recognizer, Synthesizer};
 use crate::domain::settings::Settings;
@@ -47,15 +48,8 @@ pub fn load_engines(settings: &Settings, store: &ModelStore) -> anyhow::Result<E
         )?;
         stt.insert(*locale, Arc::new(recognizer));
     }
-    let mut tts: HashMap<_, Arc<dyn Synthesizer>> = HashMap::new();
-    for (locale, spec) in &settings.tts {
-        let Layout::Voice(files) = &spec.layout else {
-            anyhow::bail!("{} is not a voice", spec.name);
-        };
-        let voice = PiperVoice::load(&store.dir(spec), files, settings.tts_threads)
-            .map_err(anyhow::Error::msg)?;
-        tts.insert(*locale, Arc::new(voice));
-    }
+    let tts = voice_bank(settings, store, settings.tts_threads);
+    tts.preload().map_err(anyhow::Error::msg)?;
     Ok(Engines {
         vad: Arc::new(vad),
         stt,
@@ -63,6 +57,42 @@ pub fn load_engines(settings: &Settings, store: &ModelStore) -> anyhow::Result<E
         default_locale: settings.default_locale,
         max_streams: settings.max_streams,
     })
+}
+
+/// The configured voices over the model directory; nothing is loaded yet.
+pub fn voice_bank(settings: &Settings, store: &ModelStore, threads: usize) -> VoiceBank {
+    VoiceBank::new(
+        settings.tts.iter().copied().collect(),
+        settings.default_locale,
+        settings.voices,
+        Box::new(PiperLoader {
+            store: store.clone(),
+            threads,
+        }),
+    )
+}
+
+/// Loads Piper voices from the model directory.
+struct PiperLoader {
+    store: ModelStore,
+    threads: usize,
+}
+
+impl VoiceLoader for PiperLoader {
+    fn installed(&self, spec: &ModelSpec) -> bool {
+        self.store.is_installed(spec)
+    }
+
+    fn load(&self, spec: &'static ModelSpec) -> Result<Arc<dyn Synthesizer>, String> {
+        let Layout::Voice(files, _) = &spec.layout else {
+            return Err(format!("{} is not a voice", spec.name));
+        };
+        Ok(Arc::new(PiperVoice::load(
+            &self.store.dir(spec),
+            files,
+            self.threads,
+        )?))
+    }
 }
 
 /// Loads one recognizer, biased toward the assistant's name unless

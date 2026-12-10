@@ -124,7 +124,10 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `locales` | `["ru", "en"]` | Languages loaded at start; each adds one recognizer and one voice |
 | `default_locale` | `ru` | Language of a stream whose speaker's language is unknown; must be in `locales` |
 | `stt` | profile defaults | Recognizer per language, e.g. `{ ru = "zipformer-ru-small", en = "zipformer-en-20m" }` |
-| `tts` | profile defaults | Voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }` |
+| `tts` | profile defaults | Default voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }`. People and rooms can choose others ([voice.md](voice.md#choosing-a-voice)); the dashboard's Voices tab edits this key |
+| `tts_rate` | `100` | Default speaking rate in percent (50-200); people can change their own |
+| `tts_normalize` | `true` | Scale each voice by its catalog gain so all speak at about -20 dBFS |
+| `tts_memory_mb` | from `profile`: 300 `pi4`, 600 `pi5`, 1200 `desktop` | RAM for loaded voices; the least recently used one is unloaded past it. A medium voice takes about 95 MB; at least the voice being loaded stays |
 | `stt_threads` | from `profile` | ONNX threads per recognition stream (1-16) |
 | `tts_threads` | from `profile` | ONNX threads for synthesis (1-16) |
 | `end_of_turn_ms` | `500` | Silence that ends a turn (100-3000); Discord voice sends this plus 700 ms of silence after each speaker's last packet |

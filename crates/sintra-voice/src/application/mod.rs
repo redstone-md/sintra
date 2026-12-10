@@ -8,3 +8,8 @@ pub mod interpreter;
 pub mod memory;
 pub mod router;
 pub mod trial;
+pub mod voice_phrases;
+pub mod voice_prefs;
+
+#[cfg(test)]
+mod test_store;

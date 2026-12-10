@@ -9,6 +9,7 @@ use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
 use crate::application::secrets::SecretService;
 use crate::application::status::StatusService;
+use crate::application::voices::VoiceService;
 use crate::presentation::http::router;
 use axum::Router;
 use std::path::PathBuf;
@@ -35,6 +36,8 @@ pub struct GatewayServices {
     pub provider_test: ProviderTestService,
     /// `/parse`.
     pub parse: ParseService,
+    /// `/speech/voices`.
+    pub voices: VoiceService,
 }
 
 /// The HTTP gateway.

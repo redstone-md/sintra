@@ -3,6 +3,7 @@
 
 use crate::domain::intent::{FastIntent, VolumeChange};
 use crate::domain::report::VoiceReport;
+use crate::domain::voice_choice::VoiceChange;
 use async_trait::async_trait;
 use sintra_media::MusicQuery;
 use sintra_shared::{DomainError, Origin};
@@ -30,6 +31,16 @@ pub enum VoiceCommand {
     Queue,
     /// Change the volume.
     Volume(VolumeChange),
+    /// Change how Sintra speaks to the requester, or in the requester's
+    /// voice room when `room` is set.
+    Voice {
+        /// What to change.
+        change: VoiceChange,
+        /// For everyone in the room rather than for the requester.
+        room: bool,
+    },
+    /// List the voices of the requester's language.
+    Voices,
 }
 
 impl From<FastIntent> for VoiceCommand {
@@ -42,6 +53,10 @@ impl From<FastIntent> for VoiceCommand {
             FastIntent::Skip => Self::Skip,
             FastIntent::NowPlaying => Self::NowPlaying,
             FastIntent::Volume(change) => Self::Volume(change),
+            FastIntent::Voice(change) => Self::Voice {
+                change,
+                room: false,
+            },
         }
     }
 }
@@ -59,6 +74,9 @@ impl VoiceCommand {
             Self::Skip => "music.skip",
             Self::NowPlaying | Self::Queue => "music.queue",
             Self::Volume(_) => "music.volume",
+            Self::Voice { room: false, .. } => "voice.set_voice",
+            Self::Voice { room: true, .. } => "voice.set_room_voice",
+            Self::Voices => "voice.list_voices",
         }
     }
 
@@ -77,6 +95,13 @@ impl VoiceCommand {
             "np" => Self::NowPlaying,
             "queue" => Self::Queue,
             "volume" => Self::Volume(volume(argument?)?),
+            "voice" => match argument {
+                None => Self::Voices,
+                Some(argument) => Self::Voice {
+                    change: VoiceChange::from_argument(argument)?,
+                    room: false,
+                },
+            },
             _ => return None,
         })
     }

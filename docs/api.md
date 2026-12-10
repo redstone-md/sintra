@@ -19,6 +19,10 @@ to 64 KiB.
 | `POST /api/v1/chat` | Talk to the agent: LLM chain and tools |
 | `DELETE /api/v1/chat/{session}` | Forget a chat session |
 | `POST /api/v1/providers/test` | Send a short prompt to one provider |
+| `GET /api/v1/speech/voices` | Speech voices, installed or not, and the defaults |
+| `PUT /api/v1/speech/voices/settings` | Default voice per language and speaking rate |
+| `POST /api/v1/speech/voices/{name}/download` | Download a voice in the background |
+| `GET /api/v1/speech/voices/{name}/preview` | A WAV of the voice saying a sample sentence |
 
 ## Status
 
@@ -310,3 +314,53 @@ progress:
 `signed_in` (with `account`) or `expired`. The gateway asks auth.openai.com at
 most once per interval, however often it is polled. 502 when auth.openai.com
 cannot be reached or refuses, 500 when the auth file cannot be written.
+
+## Voices
+
+The Piper voices of `sintra-speech` ([speech.md](speech.md#voices)).
+
+`GET /api/v1/speech/voices`:
+
+```json
+{
+  "models_dir": "/home/pi/.local/share/sintra/models",
+  "defaults": { "ru": "piper-ru-irina" },
+  "rate": 100,
+  "voices": [
+    {
+      "name": "piper-ru-irina", "locale": "ru", "speaker": "Irina", "region": "RU",
+      "gender": "female", "quality": "medium", "size": 67153308,
+      "licence": "MIT voice, dataset licence not stated", "commercial": false,
+      "installed": true, "default": true, "download": { "state": "idle" }
+    }
+  ]
+}
+```
+
+`defaults` holds what `[speech] tts` sets; a language without an entry uses
+the profile default, which `default: true` marks. `commercial: false` means
+the training data's licence forbids commercial use or does not say.
+`download.state` is `idle`, `running` with `progress` from 0 to 1 (1 while the
+archive is checked and unpacked), or `failed` with `error`.
+
+`POST /api/v1/speech/voices/{name}/download` returns 202 and runs
+`sintra-speech models download <name>` in the background, which refuses an
+archive whose SHA-256 differs from the pinned one. Poll the list for progress;
+a second request while one runs is ignored. 404 for a name not in the catalog.
+
+`GET /api/v1/speech/voices/{name}/preview?rate=120` returns `audio/wav`: the
+voice saying a sample sentence in its language at `rate` percent (50-200,
+default `[speech] tts_rate`). It runs `sintra-speech say` in a short-lived
+process, one preview at a time, so it works while the engine is stopped and
+never unloads a voice the engine uses; on a Pi 4 the first audio takes a few
+seconds. 503 when the voice is not installed or the engine cannot run.
+
+`PUT /api/v1/speech/voices/settings` saves `[speech] tts` and `tts_rate`:
+
+```json
+{ "defaults": { "ru": "piper-ru-irina", "en": "piper-en-kristin" }, "rate": 110 }
+```
+
+It answers with the list. 422 when a voice does not speak the language it is
+set for or the rate is outside 50-200. The engine reads the new defaults at
+its next start; choices people made by voice are kept.

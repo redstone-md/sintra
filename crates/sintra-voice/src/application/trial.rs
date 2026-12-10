@@ -198,6 +198,8 @@ impl VoiceTrial {
                 id,
                 locale,
                 text: text.to_owned(),
+                voice: None,
+                speed: None,
             })
             .await?;
         let mut spoken = Spoken {

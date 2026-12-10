@@ -1,6 +1,7 @@
 //! Answers music and volume commands in milliseconds, before the LLM is called.
 
 use crate::application::grammar::{Grammar, LexiconGrammar};
+use crate::application::voice_phrases;
 use crate::domain::intent::FastIntent;
 use sintra_shared::Locale;
 
@@ -23,6 +24,9 @@ impl Default for FastPath {
 impl FastPath {
     /// Parses addressed, normalized text. `None` means the agent should handle it.
     pub fn parse(&self, text: &str) -> Option<FastIntent> {
+        if let Some(change) = voice_phrases::parse(text) {
+            return Some(FastIntent::Voice(change));
+        }
         let (first, second) = match Locale::detect(text) {
             Locale::Ru => (&self.russian, &self.english),
             Locale::En => (&self.english, &self.russian),

@@ -7,7 +7,7 @@ use super::room::{Reply, Requester, Room};
 use async_trait::async_trait;
 use serenity::all::{ChannelId, GuildId, UserId};
 use sintra_shared::{DomainError, ErrorKind, Locale, Origin};
-use sintra_voice::{VoiceCommand, VoiceControl, VoiceReport};
+use sintra_voice::{VoiceCommand, VoiceControl, VoicePreferences, VoiceReport};
 use std::sync::Arc;
 
 fn say(locale: Locale, en: &str, ru: &str) -> DomainError {
@@ -41,6 +41,26 @@ fn check(
     locale: Locale,
 ) -> Result<(), DomainError> {
     let audience = live.humans_in(guild, channel).len().max(1);
+    permit(live, user, command, audience, locale)
+}
+
+/// Fails unless `user` may run a command that affects only themselves.
+fn check_alone(
+    live: &Live,
+    user: UserId,
+    command: &VoiceCommand,
+    locale: Locale,
+) -> Result<(), DomainError> {
+    permit(live, user, command, 1, locale)
+}
+
+fn permit(
+    live: &Live,
+    user: UserId,
+    command: &VoiceCommand,
+    audience: usize,
+    locale: Locale,
+) -> Result<(), DomainError> {
     if live.permits(user, command.capability(), audience) {
         return Ok(());
     }
@@ -108,6 +128,23 @@ impl VoiceControl for VoiceHub {
                 "Я не в вашем голосовом канале.",
             )
         };
+        // A person's own voice and the list need no voice channel: they
+        // change only what the person hears.
+        match &command {
+            VoiceCommand::Voice {
+                change,
+                room: false,
+            } => {
+                check_alone(&live, user, &command, locale)?;
+                let key = VoicePreferences::person_key(live.channel.as_str(), &user.to_string());
+                return self.preferences().change(&key, locale, change).await;
+            }
+            VoiceCommand::Voices => {
+                check_alone(&live, user, &command, locale)?;
+                return Ok(self.preferences().list(locale));
+            }
+            _ => {}
+        }
         // Every command acts on the caller's own voice channel, so its
         // audience is what the ACL is checked against, whatever audience
         // the text conversation the command came from had.
