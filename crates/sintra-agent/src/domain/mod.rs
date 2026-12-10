@@ -1,5 +1,6 @@
 //! What a turn produces and where conversations are kept.
 
+pub mod events;
 pub mod history;
 pub mod reply;
 

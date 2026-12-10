@@ -1,0 +1,63 @@
+//! Tool rounds and the ACL.
+
+use super::{OWNER_ALL, call, owner, setup, setup_with, text};
+use crate::{AgentOptions, StepStatus};
+use sintra_llm::{Message, Role};
+
+#[tokio::test]
+async fn a_tool_call_runs_and_the_answer_lands_in_history() {
+    let (agent, chain, _) = setup(OWNER_ALL, vec![call("time.now"), text("Сейчас 14:05.")]);
+    let mut history = Vec::new();
+    let reply = agent
+        .run(&chain, &owner(), &mut history, "Который час?")
+        .await
+        .unwrap();
+
+    assert_eq!(reply.reply, "Сейчас 14:05.");
+    assert_eq!(reply.steps.len(), 1);
+    assert_eq!(reply.steps[0].status, StepStatus::Ok);
+    let roles: Vec<Role> = history.iter().map(|m: &Message| m.role).collect();
+    assert_eq!(
+        roles,
+        [Role::User, Role::Assistant, Role::Tool, Role::Assistant]
+    );
+}
+
+#[tokio::test]
+async fn a_tool_outside_the_policy_is_hidden_and_refused() {
+    let policy = "[[rules]]\nroles = [\"owner\"]\nallow = [\"media.*\"]\n";
+    let (agent, chain, provider) = setup(policy, vec![call("time.now"), text("Не могу.")]);
+    let reply = agent
+        .run(&chain, &owner(), &mut Vec::new(), "time?")
+        .await
+        .unwrap();
+
+    assert_eq!(
+        provider.seen_tools()[0].0,
+        0,
+        "denied tools are not offered"
+    );
+    assert_eq!(reply.steps[0].status, StepStatus::Denied);
+}
+
+#[tokio::test]
+async fn a_model_stuck_calling_tools_is_made_to_answer_without_a_crash() {
+    let options = AgentOptions {
+        max_tool_rounds: 2,
+        ..AgentOptions::default()
+    };
+    // The third reply ignores the ban on tool calls; it must not run or panic.
+    let replies = vec![call("time.now"), call("time.now"), call("time.now")];
+    let (agent, chain, provider) =
+        setup_with(options, OWNER_ALL, replies.into_iter().map(Ok).collect());
+    let mut history = Vec::new();
+    let reply = agent
+        .run(&chain, &owner(), &mut history, "loop")
+        .await
+        .unwrap();
+
+    assert_eq!(reply.steps.len(), 2);
+    assert_eq!(provider.seen_tools(), [(1, false), (1, false), (1, true)]);
+    let last = history.last().unwrap();
+    assert!(!last.content.is_empty(), "an empty answer is never stored");
+}

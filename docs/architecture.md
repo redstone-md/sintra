@@ -256,6 +256,25 @@ dropped. An empty answer is stored as `(no reply)`, because providers reject
 empty assistant turns in history. Calls that need a confirmation are refused for now with
 `needs_confirmation`; confirmation buttons arrive with the channels (M2).
 
+`Agent::run_observed` runs the same turn with streaming completions and
+reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as
+`AgentEvent`s: `text_delta`, `tool_start`, `tool_end` with the step status,
+`usage` per completion and `done` with the `AgentReply` that `run` returns.
+The events serialize as JSON with a `type` tag for the WebSocket and channel
+edits. `Agent::run` keeps answering in one piece.
+
+Before a turn, when the estimated history (`estimate_messages`: about four
+characters per token for ASCII, two and a half for other scripts, plus four
+per message) passes `agent.summary_after_tokens`, the chain summarizes the
+older messages and keeps the latest `agent.summary_keep_messages` word for
+word, from a user message on. The summary becomes one system message at the
+start of the history, stored with the session, framed as a record rather than
+instructions; tool results are left out of the summarized text because they
+may carry untrusted content. History trimming keeps that note. If the
+summary fails, the history stays as it was. When the chain reports a context
+overflow, the agent drops the older half of the history (the note stays) and
+retries the completion once.
+
 The dashboard user (signed in with the gateway token) and `sintra chat` act as
 the owner. History between turns goes through the `HistoryStore` port.
 `SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,

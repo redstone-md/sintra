@@ -60,7 +60,7 @@
 | Iterative tool loop | max 20 iterations, configurable | done: `agent.max_tool_rounds` (default 6, 1–30), then `tool_choice: none` | — | P1 |
 | Argument validation against JSON Schema | yes | done | — | — |
 | Transient LLM retry with backoff | yes | done: two jittered retries (`backon`) on an outage before moving on | — | P1 |
-| Emergency compaction on context overflow | yes | missing | adopt with the summarizer | P1 |
+| Emergency compaction on context overflow | yes | done: drops the older half of the history and retries once | — | P1 |
 | `/stop` cancels a turn | yes | missing | adopt: a cancellation token per lane | P1 |
 | Steering (new message injected mid-turn) | queue of 10, one-at-a-time or all | missing | adopt for text. Voice barge-in is the same idea and is built in P4 | P7 |
 | Parallel turns across sessions | worker pool | done: lanes, 4 global | — | — |
@@ -80,11 +80,11 @@
 | Cross-channel identity links | `identity_links` | done: ACL `Directory` | — | — |
 | Persona files (SOUL.md, USER.md, AGENT.md frontmatter) | yes, reloaded on mtime change | partial: fixed short prompt | adopt: workspace `SOUL.md` plus per-person profile from acl.toml people; reload on mtime | P5 |
 | Long-term memory (MEMORY.md + daily notes) | file-based, maintained through generic file tools | planned: FTS5 + vectors | adopt, as SQLite tables with dedicated `memory.save/search/forget` tools scoped per person. No free-form file writes | P5 |
-| Summarization at a threshold | 20 messages or 75 % of the window | planned | adopt a simple rolling summary first | P1 |
+| Summarization at a threshold | 20 messages or 75 % of the window | done: rolling summary past `agent.summary_after_tokens` into one system note stored with the session | — | P1 |
 | Hierarchical compaction + recall tools (`short_grep`/`short_expand`) | seahorse, SQLite FTS5 | planned (FTS5) | adopt: same idea in the existing `sintra.db` | P5 |
 | Vector memory | none | planned (`sqlite-vec`, optional) | adopt-later; an advantage over picoclaw | P5 |
-| Token estimator + `/context` | yes | missing (usage is summed) | adopt: heuristic estimator; show usage in `/context` and the dashboard | P1 |
-| Layered prompt builder with cache-stable prefix | yes | missing | adopt with prompt caching | P1 |
+| Token estimator + `/context` | yes | partial: heuristic `estimate_messages`; `/context` missing | adopt: show usage in `/context` and the dashboard | P1 |
+| Layered prompt builder with cache-stable prefix | yes | partial: fixed system prompt first (cached), summary note after it | adopt: layers with persona files | P1 |
 
 ## 6 Sub-agents and multi-agent
 

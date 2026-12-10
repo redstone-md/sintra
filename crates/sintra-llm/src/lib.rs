@@ -14,6 +14,7 @@ pub use application::cooldown::Cooldowns;
 pub use domain::error::ProviderError;
 pub use domain::message::{Message, Role, ToolCall, ToolSpec};
 pub use domain::provider::{Completion, CompletionRequest, KeyLookup, OnDelta, Provider, Usage};
+pub use domain::tokens::{estimate_messages, estimate_text};
 pub use infrastructure::factory::{LiveChain, ProviderFactory};
 pub use infrastructure::http::HttpProvider;
 pub use infrastructure::wire::INVALID_JSON;

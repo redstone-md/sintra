@@ -24,6 +24,14 @@ follow [Semantic Versioning](https://semver.org/).
 - `[agent]` section in `sintra.toml`: `max_tool_rounds` (default 6, 1–30),
   `history_messages`, `summary_after_tokens` and `summary_keep_messages`;
   `GET /api/v1/config` returns it and the dashboard sends it back on save.
+- Agent events: `Agent::run_observed` streams a turn to an `AgentObserver`
+  (closure or channel) as text deltas, tool start and end with status, usage
+  and done; `Agent::run` is unchanged.
+- Rolling summary: past `agent.summary_after_tokens` estimated tokens, older
+  history is summarized into one system note stored with the session; a
+  context overflow drops the older half of the history and retries once.
+- Heuristic token estimator (`estimate_text`, `estimate_messages`) in
+  `sintra-llm`.
 
 ## [0.1.0] - 2026-12-10
 

@@ -46,7 +46,8 @@ RAM, with speech recognition and synthesis on the Pi itself.
   four Cortex-A72 cores; the LLM is any OpenAI-compatible endpoint.
 - **Free providers in a chain:** NVIDIA NIM, Gemini, Groq, OpenRouter or your own
   llama.cpp; on a rate limit Sintra moves to the next one and rests the failing
-  one with a growing cooldown. Replies stream token by token.
+  one with a growing cooldown. Replies stream token by token, and long
+  conversations are folded into a summary instead of being cut off.
 - **Access control first:** people and their Telegram and Discord accounts are
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden

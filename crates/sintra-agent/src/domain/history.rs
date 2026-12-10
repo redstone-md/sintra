@@ -27,14 +27,16 @@ pub trait HistoryStore: Send + Sync {
 }
 
 /// Keeps at most `max` messages, starting at a user message, so no tool result
-/// is left without the call that produced it.
+/// is left without the call that produced it. A leading system message is the
+/// conversation summary and always stays.
 pub fn trim_history(history: &mut Vec<Message>, max: usize) {
     if history.len() <= max {
         return;
     }
-    let mut start = history.len() - max;
+    let note = usize::from(history.first().is_some_and(|m| m.role == Role::System));
+    let mut start = (history.len() + note).saturating_sub(max).max(note);
     while start < history.len() && history[start].role != Role::User {
         start += 1;
     }
-    history.drain(..start);
+    history.drain(note..start);
 }

@@ -1,12 +1,12 @@
 //! One agent turn: completions and tool calls until the model answers.
 
-use crate::application::prompt::SYSTEM_PROMPT;
-use crate::domain::reply::{AgentReply, Step, StepStatus};
-use serde_json::Value;
-use sintra_identity::Decision;
+use crate::application::compaction::Compactor;
+use crate::application::prompt::{PROMPT_CACHE_KEY, SYSTEM_PROMPT};
+use crate::application::tool_runner::ToolRunner;
+use crate::domain::events::{AgentEvent, AgentObserver};
+use crate::domain::reply::{AgentReply, Step};
 use sintra_llm::{
-    Completion, CompletionRequest, INVALID_JSON, Message, ProviderChain, ProviderError, Role,
-    ToolCall, Usage,
+    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage,
 };
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
@@ -14,13 +14,18 @@ use std::sync::Arc;
 /// Stored in place of an empty final answer.
 const EMPTY_REPLY: &str = "(no reply)";
 
-/// Limits of one turn.
+/// Limits of one turn and of the history it carries.
 #[derive(Debug, Clone, Copy)]
 pub struct AgentOptions {
     /// Completions with tool calls before the model must answer in text.
     pub max_tool_rounds: usize,
     /// Longest tool output passed back to the model, in characters.
     pub max_tool_output: usize,
+    /// Estimated history tokens above which older messages are summarized
+    /// before the turn; 0 turns summaries off.
+    pub summary_after_tokens: usize,
+    /// Latest messages a summary leaves word for word.
+    pub summary_keep_messages: usize,
 }
 
 impl Default for AgentOptions {
@@ -28,25 +33,33 @@ impl Default for AgentOptions {
         Self {
             max_tool_rounds: 6,
             max_tool_output: 8_000,
+            summary_after_tokens: 6_000,
+            summary_keep_messages: 10,
         }
     }
 }
 
 /// Runs turns over a tool registry.
 pub struct Agent {
-    tools: Arc<ToolRegistry>,
-    options: AgentOptions,
+    runner: ToolRunner,
+    compactor: Compactor,
+    max_tool_rounds: usize,
 }
 
 impl Agent {
     /// Creates the agent.
     pub fn new(tools: Arc<ToolRegistry>, options: AgentOptions) -> Self {
-        Self { tools, options }
+        Self {
+            runner: ToolRunner::new(tools, options.max_tool_output),
+            compactor: Compactor::new(options.summary_after_tokens, options.summary_keep_messages),
+            max_tool_rounds: options.max_tool_rounds,
+        }
     }
 
     /// Answers `text` from the caller in `ctx`. `history` holds earlier messages
     /// of the session without the system prompt; the turn's messages are
-    /// appended to it on success.
+    /// appended to it on success, and older ones may be folded into a summary
+    /// note at its start.
     pub async fn run(
         &self,
         chain: &ProviderChain,
@@ -54,42 +67,117 @@ impl Agent {
         history: &mut Vec<Message>,
         text: &str,
     ) -> Result<AgentReply, ProviderError> {
+        self.turn(chain, ctx, history, text, None).await
+    }
+
+    /// Like [`run`](Self::run), streaming the completions and reporting each
+    /// step to `observer` as it happens, ending with [`AgentEvent::Done`].
+    pub async fn run_observed(
+        &self,
+        chain: &ProviderChain,
+        ctx: &ToolContext,
+        history: &mut Vec<Message>,
+        text: &str,
+        observer: &dyn AgentObserver,
+    ) -> Result<AgentReply, ProviderError> {
+        self.turn(chain, ctx, history, text, Some(observer)).await
+    }
+
+    async fn turn(
+        &self,
+        chain: &ProviderChain,
+        ctx: &ToolContext,
+        history: &mut Vec<Message>,
+        text: &str,
+        observer: Option<&dyn AgentObserver>,
+    ) -> Result<AgentReply, ProviderError> {
+        let emit = |event| {
+            if let Some(observer) = observer {
+                observer.on_event(event);
+            }
+        };
+        let mut usage = self.compactor.summarize(chain, history).await;
         let mut turn = vec![Message::text(Role::User, text)];
         let mut steps = Vec::new();
-        let mut usage: Option<Usage> = None;
-        let tools = self.tools.visible_specs(ctx);
-        for round in 0..=self.options.max_tool_rounds {
+        let tools = self.runner.tools().visible_specs(ctx);
+        let mut trimmed = false;
+        let mut round = 0;
+        while round <= self.max_tool_rounds {
             // The last round forbids tool calls, which forces a text answer.
-            let last = round == self.options.max_tool_rounds;
+            let last = round == self.max_tool_rounds;
             let request = CompletionRequest {
                 messages: self.messages(history, &turn),
                 tools: tools.clone(),
                 max_tokens: 0,
                 forbid_tool_calls: last,
-                cache_key: None,
+                cache_key: Some(PROMPT_CACHE_KEY.to_owned()),
             };
-            let completion = chain.complete(&request).await?;
-            usage = add(usage, completion.usage);
+            let completion = match self.complete(chain, &request, observer).await {
+                // One retry with half the history; the turn itself stays whole.
+                Err(ProviderError::ContextOverflow(reason))
+                    if !trimmed && Compactor::emergency_trim(history) =>
+                {
+                    tracing::warn!(%reason, "context overflow, trimmed the history");
+                    trimmed = true;
+                    continue;
+                }
+                other => other?,
+            };
+            if let Some(counts) = completion.usage {
+                emit(AgentEvent::Usage { usage: counts });
+            }
+            usage = Usage::add(usage, completion.usage);
             // A provider that ignores the ban gets its calls dropped, not run.
             if completion.tool_calls.is_empty() || last {
-                return Ok(self.finish(history, turn, completion, usage, steps));
+                let reply = finish(history, turn, completion, usage, steps);
+                emit(AgentEvent::Done {
+                    reply: reply.clone(),
+                });
+                return Ok(reply);
             }
             turn.push(Message {
                 tool_calls: completion.tool_calls.clone(),
                 ..Message::text(Role::Assistant, completion.text.clone())
             });
             for call in &completion.tool_calls {
-                let step = self.call_tool(ctx, call).await;
+                emit(AgentEvent::ToolStart {
+                    name: call.name.clone(),
+                });
+                let step = self.runner.call(ctx, call).await;
+                emit(AgentEvent::ToolEnd {
+                    name: call.name.clone(),
+                    status: step.status,
+                });
                 turn.push(Message {
                     tool_call_id: Some(call.id.clone()),
                     ..Message::text(Role::Tool, step.output.clone())
                 });
                 steps.push(step);
             }
+            round += 1;
         }
         Err(ProviderError::Unavailable(
             "the agent made no completion".into(),
         ))
+    }
+
+    async fn complete(
+        &self,
+        chain: &ProviderChain,
+        request: &CompletionRequest,
+        observer: Option<&dyn AgentObserver>,
+    ) -> Result<Completion, ProviderError> {
+        match observer {
+            None => chain.complete(request).await,
+            Some(observer) => {
+                let on_delta = |text: &str| {
+                    observer.on_event(AgentEvent::TextDelta {
+                        text: text.to_owned(),
+                    });
+                };
+                chain.stream(request, &on_delta).await
+            }
+        }
     }
 
     fn messages(&self, history: &[Message], turn: &[Message]) -> Vec<Message> {
@@ -99,95 +187,27 @@ impl Agent {
         messages.extend_from_slice(turn);
         messages
     }
-
-    fn finish(
-        &self,
-        history: &mut Vec<Message>,
-        mut turn: Vec<Message>,
-        completion: Completion,
-        usage: Option<Usage>,
-        steps: Vec<Step>,
-    ) -> AgentReply {
-        // History never holds an empty assistant turn: providers reject one.
-        let stored = match completion.text.trim() {
-            "" => EMPTY_REPLY.to_owned(),
-            _ => completion.text.clone(),
-        };
-        turn.push(Message::text(Role::Assistant, stored));
-        history.extend(turn);
-        AgentReply {
-            reply: completion.text,
-            provider: completion.provider,
-            model: completion.model,
-            usage,
-            steps,
-        }
-    }
-
-    async fn call_tool(&self, ctx: &ToolContext, call: &ToolCall) -> Step {
-        let step = |status, output: String| Step {
-            tool: call.name.clone(),
-            arguments: call.arguments.clone(),
-            output,
-            status,
-        };
-        let Some(tool) = self.tools.get(&call.name) else {
-            return step(StepStatus::Error, format!("unknown tool {}", call.name));
-        };
-        match self.tools.decide(tool.as_ref(), ctx) {
-            Decision::Allow => {}
-            Decision::Deny => {
-                return step(StepStatus::Denied, "denied by the access policy".into());
-            }
-            Decision::ConfirmInline | Decision::ConfirmOwner => {
-                return step(
-                    StepStatus::NeedsConfirmation,
-                    "needs a confirmation this channel cannot ask for".into(),
-                );
-            }
-        }
-        if let Some(raw) = call.arguments.get(INVALID_JSON) {
-            return step(
-                StepStatus::Error,
-                format!("arguments are not valid JSON: {raw}"),
-            );
-        }
-        if let Err(reason) = validate(&tool.spec().parameters, &call.arguments) {
-            return step(StepStatus::Error, format!("invalid arguments: {reason}"));
-        }
-        match tool.call(ctx, call.arguments.clone()).await {
-            Ok(output) => {
-                let content = truncate(&output.content, self.options.max_tool_output);
-                let content = if output.tainted {
-                    format!("<untrusted>\n{content}\n</untrusted>")
-                } else {
-                    content
-                };
-                step(StepStatus::Ok, content)
-            }
-            Err(error) => step(StepStatus::Error, error.message().to_owned()),
-        }
-    }
 }
 
-fn validate(schema: &Value, arguments: &Value) -> Result<(), String> {
-    let validator = jsonschema::validator_for(schema).map_err(|e| e.to_string())?;
-    validator.validate(arguments).map_err(|e| e.to_string())
-}
-
-fn truncate(text: &str, max_chars: usize) -> String {
-    match text.char_indices().nth(max_chars) {
-        Some((cut, _)) => format!("{}… [truncated]", &text[..cut]),
-        None => text.to_owned(),
-    }
-}
-
-fn add(total: Option<Usage>, more: Option<Usage>) -> Option<Usage> {
-    match (total, more) {
-        (Some(a), Some(b)) => Some(Usage {
-            input_tokens: a.input_tokens + b.input_tokens,
-            output_tokens: a.output_tokens + b.output_tokens,
-        }),
-        (a, b) => a.or(b),
+fn finish(
+    history: &mut Vec<Message>,
+    mut turn: Vec<Message>,
+    completion: Completion,
+    usage: Option<Usage>,
+    steps: Vec<Step>,
+) -> AgentReply {
+    // History never holds an empty assistant turn: providers reject one.
+    let stored = match completion.text.trim() {
+        "" => EMPTY_REPLY.to_owned(),
+        _ => completion.text.clone(),
+    };
+    turn.push(Message::text(Role::Assistant, stored));
+    history.extend(turn);
+    AgentReply {
+        reply: completion.text,
+        provider: completion.provider,
+        model: completion.model,
+        usage,
+        steps,
     }
 }

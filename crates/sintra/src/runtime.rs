@@ -64,8 +64,11 @@ impl Runtime {
     pub fn agent(&self) -> Agent {
         let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
         register_builtin(&mut tools);
+        let config = self.store.get().agent;
         let options = AgentOptions {
-            max_tool_rounds: self.store.get().agent.max_tool_rounds,
+            max_tool_rounds: config.max_tool_rounds,
+            summary_after_tokens: config.summary_after_tokens,
+            summary_keep_messages: config.summary_keep_messages,
             ..AgentOptions::default()
         };
         Agent::new(Arc::new(tools), options)
