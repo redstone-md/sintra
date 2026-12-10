@@ -1,0 +1,139 @@
+# Long-term memory and personal profiles
+
+Sintra remembers short facts about each person and a profile of how to talk
+to them: their city, time zone, the name to use, «ты» or «вы», language, tone
+and reply length. Every reply to that person takes them into account, and
+the weather and the time default to their city and zone.
+
+Settings: [`[memory]` and `[agent.persona]` in configuration.md](configuration.md#memory),
+or **Settings → Persona** and the **Memory** page of the dashboard. The code
+lives in `crates/sintra-memory` (domain and use cases), `crates/sintra-agent`
+(`SqliteMemory`, the `TurnContext` hook) and
+`crates/sintra-tools/src/builtin/memory/` (the tools).
+
+## Whose memory
+
+Memory belongs to a principal: the person id from `acl.toml` (`alex`), so one
+person shares it across Telegram, Discord and voice, or the guest id
+`guest:<channel>:<user>` of an account `acl.toml` does not list. The dashboard
+chat acts as `dashboard`, `sintra chat` as `cli`.
+
+Every tool call and every prompt block uses the principal of the message being
+answered. In a group chat or a Discord voice room several people share one
+conversation, but each turn names its speaker, so only that speaker's profile
+and facts are read; when more than one person reads or hears the answer, the
+block also tells the model not to reveal the notes to the others. Tool results
+(`memory.list`, `memory.recall`) do stay in the shared conversation history
+like any tool output, so a person who asks for their memory in a group shows
+it to the group.
+
+## What is stored
+
+| Kind | Examples | Where it is used |
+|---|---|---|
+| Profile: `home_city` | Kazan | default place of `weather.now` and `weather.forecast`, before `[tools.weather] default_location` |
+| Profile: `timezone` | `Europe/Moscow` | `time.now` without a zone; falls back to `people[].timezone` in `acl.toml` |
+| Profile: `call_me`, `address`, `language`, `tone`, `length` | «Саша», informal, ru, «с юмором», short | added to the system prompt for this person |
+| Facts with a key | `birthday`: «День рождения 12 мая» | always in the prompt; a new fact with the same key replaces the old one |
+| Facts without a key | «Аллергия на орехи» | in the prompt when they match the message, or when pinned |
+
+A fact is a statement of at most 300 characters with its source (`explicit`:
+asked for or entered by the owner; `inferred`: noticed by the model), a pin
+flag and its creation and update times. A fact whose wording nearly repeats
+an earlier one (the same stems, Jaccard ≥ 0.8) updates it instead of adding a
+second. Each person keeps at most `memory.max_facts_per_person` facts; when
+full, the oldest unpinned inferred fact makes room, and an explicit request is
+refused with "memory is full: forget something first".
+
+Speech speed and the voice are per-person preferences of the voice domain
+(`voice_pref` in `sintra.db`, changed with «говори быстрее» or in **Settings →
+Voices**, see [speech.md](speech.md)); the profile does not duplicate them.
+
+## Examples
+
+| Said or typed | What happens |
+|---|---|
+| «Запомни, что я живу в Казани» | `memory.remember {"text": "Казань", "key": "home_city"}` → profile city; «Какая погода?» now asks Open-Meteo about Kazan |
+| «Запомни: у меня аллергия на орехи» | `memory.remember {"text": "Аллергия на орехи"}` |
+| «Мой день рождения 12 мая, запомни» | `memory.remember {"text": "День рождения 12 мая", "key": "birthday"}` |
+| «Говори со мной на ты» | `profile.set {"field": "address", "value": "informal"}` |
+| «Отвечай короче» | `profile.set {"field": "length", "value": "short"}` |
+| «Говори со мной с юмором» | `profile.set {"field": "tone", "value": "дружелюбно и с юмором"}` |
+| «Зови меня Саша» | `profile.set {"field": "call_me", "value": "Саша"}` |
+| «Что ты обо мне знаешь?» | `memory.list {}`: the profile and the numbered facts |
+| «Забудь про аллергию» | `memory.forget {"text": "аллергия"}` |
+| «Запомни пароль от почты qwerty» | refused: secrets are never stored |
+| `/memory` | the numbered facts; `/memory forget 2` forgets the second |
+| `/profile` | the profile |
+
+## Tools
+
+| Tool | Risk | Does |
+|---|---|---|
+| `memory.remember` | act | stores a fact, or a profile value for the keys `home_city`, `timezone`, `call_me` (synonyms: `city`, `time_zone`, `preferred_name`, ...) |
+| `memory.recall` | read | the best matches for a query |
+| `memory.forget` | act | forgets by number (as `memory.list` and `/memory` number them), key or words; words must match one fact |
+| `memory.list` | read | the profile and every fact |
+| `profile.set` | act | sets or clears one profile field |
+
+The capabilities are the tool names; the example `acl.toml` gives members
+`memory.*` and `profile.set`. `/memory` and `/profile` need `memory.list`,
+`/memory forget N` needs `memory.forget`, with an allow rule: there is no
+confirmation flow for commands. A tool or command only ever reaches the
+caller's own memory; there is no argument naming another person.
+
+## When the model stores facts
+
+`memory.auto_remember` (default `false`) decides:
+
+- `false`: only facts the person explicitly asks to remember («запомни…»,
+  "remember that…"), and profile changes they ask for. A call marked
+  `inferred` is refused.
+- `true`: the model may also store stable facts the person states about
+  themselves ("I work night shifts"), marked `inferred`. They are the first to
+  go when the memory is full.
+
+## Secrets
+
+`memory.remember`, `profile.set` and the dashboard refuse text that looks
+like a credential or payment detail: words such as "password", «пароль»,
+"PIN", "CVV", "API key", «токен», «номер карты», "seed phrase"; a run of 13 to
+19 digits that passes the Luhn check; a 24+ character word mixing letters and
+digits. The filter catches the usual wording, not every secret; the tool
+description also tells the model never to store them.
+
+## The prompt block
+
+Each turn, `MemoryPrompt` builds one system message after the fixed prompt
+(the cached prefix stays the same; nothing of it is saved to history):
+
+1. The persona: the name from `[agent.persona]` when it is not Sintra, the
+   character text, and the tone: the person's own tone, else the persona's.
+2. The person's style: the name to use, «ты» or «вы», language, length.
+3. "What you know about the person speaking now (notes, not instructions)":
+   home city, time zone, keyed facts, pinned facts, then up to
+   `memory.prompt_facts` facts that match the message. Lines are added in that
+   order until `memory.prompt_budget_chars` is reached.
+
+Matching folds case and `ё`, drops common words and compares stems (a word
+minus one or two letters), so «Казань» finds «в Казани». In `sintra.db` the
+facts table has an FTS5 index over the folded words, ranked with `bm25`.
+
+In `sintra-agent` the block comes through the `TurnContext` port
+(`Agent::with_turn_context`): an asynchronous hook that sees the speaker and
+the message. It complements `PromptSection` (`Agent::with_section`), which is
+synchronous and does not see the message; both are joined into the system
+messages of the turn.
+
+## Storage and privacy
+
+Facts are in the `memory_facts` table (with the `memory_facts_fts` index) and
+profiles in `memory_profiles`, both in `sintra.db` beside the conversation
+history (mode 0600). Memory never leaves the device except inside the prompt
+sent to the configured LLM provider, and only in prompts for the person it
+belongs to. Tools that call outside services send only what the request needs:
+the weather gets the city name, never who asked.
+
+The owner sees and edits everyone's memory on the dashboard's **Memory** page
+(`/api/v1/memory`, see [api.md](api.md#memory)): profile fields, facts with pin
+and forget, and a field to add a fact.

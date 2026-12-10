@@ -66,6 +66,31 @@ Read at start; restart after changing it.
 | `summary_after_tokens` | `6000` | Estimated history tokens above which older messages are summarized into one note; `0` turns summaries off, otherwise 500 to 200000 |
 | `summary_keep_messages` | `10` | Latest messages a summary keeps word for word, 2 to 100 and below `history_messages` |
 
+### `[agent.persona]`
+
+Who the assistant is for everyone. Read on every turn, so a dashboard save
+applies at once. A person's own tone (`profile.set`, the Memory page)
+replaces `tone` for that person ([memory.md](memory.md)).
+
+| Key | Default | Description |
+|---|---|---|
+| `name` | `"Sintra"` | The assistant's name, up to 40 characters, not empty |
+| `personality` | `""` | Its character, added to the system prompt, up to 1000 characters |
+| `tone` | `""` | Default reply tone, such as "friendly and to the point", up to 200 characters; empty keeps the built-in brief style |
+
+## `[memory]`
+
+Long-term facts and profiles per person ([memory.md](memory.md)). `enabled`
+applies after a restart; the other keys apply to the next turn.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | The memory tools, `/memory` and `/profile`, and the per-person prompt block; off, the persona still applies |
+| `max_facts_per_person` | `100` | Facts one person keeps, 10 to 1000; when full, the oldest inferred fact makes room |
+| `prompt_budget_chars` | `1200` | Longest notes block added to one turn, 200 to 8000 characters |
+| `prompt_facts` | `8` | Facts matching the message added to the block besides keyed and pinned ones, 0 to 50 |
+| `auto_remember` | `false` | `false`: store only what a person asks to remember. `true`: the model may also store stable facts a person states about themselves |
+
 ## `[tools]`
 
 The everyday tools: web search and pages, weather, calculator and currencies,
@@ -96,7 +121,7 @@ Key values are read from the environment first, then from
 
 | Key | Default | Description |
 |---|---|---|
-| `default_location` | unset | Place used when a weather question names none, such as `Moscow` or `Paris, France`, up to 100 characters; also "here" for `time.world` |
+| `default_location` | unset | Place used when a weather question names none and the asker's profile has no home city, such as `Moscow` or `Paris, France`, up to 100 characters; also "here" for `time.world` |
 
 ## `[voice]`
 

@@ -25,6 +25,12 @@ to 64 KiB.
 | `GET /api/v1/speech/voices/{name}/preview` | A WAV of the voice saying a sample sentence |
 | `GET /api/v1/schedule` | Timers, alarms, reminders and agent tasks of everyone |
 | `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
+| `GET /api/v1/memory/people` | People from `acl.toml` and anyone with stored memory |
+| `GET /api/v1/memory/people/{id}` | One person's profile and facts |
+| `PUT /api/v1/memory/people/{id}/profile` | Replace a person's profile |
+| `POST /api/v1/memory/people/{id}/facts` | Add a fact for a person |
+| `PUT /api/v1/memory/people/{id}/facts/{fact}` | Pin or unpin a fact |
+| `DELETE /api/v1/memory/people/{id}/facts/{fact}` | Forget a fact |
 | `GET /api/v1/mcp` | MCP servers with status, tools and secret references |
 | `PUT /api/v1/mcp/servers/{name}` | Add, replace or rename an MCP server |
 | `DELETE /api/v1/mcp/servers/{name}` | Remove an MCP server |
@@ -317,6 +323,57 @@ token acting as the owner ([scheduler.md](scheduler.md)):
 `DELETE /api/v1/schedule/{id}` cancels an active job and returns it as in the
 list. Errors: 404 for an unknown id or a job that is no longer active, 500
 when `sintra.db` cannot be written.
+
+## Memory
+
+The owner, holding the gateway token, reads and edits every person's
+long-term memory ([memory.md](memory.md)). `{id}` is a principal id such as
+`alex` or `guest:telegram:42`, URL-encoded.
+
+`GET /api/v1/memory/people`:
+
+```json
+{
+  "enabled": true,
+  "people": [
+    { "id": "alex", "facts": 3, "has_profile": true, "listed": true },
+    { "id": "guest:telegram:42", "facts": 1, "has_profile": false, "listed": false }
+  ]
+}
+```
+
+People listed in `acl.toml` come first, then everyone else with something
+stored. `GET /api/v1/memory/people/{id}`:
+
+```json
+{
+  "id": "alex",
+  "profile": {
+    "home_city": "Казань", "timezone": null, "call_me": "Саша", "address": "informal",
+    "language": null, "tone": "дружелюбно и с юмором", "length": "short"
+  },
+  "acl_timezone": "Europe/Moscow",
+  "facts": [
+    {
+      "id": 12, "key": "birthday", "text": "День рождения 12 мая", "source": "explicit",
+      "pinned": false, "created_at": 1765390000000, "updated_at": 1765390000000
+    }
+  ]
+}
+```
+
+- `address`: `informal` or `formal`; `language`: `ru` or `en`; `length`:
+  `short`, `normal` or `detailed`; `null` falls back to the assistant-wide setting.
+- `acl_timezone`: `people[].timezone` from `acl.toml`, used while `timezone` is `null`.
+- Times are milliseconds since the Unix epoch; `source` is `explicit` or `inferred`.
+
+`PUT .../profile` takes the profile object and returns it as saved; an unknown
+time zone, a value over 100 characters or one that looks like a secret is 422.
+`POST .../facts` takes `{"text": "...", "key": "birthday"}` (`key` optional; a
+profile key such as `home_city` sets the profile) and returns the person's
+memory; a secret or a full memory is 422. `PUT .../facts/{fact}` takes
+`{"pinned": true}` and returns the fact. `DELETE .../facts/{fact}` answers 204,
+or 422 when the person has no such fact. Storage failures are 500.
 
 ## Provider test
 

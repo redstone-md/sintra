@@ -74,8 +74,14 @@ Works now:
   with short replies in Russian or English ([docs/tools.md](docs/tools.md)).
 - **Remembers conversations:** chat history of the dashboard, the channels and
   the terminal is kept in one SQLite file and survives a restart.
+- **Remembers you:** «запомни, что я живу в Казани» makes Kazan your weather
+  city; facts, the name to use, «ты» or «вы», tone and reply length are kept
+  per person and shape every reply to that person only. Passwords and card
+  numbers are refused, the assistant's name and character are set once, and
+  everything stays on the device except the prompt to your LLM provider
+  ([docs/memory.md](docs/memory.md)).
 - **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`,
-  `/status` and `/reminders` are answered without the model, in Russian or English, and
+  `/status`, `/reminders`, `/memory` and `/profile` are answered without the model, in Russian or English, and
   appear in the Telegram and Discord command menus
   ([docs/channels.md](docs/channels.md#commands)).
 - **MCP servers:** tools of any Model Context Protocol server over stdio or
@@ -87,7 +93,8 @@ Works now:
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
-  and Discord bots with their live state, scheduled jobs, plus a phrase
+  and Discord bots with their live state, scheduled jobs, each person's
+  memory and profile, the persona, plus a phrase
   playground.
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
@@ -256,6 +263,7 @@ crates/
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks
+├── sintra-memory/           # long-term facts and profiles per person
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard

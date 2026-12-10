@@ -11,6 +11,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Overview | Status and uptime, hardware profile, the LLM fallback chain with key status, listening modes, volume ceiling, music sources, the live state of each chat channel |
 | Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
 | Schedule | Every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off |
+| Memory | People from `acl.toml` and anyone with stored memory; for the chosen person the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
@@ -21,6 +22,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones. See [skills.md](skills.md) |
+| Settings: persona | `[agent.persona]` (name, character, default tone) and `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 On a narrow screen the row of settings tabs scrolls sideways. All settings
@@ -86,13 +88,14 @@ web/src/
 │   ├── auth/       # token sign-in and session
 │   ├── channels/   # channel status polling, state badge, channel list
 │   ├── chat/       # conversation state, messages, tool steps
+│   ├── memory/     # person picker, profile form, fact table
 │   ├── overview/   # stat cards, provider table, listening card, channels card
 │   ├── playground/ # phrase form and parse result
 │   └── settings/
 │       ├── domain/     # the config draft and list helpers
 │       ├── keys/       # write-only key and bot token field, key status badge
 │       ├── providers/  # chain list, preset picker, provider sheet, model picker, provider test
-│       └── sections/   # voice, music, channels, tools and general tabs
+│       └── sections/   # voice, music, channels, tools, persona and general tabs
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract
     ├── i18n/       # en.json, ru.json; keys, tokens and channels in connections.<lang>.json
@@ -135,6 +138,8 @@ wiring are hand-written.
 | Search key fields | input-group, button, badge (the provider key field, reused) | shadcn/ui | installed earlier |
 | Schedule page | card, table, badge, button, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | Scheduler settings | card, field, switch, input | shadcn/ui | installed earlier |
+| Memory page: person picker, profile form, fact table | card, select, field, input, table, badge, button, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
+| Persona and memory settings | card, field, input, textarea, switch | shadcn/ui | installed earlier |
 | ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |
 | MCP server cards and tool list | card, badge, item, switch, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | MCP server form | sheet, field, input, select, switch, textarea, button, spinner | shadcn/ui | installed earlier |

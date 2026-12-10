@@ -66,7 +66,11 @@ servers ([mcp.md](mcp.md)); the tool list is rebuilt every round, so a tool
 that `tools.search` finds can be called in the same turn. `PromptSection`s
 added with `Agent::with_section` append text to the system prompt as a second
 system message, computed once per turn for the asker; the skill list
-([skills.md](skills.md)) is one.
+([skills.md](skills.md)) is one. A `TurnContext` added with
+`Agent::with_turn_context` is the asynchronous counterpart: it sees the
+message and may look things up, and its block joins the same system messages
+without being saved to history. The speaker's persona settings, profile and
+remembered facts come this way ([memory.md](memory.md)).
 
 `Agent::run_observed` runs the same turn with streaming completions and
 reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as

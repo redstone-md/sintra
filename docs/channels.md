@@ -50,6 +50,9 @@ accepts the same commands.
 | `/status` | Version, uptime, model, how many providers are not cooling down, and whether an answer is in progress here |
 | `/reminders` | Your timers, alarms, reminders and scheduled tasks, numbered |
 | `/reminders <number>` | Cancels that job ([scheduler.md](scheduler.md)) |
+| `/memory` | What Sintra remembers about you, numbered |
+| `/memory forget <number>` | Forgets that item ([memory.md](memory.md)) |
+| `/profile` | Your profile: city, time zone, name to use, tone, reply length |
 
 Timer phrases («поставь таймер на 5 минут», "set a timer for 10 minutes",
 «сколько осталось на таймере», «отмени таймер») are answered the same way,
@@ -59,8 +62,8 @@ Sintra can also write in direct messages, which needs the person to have
 written to the bot first on Telegram and to share a server with it on
 Discord.
 
-`/stop`, `/help`, `/start`, `/context`, `/model`, `/status` and `/reminders` run as soon as
-they arrive; `/clear` and `/btw` wait for the conversation's running turn like
+`/stop`, `/help`, `/start`, `/context`, `/model`, `/status`, `/reminders`,
+`/memory` and `/profile` run as soon as they arrive; `/clear` and `/btw` wait for the conversation's running turn like
 any message. A `/model` choice lives in memory: a restart, or removing the
 provider from the configuration, returns the conversation to the configured
 order. Choosing the configured first provider clears the choice.

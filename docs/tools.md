@@ -22,10 +22,13 @@ Settings: [`[tools]` in configuration.md](configuration.md#tools) or the
 | `notes` | `note.add`, `note.list`, `note.delete` | same as the name | act (`note.list`: read) | nobody: `sintra.db` |
 | `notes` | `list.add`, `list.show`, `list.remove`, `list.clear` | same as the name | act (`list.show`: read) | nobody: `sintra.db` |
 | `clock` | `time.world` | `time.world` | read | Open-Meteo geocoding |
+| `[memory]` | `memory.remember`, `memory.recall`, `memory.forget`, `memory.list`, `profile.set` | same as the name | act (`recall`, `list`: read) | nobody: `sintra.db` |
 
-`time.now` (the local time, or an IANA zone) is always on. Capabilities are
+`time.now` (the asker's profile time zone, else the local time, or a named
+IANA zone) is always on. The memory tools follow `[memory] enabled` rather
+than a group and are described in [memory.md](memory.md). Capabilities are
 checked by `acl.toml` like any tool: the example policy gives members the
-weather, calc, currency, web, note and list tools; guests get only `time.*`.
+weather, calc, currency, web, note, list, memory and profile tools; guests get only `time.*`.
 
 Third parties receive only what a request needs: the search query, the page
 address, a place name or coordinates, nothing about the person asking. Results
@@ -44,7 +47,8 @@ inside `<untrusted>` tags.
 | «100 долларов в рублях» | `currency.convert {"amount": 100, "from": "USD", "to": "RUB"}` | `100 USD = 8266,09 RUB (рыночный курс, open.er-api.com)` |
 | «Добавь молоко и хлеб в список покупок» | `list.add {"list": "покупки", "items": ["молоко", "хлеб"]}` | `«покупки»: добавлено молоко, хлеб. Теперь пунктов: 2.` |
 | «Молоко купил» | `list.remove {"list": "покупки", "items": ["молоко"]}` | `«покупки»: удалено молоко. Теперь пунктов: 1.` |
-| "Remember that the Wi-Fi password is on the router" | `note.add {"text": "…"}` | `Note saved.` |
+| «Запиши, что пароль от Wi-Fi на роутере» | `note.add {"text": "…"}` | `Заметка сохранена.` |
+| «Запомни, что я живу в Казани» | `memory.remember {"text": "Казань", "key": "home_city"}` | `Сохранено в профиль. Город: Казань` |
 | «Найди, кто выиграл вчерашний матч» | `web.search {"query": "…"}` then `web.fetch {"url": "…"}` | numbered titles, links and snippets; then the page text |
 
 ## `web.search`
@@ -113,8 +117,9 @@ letters.
 `weather.now` and `weather.forecast` use [Open-Meteo](https://open-meteo.com)
 in metric units (°C, m/s): a place name goes through its geocoding API (the
 answer in the asker's language; "Paris, Texas" picks the candidate in Texas),
-then the forecast API. Without a place the tools use
-`tools.weather.default_location`; if that is unset, the model is told to ask.
+then the forecast API. Without a place the tools use the asker's home city
+from their profile ([memory.md](memory.md)), then
+`tools.weather.default_location`; if neither is set, the model is told to ask.
 Geocoding results are cached in memory (64 places). The forecast covers up to
 16 days: `from_day` 0 is today, 1 tomorrow.
 

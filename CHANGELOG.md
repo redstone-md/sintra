@@ -7,6 +7,24 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
+  short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
+  language, tone, reply length) in `sintra.db` with an FTS5 index. Tools
+  `memory.remember`, `memory.recall`, `memory.forget`, `memory.list` and
+  `profile.set` reach only the caller's own memory; secrets such as passwords
+  and card numbers are refused; a repeated key or wording updates the fact.
+  Each turn gets a budgeted block with the speaker's profile, keyed, pinned and
+  matching facts, never another person's, through the new `TurnContext` hook
+  (`Agent::with_turn_context`).
+- `weather.now` and `weather.forecast` default to the asker's home city before
+  `[tools.weather] default_location`; `time.now` to their profile time zone,
+  then `people[].timezone` from `acl.toml`.
+- `[memory]` (`enabled`, `max_facts_per_person`, `prompt_budget_chars`,
+  `prompt_facts`, `auto_remember`) and `[agent.persona]` (`name`,
+  `personality`, `tone`); a person's tone overrides the persona's.
+- `/memory`, `/memory forget N` and `/profile` in Telegram and Discord.
+- `/api/v1/memory` endpoints and a dashboard Memory page; a Persona tab in the
+  settings.
 - Voice conversation: after a reply its speaker (or anyone, with
   `voice.follow_up_scope = "room"`) goes on without the name for
   `voice.follow_up_seconds` (8 s), renewed on every exchange and ended by
