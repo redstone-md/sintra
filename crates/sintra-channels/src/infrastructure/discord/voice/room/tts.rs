@@ -8,6 +8,7 @@ use super::stream::ReplyState;
 use serenity::all::{CreateAllowedMentions, CreateMessage, UserId};
 use sintra_shared::DomainError;
 use sintra_shared::Locale;
+use sintra_voice::VoiceStyle;
 use sintra_voice::clauses;
 use sintra_voice::domain::speech::{CoreToSpeech, SynthesisId};
 use sintra_voice::next_id;
@@ -49,8 +50,13 @@ impl Room {
         if parts.is_empty() {
             return;
         }
+        let style = self.voice_style(locale, to).await;
         for part in parts {
-            if self.speak_clause(&part, locale, to, None).await.is_err() {
+            if self
+                .speak_clause(&part, locale, &style, to, None)
+                .await
+                .is_err()
+            {
                 self.send_privately(text, to).await;
                 return;
             }
@@ -64,10 +70,10 @@ impl Room {
         &self,
         text: &str,
         locale: Locale,
+        style: &VoiceStyle,
         to: Option<u64>,
         reply: Option<Arc<ReplyState>>,
     ) -> Result<(), DomainError> {
-        let style = self.voice_style(locale, to).await;
         let id = next_id();
         {
             let mut tts = self.tts();
@@ -78,7 +84,7 @@ impl Room {
             id,
             locale,
             text: text.to_owned(),
-            voice: style.voice,
+            voice: style.voice.clone(),
             speed: style.speed,
         };
         let Err(error) = self.settings.speech.send(request).await else {
