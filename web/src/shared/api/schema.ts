@@ -69,6 +69,14 @@ const volumeSchema = z.union([
   z.object({ Set: z.number() }),
 ])
 
+const voiceChangeSchema = z.union([
+  z.literal("Faster"),
+  z.literal("Slower"),
+  z.literal("NormalSpeed"),
+  z.literal("Reset"),
+  z.object({ Use: z.union([z.literal("Female"), z.literal("Male"), z.object({ Named: z.string() })]) }),
+])
+
 export const fastIntentSchema = z.union([
   z.literal("Pause"),
   z.literal("Resume"),
@@ -77,6 +85,7 @@ export const fastIntentSchema = z.union([
   z.literal("NowPlaying"),
   z.object({ Play: z.object({ text: z.string(), source: z.string().nullable() }) }),
   z.object({ Volume: volumeSchema }),
+  z.object({ Voice: voiceChangeSchema }),
 ])
 
 export const parseResultSchema = z.object({
@@ -93,6 +102,7 @@ export type KeySource = z.infer<typeof keySourceSchema>
 export type ConfigView = z.infer<typeof configSchema>
 export type FastIntent = z.infer<typeof fastIntentSchema>
 export type VolumeChange = z.infer<typeof volumeSchema>
+export type VoiceChange = z.infer<typeof voiceChangeSchema>
 export type ParseResult = z.infer<typeof parseResultSchema>
 
 export type ChannelId = keyof ConfigView["channels"]

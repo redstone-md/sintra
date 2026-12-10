@@ -1,0 +1,47 @@
+{
+  "settings": {
+    "tabs": {
+      "voices": "Voices"
+    },
+    "voices": {
+      "title": "Voices",
+      "description": "Piper voices that speak Sintra's replies, downloaded on demand into {{dir}}. People can pick their own voice by saying «Синтра, говори голосом Ирины» or \"Sintra, switch to the male voice\".",
+      "default": "default",
+      "defaultFor": {
+        "ru": "Russian voice",
+        "en": "English voice"
+      },
+      "noneInstalled": "No voice installed",
+      "rate": "Speaking rate",
+      "rateHint": "100 % is the voice's natural pace; a person's own \"faster\" or \"slower\" overrides it.",
+      "save": "Save",
+      "saveHint": "Saved to sintra.toml; the speech engine uses it after its next start.",
+      "preview": "Preview",
+      "download": "Download, {{size}} MB",
+      "downloading": "Downloading {{percent}} %",
+      "unpacking": "Checking and unpacking",
+      "nonCommercial": "The training data does not allow commercial use or its licence is unclear.",
+      "gender": {
+        "female": "female",
+        "male": "male"
+      },
+      "columns": {
+        "voice": "Voice",
+        "language": "Language",
+        "licence": "Licence",
+        "action": "Action"
+      }
+    }
+  },
+  "intent": {
+    "voice": "Voice",
+    "voiceChange": {
+      "Faster": "speak faster",
+      "Slower": "speak slower",
+      "NormalSpeed": "normal speed",
+      "Reset": "usual voice",
+      "Female": "a female voice",
+      "Male": "a male voice"
+    }
+  }
+}

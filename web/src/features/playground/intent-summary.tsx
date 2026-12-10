@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
-import type { FastIntent, VolumeChange } from "@/shared/api/schema"
+import type { FastIntent, VoiceChange, VolumeChange } from "@/shared/api/schema"
 
 /** Human-readable description of a fast intent. */
 export function IntentSummary({ intent }: { intent: FastIntent }) {
@@ -18,11 +18,24 @@ export function IntentSummary({ intent }: { intent: FastIntent }) {
       </dl>
     )
   }
+  if ("Voice" in intent) {
+    return (
+      <span className="font-medium">
+        {t("intent.voice")}: {describeVoice(intent.Voice, t)}
+      </span>
+    )
+  }
   return (
     <span className="font-medium">
       {t("intent.volume")}: {describeVolume(intent.Volume, t)}
     </span>
   )
+}
+
+function describeVoice(change: VoiceChange, t: TFunction): string {
+  if (typeof change === "string") return t(`intent.voiceChange.${change}`)
+  if (typeof change.Use === "string") return t(`intent.voiceChange.${change.Use}`)
+  return change.Use.Named
 }
 
 function describeVolume(change: VolumeChange, t: TFunction): string {
