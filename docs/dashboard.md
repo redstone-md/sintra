@@ -13,7 +13,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Schedule | Every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
 | Memory | People from `acl.toml` and anyone with stored memory; for the chosen person the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
-| Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
+| Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; override its context window; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
 | Settings: voices | Every catalog voice per language with speaker, gender, quality, size, dataset licence (non-commercial flagged) and installed state; Download runs in the background and shows its percentage; Preview speaks the language's sample sentence at the chosen speed; the default voice per language and a speed slider are saved with their own button through `PUT /api/v1/speech/voices/settings` and apply at the engine's next start |
 | Settings: music | Enabled sources; Spotify shows a policy warning |
@@ -22,7 +22,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
-| Settings: persona | `[agent.persona]` (name, character, default tone) and `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) |
+| Settings: persona | `[agent.persona]` (name, character, default tone), `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) and the conversation context of `[agent]` (history budget, auto or fixed, share of the window, window of an unknown model, messages kept, background summary threshold, messages kept word for word, characters of switched-on skills) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 Settings sections are listed beside the form in four groups (Assistant, Speech
@@ -117,7 +117,7 @@ web/src/
 │       ├── domain/     # the config draft and list helpers
 │       ├── keys/       # write-only key and bot token field, key status badge
 │       ├── providers/  # chain list, preset picker, provider sheet, model picker, provider test
-│       ├── sections/   # voice, music, channels, tools, persona and general sections
+│       ├── sections/   # voice, music, channels, tools, persona, context and general sections
 │       └── settings-nav.tsx  # grouped section list (select on phones)
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract

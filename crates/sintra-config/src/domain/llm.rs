@@ -42,9 +42,17 @@ pub struct ProviderConfig {
     /// file. Keys never go in `sintra.toml`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_key_env: Option<String>,
+    /// The model's context window in tokens, when models.dev does not know
+    /// it or is wrong for this endpoint, such as a local server started
+    /// with a smaller window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_window: Option<usize>,
 }
 
 impl ProviderConfig {
+    /// Allowed `context_window`.
+    pub const CONTEXT_WINDOW: std::ops::RangeInclusive<usize> = 1_024..=10_000_000;
+
     /// Checks that the required fields are filled in.
     pub fn validate(&self) -> Result<(), String> {
         let label = if self.name.trim().is_empty() {
@@ -73,6 +81,16 @@ impl ProviderConfig {
         {
             return Err(format!(
                 "{label}: api_key_env is empty; remove it for keyless endpoints"
+            ));
+        }
+        if self
+            .context_window
+            .is_some_and(|tokens| !Self::CONTEXT_WINDOW.contains(&tokens))
+        {
+            return Err(format!(
+                "{label}: context_window must be between {} and {}",
+                Self::CONTEXT_WINDOW.start(),
+                Self::CONTEXT_WINDOW.end()
             ));
         }
         if self.kind == ProviderKind::Chatgpt {

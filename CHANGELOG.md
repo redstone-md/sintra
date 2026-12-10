@@ -27,11 +27,21 @@ follow [Semantic Versioning](https://semver.org/).
   `agent.active_skills_chars`, until `skills.deactivate`, `/clear` or the
   dashboard's Skills page switches it off.
 - `GET /api/v1/skills/active` and `POST /api/v1/skills/active/deactivate`.
+- The history budget is sized from the answering model's context window, from
+  the provider's new `context_window` or models.dev:
+  `agent.context_budget` (`"auto"` or tokens), `agent.context_percent` and
+  `agent.default_context_window`, editable on the dashboard.
+- Background summaries: after a turn, a history past
+  `agent.soft_compact_percent` of the budget or of `history_messages` is
+  summarized on a separate task and swapped in by the next turn, which never
+  waits for it.
 
 ### Fixed
 - A persona or mode switched on with a skill was forgotten after a few
   replies: its instructions lived only in a tool result, which history
-  trimming and summaries dropped.
+  trimming and summaries dropped. Summaries now keep standing requests,
+  facts about people and games in progress, in the conversation's language,
+  and voice rooms summarize instead of silently dropping old messages.
 - Tool calls that a provider returns as text (DeepSeek V3.2 DSML, DeepSeek V3
   and Kimi special tokens, Hermes/Qwen `<tool_call>`) are run as tool calls
   instead of being shown or spoken; streamed text is held back while it may
@@ -217,6 +227,9 @@ follow [Semantic Versioning](https://semver.org/).
   for extra system prompt text; the tool list is rebuilt every round.
 
 ### Changed
+- `agent.summary_after_tokens` is replaced by `agent.context_budget`: the old
+  key still loads but is ignored and dropped on the next save. The summary
+  note's header now says that the user's standing requests in it still apply.
 - Dashboard redesign ([docs/dashboard.md](docs/dashboard.md)): the tweakcn
   `vercel` theme with self-hosted Geist fonts, light, dark or system theme
   chosen in the header; a sidebar with grouped pages that collapses to icons;

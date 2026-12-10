@@ -5,7 +5,9 @@ use super::prompt::ActiveSkillsPrompt;
 use super::store::ActiveSkills;
 use crate::{SkillCatalog, SkillsRead};
 use serde_json::{Value, json};
-use sintra_agent::{Agent, AgentOptions, HistoryStore, SessionStore, SqliteHistory};
+use sintra_agent::{
+    Agent, AgentOptions, ContextOptions, HistoryStore, SessionStore, SqliteHistory,
+};
 use sintra_identity::{AclPolicy, Assurance, Principal, Role as AclRole, ToolGate};
 use sintra_llm::{
     Completion, CompletionRequest, Provider, ProviderChain, ProviderError, Role, ToolCall,
@@ -100,7 +102,11 @@ async fn an_active_skill_survives_trimming_and_summaries_until_switched_off() {
     )));
     tools.register(Arc::new(SkillsDeactivate::new(active.clone())));
     let options = AgentOptions {
-        summary_after_tokens: 150,
+        context: ContextOptions {
+            budget_tokens: Some(150),
+            soft_percent: 0,
+            ..ContextOptions::default()
+        },
         summary_keep_messages: 2,
         ..AgentOptions::default()
     };

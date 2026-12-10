@@ -78,8 +78,7 @@ impl ChatService {
         ctx: &ToolContext,
         message: &str,
     ) -> Result<AgentReply, GatewayError> {
-        let history_store = self.commands.history();
-        let mut history = history_store.history(key).await.map_err(storage)?;
+        let mut history = self.commands.load_history(key).await.map_err(storage)?;
         let guard = self.commands.begin_turn(key);
         let chain = self.commands.chain(key);
         let reply = self
@@ -92,7 +91,8 @@ impl ChatService {
                 TurnError::Provider(error) => llm_error(error),
             })?;
         drop(guard);
-        if let Err(error) = history_store.save(key, history).await {
+        let saved = self.commands.save_history(key, ctx, chain, history).await;
+        if let Err(error) = saved {
             tracing::error!(%error, "cannot save a dashboard chat");
         }
         self.commands

@@ -7,6 +7,6 @@ pub mod infrastructure;
 
 pub use application::catalog::{ModelCatalog, ModelSource};
 pub use domain::error::CatalogError;
-pub use domain::model::{ModelInfo, ModelList, ProviderModels};
+pub use domain::model::{ModelInfo, ModelList, ProviderModels, find_model};
 pub use domain::preset::{PRESETS, ProviderPreset};
 pub use infrastructure::models_dev::ModelsDev;

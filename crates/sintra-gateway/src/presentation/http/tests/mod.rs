@@ -107,7 +107,7 @@ impl Fixture {
             .with_mcp(mcp.clone()),
             config: ConfigService::new(store.clone(), secrets.clone()),
             secrets: SecretService::new(secrets.clone()),
-            catalog: CatalogService::new(catalog),
+            catalog: CatalogService::new(Arc::new(catalog)),
             chat: ChatService::new(
                 Arc::new(
                     CommandService::new(

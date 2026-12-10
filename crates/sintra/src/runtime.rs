@@ -2,7 +2,9 @@
 //! command shares.
 
 use crate::extensions::Extensions;
-use sintra_agent::{Agent, AgentOptions, SqliteHistory};
+use crate::model_limits::ConfiguredLimits;
+use sintra_agent::{Agent, AgentOptions, ContextOptions, SqliteHistory};
+use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
@@ -36,6 +38,9 @@ pub struct Runtime {
     pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
     pub extensions: Extensions,
+    /// models.dev, for the dashboard's model lists and the agent's context
+    /// windows.
+    pub catalog: Arc<ModelCatalog>,
 }
 
 impl Runtime {
@@ -70,6 +75,10 @@ impl Runtime {
             }
         };
         let extensions = Extensions::load(&store, &secrets)?;
+        let catalog = Arc::new(ModelCatalog::new(
+            Box::new(ModelsDev::new()?),
+            ModelCatalog::DEFAULT_TTL,
+        ));
         Ok(Self {
             store,
             secrets,
@@ -77,6 +86,7 @@ impl Runtime {
             chatgpt,
             acl,
             extensions,
+            catalog,
         })
     }
 
@@ -131,13 +141,21 @@ impl Runtime {
         let config = self.store.get().agent.clone();
         let options = AgentOptions {
             max_tool_rounds: config.max_tool_rounds,
-            summary_after_tokens: config.summary_after_tokens,
+            context: ContextOptions {
+                budget_tokens: config.context_budget.tokens(),
+                window_percent: config.context_percent,
+                default_window: config.default_context_window,
+                soft_percent: config.soft_compact_percent,
+                max_messages: config.history_messages,
+            },
             summary_keep_messages: config.summary_keep_messages,
             ..AgentOptions::default()
         };
+        let limits = ConfiguredLimits::new(self.store.clone(), self.catalog.clone());
         // The persona applies even with memory off; the prompt reads
         // `[memory] enabled` itself.
         let agent = Agent::new(Arc::new(tools), options)
+            .with_model_limits(Arc::new(limits))
             .with_turn_context(Arc::new(MemoryPrompt::new(memory)))
             .with_turn_context(shared);
         Ok(self

@@ -8,6 +8,7 @@ pub use domain::agent::AgentConfig;
 pub use domain::channels::{ChannelKind, ChannelToggle, ChannelsConfig, DiscordToggle};
 pub use domain::chatgpt::{ChatgptAccount, ChatgptTokens};
 pub use domain::config::{Config, ConfigError};
+pub use domain::context_budget::ContextBudget;
 pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};
 pub use domain::mcp::{McpConfig, McpServerConfig, McpToolConfig, ToolRisk, expand, secret_refs};
 pub use domain::memory::{GroupSharing, MemoryConfig};

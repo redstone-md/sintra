@@ -1,5 +1,6 @@
 //! Agent turns against a scripted provider.
 
+mod background;
 mod context;
 mod events;
 mod turns;

@@ -7,6 +7,7 @@ import { ProviderList } from "@/features/settings/providers/provider-list"
 import { useChannelStatus } from "@/features/channels/use-channel-status"
 import { SaveBar } from "@/features/settings/save-bar"
 import { ChannelsSection } from "@/features/settings/sections/channels-section"
+import { ContextSection } from "@/features/settings/sections/context-section"
 import { GeneralSection } from "@/features/settings/sections/general-section"
 import { ToolsSection } from "@/features/settings/sections/tools-section"
 import { MemorySection } from "@/features/settings/sections/memory-section"
@@ -100,6 +101,7 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
             onChange={(persona) => update({ agent: { ...draft.agent, persona } })}
           />
           <MemorySection memory={draft.memory} onChange={(memory) => update({ memory })} />
+          <ContextSection agent={draft.agent} onChange={(agent) => update({ agent })} />
         </TabsContent>
         <TabsContent value="general">
           <GeneralSection

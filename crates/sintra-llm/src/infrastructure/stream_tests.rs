@@ -89,6 +89,7 @@ fn provider(kind: ProviderKind, base_url: String) -> HttpProvider {
         base_url,
         model: "m".into(),
         api_key_env: None,
+        context_window: None,
     };
     HttpProvider::new(config, Arc::new(NoKeys), reqwest::Client::new())
 }

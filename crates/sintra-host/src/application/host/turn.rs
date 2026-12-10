@@ -7,8 +7,10 @@ use crate::domain::notice::Notice;
 use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
 use sintra_channels::{InboundEvent, Modality, OutboundMessage};
 use sintra_identity::Assurance;
+use sintra_llm::{Message, ProviderChain};
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// How often the typing indicator is renewed; platforms drop it after about five seconds.
@@ -102,8 +104,7 @@ impl ChannelHost {
         event: &InboundEvent,
     ) -> Option<CommandOutput> {
         let commands = &self.inner.commands;
-        let history_store = commands.history();
-        let (mut history, loaded) = match history_store.history(key).await {
+        let (mut history, loaded) = match commands.load_history(key).await {
             Ok(history) => (history, true),
             Err(error) => {
                 tracing::warn!(%key, %error, "starting without history");
@@ -135,7 +136,7 @@ impl ChannelHost {
         let output = match result {
             Ok(reply) => {
                 // Saving would replace the unread conversation with this turn alone.
-                self.save(key, history, loaded).await;
+                self.save(key, ctx, &chain, history, loaded).await;
                 commands
                     .share_turn(key, ctx, voice, text, &reply.reply)
                     .await;
@@ -145,7 +146,7 @@ impl ChannelHost {
                 if let Some(heard) = spoken.as_ref().and_then(|s| s.interrupted(&mut history)) {
                     let heard_chars = heard.chars().count();
                     tracing::debug!(%key, heard_chars, "keeping an interrupted reply");
-                    self.save(key, history, loaded).await;
+                    self.save(key, ctx, &chain, history, loaded).await;
                     commands.share_turn(key, ctx, voice, text, &heard).await;
                 }
                 CommandOutput::Cancelled
@@ -161,10 +162,21 @@ impl ChannelHost {
         }
     }
 
-    async fn save(&self, key: &str, history: Vec<sintra_llm::Message>, loaded: bool) {
+    async fn save(
+        &self,
+        key: &str,
+        ctx: &ToolContext,
+        chain: &Arc<ProviderChain>,
+        history: Vec<Message>,
+        loaded: bool,
+    ) {
+        let commands = &self.inner.commands;
         if !loaded {
             tracing::warn!(%key, "not saving: the stored history could not be read");
-        } else if let Err(error) = self.inner.commands.history().save(key, history).await {
+        } else if let Err(error) = commands
+            .save_history(key, ctx, chain.clone(), history)
+            .await
+        {
             tracing::warn!(%key, %error, "cannot save the history");
         }
     }

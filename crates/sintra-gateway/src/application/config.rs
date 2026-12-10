@@ -96,6 +96,7 @@ impl ConfigService {
             base_url: provider.base_url.clone(),
             model: provider.model.clone(),
             api_key_env: provider.api_key_env.clone(),
+            context_window: provider.context_window,
             key_source: provider
                 .api_key_env
                 .as_deref()

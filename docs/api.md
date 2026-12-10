@@ -89,6 +89,7 @@ to 64 KiB.
         "base_url": "https://api.groq.com/openai/v1",
         "model": "openai/gpt-oss-120b",
         "api_key_env": "GROQ_API_KEY",
+        "context_window": null,
         "key_source": "file"
       }
     ]
@@ -96,7 +97,10 @@ to 64 KiB.
   "agent": {
     "max_tool_rounds": 6,
     "history_messages": 40,
-    "summary_after_tokens": 6000,
+    "context_budget": "auto",
+    "context_percent": 50,
+    "default_context_window": 32768,
+    "soft_compact_percent": 75,
     "summary_keep_messages": 10,
     "active_skills_chars": 6000
   },

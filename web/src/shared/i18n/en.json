@@ -220,6 +220,8 @@
     "modelHint": "From models.dev. Sintra needs tool calling.",
     "keyEnv": "Key name",
     "keyEnvHint": "Environment variable or secrets-file entry that holds the key. Leave empty for keyless local servers.",
+    "contextWindow": "Context window, tokens",
+    "contextWindowHint": "Empty takes it from models.dev. Set it for a local server started with a smaller window.",
     "cancel": "Cancel",
     "apply": "Apply",
     "up": "Move up",

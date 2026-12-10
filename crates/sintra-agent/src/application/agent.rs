@@ -2,6 +2,8 @@
 
 use crate::application::compaction::Compactor;
 use crate::application::completion::{MarkupRetry, complete};
+use crate::application::context::ContextKeeper;
+pub use crate::application::options::AgentOptions;
 use crate::application::prompt::{PROMPT_CACHE_KEY, messages, system_prompt};
 use crate::application::tool_runner::ToolRunner;
 use crate::application::turn_context::gather;
@@ -16,31 +18,6 @@ use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
-/// Limits of one turn and of the history it carries.
-#[derive(Debug, Clone, Copy)]
-pub struct AgentOptions {
-    /// Completions with tool calls before the model must answer in text.
-    pub max_tool_rounds: usize,
-    /// Longest tool output passed back to the model, in characters.
-    pub max_tool_output: usize,
-    /// Estimated history tokens above which older messages are summarized
-    /// before the turn; 0 turns summaries off.
-    pub summary_after_tokens: usize,
-    /// Latest messages a summary leaves word for word.
-    pub summary_keep_messages: usize,
-}
-
-impl Default for AgentOptions {
-    fn default() -> Self {
-        Self {
-            max_tool_rounds: 6,
-            max_tool_output: 8_000,
-            summary_after_tokens: 6_000,
-            summary_keep_messages: 10,
-        }
-    }
-}
-
 /// How a reply reaches the person.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Style {
@@ -52,11 +29,11 @@ enum Style {
 
 /// Runs turns over a tool registry.
 pub struct Agent {
-    runner: ToolRunner,
-    compactor: Compactor,
+    pub(crate) runner: ToolRunner,
+    pub(crate) context: ContextKeeper,
     max_tool_rounds: usize,
     contexts: Vec<Arc<dyn TurnContext>>,
-    sections: Vec<Arc<dyn PromptSection>>,
+    pub(crate) sections: Vec<Arc<dyn PromptSection>>,
 }
 
 impl Agent {
@@ -64,7 +41,7 @@ impl Agent {
     pub fn new(tools: Arc<ToolRegistry>, options: AgentOptions) -> Self {
         Self {
             runner: ToolRunner::new(tools, options.max_tool_output),
-            compactor: Compactor::new(options.summary_after_tokens, options.summary_keep_messages),
+            context: ContextKeeper::new(options.context, options.summary_keep_messages),
             max_tool_rounds: options.max_tool_rounds,
             sections: Vec::new(),
             contexts: Vec::new(),
@@ -159,7 +136,6 @@ impl Agent {
                 observer.on_event(event);
             }
         };
-        let mut usage = self.compactor.summarize(chain, history).await;
         let mut turn = vec![Message::text(Role::User, text)];
         let mut steps = Vec::new();
         let registry = self.runner.tools();
@@ -168,6 +144,10 @@ impl Agent {
         if let Some(personal) = gather(&self.contexts, ctx, text).await {
             system.push(Message::text(Role::System, personal));
         }
+        let budget = self
+            .context
+            .budget(chain, &system, &registry.visible_specs(ctx));
+        let mut usage = self.context.fit(chain, history, &budget).await;
         let mut trimmed = false;
         let mut retry = MarkupRetry::default();
         let mut round = 0;

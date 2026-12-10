@@ -57,8 +57,10 @@ Works now:
   Discord, in Russian and English ([docs/music.md](docs/music.md)).
 - **Free providers in a chain:** NVIDIA NIM, Gemini, Groq, OpenRouter or your own
   llama.cpp; on a rate limit Sintra moves to the next one and rests the failing
-  one with a growing cooldown. Long conversations are folded into a summary
-  instead of being cut off.
+  one with a growing cooldown. The history each reply carries is sized from
+  the model's context window on models.dev, and long conversations are folded
+  into a summary in the background, keeping standing requests such as a tone
+  or a mode, instead of being cut off.
 - **ChatGPT account as a provider:** sign in with a ChatGPT Plus or Pro plan
   (`sintra auth login chatgpt`, a device code for a headless Pi, or from the
   dashboard) and use its Codex models without an API key
@@ -252,8 +254,9 @@ See [docs/speech.md](docs/speech.md).
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the enabled channels |
 | `BRAVE_API_KEY`, `TAVILY_API_KEY` | — | Optional web search keys |
 
-The `[agent]` section of `sintra.toml` sets the tool-round limit, how many
-messages a conversation keeps and when older ones are summarized. All options:
+The `[agent]` section of `sintra.toml` sets the tool-round limit, how much
+history a reply carries (sized from the model's context window by default)
+and when older messages are summarized. All options:
 [docs/configuration.md](docs/configuration.md).
 
 ## Project structure

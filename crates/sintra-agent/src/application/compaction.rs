@@ -2,39 +2,56 @@
 //! messages, and an emergency trim when a provider still reports an overflow.
 
 use crate::application::prompt::{SUMMARY_HEADER, SUMMARY_PROMPT};
-use sintra_llm::{CompletionRequest, Message, ProviderChain, Role, Usage, estimate_messages};
+use crate::domain::budget::HistoryBudget;
+use sintra_llm::{CompletionRequest, Message, ProviderChain, Role, Usage};
 
 /// Longest transcript sent for summarizing, in characters; the newest part
 /// is kept because it matters most.
 const MAX_TRANSCRIPT_CHARS: usize = 24_000;
 /// Upper bound on the summary's length, in tokens.
-const SUMMARY_MAX_TOKENS: u32 = 600;
+const SUMMARY_MAX_TOKENS: u32 = 900;
 
 /// Folds older history into one system note at the start of the history.
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct Compactor {
-    after_tokens: usize,
     keep_messages: usize,
 }
 
+/// A summary of the history up to `split`, ready to take its place.
+pub(crate) struct Folded {
+    /// Messages the note replaces, counted from the start.
+    pub(crate) split: usize,
+    /// The summary note.
+    pub(crate) note: Message,
+    /// Tokens the summary cost.
+    pub(crate) usage: Option<Usage>,
+}
+
 impl Compactor {
-    pub(crate) fn new(after_tokens: usize, keep_messages: usize) -> Self {
-        Self {
-            after_tokens,
-            keep_messages,
-        }
+    pub(crate) fn new(keep_messages: usize) -> Self {
+        Self { keep_messages }
     }
 
-    /// Summarizes older messages when the history is over the threshold, and
-    /// returns the tokens that cost. On failure the history stays as it was:
-    /// the store's message limit still bounds it.
+    /// Summarizes older messages before a turn when the history is over the
+    /// hard budget, and returns the tokens that cost. On failure the history
+    /// stays as it was: the store's message limit still bounds it.
     pub(crate) async fn summarize(
         &self,
         chain: &ProviderChain,
         history: &mut Vec<Message>,
+        budget: &HistoryBudget,
     ) -> Option<Usage> {
-        if self.after_tokens == 0 || estimate_messages(history) <= self.after_tokens {
+        if !budget.over_hard(history) {
             return None;
         }
+        let folded = self.fold(chain, history).await?;
+        history.splice(..folded.split, [folded.note]);
+        folded.usage
+    }
+
+    /// Asks the model for a summary of all but the latest messages of
+    /// `history`; `None` when there is too little to fold or it failed.
+    pub(crate) async fn fold(&self, chain: &ProviderChain, history: &[Message]) -> Option<Folded> {
         let split = user_boundary(history, history.len().saturating_sub(self.keep_messages));
         let has_note = history.first().is_some_and(|m| m.role == Role::System);
         if split <= usize::from(has_note) {
@@ -49,11 +66,14 @@ impl Compactor {
             ..CompletionRequest::default()
         };
         match chain.complete(&request).await {
-            Ok(summary) if !summary.text.trim().is_empty() => {
-                let note = format!("{SUMMARY_HEADER}\n{}", summary.text.trim());
-                history.splice(..split, [Message::text(Role::System, note)]);
-                summary.usage
-            }
+            Ok(summary) if !summary.text.trim().is_empty() => Some(Folded {
+                split,
+                note: Message::text(
+                    Role::System,
+                    format!("{SUMMARY_HEADER}\n{}", summary.text.trim()),
+                ),
+                usage: summary.usage,
+            }),
             Ok(_) => None,
             Err(error) => {
                 tracing::warn!(kind = error.kind(), "cannot summarize the history");

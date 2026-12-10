@@ -4,7 +4,10 @@
 //! LLM chain, runs the tool calls the model asks for through the ACL, and repeats
 //! until the model answers in text. [`Agent::run_observed`] streams the turn as
 //! [`AgentEvent`]s and
-//! [`Agent::run_until_cancelled`] stops one on a `CancellationToken`; older history is folded into a summary note. History
+//! [`Agent::run_until_cancelled`] stops one on a `CancellationToken`. The
+//! history a turn carries is sized from the answering model's context window;
+//! older messages are folded into a summary note, in the background after a
+//! turn ([`Agent::compact_later`]) or, past the budget, before one. History
 //! between turns is kept by a [`HistoryStore`]: in memory ([`SessionStore`])
 //! or in SQLite ([`SqliteHistory`]). A [`TurnContext`], such as the speaker's
 //! long-term memory or their recent messages in other conversations, adds a
@@ -17,6 +20,7 @@ pub mod infrastructure;
 pub use application::agent::{Agent, AgentOptions};
 pub use application::sessions::SessionStore;
 pub use domain::MAX_MESSAGE_CHARS;
+pub use domain::budget::{ContextOptions, HistoryBudget, ModelLimits, ModelLimitsSource};
 pub use domain::conversation_state::ConversationState;
 pub use domain::error::TurnError;
 pub use domain::events::{AgentEvent, AgentObserver};

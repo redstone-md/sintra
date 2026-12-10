@@ -2,6 +2,7 @@
 //! before the agent, for the chat channels and the dashboard alike.
 
 mod choices;
+mod history;
 mod memory;
 mod reminders;
 mod reports;
@@ -126,11 +127,12 @@ impl CommandService {
         }
     }
 
-    /// Forgets conversation `key`: its history, the state kept beside it,
-    /// such as its active skills, and what the speaker's other conversations
-    /// see of it.
+    /// Forgets conversation `key`: its history, a summary waiting for it,
+    /// the state kept beside it, such as its active skills, and what the
+    /// speaker's other conversations see of it.
     pub async fn forget(&self, key: &str) -> Result<(), HistoryError> {
         self.history.remove(key).await?;
+        self.agent.forget(key);
         for state in &self.states {
             state.forget(key).await;
         }

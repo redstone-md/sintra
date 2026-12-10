@@ -127,17 +127,54 @@ reply cancels the turn. The part they heard is then stored with
 Voice requests reach the model as `[Name] text`
 ([voice.md](voice.md#conversation)).
 
-Before a turn, when the estimated history (`estimate_messages`: about four
-characters per token for ASCII, two and a half for other scripts, plus four
-per message) passes `agent.summary_after_tokens`, the chain summarizes the
-older messages and keeps the latest `agent.summary_keep_messages` word for
-word, from a user message on. The summary becomes one system message at the
-start of the history, stored with the session, framed as a record rather than
+### Context budget and summaries
+
+Each turn sizes its history from the context window of the model about to
+answer: the first provider of the chain that is not cooling down. Its window
+comes from the provider's `context_window` in `sintra.toml`, else from
+models.dev (the catalogue `sintra serve` already fetches for the dashboard,
+looked up by the provider's `preset` and model id, read from memory only so a
+turn never waits for the network), else `agent.default_context_window`
+(32768). With `agent.context_budget = "auto"` the history budget is
+`agent.context_percent` (50 %) of the window after a reserved reply (the
+model's output limit, at most 8192 tokens and a quarter of the window), minus
+the turn's system prompt and tool definitions, and never under 1000 tokens. A
+number in `context_budget` fixes the budget instead. Tokens are estimated by
+`estimate_messages`: about four characters per token for ASCII, two and a
+half for other scripts, plus four per message. `agent.history_messages`
+stays an upper bound on the messages kept.
+
+Older messages are folded into one summary note, keeping the latest
+`agent.summary_keep_messages` word for word from a user message on:
+
+- **In the background, after a turn.** Once the turn is saved,
+  `Agent::compact_later` checks the history against the soft limit,
+  `agent.soft_compact_percent` (75 %) of the token budget or of
+  `history_messages`, and summarizes a copy on a Tokio task. The finished
+  summary waits in memory; the next turn of that conversation swaps it in
+  when it loads the history (`Agent::take_ready_summary`), but only while the
+  history still starts with the summarized messages. A turn never waits for a
+  summary in progress, so voice replies are not delayed, and since the count
+  limit triggers too, messages are summarized before the store would drop
+  them unread. `/clear` drops a waiting summary.
+- **Before a turn, as a last resort.** When the history is still over the
+  whole budget, the summary is made before the completion.
+
+The summary prompt asks, in the conversation's language, for standing
+requests first (a tone, persona, role or mode the user asked for, rules of a
+game, things to avoid), then facts about the people, open tasks and games in
+progress, and decisions; an earlier summary is merged. The note is stored as
+one system message at the start of the history. Its header says the user's
+standing requests in it still apply and the rest is a record, not
 instructions; tool results are left out of the summarized text because they
-may carry untrusted content. History trimming keeps that note. If the
-summary fails, the history stays as it was. When the chain reports a context
+may carry untrusted content. History trimming keeps the note. If a summary
+fails, the history stays as it was. When the chain reports a context
 overflow, the agent drops the older half of the history (the note stays) and
 retries the completion once.
+
+Skills switched on in a conversation do not depend on any of this: their
+instructions are added to every turn's system prompt
+([skills.md](skills.md#active-skills)).
 
 The dashboard user (signed in with the gateway token) and `sintra chat` act as
 the owner: the first `acl.toml` person with the `owner` role, or the
