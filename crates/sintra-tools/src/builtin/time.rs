@@ -6,12 +6,33 @@ use jiff::tz::TimeZone;
 use jiff::{Unit, ZonedDateTime};
 use serde_json::{Value, json};
 use sintra_llm::ToolSpec;
+use sintra_memory::MemoryService;
 use sintra_shared::DomainError;
+use std::sync::Arc;
 
-/// Reports the current time, in the host's zone or a named IANA zone. Models
-/// have no clock, so without it "what time is it" gets invented answers.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct TimeNow;
+/// Reports the current time, in a named IANA zone, the caller's own zone
+/// from their profile, or the host's zone. Models have no clock, so without
+/// it "what time is it" gets invented answers.
+#[derive(Clone, Default)]
+pub struct TimeNow {
+    memory: Option<Arc<MemoryService>>,
+}
+
+impl TimeNow {
+    /// The tool, using the caller's profile time zone from `memory`.
+    pub fn with_memory(memory: Arc<MemoryService>) -> Self {
+        Self {
+            memory: Some(memory),
+        }
+    }
+
+    /// The caller's profile zone, if set and valid.
+    async fn own_zone(&self, ctx: &ToolContext) -> Option<TimeZone> {
+        let memory = self.memory.as_ref()?;
+        let name = memory.effective_profile(&ctx.principal.id).await.timezone?;
+        TimeZone::get(&name).ok()
+    }
+}
 
 #[async_trait]
 impl Tool for TimeNow {
@@ -26,7 +47,7 @@ impl Tool for TimeNow {
                 "properties": {
                     "timezone": {
                         "type": "string",
-                        "description": "IANA time zone; omit for the local zone"
+                        "description": "IANA time zone; omit for the user's own zone"
                     }
                 },
                 "additionalProperties": false
@@ -42,11 +63,11 @@ impl Tool for TimeNow {
         Risk::Read
     }
 
-    async fn call(&self, _ctx: &ToolContext, args: Value) -> Result<ToolOutput, DomainError> {
+    async fn call(&self, ctx: &ToolContext, args: Value) -> Result<ToolOutput, DomainError> {
         let zone = match args.get("timezone").and_then(Value::as_str) {
             Some(name) if !name.trim().is_empty() => TimeZone::get(name.trim())
                 .map_err(|_| DomainError::invalid(format!("unknown time zone {name}")))?,
-            _ => TimeZone::system(),
+            _ => self.own_zone(ctx).await.unwrap_or_else(TimeZone::system),
         };
         let now = ZonedDateTime::now().with_time_zone(zone);
         let now = now.round(Unit::Second).unwrap_or(now);
@@ -80,7 +101,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_named_zone_is_used_and_an_unknown_one_is_refused() {
-        let out = TimeNow
+        let out = TimeNow::default()
             .call(&ctx(), json!({"timezone": "Asia/Tokyo"}))
             .await
             .unwrap();
@@ -90,7 +111,7 @@ mod tests {
             out.content
         );
         assert!(
-            TimeNow
+            TimeNow::default()
                 .call(&ctx(), json!({"timezone": "Mars/Base"}))
                 .await
                 .is_err()

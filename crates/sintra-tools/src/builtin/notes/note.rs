@@ -109,8 +109,9 @@ impl Tool for NoteTool {
         let (name, description, parameters) = match self.kind {
             NoteKind::Add => (
                 "note.add",
-                "Save a short personal note for the user (\"запиши, что...\", \"remember \
-                 that...\"). Not for shopping or to-do items: use list.add.",
+                "Save a short personal note for the user to read back later (\"запиши, \
+                 что...\", \"make a note...\"). Not for shopping or to-do items: use \
+                 list.add.",
                 json!({
                     "type": "object",
                     "properties": { "text": { "type": "string", "description": "The note" } },

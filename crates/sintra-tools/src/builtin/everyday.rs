@@ -9,6 +9,7 @@ use super::weather::{WeatherKind, WeatherTool};
 use super::web::{WebFetch, WebSearch};
 use crate::application::registry::ToolRegistry;
 use sintra_config::{ConfigStore, SecretStore, ToolGroup};
+use sintra_memory::MemoryService;
 use sintra_shared::{DomainError, StateStore};
 use std::sync::Arc;
 
@@ -21,6 +22,9 @@ pub struct Everyday {
     pub secrets: Arc<SecretStore>,
     /// Storage for notes and lists; without it the notes group is left out.
     pub state: Option<Arc<dyn StateStore>>,
+    /// Profiles whose home city the weather uses when a question names no
+    /// place; `None` without memory.
+    pub memory: Option<Arc<MemoryService>>,
 }
 
 /// Registers the groups `[tools].groups` switches on, as configured now.
@@ -43,6 +47,7 @@ pub fn register_everyday(registry: &mut ToolRegistry, deps: Everyday) -> Result<
                 http.clone(),
                 geocoder.clone(),
                 deps.config.clone(),
+                deps.memory.clone(),
             )));
         }
     }

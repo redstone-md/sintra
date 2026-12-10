@@ -5,6 +5,7 @@ mod calc;
 mod clock;
 mod common;
 mod everyday;
+mod memory;
 mod notes;
 mod time;
 mod voice;
@@ -15,10 +16,11 @@ use crate::application::registry::ToolRegistry;
 use std::sync::Arc;
 
 pub use everyday::{Everyday, register_everyday};
+pub use memory::register_memory;
 pub use time::TimeNow;
 pub use voice::register_voice;
 
 /// Registers every built-in tool that needs no configuration.
 pub fn register_builtin(registry: &mut ToolRegistry) {
-    registry.register(Arc::new(TimeNow));
+    registry.register(Arc::new(TimeNow::default()));
 }

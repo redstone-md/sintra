@@ -10,7 +10,8 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 use sintra_config::ConfigStore;
 use sintra_llm::ToolSpec;
-use sintra_shared::{DomainError, Locale};
+use sintra_memory::MemoryService;
+use sintra_shared::DomainError;
 use std::sync::Arc;
 
 /// Days Open-Meteo forecasts ahead.
@@ -31,6 +32,7 @@ pub(crate) struct WeatherTool {
     http: Http,
     geocoder: Arc<Geocoder>,
     config: Arc<ConfigStore>,
+    memory: Option<Arc<MemoryService>>,
 }
 
 impl WeatherTool {
@@ -40,26 +42,38 @@ impl WeatherTool {
         http: Http,
         geocoder: Arc<Geocoder>,
         config: Arc<ConfigStore>,
+        memory: Option<Arc<MemoryService>>,
     ) -> Self {
         Self {
             kind,
             http,
             geocoder,
             config,
+            memory,
         }
     }
 
-    async fn place(&self, args: &Value, locale: Locale) -> Result<Place, DomainError> {
-        let configured = self.config.get().tools.weather.default_location.clone();
-        let query = args::optional_text(args, "location")
-            .map(str::to_owned)
-            .or(configured)
-            .ok_or_else(|| {
-                DomainError::invalid(
-                    "no location given and no default location is set: ask the user for a city",
-                )
-            })?;
-        self.geocoder.find(&query, locale).await
+    async fn place(&self, ctx: &ToolContext, args: &Value) -> Result<Place, DomainError> {
+        let query = self.location(ctx, args).await.ok_or_else(|| {
+            DomainError::invalid(
+                "no location given and no default location is set: ask the user for a city",
+            )
+        })?;
+        self.geocoder.find(&query, ctx.principal.locale).await
+    }
+
+    /// The place asked about, else the caller's home city from their
+    /// profile, else `[tools.weather] default_location`.
+    pub(crate) async fn location(&self, ctx: &ToolContext, args: &Value) -> Option<String> {
+        if let Some(asked) = args::optional_text(args, "location") {
+            return Some(asked.to_owned());
+        }
+        if let Some(memory) = &self.memory
+            && let Some(city) = memory.effective_profile(&ctx.principal.id).await.home_city
+        {
+            return Some(city);
+        }
+        self.config.get().tools.weather.default_location.clone()
     }
 }
 
@@ -119,7 +133,7 @@ impl Tool for WeatherTool {
 
     async fn call(&self, ctx: &ToolContext, args: Value) -> Result<ToolOutput, DomainError> {
         let locale = ctx.principal.locale;
-        let place = self.place(&args, locale).await?;
+        let place = self.place(ctx, &args).await?;
         let content = match self.kind {
             WeatherKind::Now => {
                 let forecast = fetch(&self.http, &place, 1).await?;
