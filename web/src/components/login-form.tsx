@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { AudioLinesIcon } from "lucide-react"
+import { KeyRoundIcon } from "lucide-react"
+import { cn } from "cn"
 
-import { cn } from "@/lib/utils"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
+import { DOCS_URL } from "@/shared/lib/docs"
 
 type LoginFormProps = Omit<React.ComponentProps<"div">, "onSubmit"> & {
   onSubmit: (token: string) => void
@@ -26,42 +28,55 @@ export function LoginForm({ className, onSubmit, pending, error, ...props }: Log
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <form onSubmit={submit}>
-        <FieldGroup>
-          <div className="flex flex-col items-center gap-2 text-center">
-            <div className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <AudioLinesIcon className="size-6" />
-            </div>
-            <h1 className="text-xl font-bold">{t("auth.title")}</h1>
-            <FieldDescription>{t("auth.description")}</FieldDescription>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="token">{t("auth.token")}</FieldLabel>
-            <Input
-              id="token"
-              type="password"
-              autoComplete="current-password"
-              className="font-mono"
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-              required
-              autoFocus
-            />
-          </Field>
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <Field>
-            <Button type="submit" disabled={pending}>
-              {pending && <Spinner />}
-              {pending ? t("auth.checking") : t("auth.submit")}
-            </Button>
-          </Field>
-        </FieldGroup>
-      </form>
-      <FieldDescription className="px-6 text-center">{t("auth.hint")}</FieldDescription>
+      <Card>
+        <CardHeader className="text-center">
+          <CardTitle className="text-xl">{t("auth.title")}</CardTitle>
+          <CardDescription>{t("auth.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit}>
+            <FieldGroup>
+              <Field data-invalid={error ? true : undefined}>
+                <FieldLabel htmlFor="token">{t("auth.token")}</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon>
+                    <KeyRoundIcon />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    id="token"
+                    type="password"
+                    autoComplete="current-password"
+                    className="font-mono"
+                    value={token}
+                    onChange={(event) => setToken(event.target.value)}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "token-error" : undefined}
+                    required
+                    autoFocus
+                  />
+                </InputGroup>
+              </Field>
+              {error && (
+                <Alert variant="destructive" id="token-error">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              <Field>
+                <Button type="submit" disabled={pending || !token.trim()}>
+                  {pending && <Spinner />}
+                  {pending ? t("auth.checking") : t("auth.submit")}
+                </Button>
+                <FieldDescription className="text-center">{t("auth.hint")}</FieldDescription>
+              </Field>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
+      <FieldDescription className="px-6 text-center">
+        <a href={DOCS_URL} target="_blank" rel="noreferrer">
+          {t("nav.docs")}
+        </a>
+      </FieldDescription>
     </div>
   )
 }

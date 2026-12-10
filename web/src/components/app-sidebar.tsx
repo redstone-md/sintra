@@ -1,72 +1,58 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import {
-  AlarmClockIcon,
-  AudioLinesIcon,
-  BookOpenIcon,
-  BrainIcon,
-  BotMessageSquareIcon,
-  LayoutDashboardIcon,
-  LogOutIcon,
-  MessageSquareTextIcon,
-  PlugIcon,
-  SettingsIcon,
-  SparklesIcon,
-} from "lucide-react"
+import { AudioLinesIcon } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
-import { NavSecondary } from "@/components/nav-secondary"
+import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
 } from "@/components/ui/sidebar"
-import { DOCS_URL } from "@/shared/lib/docs"
+import { hrefOf } from "@/app/navigation"
 import type { Route } from "@/shared/lib/use-route"
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   route: Route
+  version: string | null
   onSignOut: () => void
 }
 
-export function AppSidebar({ route, onSignOut, ...props }: AppSidebarProps) {
+export function AppSidebar({ route, version, onSignOut, ...props }: AppSidebarProps) {
   const { t } = useTranslation()
-  const main = [
-    { title: t("nav.overview"), url: "#/overview", icon: <LayoutDashboardIcon />, active: route === "overview" },
-    { title: t("nav.chat"), url: "#/chat", icon: <BotMessageSquareIcon />, active: route === "chat" },
-    { title: t("nav.schedule"), url: "#/schedule", icon: <AlarmClockIcon />, active: route === "schedule" },
-    { title: t("nav.memory"), url: "#/memory", icon: <BrainIcon />, active: route === "memory" },
-    { title: t("nav.playground"), url: "#/playground", icon: <MessageSquareTextIcon />, active: route === "playground" },
-    { title: t("nav.mcp"), url: "#/mcp", icon: <PlugIcon />, active: route === "mcp" },
-    { title: t("nav.skills"), url: "#/skills", icon: <SparklesIcon />, active: route === "skills" },
-    { title: t("nav.settings"), url: "#/settings", icon: <SettingsIcon />, active: route === "settings" },
-  ]
-  const secondary = [
-    { title: t("nav.docs"), url: DOCS_URL, icon: <BookOpenIcon /> },
-    { title: t("nav.signOut"), url: "#", icon: <LogOutIcon />, onClick: onSignOut },
-  ]
-
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
-              <a href="#/overview">
-                <AudioLinesIcon className="size-5! text-primary" />
-                <span className="text-base font-semibold">{t("app.name")}</span>
+            <SidebarMenuButton size="lg" asChild tooltip={t("app.name")}>
+              <a href={hrefOf("overview")}>
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                  <AudioLinesIcon className="size-4" />
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">{t("app.name")}</span>
+                  <span className="truncate font-mono text-xs text-muted-foreground">
+                    {version ? `v${version}` : t("app.tagline")}
+                  </span>
+                </div>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={main} />
-        <NavSecondary items={secondary} className="mt-auto" />
+        <NavMain route={route} />
       </SidebarContent>
+      <SidebarFooter>
+        <NavUser onSignOut={onSignOut} />
+      </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   )
 }

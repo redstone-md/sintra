@@ -1,42 +1,44 @@
 import type { ReactNode } from "react"
+import type { LucideIcon } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 
 export type StatCard = {
   label: string
+  icon: LucideIcon
   value: ReactNode
-  badge?: ReactNode
   footer: ReactNode
   hint?: ReactNode
+  href?: string
 }
 
 export function SectionCards({ cards }: { cards: StatCard[] }) {
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card">
-      {cards.map((card) => (
-        <Card key={card.label} className="@container/card">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map(({ label, icon: Icon, value, footer, hint, href }) => (
+        <Card key={label} className="relative transition-colors has-[a:hover]:bg-accent/40">
           <CardHeader>
-            <CardDescription>{card.label}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-              {card.value}
-            </CardTitle>
-            {card.badge && (
-              <CardAction>
-                <Badge variant="outline">{card.badge}</Badge>
-              </CardAction>
-            )}
+            <CardDescription>
+              {href ? (
+                // The link covers the whole card; the label names it for screen readers.
+                <a
+                  href={href}
+                  className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {label}
+                </a>
+              ) : (
+                label
+              )}
+            </CardDescription>
+            <CardTitle className="text-2xl font-semibold tracking-tight tabular-nums">{value}</CardTitle>
+            <CardAction>
+              <Icon className="size-4 text-muted-foreground" aria-hidden />
+            </CardAction>
           </CardHeader>
-          <CardFooter className="flex-col items-start gap-1.5 text-sm">
-            <div className="line-clamp-1 flex gap-2 font-medium">{card.footer}</div>
-            {card.hint && <div className="text-muted-foreground">{card.hint}</div>}
+          <CardFooter className="flex-col items-start gap-1 border-t-0 bg-transparent pt-0 text-sm">
+            <div className="flex min-w-0 items-center gap-2 font-medium">{footer}</div>
+            {hint && <div className="truncate text-muted-foreground">{hint}</div>}
           </CardFooter>
         </Card>
       ))}

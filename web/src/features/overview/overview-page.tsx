@@ -1,100 +1,81 @@
 import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
-import { CircleCheckIcon, CpuIcon, KeyRoundIcon, MusicIcon } from "lucide-react"
+import { BotMessageSquareIcon, SettingsIcon } from "lucide-react"
 
-import { SectionCards, type StatCard } from "@/components/section-cards"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Button } from "@/components/ui/button"
 import { useClient } from "@/features/auth/session-context"
 import { ChannelsCard } from "@/features/overview/channels-card"
+import { McpCard } from "@/features/overview/mcp-card"
+import { OverviewCards } from "@/features/overview/overview-cards"
 import { ProviderTable } from "@/features/overview/provider-table"
+import { UpcomingCard } from "@/features/overview/upcoming-card"
 import { VoiceCard } from "@/features/overview/voice-card"
+import type { Schedule } from "@/shared/api/schedule-schema"
 import type { ConfigView, Status } from "@/shared/api/schema"
-import { formatUptime } from "@/shared/lib/format"
+import type { Voices } from "@/shared/api/voices-schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
+import { Page, PageHeader } from "@/shared/ui/page"
+import { PageSkeleton } from "@/shared/ui/page-skeleton"
+
+// Voices and the schedule only add detail: when either fails the page still shows.
+const optional = <T,>(request: Promise<T>) => request.catch(() => null)
 
 export function OverviewPage() {
+  const { t } = useTranslation()
   const client = useClient()
-  const load = useCallback(() => Promise.all([client.status(), client.config()]), [client])
+  const load = useCallback(
+    () => Promise.all([client.status(), client.config(), optional(client.voices()), optional(client.schedule())]),
+    [client],
+  )
   const [resource, reload] = useResource(load)
 
-  if (resource.state === "loading") return <OverviewSkeleton />
-  if (resource.state === "error") {
-    return (
-      <div className="px-4 lg:px-6">
-        <LoadError error={resource.error} onRetry={reload} />
-      </div>
-    )
-  }
-  const [status, config] = resource.data
   return (
-    <>
-      <OverviewCards status={status} config={config} />
-      <div className="grid gap-4 px-4 lg:px-6 @5xl/main:grid-cols-3">
-        <ProviderTable providers={config.llm.providers} className="@5xl/main:col-span-2" />
-        <div className="flex flex-col gap-4">
-          <VoiceCard config={config} />
-          <ChannelsCard initial={status.channels} />
-        </div>
-      </div>
-    </>
+    <Page>
+      <PageHeader
+        title={t("nav.overview")}
+        description={t("pages.overview")}
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <a href="#/settings">
+                <SettingsIcon />
+                {t("nav.settings")}
+              </a>
+            </Button>
+            <Button size="sm" asChild>
+              <a href="#/chat">
+                <BotMessageSquareIcon />
+                {t("nav.chat")}
+              </a>
+            </Button>
+          </>
+        }
+      />
+      {resource.state === "loading" && <PageSkeleton tiles={4} blocks={["h-72"]} />}
+      {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
+      {resource.state === "ready" && <OverviewBody data={resource.data} />}
+    </Page>
   )
 }
 
-function OverviewCards({ status, config }: { status: Status; config: ConfigView }) {
-  const { t, i18n } = useTranslation()
-  const providers = config.llm.providers
-  const ready = providers.filter((p) => p.key_source !== null || !p.api_key_env).length
-  const cards: StatCard[] = [
-    {
-      label: t("overview.status"),
-      value: t("overview.online"),
-      badge: (
-        <>
-          <CircleCheckIcon className="text-primary" />v{status.version}
-        </>
-      ),
-      footer: t("overview.uptime", { uptime: formatUptime(status.uptime_secs, i18n.language) }),
-    },
-    {
-      label: t("overview.profile"),
-      value: t(`overview.profiles.${status.profile}`, { defaultValue: status.profile }),
-      badge: <CpuIcon />,
-      footer: t(`overview.profileNames.${status.profile}`, { defaultValue: status.profile }),
-      hint: t("overview.profileHint"),
-    },
-    {
-      label: t("overview.providers"),
-      value: providers.length,
-      badge: (
-        <>
-          <KeyRoundIcon />
-          {ready}/{providers.length}
-        </>
-      ),
-      footer: t("overview.providersReady", { ready, total: providers.length }),
-    },
-    {
-      label: t("overview.sources"),
-      value: config.music.sources.length,
-      badge: <MusicIcon />,
-      footer: config.music.sources.join(", "),
-      hint: t("overview.sourcesHint"),
-    },
-  ]
-  return <SectionCards cards={cards} />
-}
+type OverviewData = [Status, ConfigView, Voices | null, Schedule | null]
 
-function OverviewSkeleton() {
-  const { t } = useTranslation()
+function OverviewBody({ data: [status, config, voices, schedule] }: { data: OverviewData }) {
   return (
-    <div className="flex flex-col gap-4 px-4 lg:px-6" aria-busy="true" aria-label={t("common.loading")}>
-      <div className="grid gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-36 rounded-xl" />
-        ))}
+    <>
+      <OverviewCards status={status} config={config} voices={voices} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">
+          <ProviderTable providers={config.llm.providers} />
+          <UpcomingCard schedule={schedule} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <ChannelsCard initial={status.channels} />
+          <McpCard servers={status.mcp} />
+          <VoiceCard config={config} />
+        </div>
       </div>
-      <Skeleton className="h-64 rounded-xl" />
-    </div>
+    </>
   )
 }
