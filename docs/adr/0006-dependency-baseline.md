@@ -35,4 +35,5 @@ Pin the versions in `[workspace.dependencies]` of the root `Cargo.toml`. Rules:
   key exchange. Sintra accepts that for now (`#[allow(deprecated)]` in
   `sintra serve`); revisit when aws-lc-rs builds on aarch64 without cmake.
 - `sherpa-onnx-sys` downloads prebuilt libraries at build time unless
-  `SHERPA_ONNX_LIB_DIR` is set; offline and cross builds set it.
+  `SHERPA_ONNX_LIB_DIR` or `SHERPA_ONNX_ARCHIVE_DIR` is set. The pin moved to
+  1.13.8 with shared libraries (ADR 0008).

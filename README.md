@@ -20,7 +20,8 @@ RAM, with speech recognition and synthesis on the Pi itself.
 > dashboard through real LLM providers with tools and the access policy, and
 > keeps chat history in SQLite; the Russian and English command grammars work.
 > Sintra answers in Telegram and Discord text, with people and access in
-> `acl.toml`; Discord voice, speech and music playback are in progress;
+> `acl.toml`. `sintra-speech` recognizes and speaks Russian and English
+> locally; Discord voice and music playback are in progress;
 > see the [roadmap](docs/architecture.md#roadmap).
 
 ## Table of contents
@@ -134,6 +135,18 @@ export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
 
 Then go to http://127.0.0.1:7400 and paste the token. See [docs/dashboard.md](docs/dashboard.md).
 
+Run local speech (VAD, recognition and synthesis on this machine, no cloud):
+
+```bash
+cargo build --release -p sintra-speech
+./target/release/sintra-speech models download     # pinned models, about 290 MB
+./target/release/sintra-speech say --locale ru -o hi.wav "Привет, я Синтра."
+./target/release/sintra-speech transcribe --locale ru hi.wav
+./target/release/sintra-speech serve               # Unix socket from [speech]
+```
+
+See [docs/speech.md](docs/speech.md).
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -166,7 +179,8 @@ crates/
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
-└── sintra-speech-protocol/  # messages between sintra and sintra-speech
+├── sintra-speech-protocol/  # messages and framing between sintra and sintra-speech
+└── sintra-speech/           # binary: local VAD, STT and TTS (sherpa-onnx), models
 web/                         # web dashboard (React, shadcn/ui), built to static files
 ```
 
@@ -174,6 +188,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 
 - [Architecture](docs/architecture.md)
 - [Voice on a Raspberry Pi](docs/voice.md)
+- [Local speech (`sintra-speech`)](docs/speech.md)
 - [Music](docs/music.md)
 - [Providers](docs/providers.md)
 - [Web dashboard](docs/dashboard.md)

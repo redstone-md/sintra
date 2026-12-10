@@ -55,8 +55,18 @@ follow [Semantic Versioning](https://semver.org/).
 - Speech protocol transport (speech-protocol): length-prefixed `postcard`
   frames (`read_frame`, `write_frame`, 1 MiB limit) over a Unix socket (mode
   0600, stale sockets replaced) or TCP (`Endpoint`, `EndpointListener`).
+- `sintra-speech` binary: local Silero VAD, streaming zipformer STT and Piper
+  TTS through sherpa-onnx for Russian and English, served over the speech
+  protocol with one thread per stream, a cap on parallel decodes, a per-stream
+  queue that drops and reports late frames, and an ordered, cancellable
+  synthesis queue. `serve`, `models list|download|verify` (archives from the
+  k2-fsa/sherpa-onnx releases with pinned SHA-256 and a per-file manifest),
+  `say`, `transcribe` (prints the real-time factor and memory) and `probe`.
+- `docs/speech.md` and ADR 0008.
 
 ### Changed
+- `sherpa-onnx` is pinned to `=1.13.8` with shared libraries instead of 2.0.3:
+  2.x no longer bundles the espeak-ng phonemizer Piper voices need (ADR 0008).
 - Speech protocol messages: `Hello` carries the client name, `Ready` the server
   name and loaded STT and TTS languages; new `Health`, `SetLocale` and
   `Dropped`; `Final` carries `TranscriptInfo` (timings, rough confidence);

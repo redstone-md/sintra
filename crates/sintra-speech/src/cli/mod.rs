@@ -1,0 +1,174 @@
+//! Command-line interface.
+
+mod bench;
+mod models;
+mod probe;
+mod serve;
+
+use crate::domain::settings::Settings;
+use clap::{Parser, Subcommand};
+use sintra_config::{Config, Profile, SpeechConfig};
+use sintra_shared::Locale;
+use sintra_speech_protocol::Endpoint;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+
+/// Local speech for Sintra: VAD, recognition and synthesis on this machine.
+#[derive(Debug, Parser)]
+#[command(name = "sintra-speech", version, about)]
+pub struct Cli {
+    /// Path to sintra.toml; its [speech] section and profile are used. Without
+    /// the file the pi4 defaults apply.
+    #[arg(
+        long,
+        short,
+        global = true,
+        env = "SINTRA_CONFIG",
+        default_value = "sintra.toml"
+    )]
+    config: PathBuf,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Load the models and serve the speech protocol.
+    Serve {
+        /// Unix socket path [default: speech.socket].
+        #[arg(long)]
+        socket: Option<PathBuf>,
+        /// Also listen on TCP, for a core on another machine [default: speech.tcp].
+        #[arg(long)]
+        tcp: Option<SocketAddr>,
+    },
+    /// List, download or verify models.
+    Models {
+        #[command(subcommand)]
+        command: ModelsCommand,
+    },
+    /// Synthesize text to a WAV file with the configured voice.
+    Say {
+        /// Voice language.
+        #[arg(long, value_parser = parse_locale, default_value = "ru")]
+        locale: Locale,
+        /// Output WAV file.
+        #[arg(long, short)]
+        output: PathBuf,
+        /// ONNX threads [default: from the profile].
+        #[arg(long)]
+        threads: Option<usize>,
+        /// The text.
+        text: String,
+    },
+    /// Run a WAV file through VAD and recognition and report the real-time factor.
+    Transcribe {
+        /// Recognizer language.
+        #[arg(long, value_parser = parse_locale, default_value = "ru")]
+        locale: Locale,
+        /// ONNX threads [default: from the profile].
+        #[arg(long)]
+        threads: Option<usize>,
+        /// Input WAV file, mono; resampled to 16 kHz if needed.
+        wav: PathBuf,
+    },
+    /// Connect to a running server, stream a WAV file and print the events.
+    Probe {
+        /// Language to open the stream with.
+        #[arg(long, value_parser = parse_locale)]
+        locale: Option<Locale>,
+        /// Also ask the server to speak this text and report the audio received.
+        #[arg(long)]
+        say: Option<String>,
+        /// Unix socket path [default: speech.socket].
+        #[arg(long)]
+        socket: Option<PathBuf>,
+        /// Connect over TCP instead of the Unix socket.
+        #[arg(long)]
+        tcp: Option<SocketAddr>,
+        /// Input WAV file, mono; resampled to 16 kHz if needed.
+        wav: PathBuf,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum ModelsCommand {
+    /// Show the catalog and what is installed.
+    List,
+    /// Download models; without names, every model the configuration uses.
+    Download {
+        /// Catalog names.
+        names: Vec<String>,
+    },
+    /// Re-hash installed models; without names, every model the configuration uses.
+    Verify {
+        /// Catalog names.
+        names: Vec<String>,
+    },
+}
+
+impl Cli {
+    /// Runs the selected command.
+    pub fn run(self) -> anyhow::Result<()> {
+        let settings = load_settings(&self.config)?;
+        match self.command {
+            Command::Serve { socket, tcp } => serve::run(settings, socket, tcp),
+            Command::Models { command } => match command {
+                ModelsCommand::List => models::list(&settings),
+                ModelsCommand::Download { names } => models::download(&settings, &names),
+                ModelsCommand::Verify { names } => models::verify(&settings, &names),
+            },
+            Command::Say {
+                locale,
+                output,
+                threads,
+                text,
+            } => bench::say(&settings, locale, threads, &text, &output),
+            Command::Transcribe {
+                locale,
+                threads,
+                wav,
+            } => bench::transcribe(&settings, locale, threads, &wav),
+            Command::Probe {
+                locale,
+                say,
+                socket,
+                tcp,
+                wav,
+            } => {
+                let endpoint = match (tcp, socket) {
+                    (Some(addr), _) => Endpoint::Tcp(addr),
+                    (None, socket) => Endpoint::Unix(socket.unwrap_or(settings.socket)),
+                };
+                probe::run(endpoint, locale, say, &wav)
+            }
+        }
+    }
+}
+
+/// Reads the `[speech]` section, or the defaults when the file does not exist.
+fn load_settings(path: &Path) -> anyhow::Result<Settings> {
+    let (speech, profile) = if path.exists() {
+        let config = Config::load(path)?;
+        (config.speech, config.profile)
+    } else {
+        tracing::info!("{} not found; using the pi4 defaults", path.display());
+        (SpeechConfig::default(), Profile::Pi4)
+    };
+    Settings::resolve(&speech, profile, path).map_err(anyhow::Error::msg)
+}
+
+fn parse_locale(text: &str) -> Result<Locale, String> {
+    match text {
+        "ru" => Ok(Locale::Ru),
+        "en" => Ok(Locale::En),
+        _ => Err("expected ru or en".into()),
+    }
+}
+
+/// A single-threaded Tokio runtime: the heavy work runs on blocking threads.
+fn runtime() -> anyhow::Result<tokio::runtime::Runtime> {
+    Ok(tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?)
+}

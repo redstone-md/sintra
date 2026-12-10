@@ -1,0 +1,184 @@
+//! One input stream: VAD gates a streaming recognizer.
+//!
+//! The recognizer runs only while the VAD hears speech, so a silent Discord
+//! member costs one small Silero run per 32 ms and no transducer work. Silero
+//! confirms speech a few hundred milliseconds after it starts, so the stream
+//! keeps a short pre-roll of audio and feeds it to the recognizer at onset,
+//! which keeps the first syllable in the transcript.
+
+use crate::application::engines::Engines;
+use crate::domain::pcm::{samples_to_ms, to_f32};
+use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
+use sintra_shared::Locale;
+use sintra_speech_protocol::{SAMPLE_RATE, SpeechToCore, StreamId, TranscriptInfo};
+use std::collections::VecDeque;
+use std::sync::Arc;
+use std::time::Instant;
+
+/// Audio kept before the VAD's onset decision: its minimum speech duration
+/// (250 ms), the 32 ms window, and margin for a soft first syllable that
+/// Silero scores below its threshold.
+const PREROLL_SAMPLES: usize = SAMPLE_RATE as usize;
+
+/// An utterance being recognized.
+struct Utterance {
+    recognition: Box<dyn Recognition>,
+    locale: Locale,
+    start_sample: u64,
+    last_partial: String,
+}
+
+/// The listening state of one stream.
+pub struct Listener {
+    stream: StreamId,
+    engines: Arc<Engines>,
+    vad: Box<dyn VoiceDetector>,
+    transcribe: bool,
+    locale: Locale,
+    preroll: VecDeque<f32>,
+    current: Option<Utterance>,
+    speaking: bool,
+    position: u64,
+}
+
+impl Listener {
+    /// A listener for `stream` in `locale` (or the default language).
+    pub fn new(
+        stream: StreamId,
+        engines: Arc<Engines>,
+        locale: Option<Locale>,
+        transcribe: bool,
+    ) -> Result<Self, String> {
+        let vad = engines.vad.create()?;
+        let locale = engines.pick(&engines.stt, locale);
+        Ok(Self {
+            stream,
+            engines,
+            vad,
+            transcribe,
+            locale,
+            preroll: VecDeque::with_capacity(PREROLL_SAMPLES),
+            current: None,
+            speaking: false,
+            position: 0,
+        })
+    }
+
+    /// Switches the language from the next utterance on.
+    pub fn set_locale(&mut self, locale: Locale) {
+        self.locale = self.engines.pick(&self.engines.stt, Some(locale));
+    }
+
+    /// Feeds one frame and reports events through `emit`.
+    pub fn push(&mut self, pcm: &[i16], emit: &mut dyn FnMut(SpeechToCore)) {
+        let samples = to_f32(pcm);
+        self.vad.accept(&samples);
+        let speaking = self.vad.is_speech();
+        let was_speaking = std::mem::replace(&mut self.speaking, speaking);
+        match (was_speaking, speaking) {
+            (false, true) => self.begin(&samples, emit),
+            (true, true) => self.listen(&samples, emit),
+            (true, false) => {
+                if let Some(u) = self.current.as_mut() {
+                    u.recognition.accept(&samples);
+                }
+                self.end(emit);
+            }
+            (false, false) => {}
+        }
+        self.preroll.extend(samples.iter().copied());
+        let excess = self.preroll.len().saturating_sub(PREROLL_SAMPLES);
+        self.preroll.drain(..excess);
+        self.position += samples.len() as u64;
+    }
+
+    /// Finishes a turn in progress, for a closing stream.
+    pub fn finish(&mut self, emit: &mut dyn FnMut(SpeechToCore)) {
+        if std::mem::take(&mut self.speaking) {
+            self.end(emit);
+        }
+    }
+
+    fn begin(&mut self, samples: &[f32], emit: &mut dyn FnMut(SpeechToCore)) {
+        emit(SpeechToCore::Activity {
+            stream: self.stream,
+            speaking: true,
+        });
+        let Some(recognizer) = self.engines.stt.get(&self.locale).cloned() else {
+            return;
+        };
+        if !self.transcribe {
+            return;
+        }
+        let mut recognition = recognizer.start();
+        let preroll: Vec<f32> = self.preroll.iter().copied().collect();
+        recognition.accept(&preroll);
+        recognition.accept(samples);
+        self.current = Some(Utterance {
+            recognition,
+            locale: self.locale,
+            start_sample: self.position - preroll.len() as u64,
+            last_partial: String::new(),
+        });
+    }
+
+    fn listen(&mut self, samples: &[f32], emit: &mut dyn FnMut(SpeechToCore)) {
+        let Some(u) = self.current.as_mut() else {
+            return;
+        };
+        u.recognition.accept(samples);
+        let partial = u.recognition.partial();
+        if !partial.text.is_empty() && partial.text != u.last_partial {
+            u.last_partial.clone_from(&partial.text);
+            emit(SpeechToCore::Partial {
+                stream: self.stream,
+                text: partial.text,
+            });
+        }
+    }
+
+    fn end(&mut self, emit: &mut dyn FnMut(SpeechToCore)) {
+        let utterance = self.current.take();
+        emit(SpeechToCore::Activity {
+            stream: self.stream,
+            speaking: false,
+        });
+        let Some(mut u) = utterance else {
+            return;
+        };
+        let decided = Instant::now();
+        let result = u.recognition.finish();
+        let decode_ms = decided.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
+        if result.text.is_empty() {
+            return;
+        }
+        let start_ms = samples_to_ms(u.start_sample, SAMPLE_RATE);
+        let end_ms = samples_to_ms(self.position, SAMPLE_RATE);
+        emit(SpeechToCore::Final {
+            stream: self.stream,
+            info: TranscriptInfo {
+                start_ms,
+                end_ms,
+                decode_ms,
+                confidence: confidence(&result, end_ms.saturating_sub(start_ms)),
+            },
+            text: result.text,
+            locale: u.locale,
+        });
+    }
+}
+
+/// A rough confidence from the token rate: noise and the wrong language tend
+/// to give few tokens for a long stretch of "speech". Three or more tokens per
+/// second, the low end of normal speech for these BPE vocabularies, scores 1.
+fn confidence(result: &Recognized, duration_ms: u64) -> f32 {
+    if result.tokens == 0 || duration_ms == 0 {
+        return 0.0;
+    }
+    let rate = result.tokens as f32 / (duration_ms as f32 / 1000.0);
+    (rate / 3.0).clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+#[path = "listener_tests.rs"]
+mod tests;

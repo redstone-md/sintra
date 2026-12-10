@@ -69,9 +69,17 @@ age = "0.13.0"
 landlock = "0.4.8"
 zeroize = { version = "1.9.2", features = ["derive"] }
 secrecy = "0.10.3"
-sherpa-onnx = "2.0.3"
-# Speech socket framing.
+# Shared libraries (libsherpa-onnx-c-api.so, libonnxruntime.so) shipped next to
+# sintra-speech and found through an $ORIGIN rpath; see docs/speech.md. Pinned
+# exactly: the version names the prebuilt archive the build script fetches.
+# 1.13.x, not 2.x: sherpa-onnx 2.0 removed the built-in espeak-ng phonemizer
+# that Piper voices need (ADR 0008).
+sherpa-onnx = { version = "=1.13.8", default-features = false, features = ["shared"] }
+# Speech socket framing and model downloads.
 postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
+sha2 = "0.11.3"
+tar = { version = "0.4.46", default-features = false }
+bzip2 = "0.6.1"
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 jiff = { version = "1.1.1", features = ["serde"] }
 
