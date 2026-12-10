@@ -61,7 +61,8 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |
 | `sintra-speech-protocol` | Messages and socket framing between `sintra` and `sintra-speech` |
-| `sintra-speech` | Speech binary: Silero VAD, streaming zipformer STT, Piper TTS (sherpa-onnx), model downloads ([speech.md](speech.md)) |
+| `sintra-speech` | Speech binary: Silero VAD, streaming zipformer STT, Piper TTS (sherpa-onnx), model downloads, the optional final pass through a `FinalRecognizer` ([speech.md](speech.md)) |
+| `sintra-riva` | NVIDIA Riva ASR gRPC client (tonic, vendored protos) for NVIDIA's hosted Whisper or a LAN Riva server (ADR 0009) |
 | `sintra` | Composition root and CLI |
 
 Dependencies point inward: adapters depend on ports, ports depend on the shared

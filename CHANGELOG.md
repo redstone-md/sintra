@@ -13,6 +13,17 @@ follow [Semantic Versioning](https://semver.org/).
   `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
 
 ### Added
+- Opt-in cloud final transcripts from NVIDIA's free hosted Whisper large-v3
+  (build.nvidia.com): `[speech] final_recognizer = "nvidia"` and
+  `[speech.nvidia]` (`language`, `timeout_ms`, `endpoint`, `function_id`), key
+  `NVIDIA_API_KEY` from the environment or `sintra.secrets.toml`. Only the
+  final of each finished utterance goes to the cloud; partials stay local, and
+  errors, timeouts, rate limits and invented subtitle credits fall back to the
+  local final behind a breaker ([docs/speech.md](docs/speech.md#cloud-final-transcripts),
+  ADR 0009). New crate `sintra-riva` (Riva ASR gRPC over tonic with rustls,
+  vendored MIT protos), `sintra-speech cloud` to try a key and time the round
+  trip, `GET`/`PUT /api/v1/speech/recognition` and a Recognition tab in the
+  dashboard settings with the key field.
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
   language, tone, reply length) in `sintra.db` with an FTS5 index. Tools

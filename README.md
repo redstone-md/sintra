@@ -43,6 +43,10 @@ Works now:
   for Russian and English; `sintra serve` starts and restarts it. Recognition
   is biased toward the name «Синтра», which Russian now hears in 4 of 5
   synthesized commands; English still often loses a leading "Sintra".
+- **Optional cloud finals:** with `[speech] final_recognizer = "nvidia"` and a
+  free `NVIDIA_API_KEY`, the final text of each utterance comes from NVIDIA's
+  hosted Whisper large-v3, falling back to the local text on any error. Off by
+  default: when on, utterance audio leaves the machine.
 - **A choice of voices:** 19 Piper voices (4 Russian, 15 English) with
   dataset licences checked; each person picks a voice and speed by voice
   («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
@@ -231,6 +235,16 @@ Try a whole voice turn without Discord (`sintra` starts the engine itself):
 ./target/release/sintra voice-test --locale ru --reply-out reply.wav ru.wav
 ```
 
+Optional: final transcripts from NVIDIA's hosted Whisper large-v3 (sends
+utterance audio to NVIDIA; get a free `nvapi-` key at
+[build.nvidia.com](https://build.nvidia.com/openai/whisper-large-v3)):
+
+```bash
+export NVIDIA_API_KEY=nvapi-PLACEHOLDER
+./target/release/sintra-speech cloud --locale ru ru.wav   # text and round trip
+# then set [speech] final_recognizer = "nvidia" and restart
+```
+
 See [docs/speech.md](docs/speech.md).
 
 ## Configuration
@@ -241,7 +255,7 @@ See [docs/speech.md](docs/speech.md).
 | `SINTRA_LOG` | unset | Log filter, for example `info` |
 | `SINTRA_ACL` | `acl.toml` beside the config | People and access rules |
 | `SINTRA_DB` | `sintra.db` beside the config | Chat history |
-| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml` |
+| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml`; `NVIDIA_API_KEY` also serves cloud final transcripts |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the enabled channels |
 | `BRAVE_API_KEY`, `TAVILY_API_KEY` | — | Optional web search keys |
 
@@ -269,6 +283,7 @@ crates/
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
 ├── sintra-speech-protocol/  # messages and framing between sintra and sintra-speech
+├── sintra-riva/             # NVIDIA Riva ASR gRPC client (hosted Whisper finals)
 └── sintra-speech/           # binary: local VAD, STT and TTS (sherpa-onnx), models
 web/                         # web dashboard (React, shadcn/ui), built to static files
 ```

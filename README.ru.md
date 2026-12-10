@@ -44,6 +44,11 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
   перезапускает его. Распознавание подтянуто к имени «Синтра»: по-русски оно
   слышно в 4 из 5 синтезированных команд, по-английски начальное "Sintra"
   ещё часто теряется.
+- **Облачный итоговый текст по желанию:** с `[speech] final_recognizer =
+  "nvidia"` и бесплатным `NVIDIA_API_KEY` итоговый текст каждой фразы даёт
+  облачный Whisper large-v3 от NVIDIA, а при любой ошибке используется
+  локальный. По умолчанию выключено: когда включено, запись фраз уходит с
+  машины.
 - **Выбор голоса:** 19 голосов Piper (4 русских, 15 английских) с
   проверенными лицензиями датасетов; каждый выбирает голос и скорость голосом
   («смени голос на Ирину», "speak faster") или `/voice`, у комнаты может быть
@@ -234,6 +239,16 @@ cargo build --release -p sintra-speech
 ./target/release/sintra voice-test --locale ru --reply-out reply.wav ru.wav
 ```
 
+По желанию: итоговый текст от облачного Whisper large-v3 NVIDIA (запись фраз
+уходит в NVIDIA; бесплатный ключ `nvapi-` выдают на
+[build.nvidia.com](https://build.nvidia.com/openai/whisper-large-v3)):
+
+```bash
+export NVIDIA_API_KEY=nvapi-PLACEHOLDER
+./target/release/sintra-speech cloud --locale ru ru.wav   # текст и время ответа
+# затем [speech] final_recognizer = "nvidia" и перезапуск
+```
+
 Подробнее: [docs/speech.md](docs/speech.md).
 
 ## Конфигурация
@@ -244,7 +259,7 @@ cargo build --release -p sintra-speech
 | `SINTRA_LOG` | не задана | Фильтр логов, например `info` |
 | `SINTRA_ACL` | `acl.toml` рядом с конфигурацией | Люди и правила доступа |
 | `SINTRA_DB` | `sintra.db` рядом с конфигурацией | История чатов |
-| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Ключи провайдеров, имена задаются в `sintra.toml` |
+| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Ключи провайдеров, имена задаются в `sintra.toml`; `NVIDIA_API_KEY` также нужен облачному итоговому тексту |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Токены ботов включённых каналов |
 | `BRAVE_API_KEY`, `TAVILY_API_KEY` | — | Необязательные ключи веб-поиска |
 
@@ -272,6 +287,7 @@ crates/
 ├── sintra-catalog/          # пресеты провайдеров и каталог моделей models.dev
 ├── sintra-gateway/          # HTTP API и статика веб-панели
 ├── sintra-speech-protocol/  # сообщения и кадры между sintra и sintra-speech
+├── sintra-riva/             # gRPC-клиент NVIDIA Riva ASR (облачный Whisper)
 └── sintra-speech/           # бинарник: локальные VAD, STT и TTS (sherpa-onnx), модели
 web/                         # веб-панель (React, shadcn/ui), собирается в статику
 ```
