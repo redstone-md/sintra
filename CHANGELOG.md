@@ -59,6 +59,20 @@ follow [Semantic Versioning](https://semver.org/).
   vendored MIT protos), `sintra-speech cloud` to try a key and time the round
   trip, `GET`/`PUT /api/v1/speech/recognition` and a Recognition tab in the
   dashboard settings with the key field.
+- Expressive speech ([docs/voice.md](docs/voice.md#expressive-speech)): on
+  voice turns the agent may mark up its reply with mood (`[радостно]`/`[happy]`,
+  `[грустно]`/`[sad]` and five more), volume (`[тихо]`, `[громко]`,
+  `[шёпотом]`), pace (`[быстро]`, `[медленно]`), pauses (`[пауза 400]`) and
+  ten synthesized sound effects (`[звук:смех]`, `[sound:fanfare]`,
+  `[sound:drumroll]`...). Pace goes to Piper; pitch, gain with a soft limiter
+  and the whisper are applied to the audio in the core, so the speech
+  protocol is unchanged. Unknown tags are dropped, never spoken; text
+  channels get replies without tags.
+- `[voice] expressive`, `expressive_sounds` (both on by default, also in the
+  dashboard) and `sounds_dir` for WAV files that replace sounds by name.
+- `sintra voice-test --say "<text with tags>" --out file.wav` renders a
+  marked-up reply as a voice room plays it.
+- `PromptSection::spoken_section` adds a system block to voice turns only.
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
   language, tone, reply length) in `sintra.db` with an FTS5 index. Tools

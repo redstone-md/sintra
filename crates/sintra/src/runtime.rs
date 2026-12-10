@@ -4,6 +4,7 @@
 use crate::extensions::Extensions;
 use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
+use sintra_host::ExpressivePrompt;
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{MemoryPrompt, MemoryService, SharedContext};
@@ -137,6 +138,7 @@ impl Runtime {
         // The persona applies even with memory off; the prompt reads
         // `[memory] enabled` itself.
         let agent = Agent::new(Arc::new(tools), options)
+            .with_section(Arc::new(ExpressivePrompt::new(self.store.clone())))
             .with_turn_context(Arc::new(MemoryPrompt::new(memory)))
             .with_turn_context(shared);
         Ok(self.extensions.extend(agent, gate))

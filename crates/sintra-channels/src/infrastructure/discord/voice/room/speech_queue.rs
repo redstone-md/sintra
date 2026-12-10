@@ -2,6 +2,7 @@
 
 use super::stream::ReplyState;
 use sintra_voice::domain::speech::SynthesisId;
+use sintra_voice::{Clip, Prosody};
 use songbird::tracks::TrackHandle;
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -14,10 +15,13 @@ const GRACE: Duration = Duration::from_secs(20);
 /// character in well under this; the bound only matters when the engine died.
 const PER_CHAR: Duration = Duration::from_millis(60);
 
-/// One clause on its way to the speaker.
+/// One clause, sound or pause on its way to the speaker.
 pub(super) struct Utterance {
     pub id: SynthesisId,
+    /// The words, empty for a sound or a pause.
     pub text: String,
+    /// How the words are voiced once synthesized.
+    pub prosody: Prosody,
     pub pcm: Vec<i16>,
     /// The voice's native rate, from the engine's first chunk.
     pub sample_rate: u32,
@@ -44,23 +48,43 @@ impl Tts {
     pub fn push(
         &mut self,
         id: SynthesisId,
-        text: &str,
+        (text, prosody): (&str, Prosody),
         reply: Option<Arc<ReplyState>>,
         now: Instant,
     ) {
-        let start = self
-            .pending
-            .back()
-            .map_or(now + GRACE, |u| u.deadline.max(now));
+        let start = self.start(now);
         self.pending.push_back(Utterance {
             id,
             text: text.to_owned(),
+            prosody,
             pcm: Vec::new(),
             sample_rate: 0,
             done: false,
             deadline: start + PER_CHAR * text.chars().count() as u32,
             reply,
         });
+    }
+
+    /// Queues audio that needs no synthesis, such as a sound effect.
+    pub fn push_ready(&mut self, id: SynthesisId, clip: Clip, now: Instant) {
+        let deadline = self.start(now);
+        self.pending.push_back(Utterance {
+            id,
+            text: String::new(),
+            prosody: Prosody::NEUTRAL,
+            pcm: clip.pcm,
+            sample_rate: clip.rate,
+            done: true,
+            deadline,
+            reply: None,
+        });
+    }
+
+    /// When the engine may start on what is queued next.
+    fn start(&self, now: Instant) -> Instant {
+        self.pending
+            .back()
+            .map_or(now + GRACE, |u| u.deadline.max(now))
     }
 
     /// Whether anything is queued or playing.
@@ -86,6 +110,7 @@ impl Tts {
 #[cfg(test)]
 mod tests {
     use super::{GRACE, Tts};
+    use sintra_voice::Prosody;
     use std::time::{Duration, Instant};
 
     /// A clause the engine never answers must not block the queue forever.
@@ -93,8 +118,18 @@ mod tests {
     fn stale_clauses_are_given_up_and_later_ones_kept() {
         let now = Instant::now();
         let mut tts = Tts::default();
-        tts.push(1, "a", None, now - GRACE - Duration::from_secs(1));
-        tts.push(2, "b", None, now + Duration::from_secs(30));
+        tts.push(
+            1,
+            ("a", Prosody::NEUTRAL),
+            None,
+            now - GRACE - Duration::from_secs(1),
+        );
+        tts.push(
+            2,
+            ("b", Prosody::NEUTRAL),
+            None,
+            now + Duration::from_secs(30),
+        );
         assert_eq!(tts.give_up(Some(now)), [1]);
         assert!(tts.pending[0].done && !tts.pending[1].done);
         assert_eq!(tts.give_up(None), [2], "after a reconnect, everything");

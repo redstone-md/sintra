@@ -113,6 +113,10 @@ pub struct VoiceDto {
     pub barge_in_scope: BargeInScope,
     /// Milliseconds of talking over a reply that stop it.
     pub barge_in_ms: u32,
+    /// The agent marks up mood, volume and pauses in spoken replies.
+    pub expressive: bool,
+    /// It may also play sound effects.
+    pub expressive_sounds: bool,
 }
 
 /// The `[music]` section.

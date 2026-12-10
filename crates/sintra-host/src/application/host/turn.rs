@@ -9,6 +9,7 @@ use sintra_channels::{InboundEvent, Modality, OutboundMessage};
 use sintra_identity::Assurance;
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
+use sintra_voice::strip_markup;
 use std::time::Duration;
 
 /// How often the typing indicator is renewed; platforms drop it after about five seconds.
@@ -173,6 +174,11 @@ impl ChannelHost {
             CommandOutput::Reply(text) => text,
             CommandOutput::Answer(reply) => reply.reply,
             CommandOutput::Cancelled => return,
+        };
+        // Expressive tags are for the voice room; a screen shows the words.
+        let text = match event.modality {
+            Modality::Text => strip_markup(&text),
+            Modality::Voice => text,
         };
         if !text.trim().is_empty() {
             self.reply(event, text).await;

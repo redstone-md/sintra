@@ -9,8 +9,8 @@ use sintra_config::Config;
 use sintra_shared::Locale;
 use sintra_voice::application::audio::{resample, to_stereo_i16};
 use sintra_voice::{
-    FastIntent, VoiceChange, VoiceCommand, VoiceDecision, VoiceReport, VoiceTrial, VoiceWish,
-    VolumeChange, clauses,
+    FastIntent, SocketSpeech, VoiceChange, VoiceCommand, VoiceDecision, VoiceReport, VoiceTrial,
+    VoiceWish, VolumeChange, clauses,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -42,8 +42,12 @@ pub fn run(options: VoiceTestOptions) -> anyhow::Result<()> {
         .block_on(turn(options, config, stereo))
 }
 
-async fn turn(options: VoiceTestOptions, config: Config, stereo: Vec<i16>) -> anyhow::Result<()> {
-    let engine = Arc::new(speech::engine(&config, &options.config));
+/// Starts the local engine and waits until it has loaded its models.
+pub(super) async fn ready_engine(
+    config: &Config,
+    config_path: &Path,
+) -> anyhow::Result<Arc<SocketSpeech>> {
+    let engine = Arc::new(speech::engine(config, config_path));
     sintra_voice::SpeechPort::start(engine.as_ref());
     let started = Instant::now();
     while !engine.is_connected() {
@@ -58,6 +62,11 @@ async fn turn(options: VoiceTestOptions, config: Config, stereo: Vec<i16>) -> an
         "engine ready after {:.1} s",
         started.elapsed().as_secs_f32()
     );
+    Ok(engine)
+}
+
+async fn turn(options: VoiceTestOptions, config: Config, stereo: Vec<i16>) -> anyhow::Result<()> {
+    let engine = ready_engine(&config, &options.config).await?;
     let pace = Duration::from_millis(20) / options.speed.max(1);
     let trial = VoiceTrial::new(engine, speech::router(&config)).with_pace(pace);
     let seconds = stereo.len() as f32 / (DISCORD_RATE * 2) as f32;
@@ -216,7 +225,7 @@ fn read_as_discord(path: &Path) -> anyhow::Result<Vec<i16>> {
     Ok(to_stereo_i16(&at_48k))
 }
 
-fn write_wav(path: &Path, pcm: &[i16], rate: u32) -> anyhow::Result<()> {
+pub(super) fn write_wav(path: &Path, pcm: &[i16], rate: u32) -> anyhow::Result<()> {
     let spec = hound::WavSpec {
         channels: 1,
         sample_rate: rate,

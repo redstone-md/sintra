@@ -52,6 +52,11 @@ Works now:
   («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
   own, and the dashboard downloads, previews and sets the defaults
   ([docs/voice.md](docs/voice.md#choosing-a-voice)).
+- **Expressive speech:** the agent marks up spoken replies with mood,
+  volume, pauses and sound effects (`[радостно]`, `[whisper]`, `[пауза 400]`,
+  `[sound:laugh]`); the core turns them into pace, pitch, loudness, a whisper
+  and synthesized sounds, and `sintra voice-test --say` lets you hear them
+  ([docs/voice.md](docs/voice.md#expressive-speech)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply

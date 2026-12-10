@@ -7,6 +7,7 @@ use crate::application::audio::SpeakerPipeline;
 use crate::application::audio::pipeline::INPUT_RATE;
 use crate::application::router::{VoiceDecision, VoiceRouter};
 use crate::domain::speech::{CoreToSpeech, ListenOptions, SpeechPort, SpeechToCore, next_id};
+use crate::domain::voice_choice::VoiceStyle;
 use sintra_shared::{DomainError, Locale};
 use sintra_speech_protocol::TranscriptInfo;
 use std::sync::Arc;
@@ -188,8 +189,18 @@ impl VoiceTrial {
         }
     }
 
-    /// Synthesizes `text` and collects the audio.
+    /// Synthesizes `text` in the configured voice and collects the audio.
     pub async fn speak(&self, text: &str, locale: Locale) -> Result<Spoken, DomainError> {
+        self.speak_as(text, locale, &VoiceStyle::default()).await
+    }
+
+    /// Synthesizes `text` in `style` and collects the audio.
+    pub async fn speak_as(
+        &self,
+        text: &str,
+        locale: Locale,
+        style: &VoiceStyle,
+    ) -> Result<Spoken, DomainError> {
         let id = next_id();
         let mut events = self.speech.subscribe();
         let started = Instant::now();
@@ -198,8 +209,8 @@ impl VoiceTrial {
                 id,
                 locale,
                 text: text.to_owned(),
-                voice: None,
-                speed: None,
+                voice: style.voice.clone(),
+                speed: style.speed,
             })
             .await?;
         let mut spoken = Spoken {

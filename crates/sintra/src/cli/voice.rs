@@ -73,6 +73,7 @@ pub fn hub(
         default_request: config.music.default_request.clone(),
         memory,
         preferences,
+        sounds: Arc::new(super::speech::sounds(config, config_path)),
     })))
 }
 

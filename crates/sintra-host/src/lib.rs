@@ -16,6 +16,7 @@ pub mod domain;
 
 pub use application::commands::{CommandOutput, CommandService, MODEL_CAPABILITY, TurnGuard};
 pub use application::delivery::ChannelDelivery;
+pub use application::expressive::ExpressivePrompt;
 pub use application::host::ChannelHost;
 pub use application::registry::ChannelRegistry;
 pub use application::status_board::ChannelStatusBoard;

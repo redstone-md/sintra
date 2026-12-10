@@ -8,10 +8,9 @@ use super::stream::ReplyState;
 use serenity::all::{CreateAllowedMentions, CreateMessage, UserId};
 use sintra_shared::DomainError;
 use sintra_shared::Locale;
-use sintra_voice::VoiceStyle;
-use sintra_voice::clauses;
 use sintra_voice::domain::speech::{CoreToSpeech, SynthesisId};
 use sintra_voice::next_id;
+use sintra_voice::{Markup, Prosody, VoiceStyle, clauses, shape, strip_markup};
 use songbird::tracks::Track;
 use songbird::{Event, EventContext, EventHandler, TrackEvent};
 use std::sync::{Arc, Weak};
@@ -51,34 +50,33 @@ impl Room {
             return;
         }
         let style = self.voice_style(locale, to).await;
+        let mut markup = Markup::default();
         for part in parts {
-            if self
-                .speak_clause(&part, locale, &style, to, None)
-                .await
-                .is_err()
-            {
-                self.send_privately(text, to).await;
+            let spoken = self.speak_marked(&part, &mut markup, locale, &style, (to, None));
+            if spoken.await.is_err() {
+                self.send_privately(&strip_markup(text), to).await;
                 return;
             }
         }
     }
 
-    /// Queues one clause for synthesis in the chosen voice and speed. When
-    /// the engine cannot be reached the queue is dropped and the caller sends
-    /// the text privately.
+    /// Queues words for synthesis in the chosen voice, at the speed their
+    /// prosody asks for. When the engine cannot be reached the queue is
+    /// dropped and the caller sends the text privately.
     pub(super) async fn speak_clause(
         &self,
-        text: &str,
+        (text, prosody): (&str, Prosody),
         locale: Locale,
         style: &VoiceStyle,
         to: Option<u64>,
         reply: Option<Arc<ReplyState>>,
     ) -> Result<(), DomainError> {
         let id = next_id();
+        let style = style.expressed(&prosody, self.settings.preferences.default_speed());
         {
             let mut tts = self.tts();
             tts.answering = to;
-            tts.push(id, text, reply, Instant::now());
+            tts.push(id, (text, prosody), reply, Instant::now());
         }
         let request = CoreToSpeech::Synthesize {
             id,
@@ -133,7 +131,7 @@ impl Room {
     }
 
     /// Starts the next finished clause if nothing is playing.
-    async fn pump(&self) {
+    pub(super) async fn pump(&self) {
         loop {
             let next = {
                 let mut tts = self.tts();
@@ -154,11 +152,16 @@ impl Room {
             if utterance.pcm.is_empty() || utterance.sample_rate == 0 {
                 continue;
             }
-            if let Some(reply) = &utterance.reply {
+            if let Some(reply) = utterance
+                .reply
+                .as_ref()
+                .filter(|_| !utterance.text.is_empty())
+            {
                 reply.hear(&utterance.text);
             }
             self.duck(true).await;
-            let input = inputs::speech(&utterance.pcm, utterance.sample_rate);
+            let clip = shape(&utterance.pcm, utterance.sample_rate, &utterance.prosody);
+            let input = inputs::speech(&clip.pcm, clip.rate);
             let track = Track::new(input).volume(1.0);
             let handle = self.call.lock().await.play(track);
             let _ = handle.add_event(Event::Track(TrackEvent::End), SpeechEnded(self.me.clone()));
