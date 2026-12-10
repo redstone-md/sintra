@@ -5,6 +5,8 @@ import ruChatgpt from "@/shared/i18n/chatgpt.ru.json"
 import enConnections from "@/shared/i18n/connections.en.json"
 import en from "@/shared/i18n/en.json"
 import enExtensions from "@/shared/i18n/extensions.en.json"
+import enMemory from "@/shared/i18n/memory.en.json"
+import ruMemory from "@/shared/i18n/memory.ru.json"
 import ruExtensions from "@/shared/i18n/extensions.ru.json"
 import ruConnections from "@/shared/i18n/connections.ru.json"
 import ru from "@/shared/i18n/ru.json"
@@ -24,9 +26,10 @@ type Tools = typeof enTools
 type VoiceStrings = typeof enVoices
 type Schedule = typeof enSchedule
 type Extensions = typeof enExtensions
+type MemoryStrings = typeof enMemory
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// the schedule, MCP servers and skills live in their own files per language to
+// the schedule, memory, MCP servers and skills live in their own files per language to
 // keep each file short.
 function withConnections(
   base: Strings,
@@ -36,6 +39,7 @@ function withConnections(
   voices: VoiceStrings,
   schedule: Schedule,
   extensions: Extensions,
+  memory: MemoryStrings,
 ) {
   return {
     ...base,
@@ -43,7 +47,8 @@ function withConnections(
     ...chatgpt,
     ...schedule,
     ...extensions,
-    nav: { ...base.nav, ...extensions.nav },
+    memory: memory.memory,
+    nav: { ...base.nav, ...extensions.nav, ...memory.nav },
     intent: { ...base.intent, ...voices.intent },
     settings: {
       ...base.settings,
@@ -51,7 +56,14 @@ function withConnections(
       ...tools.settings,
       ...voices.settings,
       ...schedule.settings,
-      tabs: { ...base.settings.tabs, ...tools.settings.tabs, ...voices.settings.tabs },
+      persona: memory.settings.persona,
+      memory: memory.settings.memory,
+      tabs: {
+        ...base.settings.tabs,
+        ...tools.settings.tabs,
+        ...voices.settings.tabs,
+        ...memory.settings.tabs,
+      },
     },
   }
 }
@@ -65,10 +77,28 @@ function initialLanguage(): "ru" | "en" {
 void i18n.use(initReactI18next).init({
   resources: {
     en: {
-      translation: withConnections(en, enConnections, enChatgpt, enTools, enVoices, enSchedule, enExtensions),
+      translation: withConnections(
+        en,
+        enConnections,
+        enChatgpt,
+        enTools,
+        enVoices,
+        enSchedule,
+        enExtensions,
+        enMemory,
+      ),
     },
     ru: {
-      translation: withConnections(ru, ruConnections, ruChatgpt, ruTools, ruVoices, ruSchedule, ruExtensions),
+      translation: withConnections(
+        ru,
+        ruConnections,
+        ruChatgpt,
+        ruTools,
+        ruVoices,
+        ruSchedule,
+        ruExtensions,
+        ruMemory,
+      ),
     },
   },
   lng: initialLanguage(),

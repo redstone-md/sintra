@@ -1,0 +1,79 @@
+{
+  "nav": { "memory": "Memory" },
+  "memory": {
+    "title": "Memory",
+    "description": "What Sintra remembers about each person and how it talks to them. It stays in sintra.db and only goes to your LLM provider inside that person's own prompts.",
+    "disabled": "Memory is off. Turn it on in Settings → Persona; the records below are kept but not used meanwhile.",
+    "empty": "Nobody yet",
+    "emptyHint": "Add people to acl.toml, or tell Sintra in a chat: “remember that I live in Kazan”.",
+    "person": "Person",
+    "factCount_one": "{{count}} fact",
+    "factCount_other": "{{count}} facts",
+    "unlisted": "not in acl.toml",
+    "profileTitle": "Profile",
+    "profileDescription": "Used in every reply to this person. An empty field falls back to the assistant-wide setting.",
+    "fields": {
+      "call_me": "Name to use",
+      "home_city": "Home city",
+      "timezone": "Time zone",
+      "tone": "Tone",
+      "language": "Language",
+      "address": "Address",
+      "length": "Reply length"
+    },
+    "placeholders": {
+      "call_me": "Alex",
+      "home_city": "Kazan",
+      "tone": "friendly, with a little humour"
+    },
+    "choices": {
+      "language": { "ru": "Russian", "en": "English" },
+      "address": { "informal": "Informal (ты)", "formal": "Formal (вы)" },
+      "length": { "short": "Short", "normal": "Normal", "detailed": "Detailed" }
+    },
+    "unset": "Default",
+    "aclTimezone": "acl.toml sets {{zone}}; it applies while this field is empty.",
+    "speedHint": "Speech speed and voice are chosen by voice commands (“speak faster”) and under Settings → Voices.",
+    "saveProfile": "Save profile",
+    "factsTitle": "Facts ({{count}})",
+    "factsDescription": "Keyed and pinned facts are always in the prompt; the rest when they match the message.",
+    "newFact": "New fact, such as “Allergic to nuts”",
+    "newKey": "key (optional)",
+    "add": "Add",
+    "noFacts": "No facts yet.",
+    "colFact": "Fact",
+    "colUpdated": "Updated",
+    "inferred": "inferred",
+    "pin": "Pin: always in the prompt",
+    "unpin": "Unpin",
+    "forget": "Forget",
+    "forgetLabel": "Forget fact {{number}}"
+  },
+  "settings": {
+    "tabs": { "persona": "Persona" },
+    "persona": {
+      "title": "Persona",
+      "description": "Who the assistant is for everyone. A person's own tone, set in a chat or on the Memory page, replaces the default tone for them.",
+      "name": "Name",
+      "personality": "Character",
+      "personalityPlaceholder": "Calm, curious, likes music trivia",
+      "tone": "Default tone",
+      "tonePlaceholder": "friendly and to the point",
+      "toneHint": "Empty keeps the built-in brief style."
+    },
+    "memory": {
+      "title": "Long-term memory",
+      "description": "Facts and profiles per person, kept in sintra.db. Each person reaches only their own.",
+      "enabled": "Memory",
+      "enabledHint": "The memory tools and the per-person prompt block. Applies after a restart.",
+      "auto_remember": "Remember without being asked",
+      "auto_rememberHint": "Off: only what a person asks to remember. On: also stable facts they state about themselves.",
+      "max_facts_per_person": "Facts per person",
+      "max_facts_per_personHint": "{{min}} to {{max}}. When full, the oldest inferred fact makes room.",
+      "prompt_budget_chars": "Prompt budget, characters",
+      "prompt_budget_charsHint": "{{min}} to {{max}}. The longest notes block added to one reply.",
+      "prompt_facts": "Matching facts per reply",
+      "prompt_factsHint": "{{min}} to {{max}}. Besides keyed and pinned facts."
+    }
+  }
+}

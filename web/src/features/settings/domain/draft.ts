@@ -22,6 +22,13 @@ export const CHAT_IDLE_MINUTES = { min: 1, max: 60 } as const
 export const BARGE_IN_MS = { min: 100, max: 2000 } as const
 export const MAX_GRACE_SECONDS = 86_400
 export const MAX_JOBS_PER_PERSON = 1000
+/** Allowed ranges of `[memory]` and `[agent.persona]`, as the gateway checks them. */
+export const MEMORY_LIMITS = {
+  max_facts_per_person: { min: 10, max: 1000 },
+  prompt_budget_chars: { min: 200, max: 8000 },
+  prompt_facts: { min: 0, max: 50 },
+} as const
+export const PERSONA_LIMITS = { name: 40, personality: 1000, tone: 200 } as const
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 export const TOOL_GROUPS = ["web", "weather", "calc", "notes", "clock"] as const
 export const SEARCH_PROVIDERS = ["searxng", "brave", "tavily", "duckduckgo"] as const
@@ -69,7 +76,8 @@ export function toDraft(view: ConfigView): Draft {
         newProvider({ name: p.name, preset: p.preset, kind: p.kind, base_url: p.base_url, model: p.model, api_key_env: p.api_key_env }),
       ),
     },
-    agent: { ...view.agent },
+    agent: { ...view.agent, persona: { ...view.agent.persona } },
+    memory: { ...view.memory },
     voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
     music: { sources: [...view.music.sources] },
     scheduler: { ...view.scheduler },

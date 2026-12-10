@@ -10,7 +10,9 @@ import { SaveBar } from "@/features/settings/save-bar"
 import { ChannelsSection } from "@/features/settings/sections/channels-section"
 import { GeneralSection } from "@/features/settings/sections/general-section"
 import { ToolsSection } from "@/features/settings/sections/tools-section"
+import { MemorySection } from "@/features/settings/sections/memory-section"
 import { MusicSection } from "@/features/settings/sections/music-section"
+import { PersonaSection } from "@/features/settings/sections/persona-section"
 import { SchedulerSection } from "@/features/settings/sections/scheduler-section"
 import { VoiceSection } from "@/features/settings/sections/voice-section"
 import { useSettings } from "@/features/settings/use-settings"
@@ -19,7 +21,7 @@ import type { ConfigView } from "@/shared/api/schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
 
-const TABS = ["providers", "voice", "voices", "music", "channels", "tools", "schedule", "general"] as const
+const TABS = ["providers", "voice", "voices", "music", "channels", "tools", "schedule", "persona", "general"] as const
 
 export function SettingsPage() {
   const client = useClient()
@@ -100,6 +102,13 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
         </TabsContent>
         <TabsContent value="schedule">
           <SchedulerSection scheduler={draft.scheduler} onChange={(scheduler) => update({ scheduler })} />
+        </TabsContent>
+        <TabsContent value="persona" className="flex flex-col gap-4">
+          <PersonaSection
+            persona={draft.agent.persona}
+            onChange={(persona) => update({ agent: { ...draft.agent, persona } })}
+          />
+          <MemorySection memory={draft.memory} onChange={(memory) => update({ memory })} />
         </TabsContent>
         <TabsContent value="general">
           <GeneralSection

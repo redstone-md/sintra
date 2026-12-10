@@ -66,6 +66,7 @@ export const configSchema = z.object({
     history_messages: z.number(),
     summary_after_tokens: z.number(),
     summary_keep_messages: z.number(),
+    persona: z.object({ name: z.string(), personality: z.string(), tone: z.string() }),
   }),
   voice: z.object({
     listen: z.array(z.string()),
@@ -85,6 +86,13 @@ export const configSchema = z.object({
     grace_seconds: z.number(),
     max_jobs_per_person: z.number(),
     timezone: z.string().optional(),
+  }),
+  memory: z.object({
+    enabled: z.boolean(),
+    max_facts_per_person: z.number(),
+    prompt_budget_chars: z.number(),
+    prompt_facts: z.number(),
+    auto_remember: z.boolean(),
   }),
   channels: z.object({
     telegram: channelConfigSchema,

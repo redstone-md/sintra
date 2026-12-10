@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useSession } from "@/features/auth/session-context"
 import { TokenGate } from "@/features/auth/token-gate"
 import { McpPage } from "@/features/mcp/mcp-page"
+import { MemoryPage } from "@/features/memory/memory-page"
 import { OverviewPage } from "@/features/overview/overview-page"
 import { PlaygroundPage } from "@/features/playground/playground-page"
 import { SchedulePage } from "@/features/schedule/schedule-page"
@@ -22,6 +23,7 @@ const PAGES = {
   overview: <OverviewPage />,
   chat: <ChatPage />,
   schedule: <SchedulePage />,
+  memory: <MemoryPage />,
   playground: <PlaygroundPage />,
   mcp: <McpPage />,
   skills: <SkillsPage />,

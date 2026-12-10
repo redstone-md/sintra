@@ -12,6 +12,16 @@ import {
 import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
 import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
 import {
+  factSchema,
+  peopleSchema,
+  personMemorySchema,
+  profileSchema,
+  type Fact,
+  type MemoryProfile,
+  type People,
+  type PersonMemory,
+} from "@/shared/api/memory-schema"
+import {
   installSchema,
   mcpSchema,
   probeSchema,
@@ -174,6 +184,44 @@ export class GatewayClient {
   /** Cancels one scheduled job and returns it as it is now. */
   cancelJob(id: number): Promise<Job> {
     return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
+  }
+
+  /** People from acl.toml and anyone with stored memory. */
+  memoryPeople(): Promise<People> {
+    return this.request("/api/v1/memory/people", peopleSchema)
+  }
+
+  /** One person's profile and facts. */
+  personMemory(id: string): Promise<PersonMemory> {
+    return this.request(`/api/v1/memory/people/${encodeURIComponent(id)}`, personMemorySchema)
+  }
+
+  saveProfile(id: string, profile: MemoryProfile): Promise<MemoryProfile> {
+    return this.request(`/api/v1/memory/people/${encodeURIComponent(id)}/profile`, profileSchema, {
+      method: "PUT",
+      body: JSON.stringify(profile),
+    })
+  }
+
+  /** Adds a fact as the owner entered it and returns the person's memory. */
+  addFact(id: string, text: string, key: string | null): Promise<PersonMemory> {
+    return this.request(`/api/v1/memory/people/${encodeURIComponent(id)}/facts`, personMemorySchema, {
+      method: "POST",
+      body: JSON.stringify({ text, key }),
+    })
+  }
+
+  pinFact(id: string, fact: number, pinned: boolean): Promise<Fact> {
+    return this.request(`/api/v1/memory/people/${encodeURIComponent(id)}/facts/${fact}`, factSchema, {
+      method: "PUT",
+      body: JSON.stringify({ pinned }),
+    })
+  }
+
+  forgetFact(id: string, fact: number): Promise<void> {
+    return this.request(`/api/v1/memory/people/${encodeURIComponent(id)}/facts/${fact}`, noContent, {
+      method: "DELETE",
+    })
   }
 
   mcp(): Promise<McpView> {
