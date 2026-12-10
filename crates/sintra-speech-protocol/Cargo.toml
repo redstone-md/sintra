@@ -1,6 +1,6 @@
 [package]
 name = "sintra-speech-protocol"
-description = "Messages between the sintra core and the sintra-speech process (VAD, STT, TTS, keyword spotting)."
+description = "Messages and framing between the sintra core and the sintra-speech process (VAD, STT, TTS, keyword spotting)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,12 @@ repository.workspace = true
 [dependencies]
 sintra-shared.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+postcard.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util", "net"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "net", "rt", "macros"] }
 
 [lints]
 workspace = true
