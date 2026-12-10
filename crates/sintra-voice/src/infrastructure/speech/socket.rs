@@ -1,13 +1,13 @@
 //! Client of the `sintra-speech` process over its Unix socket or TCP.
 
 use super::connection::{self, Shared};
-use super::process::SpeechProcess;
-use crate::domain::speech::{CoreToSpeech, EVENT_BUFFER, SpeechPort, SpeechToCore};
+use super::process::{SpeechCommand, SpeechProcess};
+use crate::domain::speech::{CoreToSpeech, EVENT_BUFFER, SpeechLink, SpeechPort, SpeechToCore};
 use async_trait::async_trait;
 use sintra_shared::DomainError;
 use sintra_speech_protocol::Endpoint;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{broadcast, mpsc};
 use tokio::task::JoinHandle;
@@ -20,34 +20,56 @@ pub struct SocketSpeech {
     shared: Arc<Shared>,
     outbox: mpsc::Sender<CoreToSpeech>,
     task: JoinHandle<()>,
-    /// The engine child this client keeps alive, when the core started it.
-    _process: Option<SpeechProcess>,
+    /// How to start the engine, until [`SpeechPort::start`] does.
+    command: Mutex<Option<SpeechCommand>>,
+    /// The engine child this client keeps alive, once the core started it.
+    process: Mutex<Option<SpeechProcess>>,
 }
 
 impl SocketSpeech {
     /// Starts connecting to `endpoint` in the background. Must be called
     /// inside a Tokio runtime.
     pub fn connect(endpoint: Endpoint) -> Self {
-        let shared = Arc::new(Shared {
-            endpoint,
-            events: broadcast::channel(EVENT_BUFFER).0,
-            open: Default::default(),
-            connected: Default::default(),
-        });
+        let shared = Arc::new(Shared::new(endpoint, broadcast::channel(EVENT_BUFFER).0));
         let (outbox, queued) = mpsc::channel(OUTBOX);
         let task = tokio::spawn(connection::run(shared.clone(), queued));
         Self {
             shared,
             outbox,
             task,
-            _process: None,
+            command: Mutex::new(None),
+            process: Mutex::new(None),
         }
     }
 
-    /// Ties a supervised engine to this client: both live and die together.
-    pub fn supervising(mut self, process: SpeechProcess) -> Self {
-        self._process = Some(process);
+    /// Lets this client start and supervise the engine with `command` on
+    /// [`SpeechPort::start`]; both then live and die together.
+    pub fn supervising(self, command: SpeechCommand) -> Self {
+        *self.command.lock().unwrap_or_else(|p| p.into_inner()) = Some(command);
         self
+    }
+
+    /// Warns once per outage that audio is arriving for an engine that is
+    /// not connected, with the reason the last attempt failed.
+    fn warn_offline(&self) {
+        if self.shared.warned.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let supervised = self
+            .process
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some();
+        let error = self
+            .shared
+            .last_error()
+            .unwrap_or_else(|| "still connecting".to_owned());
+        tracing::warn!(
+            endpoint = %self.shared.endpoint,
+            supervised,
+            %error,
+            "speech engine is not connected: voice is not recognized"
+        );
     }
 
     /// Whether the engine answered the handshake and the socket is up.
@@ -84,6 +106,9 @@ impl SpeechPort for SocketSpeech {
             }
         }
         if !self.is_connected() {
+            if matches!(message, CoreToSpeech::Audio { .. }) {
+                self.warn_offline();
+            }
             return match message {
                 CoreToSpeech::Open { .. } | CoreToSpeech::Close { .. } => Ok(()),
                 _ => Err(offline()),
@@ -102,6 +127,29 @@ impl SpeechPort for SocketSpeech {
 
     fn subscribe(&self) -> broadcast::Receiver<SpeechToCore> {
         self.shared.events.subscribe()
+    }
+
+    fn start(&self) {
+        let Some(command) = self
+            .command
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take()
+        else {
+            return;
+        };
+        *self.process.lock().unwrap_or_else(|p| p.into_inner()) =
+            Some(SpeechProcess::spawn(command));
+    }
+
+    fn link(&self) -> SpeechLink {
+        if self.is_connected() {
+            SpeechLink::Connected
+        } else if self.shared.last_error().is_some() {
+            SpeechLink::Unreachable
+        } else {
+            SpeechLink::Connecting
+        }
     }
 }
 
@@ -187,5 +235,38 @@ mod tests {
             recv(&mut reader).await,
             CoreToSpeech::Audio { stream: 3, .. }
         ));
+    }
+
+    /// Regression: the engine used to be started only when Discord was
+    /// enabled at launch, so enabling it later from the dashboard left voice
+    /// without an engine and nothing in the log. It now starts on demand.
+    #[tokio::test]
+    async fn the_engine_starts_on_demand_and_reports_its_link() {
+        use crate::domain::speech::SpeechLink;
+        use crate::infrastructure::speech::SpeechCommand;
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("runs.log");
+        let script = dir.path().join("fake-speech");
+        std::fs::write(
+            &script,
+            format!("#!/bin/sh\necho run >> {}\n", log.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let socket = dir.path().join("speech.sock");
+        let client =
+            SocketSpeech::connect(Endpoint::Unix(socket.clone())).supervising(SpeechCommand {
+                binary: script,
+                config: dir.path().join("sintra.toml"),
+                socket,
+            });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!log.exists(), "started before anyone asked");
+        assert_eq!(client.link(), SpeechLink::Unreachable);
+        client.start();
+        client.start();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "run\n");
     }
 }

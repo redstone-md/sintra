@@ -3,19 +3,17 @@
 
 use sintra_config::{Config, ListenMode};
 use sintra_voice::domain::speech::Endpoint;
-use sintra_voice::{
-    Addressing, FastPath, ListenModes, SocketSpeech, SpeechCommand, SpeechProcess, VoiceRouter,
-};
+use sintra_voice::{Addressing, FastPath, ListenModes, SocketSpeech, SpeechCommand, VoiceRouter};
 use std::path::{Path, PathBuf};
 
 /// The executable's name, looked up beside `sintra` and then on PATH.
 const ENGINE: &str = "sintra-speech";
 
-/// A client of `sintra-speech`. With `start`, `[speech] spawn` (the
-/// default) and no `tcp`, the engine is started and restarted by this
-/// process; with `tcp` it runs on another machine. Must run inside the
+/// A client of `sintra-speech`. With `[speech] spawn` (the default) and no
+/// `tcp`, this process starts the engine on `SpeechPort::start` and
+/// restarts it; with `tcp` it runs on another machine. Must run inside the
 /// Tokio runtime.
-pub fn engine(config: &Config, config_path: &Path, start: bool) -> SocketSpeech {
+pub fn engine(config: &Config, config_path: &Path) -> SocketSpeech {
     let dir = config_path.parent().unwrap_or(Path::new("."));
     let speech = &config.speech;
     if let Some(addr) = speech.tcp {
@@ -25,7 +23,7 @@ pub fn engine(config: &Config, config_path: &Path, start: bool) -> SocketSpeech 
     }
     let socket = dir.join(&speech.socket);
     let client = SocketSpeech::connect(Endpoint::Unix(socket.clone()));
-    let spawn = start && speech.spawn;
+    let spawn = speech.spawn;
     tracing::info!(socket = %socket.display(), spawn, "speech engine");
     if !spawn {
         return client;
@@ -34,11 +32,11 @@ pub fn engine(config: &Config, config_path: &Path, start: bool) -> SocketSpeech 
         Some(path) => dir.join(path),
         None => beside_self().unwrap_or_else(|| PathBuf::from(ENGINE)),
     };
-    client.supervising(SpeechProcess::spawn(SpeechCommand {
+    client.supervising(SpeechCommand {
         binary,
         config: config_path.to_path_buf(),
         socket,
-    }))
+    })
 }
 
 /// `sintra-speech` in the directory of the running `sintra`, where the

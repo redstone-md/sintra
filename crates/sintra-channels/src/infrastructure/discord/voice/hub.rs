@@ -72,7 +72,10 @@ impl VoiceHub {
         }
     }
 
+    /// Takes the running adapter's connection and starts the speech engine
+    /// if this process supervises it and it is not running yet.
     pub(crate) fn attach(&self, live: Live) {
+        self.inner.settings.speech.start();
         *self.inner.live.write().unwrap_or_else(|p| p.into_inner()) = Some(live);
     }
 

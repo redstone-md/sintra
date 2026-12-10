@@ -24,6 +24,6 @@ pub use domain::control::{VoiceCommand, VoiceControl};
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;
 pub use domain::report::VoiceReport;
-pub use domain::speech::{SpeechPort, next_id};
+pub use domain::speech::{SpeechLink, SpeechPort, next_id};
 pub use domain::typed::JUNCTION;
 pub use infrastructure::speech::{LoopbackSpeech, SocketSpeech, SpeechCommand, SpeechProcess};
