@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ApiError } from "@/shared/api/api-error"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/shared/api/chatgpt-schema"
 import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
 import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
+import { watchSchema, watchesSchema, type Watch, type Watches } from "@/shared/api/watch-schema"
 import {
   factSchema,
   peopleSchema,
@@ -46,20 +48,7 @@ import {
 // 204 responses carry no body; `request` reads it as null.
 const noContent = z.null().transform((): void => undefined)
 
-/** Raised for any failed gateway call; `status` is 0 for network errors. */
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.name = "ApiError"
-    this.status = status
-  }
-
-  get unauthorized(): boolean {
-    return this.status === 401
-  }
-}
+export { ApiError }
 
 /** Typed client for the Sintra gateway (`sintra serve`). */
 export class GatewayClient {
@@ -184,6 +173,16 @@ export class GatewayClient {
   /** Cancels one scheduled job and returns it as it is now. */
   cancelJob(id: number): Promise<Job> {
     return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
+  }
+
+  /** Watches the agent set on web pages, of everyone. */
+  watches(): Promise<Watches> {
+    return this.request("/api/v1/watches", watchesSchema)
+  }
+
+  /** Stops one watch and returns it as it is now. */
+  cancelWatch(id: number): Promise<Watch> {
+    return this.request(`/api/v1/watches/${id}`, watchSchema, { method: "DELETE" })
   }
 
   /** People from acl.toml and anyone with stored memory. */

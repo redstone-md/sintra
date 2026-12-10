@@ -43,6 +43,7 @@
     "profileSaved": "Профиль сохранён",
     "factAdded": "Факт добавлен",
     "factForgotten": "Факт забыт",
+    "watchCancelled": "Наблюдение остановлено",
     "jobCancelled": "Задача отменена",
     "skillInstalled": "Навык {{name}} установлен",
     "skillRemoved": "Навык {{name}} удалён",

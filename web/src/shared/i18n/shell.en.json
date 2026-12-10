@@ -43,6 +43,7 @@
     "profileSaved": "Profile saved",
     "factAdded": "Fact added",
     "factForgotten": "Fact forgotten",
+    "watchCancelled": "Watch stopped",
     "jobCancelled": "Job cancelled",
     "skillInstalled": "Skill {{name}} installed",
     "skillRemoved": "Skill {{name}} removed",
