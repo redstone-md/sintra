@@ -1,7 +1,9 @@
 //! The `/config` response: the configuration without secret values.
 
 use serde::Serialize;
-use sintra_config::{AgentConfig, ListenMode, Profile, ProviderKind, SecretSource};
+use sintra_config::{
+    AgentConfig, ListenMode, Profile, ProviderKind, SchedulerConfig, SecretSource,
+};
 use sintra_media::SourceKind;
 
 /// The configuration as the dashboard sees it.
@@ -21,6 +23,8 @@ pub struct ConfigDto {
     pub music: MusicDto,
     /// Chat channels; their tokens are secrets and only their source is included.
     pub channels: ChannelsDto,
+    /// Timers, alarms and reminders.
+    pub scheduler: SchedulerConfig,
 }
 
 /// The `[channels]` section with where each bot token was found.

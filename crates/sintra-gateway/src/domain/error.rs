@@ -42,6 +42,9 @@ pub enum GatewayError {
     /// Signing in to ChatGPT failed.
     #[error(transparent)]
     ChatgptAuth(#[from] sintra_llm::AuthError),
+    /// The scheduler refused or failed.
+    #[error(transparent)]
+    Schedule(#[from] sintra_scheduler::ScheduleError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

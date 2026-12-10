@@ -135,3 +135,15 @@ async fn catalog_lists_presets_and_reports_an_outage() {
         StatusCode::NOT_FOUND
     );
 }
+
+#[tokio::test]
+async fn the_schedule_lists_jobs_and_refuses_unknown_ones() {
+    let fixture = Fixture::new();
+    let (status, body) = fixture.call(Method::GET, "/api/v1/schedule", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "enabled": true, "jobs": [] }));
+    let (status, _) = fixture
+        .call(Method::DELETE, "/api/v1/schedule/42", None)
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

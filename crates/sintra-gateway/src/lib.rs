@@ -2,7 +2,8 @@
 //!
 //! Serves a token-protected JSON API under `/api/v1` and, optionally, the built
 //! web dashboard. The API reads and saves the configuration, stores provider
-//! keys, signs a ChatGPT account in, lists provider presets and models, and runs phrases through the voice
+//! keys, signs a ChatGPT account in, lists provider presets and models, lists
+//! and cancels scheduled jobs, and runs phrases through the voice
 //! interpreter; it never returns secret values.
 
 pub mod application;
@@ -16,6 +17,7 @@ pub use application::chatgpt_auth::ChatgptAuthService;
 pub use application::config::ConfigService;
 pub use application::parse::ParseService;
 pub use application::provider_test::ProviderTestService;
+pub use application::schedule::ScheduleService;
 pub use application::secrets::SecretService;
 pub use application::status::StatusService;
 pub use domain::error::GatewayError;

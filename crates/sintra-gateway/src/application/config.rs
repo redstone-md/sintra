@@ -48,6 +48,7 @@ impl ConfigService {
                 telegram: self.channel(&config, ChannelKind::Telegram),
                 discord: self.channel(&config, ChannelKind::Discord),
             },
+            scheduler: config.scheduler.clone(),
         }
     }
 

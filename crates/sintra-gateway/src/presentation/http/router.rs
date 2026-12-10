@@ -33,6 +33,8 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/chat", post(handlers::chat))
         .route("/chat/{session}", delete(handlers::reset_chat))
         .route("/providers/test", post(handlers::test_provider))
+        .route("/schedule", get(handlers::schedule))
+        .route("/schedule/{id}", delete(handlers::cancel_job))
         .route(
             "/auth/chatgpt",
             get(chatgpt::status).delete(chatgpt::sign_out),

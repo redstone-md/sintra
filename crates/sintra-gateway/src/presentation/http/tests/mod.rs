@@ -6,7 +6,8 @@ mod chatgpt;
 
 use crate::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
-    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    GatewayToken, ParseService, ProviderTestService, ScheduleService, SecretService, StatusService,
+    TokenAuth,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -14,9 +15,10 @@ use serde_json::Value;
 use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
-use sintra_host::CommandService;
-use sintra_identity::{AclPolicy, ToolGate};
+use sintra_host::{ChannelDelivery, CommandService};
+use sintra_identity::{AclPolicy, Directory, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
+use sintra_scheduler::{MemoryJobs, Scheduler, SchedulerSettings};
 use sintra_tools::{ToolRegistry, register_builtin};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -88,6 +90,13 @@ impl Fixture {
             chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+            schedule: ScheduleService::new(Arc::new(Scheduler::new(
+                Arc::new(MemoryJobs::default()),
+                Arc::new(ChannelDelivery::new(Arc::default())),
+                ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
+                Directory::new(),
+                SchedulerSettings::default(),
+            ))),
         };
         Self {
             dir,
