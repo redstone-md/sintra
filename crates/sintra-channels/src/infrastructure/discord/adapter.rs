@@ -9,6 +9,7 @@ use super::voice::{self, Live, VoiceHub, parse_voice_handle};
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::caps::Caps;
 use crate::domain::channel::{Channel, InboundSink};
+use crate::domain::delivery::{direct_user, parse_announce};
 use crate::domain::event::OutboundMessage;
 use crate::domain::split::{DISCORD_MAX_CHARS, split_message};
 use async_trait::async_trait;
@@ -201,6 +202,13 @@ impl Channel for DiscordChannel {
     }
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
+        if let Some(target) = message.reply_handle.as_deref().and_then(parse_announce) {
+            let hub = self
+                .voice
+                .as_ref()
+                .ok_or_else(|| DomainError::unavailable("Discord voice is off"))?;
+            return hub.announce(target, &message.text).await;
+        }
         // A reply to a spoken turn is spoken back in its voice channel.
         if let (Some(hub), Some(target)) = (
             &self.voice,
@@ -215,7 +223,10 @@ impl Channel for DiscordChannel {
         if let Some(token) = deferred {
             return self.answer_interaction(&token, &message.text).await;
         }
-        let channel = channel_id(&message.conversation)?;
+        let channel = match direct_user(&message.conversation) {
+            Some(user) => super::direct::open(&self.http, user).await?,
+            None => channel_id(&message.conversation)?,
+        };
         for part in split_message(&message.text, DISCORD_MAX_CHARS) {
             channel
                 .send_message(&self.http, reply(part))

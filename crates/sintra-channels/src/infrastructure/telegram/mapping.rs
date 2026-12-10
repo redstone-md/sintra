@@ -69,6 +69,13 @@ pub(crate) fn target(
 ) -> Result<(ChatId, Option<ThreadId>), DomainError> {
     let invalid =
         || DomainError::invalid("a Telegram conversation id must be <chat> or <chat>/<topic>");
+    // A private chat's id is the user's id.
+    if let Some(user) = crate::domain::delivery::direct_user(conversation) {
+        return user
+            .parse()
+            .map(|id| (ChatId(id), None))
+            .map_err(|_| invalid());
+    }
     let (chat, topic) = match conversation.as_str().split_once('/') {
         Some((chat, topic)) => (chat, Some(topic)),
         None => (conversation.as_str(), None),
