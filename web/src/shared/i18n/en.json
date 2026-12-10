@@ -138,7 +138,11 @@
       "names": "Answers to",
       "namesPlaceholder": "Add a spelling and press Enter",
       "namesHint": "Empty list: the built-in spellings синтра, сентра, sintra, cintra. A list replaces them.",
-      "ceilingHint": "Highest volume a voice command can set, up to {{max}} %."
+      "ceilingHint": "Highest volume a voice command can set, up to {{max}} %.",
+      "restore": "Restore after a restart",
+      "restoreHint": "After a restart or crash, rejoin the voice channels Sintra was in if people are still there, and bring back the music queue and volume. /leave forgets it. Applies after a restart.",
+      "restoreMaxAge": "Restore window, minutes",
+      "restoreMaxAgeHint": "Saved voice state older than this is not restored (1 to {{max}})."
     },
     "music": {
       "title": "Music sources",

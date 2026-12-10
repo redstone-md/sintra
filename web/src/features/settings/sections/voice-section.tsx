@@ -15,8 +15,10 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
+import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { LISTEN_MODES, MAX_VOLUME, toggle, type Draft } from "@/features/settings/domain/draft"
+import { Switch } from "@/components/ui/switch"
+import { LISTEN_MODES, MAX_RESTORE_AGE_MINUTES, MAX_VOLUME, toggle, type Draft } from "@/features/settings/domain/draft"
 
 type Voice = Draft["voice"]
 
@@ -70,9 +72,48 @@ export function VoiceSection({ voice, onChange }: { voice: Voice; onChange: (voi
             />
             <FieldDescription>{t("settings.voice.ceilingHint", { max: MAX_VOLUME })}</FieldDescription>
           </Field>
+          <RestoreFields voice={voice} onChange={onChange} />
         </FieldGroup>
       </CardContent>
     </Card>
+  )
+}
+
+function RestoreFields({ voice, onChange }: { voice: Voice; onChange: (voice: Voice) => void }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="voice-restore">{t("settings.voice.restore")}</FieldLabel>
+          <FieldDescription>{t("settings.voice.restoreHint")}</FieldDescription>
+        </FieldContent>
+        <Switch
+          id="voice-restore"
+          checked={voice.restore}
+          onCheckedChange={(restore) => onChange({ ...voice, restore })}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="voice-restore-age">{t("settings.voice.restoreMaxAge")}</FieldLabel>
+        <Input
+          id="voice-restore-age"
+          type="number"
+          min={1}
+          max={MAX_RESTORE_AGE_MINUTES}
+          className="w-full sm:w-40"
+          disabled={!voice.restore}
+          value={voice.restore_max_age_minutes}
+          onChange={(e) => {
+            const minutes = Math.round(Number(e.target.value))
+            if (minutes >= 1 && minutes <= MAX_RESTORE_AGE_MINUTES) {
+              onChange({ ...voice, restore_max_age_minutes: minutes })
+            }
+          }}
+        />
+        <FieldDescription>{t("settings.voice.restoreMaxAgeHint", { max: MAX_RESTORE_AGE_MINUTES })}</FieldDescription>
+      </Field>
+    </>
   )
 }
 

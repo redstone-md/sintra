@@ -52,6 +52,8 @@ export const configSchema = z.object({
     listen: z.array(z.string()),
     names: z.array(z.string()),
     volume_ceiling: z.number(),
+    restore: z.boolean(),
+    restore_max_age_minutes: z.number(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
   channels: z.object({

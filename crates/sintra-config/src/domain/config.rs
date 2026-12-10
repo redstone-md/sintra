@@ -134,6 +134,13 @@ impl Config {
                 Self::MAX_VOLUME
             )));
         }
+        if !(1..=VoiceConfig::MAX_RESTORE_AGE_MINUTES).contains(&self.voice.restore_max_age_minutes)
+        {
+            return Err(ConfigError::Invalid(format!(
+                "voice.restore_max_age_minutes must be 1 to {}",
+                VoiceConfig::MAX_RESTORE_AGE_MINUTES
+            )));
+        }
         if self.music.ytdlp.trim().is_empty() {
             return Err(ConfigError::Invalid(
                 "music.ytdlp must name a program".into(),

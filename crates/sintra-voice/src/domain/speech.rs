@@ -17,6 +17,31 @@ use tokio::sync::broadcast;
 /// Events buffered per subscriber before the slowest one starts losing them.
 pub const EVENT_BUFFER: usize = 1024;
 
+/// How the core reaches the speech engine, for logs and status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpeechLink {
+    /// The engine answered the handshake and the socket is up.
+    Connected,
+    /// Not connected yet and no attempt failed.
+    Connecting,
+    /// The last attempt to connect or to complete the handshake failed.
+    Unreachable,
+    /// A stand-in that only logs; nothing is recognized.
+    Loopback,
+}
+
+impl SpeechLink {
+    /// A short lowercase name for log lines.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Connected => "connected",
+            Self::Connecting => "connecting",
+            Self::Unreachable => "unreachable",
+            Self::Loopback => "loopback",
+        }
+    }
+}
+
 /// A speech engine reachable from the core.
 #[async_trait]
 pub trait SpeechPort: Send + Sync {
@@ -27,6 +52,16 @@ pub trait SpeechPort: Send + Sync {
     /// Events for every stream and synthesis request; each room keeps the
     /// ones whose ids it allocated.
     fn subscribe(&self) -> broadcast::Receiver<SpeechToCore>;
+
+    /// Starts the engine process if this port supervises one and it has
+    /// not started yet. Called when the voice side comes online, so the
+    /// models are loaded only when someone may speak.
+    fn start(&self) {}
+
+    /// The state of the link to the engine.
+    fn link(&self) -> SpeechLink {
+        SpeechLink::Connected
+    }
 }
 
 /// A process-wide id for a new stream or synthesis request, so rooms sharing

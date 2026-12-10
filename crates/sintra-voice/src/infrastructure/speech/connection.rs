@@ -27,6 +27,37 @@ pub(super) struct Shared {
     /// restarted engine has forgotten them.
     pub open: Mutex<HashMap<StreamId, CoreToSpeech>>,
     pub connected: AtomicBool,
+    /// Why the last attempt to connect failed, while not connected.
+    pub last_error: Mutex<Option<String>>,
+    /// Whether the "not connected" warning was logged since the link was
+    /// last up, so a room sending audio warns once, not every frame.
+    pub warned: AtomicBool,
+}
+
+impl Shared {
+    /// State shared by a client of `endpoint` and its connection task.
+    pub fn new(endpoint: Endpoint, events: broadcast::Sender<SpeechToCore>) -> Self {
+        Self {
+            endpoint,
+            events,
+            open: Mutex::default(),
+            connected: AtomicBool::new(false),
+            last_error: Mutex::new(None),
+            warned: AtomicBool::new(false),
+        }
+    }
+
+    /// The last connection error, if the link is down because of one.
+    pub fn last_error(&self) -> Option<String> {
+        self.last_error
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
+    fn set_error(&self, error: Option<String>) {
+        *self.last_error.lock().unwrap_or_else(|p| p.into_inner()) = error;
+    }
 }
 
 /// Keeps a connection up and pumps messages until `outbox` closes.
@@ -36,6 +67,7 @@ pub(super) async fn run(shared: Arc<Shared>, mut outbox: mpsc::Receiver<CoreToSp
         match session(&shared, &mut outbox).await {
             Ok(()) => return,
             Err(error) => {
+                shared.set_error(Some(error.message().to_owned()));
                 if shared.connected.swap(false, Ordering::SeqCst) {
                     tracing::warn!(endpoint = %shared.endpoint, error = %error.message(), "speech engine disconnected");
                     backoff = MIN_BACKOFF;
@@ -106,6 +138,8 @@ async fn session(
     // previous engine, or dropped from the outbox just now, will never be
     // answered, and rooms must stop waiting for them.
     drop(shared.events.send(ready));
+    shared.set_error(None);
+    shared.warned.store(false, Ordering::SeqCst);
     shared.connected.store(true, Ordering::SeqCst);
     tracing::info!(endpoint = %shared.endpoint, "speech engine connected");
     // Reading runs in its own task: `read_exact` is not cancel-safe, so it

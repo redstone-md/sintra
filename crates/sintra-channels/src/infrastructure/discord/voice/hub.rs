@@ -6,6 +6,7 @@ use super::room::Room;
 use super::settings::VoiceSettings;
 use serenity::all::{ChannelId, GuildId, UserId, VoiceState};
 use sintra_shared::{DomainError, Locale};
+use sintra_voice::VoiceMemory;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock, Weak};
 use std::time::{Duration, Instant};
@@ -72,7 +73,10 @@ impl VoiceHub {
         }
     }
 
+    /// Takes the running adapter's connection and starts the speech engine
+    /// if this process supervises it and it is not running yet.
     pub(crate) fn attach(&self, live: Live) {
+        self.inner.settings.speech.start();
         *self.inner.live.write().unwrap_or_else(|p| p.into_inner()) = Some(live);
     }
 
@@ -101,6 +105,11 @@ impl VoiceHub {
             .ok_or_else(|| DomainError::unavailable("Discord is not connected"))
     }
 
+    /// Where rooms are saved, when `[voice] restore` is on.
+    pub(super) fn memory(&self) -> Option<&VoiceMemory> {
+        self.inner.settings.memory.as_ref()
+    }
+
     pub(super) async fn room(&self, guild: GuildId) -> Option<Arc<Room>> {
         self.inner.rooms.lock().await.get(&guild).cloned()
     }
@@ -118,15 +127,21 @@ impl VoiceHub {
         let room = Room::open(self.live()?, self.inner.settings.clone(), guild, channel).await?;
         self.inner.rooms.lock().await.insert(guild, room.clone());
         self.watch_idle(guild, Arc::downgrade(&room));
+        room.remember().await;
         Ok(room)
     }
 
-    /// Leaves the guild's voice channel; false when not in one.
+    /// Leaves the guild's voice channel on purpose, so a restart does not
+    /// bring the bot back; false when not in one. Shutting down goes
+    /// through [`Self::detach`] instead and keeps the saved room.
     pub(crate) async fn leave(&self, guild: GuildId) -> bool {
         let room = self.inner.rooms.lock().await.remove(&guild);
         match room {
             Some(room) => {
                 room.close().await;
+                if let Some(memory) = self.memory() {
+                    memory.forget(guild.get());
+                }
                 true
             }
             None => false,
@@ -178,7 +193,8 @@ impl VoiceHub {
         }
     }
 
-    /// Leaves the room once nobody but bots has been in it for `idle_leave`.
+    /// Leaves the room once nobody but bots has been in it for `idle_leave`,
+    /// and saves it on every check while people listen.
     fn watch_idle(&self, guild: GuildId, room: Weak<Room>) {
         let hub = Arc::downgrade(&self.inner);
         let limit = self.inner.settings.idle_leave;
@@ -198,6 +214,8 @@ impl VoiceHub {
                     *alone_since.get_or_insert_with(Instant::now)
                 } else {
                     alone_since = None;
+                    // Keeps the saved playback position recent.
+                    room.remember().await;
                     continue;
                 };
                 if since.elapsed() >= limit {

@@ -2,7 +2,9 @@
 
 mod clauses;
 mod events;
+mod health;
 mod inputs;
+mod memory;
 mod music;
 mod pipe;
 mod receive;
@@ -10,9 +12,11 @@ mod requests;
 mod speakers;
 mod tts;
 mod turns;
+mod watch;
 
 use super::live::Live;
 use super::settings::VoiceSettings;
+use memory::RoomMemory;
 use music::Mix;
 use serenity::all::{ChannelId, GuildId};
 use sintra_shared::DomainError;
@@ -23,6 +27,7 @@ use speakers::Speakers;
 use std::sync::{Arc, Mutex, Weak};
 use tokio::task::JoinHandle;
 use tts::Tts;
+use watch::Watch;
 
 pub(crate) use requests::{Reply, Requester};
 pub(crate) use speakers::TAIL_MARGIN;
@@ -35,10 +40,12 @@ pub(crate) struct Room {
     live: Live,
     settings: Arc<VoiceSettings>,
     mix: Mutex<Mix>,
+    memory: RoomMemory,
     tts: Mutex<Tts>,
     speakers: Mutex<Speakers>,
     /// Play requests whose search has not finished.
     requests: requests::Requests,
+    watch: Mutex<Watch>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// A handle to itself for songbird event handlers.
     me: Weak<Room>,
@@ -46,16 +53,18 @@ pub(crate) struct Room {
 
 impl Room {
     /// Joins `channel` and starts listening.
+    ///
+    /// The receive handlers are registered before joining: Discord announces
+    /// each speaker's SSRC (voice gateway op 5) only once, right after the
+    /// connection comes up for people already talking, and an announcement
+    /// fired before the handlers exist is lost for the life of the room.
     pub async fn open(
         live: Live,
         settings: Arc<VoiceSettings>,
         guild: GuildId,
         channel: ChannelId,
     ) -> Result<Arc<Self>, DomainError> {
-        let call =
-            live.songbird.join(guild, channel).await.map_err(|e| {
-                DomainError::unavailable(format!("cannot join the voice channel: {e}"))
-            })?;
+        let call = live.songbird.get_or_insert(guild);
         let level = settings.volume_ceiling.min(Mix::DEFAULT_LEVEL);
         let room = Arc::new_cyclic(|me: &Weak<Room>| {
             let (requests, player) = requests::requests(me.clone());
@@ -66,9 +75,11 @@ impl Room {
                 live,
                 settings,
                 mix: Mutex::new(Mix::new(level)),
+                memory: RoomMemory::default(),
                 tts: Mutex::default(),
                 speakers: Mutex::default(),
                 requests,
+                watch: Mutex::default(),
                 tasks: Mutex::new(vec![player]),
                 me: me.clone(),
             }
@@ -81,18 +92,31 @@ impl Room {
                 CoreEvent::SpeakingStateUpdate,
                 CoreEvent::VoiceTick,
                 CoreEvent::ClientDisconnect,
+                CoreEvent::DriverConnect,
+                CoreEvent::DriverReconnect,
             ] {
                 call.add_global_event(Event::Core(event), receive::Receiver::new(&room));
             }
         }
+        if let Err(error) = room.live.songbird.join(guild, channel).await {
+            if let Err(gone) = room.live.songbird.remove(guild).await {
+                tracing::debug!(guild = %guild, error = %gone, "no voice connection to drop");
+            }
+            return Err(DomainError::unavailable(format!(
+                "cannot join the voice channel: {error}"
+            )));
+        }
         let events = events::spawn(Arc::downgrade(&room), room.settings.speech.subscribe());
-        room.lock_tasks().push(events);
+        let health = health::spawn(Arc::downgrade(&room));
+        room.lock_tasks().extend([events, health]);
         tracing::info!(guild = %guild, channel = %channel, "joined a voice channel");
         Ok(room)
     }
 
     /// Stops everything and leaves the channel.
     pub async fn close(&self) {
+        // First, so tracks ending below do not save an emptied room.
+        self.memory.close();
         self.requests.clear();
         for task in self.lock_tasks().drain(..) {
             task.abort();
@@ -119,7 +143,14 @@ impl Room {
         command: VoiceCommand,
         requester: Requester,
     ) -> Result<VoiceReport, DomainError> {
-        match command {
+        let changes = !matches!(
+            command,
+            VoiceCommand::NowPlaying
+                | VoiceCommand::Queue
+                | VoiceCommand::Join
+                | VoiceCommand::Leave
+        );
+        let report = match command {
             VoiceCommand::Play(query) => self.play(query, requester).await,
             VoiceCommand::Pause => self.pause().await,
             VoiceCommand::Resume => self.resume().await,
@@ -130,7 +161,11 @@ impl Room {
             VoiceCommand::Volume(change) => Ok(self.change_volume(change).await),
             VoiceCommand::Join => Ok(VoiceReport::Joined),
             VoiceCommand::Leave => Ok(VoiceReport::Left),
+        };
+        if changes {
+            self.remember().await;
         }
+        report
     }
 
     /// People in the channel besides bots: the audience of anything said here.
@@ -144,5 +179,9 @@ impl Room {
 
     fn speakers(&self) -> std::sync::MutexGuard<'_, Speakers> {
         self.speakers.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn watch(&self) -> std::sync::MutexGuard<'_, Watch> {
+        self.watch.lock().unwrap_or_else(|p| p.into_inner())
     }
 }

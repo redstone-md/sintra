@@ -83,6 +83,11 @@ In Discord the same actions are slash or typed commands (`/play`, `/skip`,
 has them as tools (`music.play`, `music.stop`, `music.volume`,
 `music.queue`, ...). See [channels.md](channels.md#voice).
 
+After a restart or crash the queue, the current track's position, pause and
+volume come back with the voice channel, if people are still in it and the
+state is at most `voice.restore_max_age_minutes` old (default 6 h). `/leave`
+forgets them. See [voice.md](voice.md#state-across-restarts).
+
 ## Sources
 
 | Source | How | Default | Notes |

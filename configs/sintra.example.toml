@@ -52,6 +52,11 @@ volume_ceiling = 100
 # Voice reaches sintra-speech at [speech] socket (or tcp). true: a stand-in
 # logs voice and answers with a tone, for trying Discord before the models.
 # speech_loopback = true
+# After a restart or crash, rejoin the voice channels the bot was in (if people
+# are still there) and bring back the music queue and volume. /leave forgets it.
+restore = true
+# State older than this is not restored (1-10080 minutes).
+restore_max_age_minutes = 360
 
 # Local speech: sintra-speech runs VAD, recognition and synthesis on this machine
 # (see docs/speech.md). Get the models with `sintra-speech models download`.

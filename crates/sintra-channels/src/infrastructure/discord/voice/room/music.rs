@@ -1,12 +1,11 @@
 //! The music queue, volume and ducking of a room.
 
 use super::Room;
-use super::requests::REPEAT_WINDOW;
+use super::requests::{Found, REPEAT_WINDOW};
 use sintra_media::MusicQuery;
 use sintra_media::domain::recent::Recent;
 use sintra_shared::DomainError;
-use sintra_voice::{VoiceReport, VolumeChange};
-use songbird::input::Input;
+use sintra_voice::{SavedTrack, VoiceReport, VolumeChange};
 use songbird::tracks::{Track, TrackHandle, TrackQueue};
 use songbird::{Event, EventContext, EventHandler, TrackEvent};
 use std::collections::HashMap;
@@ -52,6 +51,17 @@ impl Mix {
         if self.ducked { base * Self::DUCK } else { base }
     }
 
+    /// The level and the level to unmute to, for saving.
+    pub fn levels(&self) -> (u8, Option<u8>) {
+        (self.level, self.muted_from)
+    }
+
+    /// Brings back saved levels, under the current ceiling.
+    pub fn restore(&mut self, level: u8, muted_from: Option<u8>, ceiling: u8) {
+        self.level = level.min(ceiling);
+        self.muted_from = muted_from.map(|l| l.min(ceiling));
+    }
+
     /// Applies a volume command and returns the report.
     pub fn change(&mut self, change: VolumeChange, ceiling: u8) -> VoiceReport {
         match change {
@@ -90,7 +100,7 @@ impl EventHandler for TrackFailed {
     }
 }
 
-fn key(handle: &TrackHandle) -> Uuid {
+pub(super) fn key(handle: &TrackHandle) -> Uuid {
     handle.uuid().as_u128()
 }
 
@@ -103,13 +113,14 @@ impl Room {
         self.mix.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    /// Queues a found track and reports whether it plays now.
-    pub(super) async fn enqueue(
-        &self,
-        track: sintra_media::Track,
-        input: Input,
-        preload: Option<Duration>,
-    ) -> VoiceReport {
+    /// Queues an opened track, `start` into it, and reports whether it
+    /// plays now.
+    pub(super) async fn enqueue(&self, found: Found, start: Duration) -> VoiceReport {
+        let Found {
+            track,
+            input,
+            preload,
+        } = found;
         let handle = {
             let mut call = self.call.lock().await;
             // The gain is read under the call lock, as `apply_gain` does, so
@@ -126,11 +137,13 @@ impl Room {
         self.mix().titles.insert(key(&handle), track.title.clone());
         tracing::info!(guild = %self.guild, source = ?track.source, "queued a track");
         let position = self.queue().await.len();
-        if position <= 1 {
-            VoiceReport::Playing(track.title)
+        let report = if position <= 1 {
+            VoiceReport::Playing(track.title.clone())
         } else {
-            VoiceReport::Queued(track.title)
-        }
+            VoiceReport::Queued(track.title.clone())
+        };
+        self.track_queued(&handle, SavedTrack::Resolved(track), start);
+        report
     }
 
     pub(super) async fn pause(&self) -> Result<VoiceReport, DomainError> {

@@ -159,6 +159,11 @@ No ready model for "Синтра" exists. Options, in order of preference:
    one letter off a name with the same first letter also counts ("синтера",
    "синтраф"; not "центра"). Works for Russian; the English model still
    loses a leading "Sintra" (see [speech.md](speech.md#the-assistants-name)).
+   Spoken transcripts also split a name glued to the next word («синтратест»
+   is «синтра тест»; not diminutives such as «синтрашка», case endings or
+   "central"), and a standalone nominative name in the middle of a run-on
+   phrase addresses what follows its last occurrence («… не ставить синтра
+   тест» asks «тест»). A trailing name still addresses the words before it.
 2. **sherpa-onnx keyword spotting** with the keyword "sintra" spelled in
    English tokens. No training; whether it fires reliably for Russian speakers
    is measured in M0.
@@ -219,7 +224,8 @@ token.
 
 Code: `sintra-channels/src/infrastructure/discord/voice/`.
 
-1. `VoiceHub` keeps one room per guild across adapter restarts. Songbird is
+1. `VoiceHub` keeps one room per guild across adapter restarts, and saves
+   them for process restarts ([State across restarts](#state-across-restarts)). Songbird is
    set to decode received audio (`DecodeMode::Decode`, 48 kHz stereo).
 2. `SpeakingStateUpdate` maps each SSRC to a Discord user id. A user is
    admitted once per room: listed in `acl.toml` (`InboundSink::knows`) means a
@@ -275,6 +281,39 @@ in order with 6 s each until one plays, because directory entries are often
 dead. Volume starts at 50 % (under the ceiling) and applies to every queued
 track.
 
+## State across restarts
+
+With `[voice] restore = true` (the default) each room is saved to the
+`runtime_state` table of `sintra.db`: the voice channel, the music queue
+(title, source and locator of each track; a request still being searched
+keeps its query), the playback position of the current track, pause and
+volume with the level to unmute to. A room is saved when it is joined, after
+every music or volume command, when a background search ends, when a track
+ends, and every 15 s while people listen. Requests still being searched are
+saved after the tracks already found and searched again, without a notice,
+after a restart. Writes go through a background task (`VoiceMemory`), so playback never
+waits for the disk.
+
+When the Discord cache is ready after a start (`cache_ready`), every room
+saved within `restore_max_age_minutes` (default 6 h) is checked:
+
+| Situation | Result |
+|---|---|
+| People are in the channel and the bot may view and connect to it | Rejoin, restore the volume and queue; the current track resumes at its position, radio restarts |
+| Nobody but bots is there | Not rejoined (it would leave when alone); the room is forgotten |
+| The channel is gone or the bot lost `Connect` | Not rejoined; forgotten |
+
+Nothing is posted in chat. A yt-dlp track resumes through ffmpeg `-ss`, which
+decodes up to the position and drops it, so a late position takes a few
+seconds to start.
+
+What clears the saved room: `/leave` (or the `voice.leave` tool), leaving
+after `voice_idle_minutes` alone, and the bot being disconnected or the
+channel deleted. What keeps it: a crash, `SIGKILL`, and a normal stop
+(`SIGTERM` or Ctrl-C), so `systemctl restart sintra` comes back where it was.
+To stop without coming back, `/leave` first. With `restore = false` nothing is
+saved or restored. Changes to both keys apply at the next start.
+
 ## Discord specifics
 
 - Discord requires DAVE end-to-end encryption for voice since 1 March 2026.
@@ -284,3 +323,10 @@ track.
   channels are exempt from DAVE.
 - Discord delivers each speaker as a separate stream, and the bot's own output is
   not in it, so no echo cancellation is needed.
+- Discord announces each speaker's SSRC (op 5) once per connection, so a
+  room registers its receive handlers before joining.
+
+## Troubleshooting voice receive
+
+What each log line of the receive chain means, and how to turn on more:
+[voice-troubleshooting.md](voice-troubleshooting.md).

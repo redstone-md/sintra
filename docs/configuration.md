@@ -66,6 +66,8 @@ Read at start; restart after changing it.
 | `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra, cintra and centra |
 | `volume_ceiling` | `100` | Highest volume a command can set, at most 150 |
 | `speech_loopback` | `false` | Use a stand-in that logs voice and answers with a tone instead of `sintra-speech` at `[speech] socket` or `tcp` ([voice.md](voice.md#speech-port)) |
+| `restore` | `true` | Save each Discord voice room (channel, music queue and position, pause, volume) in `sintra.db` and bring it back after a restart or crash if people are still in the channel; `/leave` forgets it ([voice.md](voice.md#state-across-restarts)). Read at start |
+| `restore_max_age_minutes` | `360` | Saved rooms older than this are not restored, 1 to 10080. Read at start |
 
 ## `[speech]`
 

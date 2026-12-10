@@ -9,6 +9,9 @@
 //! 48 kHz stereo is turned into 16 kHz mono 20 ms frames by a
 //! [`SpeakerPipeline`]. [`LoopbackSpeech`] stands in for the engine; the
 //! [`SocketSpeech`] client talks to `sintra-speech`.
+//!
+//! [`VoiceMemory`] saves each room as a [`VoiceSnapshot`] so a restart can
+//! rejoin it and bring its music back.
 
 pub mod application;
 pub mod domain;
@@ -17,6 +20,7 @@ pub mod infrastructure;
 pub use application::audio::{Framer, SpeakerPipeline};
 pub use application::fast_path::FastPath;
 pub use application::interpreter::{Interpretation, PhraseInterpreter};
+pub use application::memory::VoiceMemory;
 pub use application::router::{VoiceDecision, VoiceRouter};
 pub use application::trial::{Heard, Spoken, VoiceTrial};
 pub use domain::addressing::{Addressed, Addressing};
@@ -24,6 +28,7 @@ pub use domain::control::{VoiceCommand, VoiceControl};
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;
 pub use domain::report::VoiceReport;
-pub use domain::speech::{SpeechPort, next_id};
+pub use domain::snapshot::{Rejoin, SavedTrack, VoiceSnapshot};
+pub use domain::speech::{SpeechLink, SpeechPort, next_id};
 pub use domain::typed::JUNCTION;
 pub use infrastructure::speech::{LoopbackSpeech, SocketSpeech, SpeechCommand, SpeechProcess};

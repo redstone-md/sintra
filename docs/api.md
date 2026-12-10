@@ -71,7 +71,7 @@ to 64 KiB.
     "summary_after_tokens": 6000,
     "summary_keep_messages": 10
   },
-  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100 },
+  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360 },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
   "channels": {
     "telegram": { "enabled": true, "token_name": "TELEGRAM_BOT_TOKEN", "token_source": "file" },
@@ -89,6 +89,7 @@ to 64 KiB.
 - `listen`: any of `wake`, `addressed`, `open`, no repeats.
 - `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra, centra).
 - `volume_ceiling`: 0 to 150.
+- `restore_max_age_minutes`: 1 to 10080.
 - `agent`: the `[agent]` section with the ranges in
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
   defaults.

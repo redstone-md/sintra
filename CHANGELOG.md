@@ -7,6 +7,19 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Discord voice rooms survive a restart or crash: the channel, music queue,
+  current track position, pause and volume are saved in `sintra.db`
+  (`runtime_state` table, `StateStore` port) and restored when Discord is
+  ready, if people are still in the channel and the bot may connect. `/leave`,
+  leaving when alone and being disconnected forget the room; `SIGTERM` keeps
+  it, so `systemctl restart` resumes.
+- Config: `voice.restore` (default `true`) and `voice.restore_max_age_minutes`
+  (default 360), editable in the dashboard.
+- Voice rooms log a `voice room summary` at INFO every 30 s when something
+  happened, each final transcript's decision and length at INFO (the text at
+  DEBUG), and each listed speaker heard; `docs/voice-troubleshooting.md`
+  explains every line.
+- `SpeechPort::start` and `SpeechPort::link` (`SpeechLink`).
 - Music: Spotify track, album and artist links resolve through the public
   page metadata (or oEmbed) to "Artist - Title" and play from SoundCloud or
   YouTube; playlists say they are unsupported. Nothing is streamed from
@@ -22,7 +35,7 @@ follow [Semantic Versioning](https://semver.org/).
   the search runs in the background, two at a time per room, keeps request
   order, is cancelled by `/stopmusic` and leaving, and ends with a notice in
   the text channel it came from, or spoken for spoken requests. `/queue`
-  lists requests still searched.
+  lists requests still searched, and a restart searches them again.
 - Music: requests are classified as station, mix, specific track, link or
   generic. Genre synonyms (реп, рэп, хип-хоп, rap) share a radio tag; a genre
   with a modifier («реп классика», "90s hip hop") searches the catalogues for
@@ -37,6 +50,25 @@ follow [Semantic Versioning](https://semver.org/).
   they read.
 
 ### Fixed
+- Discord voice: a room registers its receive handlers before joining.
+  Discord announces each speaker's SSRC once per connection, right after
+  it comes up, and an announcement that arrived before the handlers was
+  lost for the life of the room, so nobody already in the channel was
+  heard and nothing was logged.
+- Discord voice: when a speaker is announced but none of their audio
+  decrypts for 10 s (the DAVE session or their decryptor is not ready),
+  the room warns and renews its voice connection, at most every 2 minutes.
+- Speech: `sintra serve` starts `sintra-speech` when the Discord adapter
+  comes online, also when Discord was enabled from the dashboard after
+  start; before, the engine was only started if Discord was on at launch.
+- Speech: audio for an engine that is not connected logs one warning per
+  outage with the last connection error instead of nothing.
+- Voice addressing: a name glued to the next word («синтратест») is split,
+  and a standalone name in the middle of a run-on transcript addresses what
+  follows it; typed messages keep the stricter rules.
+- Logs: `stream_lib` (songbird's HLS reader) is kept at `error` unless
+  `SINTRA_LOG` names it; it warned hundreds of times a second when a
+  SoundCloud track ended.
 - Music: yt-dlp and ffmpeg run quiet with stderr captured; a decoder failure
   is logged once as a warning, and skips and stops no longer print broken
   pipe errors.

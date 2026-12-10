@@ -5,6 +5,7 @@
 mod control;
 mod hub;
 mod live;
+mod restore;
 mod room;
 mod settings;
 

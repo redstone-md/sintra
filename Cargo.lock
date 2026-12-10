@@ -4693,6 +4693,7 @@ dependencies = [
 name = "sintra-shared"
 version = "0.2.0"
 dependencies = [
+ "async-trait",
  "serde",
  "thiserror 2.0.21",
 ]
@@ -4755,6 +4756,7 @@ dependencies = [
  "async-trait",
  "rubato",
  "serde",
+ "serde_json",
  "sintra-media",
  "sintra-shared",
  "sintra-speech-protocol",

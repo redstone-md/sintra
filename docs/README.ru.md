@@ -9,6 +9,7 @@
 | [architecture.md](architecture.md) | Процессы, крейты, голосовой цикл, идентификация, роадмап |
 | [agent.md](agent.md) | LLM-провайдеры, фолбэк, цикл агента |
 | [voice.md](voice.md) | Локальная речь на Pi 4, wake word, бюджеты задержки и памяти |
+| [voice-troubleshooting.md](voice-troubleshooting.md) | Строки журнала цепочки приёма голоса |
 | [speech.md](speech.md) | `sintra-speech`: модели, конвейер, языки, протокол, нативные библиотеки, замеры |
 | [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
 | [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |

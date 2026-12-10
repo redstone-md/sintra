@@ -14,6 +14,7 @@ sintra-speech-protocol.workspace = true
 async-trait.workspace = true
 rubato.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tokio = { workspace = true, features = ["sync", "net", "io-util", "rt", "time", "process"] }
 tracing.workspace = true
 

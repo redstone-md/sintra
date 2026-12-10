@@ -41,7 +41,8 @@ pub fn run(options: VoiceTestOptions) -> anyhow::Result<()> {
 }
 
 async fn turn(options: VoiceTestOptions, config: Config, stereo: Vec<i16>) -> anyhow::Result<()> {
-    let engine = Arc::new(speech::engine(&config, &options.config, true));
+    let engine = Arc::new(speech::engine(&config, &options.config));
+    sintra_voice::SpeechPort::start(engine.as_ref());
     let started = Instant::now();
     while !engine.is_connected() {
         anyhow::ensure!(

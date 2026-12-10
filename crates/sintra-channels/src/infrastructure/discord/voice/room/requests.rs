@@ -31,6 +31,8 @@ pub(crate) enum Reply {
     Speak,
     /// Posted in the text conversation the request was typed in.
     Text(ChannelId),
+    /// Told nobody: a request brought back after a restart.
+    Quiet,
 }
 
 /// Who asked for a track and how to tell them what came of it.
@@ -46,9 +48,9 @@ pub(crate) struct Requester {
 
 /// A found track, opened, with the time to preload the next one.
 pub(super) struct Found {
-    track: Track,
-    input: Input,
-    preload: Option<Duration>,
+    pub track: Track,
+    pub input: Input,
+    pub preload: Option<Duration>,
 }
 
 /// The room's background searches.
@@ -79,10 +81,22 @@ async fn search(
     query: MusicQuery,
 ) -> Result<Found, DomainError> {
     let found = settings.catalog.find(&query).await?;
-    let (track, mut input) = inputs::first_playable(found, client, settings.ytdlp)
+    open_first(found, &settings, client, Duration::ZERO).await
+}
+
+/// Opens the first of `candidates` that plays, `start` into it.
+pub(super) async fn open_first(
+    candidates: Vec<Track>,
+    settings: &VoiceSettings,
+    client: reqwest_serenity::Client,
+    start: Duration,
+) -> Result<Found, DomainError> {
+    let (track, mut input) = inputs::first_playable(candidates, client, settings.ytdlp, start)
         .await
         .ok_or_else(|| DomainError::unavailable("none of the found streams plays"))?;
-    let preload = inputs::preload_time(&mut input).await;
+    let preload = inputs::preload_time(&mut input)
+        .await
+        .map(|at| at.saturating_sub(start));
     Ok(Found {
         track,
         input,
@@ -159,8 +173,9 @@ impl Room {
                     tracing::info!(guild = %self.guild, "skipping a track the same person just queued");
                     return;
                 }
-                let report = self.enqueue(item.track, item.input, item.preload).await;
+                let report = self.enqueue(item, Duration::ZERO).await;
                 self.mix().last_request = Some(query);
+                self.remember().await;
                 self.notify(meta, &report).await;
             }
             Released::Failed { query, meta, error } => {
@@ -169,6 +184,7 @@ impl Room {
                     query: query.text,
                     reason: error.message().to_owned(),
                 };
+                self.remember().await;
                 self.notify(meta, &report).await;
             }
         }
@@ -178,6 +194,7 @@ impl Room {
     async fn notify(&self, to: Requester, report: &VoiceReport) {
         let text = report.text(to.locale);
         match to.reply {
+            Reply::Quiet => {}
             Reply::Speak => self.say(&text, to.locale, Some(to.user)).await,
             Reply::Text(channel) => {
                 let message = CreateMessage::new()

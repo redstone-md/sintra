@@ -2,6 +2,7 @@
 
 use super::Room;
 use super::speakers::ARMED_FOR;
+use super::watch::Outcome;
 use crate::domain::event::{ConversationKind, InboundEvent, Modality, VoiceMeta};
 use crate::infrastructure::discord::voice::hub::voice_handle;
 use serenity::all::UserId;
@@ -27,7 +28,21 @@ impl Room {
             (user, armed)
         };
         let decision = self.settings.router.decide(&text, armed);
+        // The transcript is the speaker's words: only at DEBUG.
         tracing::debug!(user, %text, ?decision, "voice transcript decided");
+        let outcome = match &decision {
+            VoiceDecision::Ignore => Outcome::Ignore,
+            VoiceDecision::Listen => Outcome::Listen,
+            VoiceDecision::Fast(_) => Outcome::Fast,
+            VoiceDecision::Agent { .. } => Outcome::Agent,
+        };
+        self.watch().transcript(outcome, now);
+        tracing::info!(
+            account = %format!("{}:{user}", self.live.channel),
+            decision = ?outcome,
+            chars = text.chars().count(),
+            "voice transcript"
+        );
         match decision {
             VoiceDecision::Ignore => {}
             VoiceDecision::Listen => self.arm(stream),

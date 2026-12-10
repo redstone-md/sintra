@@ -84,6 +84,10 @@ Built, not yet tried on a live Discord server:
   a station switch were tried live), YouTube, SoundCloud and links through
   yt-dlp; Spotify links play the same track from SoundCloud or YouTube.
   Requests answer at once and play when found.
+- **State survives restarts:** after a crash or `systemctl restart`, Sintra
+  goes back into the voice channel if people are still there and brings back
+  the queue, the position of the current track and the volume; `/leave`
+  forgets it ([docs/voice.md](docs/voice.md#state-across-restarts)).
 
 Planned:
 

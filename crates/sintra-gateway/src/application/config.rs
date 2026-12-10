@@ -37,6 +37,8 @@ impl ConfigService {
                 listen: config.voice.listen.clone(),
                 names: config.voice.names.clone(),
                 volume_ceiling: config.voice.volume_ceiling,
+                restore: config.voice.restore,
+                restore_max_age_minutes: config.voice.restore_max_age_minutes,
             },
             agent: config.agent,
             music: MusicDto {

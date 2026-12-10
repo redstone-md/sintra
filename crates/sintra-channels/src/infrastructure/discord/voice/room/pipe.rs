@@ -8,6 +8,7 @@ use std::io::{BufRead, BufReader, Read};
 use std::process::{ChildStderr, Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use symphonia::core::io::{MediaSource, ReadOnlySource};
 
 /// Sample rate and channel count ffmpeg decodes music to for songbird.
@@ -26,6 +27,8 @@ pub(super) struct FfmpegYtDlp {
     ytdlp: &'static str,
     client: reqwest_serenity::Client,
     locator: String,
+    /// Where to begin, for a track resumed after a restart.
+    start: Duration,
     metadata: Option<AuxMetadata>,
 }
 
@@ -34,11 +37,13 @@ impl FfmpegYtDlp {
         ytdlp: &'static str,
         client: reqwest_serenity::Client,
         locator: String,
+        start: Duration,
     ) -> Self {
         Self {
             ytdlp,
             client,
             locator,
+            start,
             metadata: None,
         }
     }
@@ -131,12 +136,15 @@ impl Compose for FfmpegYtDlp {
             let _ = download.kill();
             return Err(Self::fail("yt-dlp did not expose its output"));
         };
-        let decoder = Command::new("ffmpeg")
+        let mut decoder = Command::new("ffmpeg");
+        decoder.args(["-hide_banner", "-nostats", "-loglevel", "error"]);
+        if !self.start.is_zero() {
+            // On a pipe ffmpeg decodes up to the position and drops it, which
+            // is far quicker than real time and needs no seekable source.
+            decoder.args(["-ss", &format!("{:.3}", self.start.as_secs_f64())]);
+        }
+        let decoder = decoder
             .args([
-                "-hide_banner",
-                "-nostats",
-                "-loglevel",
-                "error",
                 "-i",
                 "pipe:0",
                 "-vn",
