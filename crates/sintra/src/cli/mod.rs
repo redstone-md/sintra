@@ -9,6 +9,7 @@ mod mcp;
 mod parse;
 mod serve;
 mod skills;
+mod sounds;
 mod speech;
 #[cfg(feature = "discord")]
 mod voice;
@@ -77,6 +78,11 @@ enum Command {
     Skills {
         #[command(subcommand)]
         command: skills::SkillsCommand,
+    },
+    /// Manage the soundpad: list, search the internet, fetch and seed.
+    Sounds {
+        #[command(subcommand)]
+        command: sounds::SoundsCommand,
     },
     /// Show how Sintra understands a phrase: addressing and fast command.
     Parse {
@@ -155,6 +161,7 @@ impl Cli {
             Command::Auth { command } => command.run(),
             Command::Mcp { command } => command.run(),
             Command::Skills { command } => command.run(),
+            Command::Sounds { command } => command.run(),
             Command::Parse { phrase } => parse::run(&phrase),
             Command::VoiceTest {
                 config,

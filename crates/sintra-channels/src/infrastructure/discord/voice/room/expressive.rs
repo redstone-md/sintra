@@ -28,7 +28,13 @@ impl Room {
                         .await?;
                     continue;
                 }
-                Cue::Sound(sound) => self.settings.sounds.clip(sound),
+                Cue::Sound(name) => match self.settings.sounds.clip(&name).await {
+                    Some(clip) => clip,
+                    None => {
+                        tracing::info!(guild = %self.guild, sound = %name, "no such sound; skipping");
+                        continue;
+                    }
+                },
                 Cue::Pause(length) => Clip::silence(length),
             };
             {

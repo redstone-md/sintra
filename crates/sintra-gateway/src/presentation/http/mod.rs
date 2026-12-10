@@ -9,6 +9,7 @@ pub mod memory;
 pub mod recognition;
 pub mod router;
 pub mod server;
+pub mod sounds;
 pub mod voices;
 pub mod watches;
 

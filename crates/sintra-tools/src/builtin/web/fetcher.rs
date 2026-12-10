@@ -66,6 +66,21 @@ pub(crate) struct Page {
     pub cut: bool,
 }
 
+/// An answer of any type, as bytes.
+#[derive(Debug)]
+pub(crate) struct Raw {
+    /// The address after redirects.
+    pub url: Url,
+    /// The HTTP status.
+    pub status: u16,
+    /// The `Content-Type`, if any.
+    pub content_type: Option<String>,
+    /// At most the byte cap of the body.
+    pub body: Vec<u8>,
+    /// Whether the body was cut at the byte cap.
+    pub cut: bool,
+}
+
 /// The client of `web.fetch`, `http.request` and watches.
 pub(crate) struct Fetcher {
     client: reqwest::Client,
@@ -134,6 +149,33 @@ impl Fetcher {
     }
 
     async fn follow(&self, request: Request, max_bytes: usize) -> Result<Page, DomainError> {
+        let raw = self
+            .follow_raw(request, max_bytes, |content_type| {
+                kind_of(content_type).map(|_| ()).ok_or_else(|| {
+                    DomainError::invalid(format!(
+                        "{} is not a text page",
+                        content_type.unwrap_or("this content")
+                    ))
+                })
+            })
+            .await?;
+        Ok(Page {
+            kind: kind_of(raw.content_type.as_deref()).unwrap_or(Kind::Html),
+            url: raw.url,
+            status: raw.status,
+            body: String::from_utf8_lossy(&raw.body).into_owned(),
+            cut: raw.cut,
+        })
+    }
+
+    /// Follows redirects, checking every hop, then reads at most
+    /// `max_bytes` of an answer whose `Content-Type` `accept` lets through.
+    pub(crate) async fn follow_raw(
+        &self,
+        request: Request,
+        max_bytes: usize,
+        accept: impl Fn(Option<&str>) -> Result<(), DomainError>,
+    ) -> Result<Raw, DomainError> {
         let mut url = request.url.clone();
         check_url(&url).map_err(refused)?;
         for _ in 0..=MAX_REDIRECTS {
@@ -157,20 +199,15 @@ impl Fetcher {
                 .get(CONTENT_TYPE)
                 .and_then(|value| value.to_str().ok())
                 .map(str::to_owned);
-            let kind = kind_of(content_type.as_deref()).ok_or_else(|| {
-                DomainError::invalid(format!(
-                    "{} is not a text page",
-                    content_type.as_deref().unwrap_or("this content")
-                ))
-            })?;
+            accept(content_type.as_deref())?;
             let (body, cut) = read_capped(response, max_bytes)
                 .await
                 .map_err(|failure| failure.into_error("the page"))?;
-            return Ok(Page {
+            return Ok(Raw {
                 url,
                 status: status.as_u16(),
-                kind,
-                body: String::from_utf8_lossy(&body).into_owned(),
+                content_type,
+                body,
                 cut,
             });
         }
@@ -252,34 +289,5 @@ fn unreachable_page(url: &Url, error: &reqwest::Error) -> DomainError {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Kind, kind_of, next_hop};
-    use crate::builtin::web::guard::Refusal;
-    use url::Url;
-
-    #[test]
-    fn a_redirect_to_a_private_address_is_refused() {
-        let start = Url::parse("https://example.org/a/b").unwrap();
-        assert_eq!(
-            next_hop(&start, "/c").unwrap().as_str(),
-            "https://example.org/c"
-        );
-        assert_eq!(
-            next_hop(&start, "http://169.254.169.254/latest"),
-            Err(Refusal::Private)
-        );
-        assert_eq!(
-            next_hop(&start, "http://[::1]:8080/"),
-            Err(Refusal::Private)
-        );
-        assert_eq!(next_hop(&start, "file:///etc/passwd"), Err(Refusal::Scheme));
-    }
-
-    #[test]
-    fn only_text_content_types_are_read() {
-        assert_eq!(kind_of(Some("text/html; charset=utf-8")), Some(Kind::Html));
-        assert_eq!(kind_of(Some("application/json")), Some(Kind::Text));
-        assert_eq!(kind_of(Some("image/png")), None);
-        assert_eq!(kind_of(Some("application/octet-stream")), None);
-    }
-}
+#[path = "fetcher_tests.rs"]
+mod tests;

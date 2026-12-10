@@ -67,6 +67,12 @@ pub enum VoiceReport {
     VoiceReset,
     /// The voices to choose from, one line each.
     Voices(Vec<String>),
+    /// A sound is playing.
+    SoundPlayed(String),
+    /// No sound has a name like this.
+    NoSound(String),
+    /// The soundpad's sound names.
+    Sounds(Vec<String>),
 }
 
 impl VoiceReport {
@@ -206,6 +212,25 @@ impl VoiceReport {
             }
             Self::VoiceReset => pick("Back to my usual voice.", "Вернула обычный голос."),
             Self::Voices(lines) => lines.join("\n"),
+            Self::SoundPlayed(name) => {
+                if ru {
+                    format!("Звук: {name}")
+                } else {
+                    format!("Sound: {name}")
+                }
+            }
+            Self::NoSound(name) => {
+                if ru {
+                    format!("Не нашла звук «{name}». Список: /sounds")
+                } else {
+                    format!("No sound called \"{name}\". See /sounds")
+                }
+            }
+            Self::Sounds(names) if names.is_empty() => pick(
+                "The soundpad is empty; add sounds in the dashboard or with `sintra sounds seed`.",
+                "Саундпад пуст: добавьте звуки в панели или командой `sintra sounds seed`.",
+            ),
+            Self::Sounds(names) => names.join(", "),
         }
     }
 
@@ -226,6 +251,8 @@ impl VoiceReport {
                 | Self::Speed(_)
                 | Self::VoiceReset
                 | Self::Voices(_)
+                | Self::NoSound(_)
+                | Self::Sounds(_)
         )
     }
 }

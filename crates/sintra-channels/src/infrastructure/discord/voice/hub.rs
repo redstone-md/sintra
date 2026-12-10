@@ -115,6 +115,11 @@ impl VoiceHub {
         &self.inner.settings.preferences
     }
 
+    /// The sounds rooms play.
+    pub(super) fn sounds(&self) -> &sintra_voice::SoundBank {
+        &self.inner.settings.sounds
+    }
+
     pub(super) async fn room(&self, guild: GuildId) -> Option<Arc<Room>> {
         self.inner.rooms.lock().await.get(&guild).cloned()
     }

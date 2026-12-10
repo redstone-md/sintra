@@ -8,7 +8,7 @@ use sintra_media::{
     MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, SpotifyPages, YtDlp,
 };
 use sintra_shared::{ChannelId, StateStore};
-use sintra_voice::{LoopbackSpeech, SpeechPort, VoiceMemory, VoicePreferences};
+use sintra_voice::{LoopbackSpeech, SoundBank, SpeechPort, VoiceMemory, VoicePreferences};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -18,12 +18,14 @@ use std::time::Duration;
 /// `config_path` resolves a relative `[speech] socket`, as `sintra-speech`
 /// does, and is handed to the engine when this process starts it. Rooms are
 /// saved to `state` for a restart when `[voice] restore` is on; the voices
-/// people choose are saved there too.
+/// people choose are saved there too. `sounds` play the `[звук:...]` tags,
+/// `/sound` and `sound.play`.
 pub fn hub(
     config: &Config,
     config_path: &Path,
     acl: &Acl,
     state: Arc<dyn StateStore>,
+    sounds: Arc<SoundBank>,
 ) -> anyhow::Result<Option<VoiceHub>> {
     let discord = &config.channels.discord;
     if !discord.voice {
@@ -73,7 +75,7 @@ pub fn hub(
         default_request: config.music.default_request.clone(),
         memory,
         preferences,
-        sounds: Arc::new(super::speech::sounds(config, config_path)),
+        sounds,
     })))
 }
 

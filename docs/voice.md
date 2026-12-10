@@ -334,11 +334,12 @@ bare `[смех]` are all read the same way.
 | `[быстро]` `[fast]` / `[медленно]` `[slow]` | x1.15 / x0.88 |
 | `[обычно]` `[normal]` | back to the configured voice |
 | `[пауза 400]` `[pause 1.5 s]` | silence, 100 ms to 3 s; 400 ms without a number |
-| `[звук:NAME]` `[sound:NAME]` | a sound effect, below |
+| `[звук:NAME]` `[sound:NAME]` | a soundpad sound or a tone, below |
 
 A mood, a volume and a pace each hold until another tag of the same kind or
 `[обычно]`, across sentences, and combine: `[грустно] [тихо]` is sad and
 soft. Speeds multiply with the voice's own speed and are clamped to 0.5-2.
+When the voice changes after spoken words, a 150 ms breath separates them.
 
 Moods change only pace and loudness. Earlier versions also shifted pitch
 by playing the clip faster or slower, which moves the formants with it:
@@ -349,15 +350,14 @@ Both are gone; now every mood keeps the pitch and the centroid within about
 5% of the plain voice, and the whisper is the same voice, quieter and
 slower.
 
-Sounds (with `expressive_sounds = true`): `смех`/`laugh`, `вздох`/`sigh`,
-`дзынь`/`ding`, `успех`/`success`, `ошибка`/`error`, `фанфары`/`fanfare`,
-`барабан`/`drumroll`, `вжух`/`whoosh`, `тик`/`tick`, `чпок`/`pop`. They are
-synthesized from tones, filtered noise and formant filters, no recorded
-samples: each is 0.1-1.5 s long, peaks at -10.5 dBFS at most and stays at or below
--25 dBFS RMS, about 4 dB under synthesized speech. A WAV file in
-`[voice] sounds_dir` named after the English name (`laugh.wav`,
-`fanfare.wav`) replaces a sound; it is mixed to mono, cut at 4 s and scaled
-to peak at -6 dBFS at most.
+Sounds (with `expressive_sounds = true`): `[звук:NAME]` looks NAME up in the
+[soundpad](soundpad.md) first, by name or alias, in Russian or English,
+transliterated or with a typo (`[звук:бадум-тсс]`, `[sound:sad trombone]`).
+Then come six synthesized tones: `дзынь`/`ding`, `успех`/`success`,
+`ошибка`/`error`, `вжух`/`whoosh`, `тик`/`tick`, `чпок`/`pop`; each is
+0.1-1.5 s long, peaks at -10.5 dBFS at most and stays at or below -25 dBFS
+RMS. A sound that is in neither is skipped and logged. The prompt lists up to
+40 soundpad names, so the agent uses the sounds you have.
 
 How it works (`sintra-voice/src/domain/expressive/`,
 `application/expressive/`):
@@ -365,8 +365,8 @@ How it works (`sintra-voice/src/domain/expressive/`,
 - The clause splitter never cuts inside brackets, so a tag reaches the
   reader whole. `Markup` turns each clause into cues: text with its prosody,
   a sound or a pause. A bracket that looks like a tag but is none (`[shrug]`,
-  `[Alex]`, `[звук:мяу]`) is dropped and never read aloud; a Markdown link
-  or `[1]` is not tag-shaped and stays text.
+  `[Alex]`) is dropped and never read aloud; a Markdown link or `[1]` is not
+  tag-shaped and stays text.
 - Piper has no emotion control and the speech protocol is unchanged. Speed
   goes to the engine in `Synthesize`; gain and the soft limiter are applied
   to the PCM in the core.
@@ -379,7 +379,7 @@ Hear it without Discord:
 
 ```bash
 sintra voice-test -c sintra.toml --out demo.wav \
-  --say "[радостно] Готово! [звук:фанфары] [пауза 300] [шёпотом] А это секрет."
+  --say "[радостно] Готово! [звук:бадум-тсс] [пауза 300] [шёпотом] А это секрет."
 ```
 
 It prints every cue with its gain, speed, length and peak and writes one

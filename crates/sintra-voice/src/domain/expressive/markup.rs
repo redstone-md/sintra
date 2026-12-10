@@ -2,12 +2,14 @@
 //! everywhere else.
 
 use super::prosody::{Prosody, Voicing};
-use super::sound::Sound;
 use super::tag::Tag;
 use std::time::Duration;
 
 /// Longest text between brackets taken for a tag, in characters.
 const MAX_TAG: usize = 32;
+/// A breath where the voice changes mid-sentence. Without it the new
+/// mood starts on the very next syllable, which sounds spliced.
+pub const BREATH: Duration = Duration::from_millis(150);
 
 /// One step of a spoken reply.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,8 +21,8 @@ pub enum Cue {
         /// How to voice it.
         prosody: Prosody,
     },
-    /// A sound effect.
-    Sound(Sound),
+    /// A sound by name: a soundpad sound or a built-in tone.
+    Sound(String),
     /// Silence.
     Pause(Duration),
 }
@@ -53,7 +55,9 @@ impl Markup {
                 Piece::Tag(tag) => {
                     let next = voiced(self.voicing, tag);
                     if next != self.voicing {
-                        self.flush(&mut said, &mut cues);
+                        if self.flush(&mut said, &mut cues) {
+                            cues.push(Cue::Pause(BREATH));
+                        }
                         self.voicing = next;
                     }
                 }
@@ -63,16 +67,19 @@ impl Markup {
         cues
     }
 
-    fn flush(&self, said: &mut String, cues: &mut Vec<Cue>) {
+    /// Queues the words said so far; true when there were any.
+    fn flush(&self, said: &mut String, cues: &mut Vec<Cue>) -> bool {
         let text = said.split_whitespace().collect::<Vec<_>>().join(" ");
         said.clear();
         // Punctuation left between two tags is not worth a synthesis call.
-        if text.chars().any(char::is_alphanumeric) {
+        let spoken = text.chars().any(char::is_alphanumeric);
+        if spoken {
             cues.push(Cue::Say {
                 text,
                 prosody: self.voicing.prosody(),
             });
         }
+        spoken
     }
 }
 

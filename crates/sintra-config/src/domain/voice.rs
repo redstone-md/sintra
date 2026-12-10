@@ -82,24 +82,43 @@ pub struct VoiceConfig {
     /// Teach the agent tags for mood, volume and pauses in spoken replies.
     #[serde(default = "default_true")]
     pub expressive: bool,
-    /// Teach it the sound effect tags as well.
+    /// Teach it the sound tags as well.
     #[serde(default = "default_true")]
     pub expressive_sounds: bool,
-    /// A directory of WAV files replacing sound effects by name
-    /// (`laugh.wav`), relative to the configuration file.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sounds_dir: Option<PathBuf>,
+    /// The soundpad directory: audio files and `soundpad.toml`, relative to
+    /// the configuration file. Unset: `$XDG_DATA_HOME/sintra/sounds`, else
+    /// `~/.local/share/sintra/sounds`. `sounds_dir`, its old name, still works.
+    #[serde(default, alias = "sounds_dir", skip_serializing_if = "Option::is_none")]
+    pub soundpad_dir: Option<PathBuf>,
+    /// Longest a soundpad sound plays, in seconds; longer files are cut.
+    #[serde(default = "default_soundpad_seconds")]
+    pub soundpad_max_seconds: u32,
 }
 
 impl VoiceConfig {
-    /// [`Self::sounds_dir`] resolved against the directory of `config_path`.
-    pub fn sounds_path(&self, config_path: &Path) -> Option<PathBuf> {
+    /// The soundpad directory: [`Self::soundpad_dir`] beside `config_path`,
+    /// else `sintra/sounds` in the user's data directory, else `sounds`
+    /// beside the configuration.
+    pub fn soundpad_path(&self, config_path: &Path) -> PathBuf {
         let base = config_path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
-        self.sounds_dir.as_ref().map(|dir| base.join(dir))
+        if let Some(dir) = &self.soundpad_dir {
+            return base.join(dir);
+        }
+        let data = std::env::var_os("XDG_DATA_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+        match data {
+            Some(dir) => dir.join("sintra/sounds"),
+            None => base.join("sounds"),
+        }
     }
+
+    /// Allowed [`Self::soundpad_max_seconds`].
+    pub const SOUNDPAD_SECONDS: std::ops::RangeInclusive<u32> = 1..=30;
 
     /// Longest allowed [`Self::restore_max_age_minutes`]: one week.
     pub const MAX_RESTORE_AGE_MINUTES: u32 = 7 * 24 * 60;
@@ -124,6 +143,11 @@ impl VoiceConfig {
                 Self::CHAT_IDLE_MINUTES,
             ),
             ("barge_in_ms", self.barge_in_ms, Self::BARGE_IN_MS),
+            (
+                "soundpad_max_seconds",
+                self.soundpad_max_seconds,
+                Self::SOUNDPAD_SECONDS,
+            ),
         ];
         for (key, value, range) in checks {
             if !range.contains(&value) {
@@ -136,6 +160,10 @@ impl VoiceConfig {
         }
         Ok(())
     }
+}
+
+fn default_soundpad_seconds() -> u32 {
+    10
 }
 
 fn default_follow_up() -> u32 {
@@ -182,7 +210,8 @@ impl Default for VoiceConfig {
             barge_in_ms: default_barge_in_ms(),
             expressive: true,
             expressive_sounds: true,
-            sounds_dir: None,
+            soundpad_dir: None,
+            soundpad_max_seconds: default_soundpad_seconds(),
         }
     }
 }
@@ -225,5 +254,20 @@ impl Default for MusicConfig {
             ytdlp: default_ytdlp(),
             default_request: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::VoiceConfig;
+    use std::path::Path;
+
+    /// Configurations written before the soundpad keep their sounds folder.
+    #[test]
+    fn the_old_sounds_dir_key_names_the_soundpad() {
+        let voice: VoiceConfig = toml::from_str("sounds_dir = \"memes\"").unwrap();
+        let config = Path::new("/etc/sintra/sintra.toml");
+        assert_eq!(voice.soundpad_path(config), Path::new("/etc/sintra/memes"));
+        assert_eq!(voice.soundpad_max_seconds, 10);
     }
 }

@@ -88,7 +88,10 @@ impl<'a> Audition<'a> {
                 let spoken = self.trial.speak_as(text, locale, &style).await?;
                 shape(&spoken.pcm, spoken.sample_rate, prosody)
             }
-            Cue::Sound(sound) => self.sounds.clip(*sound),
+            Cue::Sound(name) => self.sounds.clip(name).await.unwrap_or_else(|| {
+                tracing::info!(sound = %name, "no such sound; skipping");
+                Clip::silence(Duration::ZERO)
+            }),
             Cue::Pause(length) => Clip::silence(*length),
         })
     }

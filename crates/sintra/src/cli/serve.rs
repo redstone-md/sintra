@@ -8,7 +8,7 @@ use sintra_gateway::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
     GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
-    StatusService, TokenAuth, VoiceService, WatchService,
+    SoundService, StatusService, TokenAuth, VoiceService, WatchService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
@@ -142,6 +142,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             runtime.extensions.installer()?,
             active_skills,
         ),
+        sounds: SoundService::new(runtime.sounds.fetcher.clone(), runtime.secrets.clone()),
     };
     let runners = Runners {
         jobs: runner,
@@ -161,6 +162,7 @@ fn voice_hub(
         runtime.store.path(),
         &runtime.acl,
         state,
+        runtime.sounds.bank.clone(),
     )
 }
 

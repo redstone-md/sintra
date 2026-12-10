@@ -44,6 +44,14 @@ to 64 KiB.
 | `DELETE /api/v1/skills/{name}` | Remove an installed skill |
 | `GET /api/v1/skills/active` | Skills switched on, by conversation |
 | `POST /api/v1/skills/active/deactivate` | Switch a skill, or all, off in one conversation |
+| `GET /api/v1/sounds` | The soundpad: folder, length cap, whether Freesound is set up, sounds |
+| `GET /api/v1/sounds/search?q=` | Local matches and internet results |
+| `POST /api/v1/sounds/fetch` | Download a search result, a link or the best match of a query |
+| `POST /api/v1/sounds/seed` | Download the starter pack |
+| `POST /api/v1/sounds/upload?name=&ext=` | Add the request body as a sound, up to 5 MB |
+| `PUT /api/v1/sounds/{id}` | Rename a sound, set its aliases and tags |
+| `DELETE /api/v1/sounds/{id}` | Remove a sound and its file |
+| `GET /api/v1/sounds/{id}/audio` | The stored file, with its audio type |
 
 ## Status
 
@@ -143,7 +151,8 @@ to 64 KiB.
 - `follow_up_seconds`: 0 to 60; `follow_up_scope`: `speaker` or `room`.
 - `chat_idle_minutes`: 1 to 60.
 - `barge_in_scope`: `answered` or `anyone`; `barge_in_ms`: 100 to 2000.
-- `expressive`, `expressive_sounds`: booleans; `sounds_dir` is kept from the file.
+- `expressive`, `expressive_sounds`: booleans; `soundpad_dir` and
+  `soundpad_max_seconds` are kept from the file.
 - `agent`: the `[agent]` section with the ranges in
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
   defaults.
@@ -621,3 +630,33 @@ oldest skill first: `[{ "conversation": "discord:123", "skills": ["rude"] }]`.
 `POST /api/v1/skills/active/deactivate` with `{ "conversation": "discord:123",
 "name": "rude" }` switches that skill off there, or every skill there without
 `name`, and answers with the same list ([skills.md](skills.md#active-skills)).
+
+## Soundpad
+
+`GET /api/v1/sounds` returns `{ "dir", "max_seconds", "freesound", "sounds" }`;
+each sound is an entry of `soundpad.toml` ([soundpad.md](soundpad.md#folder-and-index)).
+The folder is scanned again on each call, so files copied in by hand appear.
+
+`GET /api/v1/sounds/search?q=sad%20trombone` (1-100 characters) returns
+`{ "soundpad": [sounds], "internet": [candidates] }`, where a candidate is:
+
+```json
+{ "source": "myinstants", "title": "Sad Trombone",
+  "audio_url": "https://www.myinstants.com/media/sounds/sadtrombone.swf.mp3",
+  "page_url": "https://www.myinstants.com/en/instant/sad-trombone/",
+  "licence": "unknown: uploaded by a myinstants.com user", "attribution": "myinstants.com" }
+```
+
+`POST /api/v1/sounds/fetch` takes exactly one of `candidate` (from a search),
+`url` or `query`, and optionally `name`, `aliases` and `start_seconds` (for a
+video clip). It answers with the stored sound. `POST /api/v1/sounds/seed`
+answers `{ "added": [names], "kept": [names], "failed": [[name, reason]] }`.
+
+`POST /api/v1/sounds/upload?name=Bruh&ext=mp3` stores the body (mp3, ogg,
+oga, opus, wav, flac or m4a, at most 5 MB) once ffmpeg decodes it.
+`PUT /api/v1/sounds/{id}` takes `{ "name", "aliases", "tags" }`, each
+optional. `DELETE /api/v1/sounds/{id}` answers with the removed sound.
+
+`422` for an invalid name, extension, URL or a file that is not audio,
+`404` for an unknown id, `502` when a source fails or a download is refused
+(a private address, too large, not audio).

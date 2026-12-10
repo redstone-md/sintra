@@ -3,6 +3,7 @@
 
 use crate::extensions::Extensions;
 use crate::model_limits::ConfiguredLimits;
+use crate::soundpad::Sounds;
 use sintra_agent::{Agent, AgentOptions, ContextOptions, SqliteHistory};
 use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
@@ -14,7 +15,7 @@ use sintra_scheduler::{Scheduler, Watcher};
 use sintra_shared::StateStore;
 use sintra_tools::{
     Everyday, ToolRegistry, register_builtin, register_everyday, register_memory,
-    register_schedule, register_voice, register_watch,
+    register_schedule, register_sound, register_voice, register_watch,
 };
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -42,6 +43,8 @@ pub struct Runtime {
     /// models.dev, for the dashboard's model lists and the agent's context
     /// windows.
     pub catalog: Arc<ModelCatalog>,
+    /// The soundpad, its tones and its internet sources.
+    pub sounds: Sounds,
 }
 
 impl Runtime {
@@ -80,6 +83,7 @@ impl Runtime {
             Box::new(ModelsDev::new()?),
             ModelCatalog::DEFAULT_TTL,
         ));
+        let sounds = crate::soundpad::sounds(&store.get(), config, secrets.clone())?;
         Ok(Self {
             store,
             secrets,
@@ -88,6 +92,7 @@ impl Runtime {
             acl,
             extensions,
             catalog,
+            sounds,
         })
     }
 
@@ -127,6 +132,7 @@ impl Runtime {
             .map_err(|e| anyhow::anyhow!("cannot set up the tools: {}", e.message()))?;
         let skills = self.extensions.active_skills(state);
         self.extensions.register(&mut tools, &skills);
+        register_sound(&mut tools, self.sounds.fetcher.clone(), voice.clone());
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
         }
@@ -156,7 +162,10 @@ impl Runtime {
         // The persona applies even with memory off; the prompt reads
         // `[memory] enabled` itself.
         let agent = Agent::new(Arc::new(tools), options)
-            .with_section(Arc::new(ExpressivePrompt::new(self.store.clone())))
+            .with_section(Arc::new(ExpressivePrompt::new(
+                self.store.clone(),
+                self.sounds.bank.clone(),
+            )))
             .with_model_limits(Arc::new(limits))
             .with_turn_context(Arc::new(MemoryPrompt::new(memory)))
             .with_turn_context(shared);

@@ -154,11 +154,15 @@ chat_idle_minutes = 3
 barge_in_scope = "anyone"
 barge_in_ms = 300
 # The agent may color spoken replies with tags such as [радостно], [whisper],
-# [пауза 400] and, with expressive_sounds, [звук:смех] (docs/voice.md).
+# [пауза 400] and, with expressive_sounds, soundpad sounds such as
+# [звук:бадум-тсс] (docs/voice.md).
 expressive = true
 expressive_sounds = true
-# WAV files replacing sound effects by English name (laugh.wav, fanfare.wav).
-# sounds_dir = "sounds"
+# The soundpad folder (docs/soundpad.md); `sintra sounds seed` downloads a
+# starter pack. Default: ~/.local/share/sintra/sounds.
+# soundpad_dir = "sounds"
+# Longest a soundpad sound plays, 1-30 seconds.
+# soundpad_max_seconds = 10
 
 # Local speech: sintra-speech runs VAD, recognition and synthesis on this machine
 # (see docs/speech.md). Get the models with `sintra-speech models download`.

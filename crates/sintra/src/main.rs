@@ -6,6 +6,7 @@ mod legacy_owner;
 mod model_limits;
 mod runtime;
 mod scheduler;
+mod soundpad;
 mod watch;
 
 use clap::Parser;

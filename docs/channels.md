@@ -233,6 +233,8 @@ The adapter registers these commands next to the chat menu:
 | `/pause`, `/resume`, `/skip`, `/stopmusic` | Transport; `/stopmusic` clears the queue (`/stop` stays "stop the answer") |
 | `/np`, `/queue` | What is playing, the queue |
 | `/volume <level>` | `40`, `+10`, `-10`, `mute`, `unmute`; capped by `voice.volume_ceiling` |
+| `/sound <name>` | Play a [soundpad](soundpad.md) sound over whatever is playing; joins your channel if needed |
+| `/sounds` | List the soundpad |
 
 The same commands typed as messages (`/play джаз`) work in any text channel
 or direct message: Sintra finds the voice channel you sit in. They run at

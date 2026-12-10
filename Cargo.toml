@@ -29,6 +29,7 @@ sintra-host = { path = "crates/sintra-host" }
 sintra-scheduler = { path = "crates/sintra-scheduler" }
 sintra-mcp = { path = "crates/sintra-mcp" }
 sintra-skills = { path = "crates/sintra-skills" }
+sintra-soundpad = { path = "crates/sintra-soundpad" }
 
 # Used now
 anyhow = "1.0.105"
@@ -69,6 +70,8 @@ serenity = { version = "0.12.5", default-features = false, features = ["client",
 songbird = { version = "0.6.1", features = ["receive", "builtin-queue"] }
 # Folds Cyrillic and Latin titles to ASCII for matching search results.
 deunicode = "1.6.2"
+# Typo-tolerant matching of soundpad names.
+strsim = "0.11.1"
 # Decodes entities in the Spotify page metadata that links resolve through.
 html-escape = "0.3.1"
 # Same major as songbird's resampler, so one copy is compiled.

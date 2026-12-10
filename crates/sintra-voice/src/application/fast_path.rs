@@ -172,4 +172,19 @@ mod tests {
         assert_eq!(parse("what's playing"), Some(FastIntent::NowPlaying));
         assert_eq!(parse("Синтра, какая завтра погода?"), None);
     }
+
+    /// «Звук X» plays a soundpad sound; volume phrases with «звук» and a
+    /// bare «включи звук» keep their old meaning.
+    #[test]
+    fn sound_phrases_name_a_soundpad_sound() {
+        let sound = |name: &str| Some(FastIntent::Sound(name.to_owned()));
+        assert_eq!(parse("Синтра, звук бадум-тсс"), sound("бадум-тсс"));
+        assert_eq!(
+            parse("сыграй звук грустный тромбон"),
+            sound("грустный тромбон")
+        );
+        assert_eq!(parse("Sintra, play sound bruh"), sound("bruh"));
+        assert_eq!(parse("включи звук"), vol(VolumeChange::Unmute));
+        assert_eq!(parse("звук погромче"), vol(VolumeChange::Step(10)));
+    }
 }

@@ -6,7 +6,7 @@ use super::speech;
 use super::voice_test::{ready_engine, write_wav};
 use sintra_config::Config;
 use sintra_shared::Locale;
-use sintra_voice::{Audition, Cue, VoiceTrial};
+use sintra_voice::{Audition, Cue, SoundBank, VoiceTrial};
 use std::path::{Path, PathBuf};
 
 /// Renders `text`, prints each cue with its length and peak, and writes
@@ -33,7 +33,7 @@ async fn render(
 ) -> anyhow::Result<()> {
     let engine = ready_engine(&config, config_path).await?;
     let trial = VoiceTrial::new(engine, speech::router(&config));
-    let sounds = speech::sounds(&config, config_path);
+    let sounds = SoundBank::with_soundpad(crate::soundpad::soundpad(&config, config_path));
     let audition = Audition::new(&trial, &sounds, config.speech.tts_speed());
     let rendered = audition
         .render(text, locale)
@@ -45,7 +45,7 @@ async fn render(
                 "say \"{text}\" (gain {:+.1} dB, speed x{:.2})",
                 prosody.gain_db, prosody.speed,
             ),
-            Cue::Sound(sound) => format!("sound {}", sound.key()),
+            Cue::Sound(name) => format!("sound {name}"),
             Cue::Pause(_) => "pause".to_owned(),
         };
         println!(

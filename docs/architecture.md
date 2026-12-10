@@ -63,6 +63,7 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-speech-protocol` | Messages and socket framing between `sintra` and `sintra-speech` |
 | `sintra-speech` | Speech binary: Silero VAD, streaming zipformer STT, Piper TTS (sherpa-onnx), model downloads, the optional final pass through a `FinalRecognizer` ([speech.md](speech.md)) |
 | `sintra-riva` | NVIDIA Riva ASR gRPC client (tonic, vendored protos) for NVIDIA's hosted Whisper or a LAN Riva server (ADR 0009) |
+| `sintra-soundpad` | The soundpad: `soundpad.toml` index, RU/EN name matching, loudness and length cap, ffmpeg decoding, MyInstants, Freesound and yt-dlp sources behind injected ports ([soundpad.md](soundpad.md)) |
 | `sintra` | Composition root and CLI |
 
 Dependencies point inward: adapters depend on ports, ports depend on the shared

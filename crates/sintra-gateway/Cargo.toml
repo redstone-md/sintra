@@ -23,12 +23,13 @@ sintra-scheduler.workspace = true
 jiff.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true
+sintra-soundpad.workspace = true
 axum.workspace = true
 serde.workspace = true
 subtle.workspace = true
 thiserror.workspace = true
 tempfile.workspace = true
-tokio = { workspace = true, features = ["net", "process", "signal", "sync", "time"] }
+tokio = { workspace = true, features = ["fs", "net", "process", "signal", "sync", "time"] }
 tower-http.workspace = true
 tracing.workspace = true
 

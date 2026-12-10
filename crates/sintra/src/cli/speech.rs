@@ -6,7 +6,7 @@ use sintra_voice::domain::speech::Endpoint;
 use sintra_voice::domain::speech::catalog::{self, ModelKind};
 use sintra_voice::{
     Addressing, BargeInScope, ConversationPolicy, FastPath, FollowUpScope, ListenModes,
-    SocketSpeech, SoundBank, SpeechCommand, SpeechDefaults, VoiceRouter,
+    SocketSpeech, SpeechCommand, SpeechDefaults, VoiceRouter,
 };
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -55,15 +55,6 @@ pub fn binary(config: &Config, config_path: &Path) -> PathBuf {
 fn beside_self() -> Option<PathBuf> {
     let path = std::env::current_exe().ok()?.parent()?.join(ENGINE);
     path.is_file().then_some(path)
-}
-
-/// Sound effects for expressive replies: synthesized, with the files in
-/// `[voice] sounds_dir` replacing them by name.
-pub fn sounds(config: &Config, config_path: &Path) -> SoundBank {
-    match config.voice.sounds_path(config_path) {
-        Some(dir) => SoundBank::with_dir(&dir),
-        None => SoundBank::synthesized(),
-    }
 }
 
 /// What voice choices need from `[speech]`. Installed voices are checked in

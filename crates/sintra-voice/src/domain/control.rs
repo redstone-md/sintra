@@ -41,6 +41,15 @@ pub enum VoiceCommand {
     },
     /// List the voices of the requester's language.
     Voices,
+    /// Play a soundpad sound or a tone by name.
+    Sound {
+        /// The name as said or typed; matched loosely.
+        name: String,
+        /// Over whatever is playing or being said, instead of after it.
+        over: bool,
+    },
+    /// List the soundpad.
+    Sounds,
 }
 
 impl From<FastIntent> for VoiceCommand {
@@ -57,6 +66,7 @@ impl From<FastIntent> for VoiceCommand {
                 change,
                 room: false,
             },
+            FastIntent::Sound(name) => Self::Sound { name, over: true },
         }
     }
 }
@@ -77,6 +87,8 @@ impl VoiceCommand {
             Self::Voice { room: false, .. } => "voice.set_voice",
             Self::Voice { room: true, .. } => "voice.set_room_voice",
             Self::Voices => "voice.list_voices",
+            Self::Sound { .. } => "sound.play",
+            Self::Sounds => "sound.list",
         }
     }
 
@@ -95,6 +107,11 @@ impl VoiceCommand {
             "np" => Self::NowPlaying,
             "queue" => Self::Queue,
             "volume" => Self::Volume(volume(argument?)?),
+            "sound" => Self::Sound {
+                name: argument?.to_owned(),
+                over: true,
+            },
+            "sounds" => Self::Sounds,
             "voice" => match argument {
                 None => Self::Voices,
                 Some(argument) => Self::Voice {

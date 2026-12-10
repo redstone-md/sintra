@@ -143,6 +143,10 @@ impl VoiceControl for VoiceHub {
                 check_alone(&live, user, &command, locale)?;
                 return Ok(self.preferences().list(locale));
             }
+            VoiceCommand::Sounds => {
+                check_alone(&live, user, &command, locale)?;
+                return Ok(VoiceReport::Sounds(self.sounds().names()));
+            }
             _ => {}
         }
         // Every command acts on the caller's own voice channel, so its
@@ -160,13 +164,13 @@ impl VoiceControl for VoiceHub {
                 self.leave(room.guild).await;
                 Ok(VoiceReport::Left)
             }
-            VoiceCommand::Play(query) => {
+            command @ (VoiceCommand::Play(_) | VoiceCommand::Sound { .. }) => {
                 let room = match self.room_for(&live, user).await {
                     Some(room) => room,
                     None => self.join(here.0, here.1).await?,
                 };
                 let requester = requester(origin, user, locale, &room);
-                room.execute(VoiceCommand::Play(query), requester).await
+                room.execute(command, requester).await
             }
             other => {
                 let room = self.room_for(&live, user).await.ok_or_else(not_joined)?;

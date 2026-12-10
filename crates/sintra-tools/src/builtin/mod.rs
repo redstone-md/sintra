@@ -8,6 +8,7 @@ mod everyday;
 mod memory;
 mod notes;
 mod schedule;
+mod sound;
 mod time;
 mod voice;
 mod voice_choice;
@@ -21,9 +22,11 @@ use std::sync::Arc;
 pub use everyday::{Everyday, register_everyday};
 pub use memory::register_memory;
 pub use schedule::register_schedule;
+pub use sound::register_sound;
 pub use time::TimeNow;
 pub use voice::register_voice;
 pub use watch::{PageReader, register_watch};
+pub use web::guarded_downloader;
 
 /// Registers every built-in tool that needs no configuration.
 pub fn register_builtin(registry: &mut ToolRegistry) {

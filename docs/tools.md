@@ -23,6 +23,7 @@ Settings: [`[tools]` in configuration.md](configuration.md#tools) or the
 | `notes` | `note.add`, `note.list`, `note.delete` | same as the name | act (`note.list`: read) | nobody: `sintra.db` |
 | `notes` | `list.add`, `list.show`, `list.remove`, `list.clear` | same as the name | act (`list.show`: read) | nobody: `sintra.db` |
 | `clock` | `time.world` | `time.world` | read | Open-Meteo geocoding |
+| `sound` | `sound.play`, `sound.list`, `sound.search`, `sound.fetch` | same as the name | act (`list`, `search`: read) | MyInstants, Freesound, the link's site |
 | `[memory]` | `memory.remember`, `memory.recall`, `memory.forget`, `memory.list`, `profile.set` | same as the name | act (`recall`, `list`: read) | nobody: `sintra.db` |
 
 `time.now` (the asker's profile time zone, else the local time, or a named
@@ -187,3 +188,21 @@ decide who may use the tools at all.
 name in any language (or an IANA zone such as `America/New_York`) and how
 many hours it is ahead of or behind the host's zone. Names go through the
 Open-Meteo geocoding API, which returns the zone.
+
+## Soundpad
+
+Tools over the [soundpad](soundpad.md):
+
+- `sound.play {"name", "over"}` plays a sound in the asker's voice room,
+  over speech and music (`over`, the default) or after the reply. Only in
+  voice rooms.
+- `sound.list` lists names and aliases.
+- `sound.search {"query", "internet"}` returns local matches and, unless
+  `internet` is false, MyInstants and Freesound results.
+- `sound.fetch {"query" | "url", "name", "aliases", "start_seconds"}`
+  downloads the best match or a link into the soundpad, then `sound.play`
+  can play it.
+
+Search and fetch results come from the internet and reach the model inside
+`<untrusted>` tags. The example `acl.toml` gives members `sound.play`,
+`sound.list` and `sound.search`; `sound.fetch` stays with the owner.

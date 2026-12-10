@@ -79,6 +79,8 @@ pub enum FastIntent {
     Volume(VolumeChange),
     /// Change Sintra's own voice or speaking rate.
     Voice(VoiceChange),
+    /// Play a soundpad sound: «звук бадум-тсс».
+    Sound(String),
 }
 
 #[cfg(test)]

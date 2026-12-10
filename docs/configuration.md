@@ -24,6 +24,7 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | `NVIDIA_API_KEY` | — | Also the key of cloud final transcripts when `[speech] final_recognizer = "nvidia"`; read by `sintra-speech` at start ([`[speech]`](#speech)) |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
 | `BRAVE_API_KEY*`, `TAVILY_API_KEY*` | — | Web search keys named in [`[tools.web]`](#toolsweb); win over the secrets file |
+| `FREESOUND_API_KEY` | — | Free [Freesound](https://freesound.org/apiv2/apply) API key for soundpad searches ([soundpad.md](soundpad.md#from-the-internet)); wins over the secrets file |
 | `GITHUB_TOKEN` | — | Optional, for `sintra skills install`: higher GitHub API limits and private repositories ([skills.md](skills.md)) |
 | `XDG_DATA_HOME` | `~/.local/share` | Installed skills go to `$XDG_DATA_HOME/sintra/skills` |
 | Names in `${...}` of `[[mcp.servers]]` | — | Secrets of MCP servers ([mcp.md](mcp.md)); win over the secrets file |
@@ -154,8 +155,9 @@ Key values are read from the environment first, then from
 | `barge_in_scope` | `"anyone"` | Whose voice over a reply stops it: `anyone` listed or only the person `answered`. Read at start |
 | `barge_in_ms` | `300` | How long someone must be loud over a reply before one recognized word stops it (two words always do), 100 to 2000. Read at start |
 | `expressive` | `true` | Teach the agent tags for mood, volume, pace and pauses in spoken replies, such as `[радостно]` or `[whisper]` ([voice.md](voice.md#expressive-speech)). Voice rooms always read the tags, so they are never spoken; text replies have them removed. Applies from the next turn |
-| `expressive_sounds` | `true` | Also teach the sound effect tags (`[звук:смех]`, `[sound:fanfare]`). Applies from the next turn |
-| `sounds_dir` | unset | Directory of WAV files that replace sound effects by English name (`laugh.wav`), relative to the configuration file. Not editable from the dashboard. Read at start |
+| `expressive_sounds` | `true` | Also teach the sound tags (`[звук:бадум-тсс]`, `[sound:ding]`) and list up to 40 soundpad names in the prompt. Applies from the next turn |
+| `soundpad_dir` | `$XDG_DATA_HOME/sintra/sounds`, else `~/.local/share/sintra/sounds` | The [soundpad](soundpad.md) folder; relative paths are beside the config. The old key `sounds_dir` is read as this one. Not editable from the dashboard. Read at start |
+| `soundpad_max_seconds` | `10` | Longest a soundpad sound plays, 1 to 30; longer ones are cut with a fade. Not editable from the dashboard. Read at start |
 
 ## `[speech]`
 

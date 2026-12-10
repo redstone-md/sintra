@@ -10,6 +10,7 @@ mod music;
 mod pipe;
 mod receive;
 mod requests;
+mod sounds;
 mod speakers;
 mod speech_queue;
 mod stream;
@@ -161,6 +162,8 @@ impl Room {
                 | VoiceCommand::Leave
                 | VoiceCommand::Voice { .. }
                 | VoiceCommand::Voices
+                | VoiceCommand::Sound { .. }
+                | VoiceCommand::Sounds
         );
         let report = match command {
             VoiceCommand::Play(query) => self.play(query, requester).await,
@@ -177,6 +180,8 @@ impl Room {
                 self.change_voice(&change, room, &requester).await
             }
             VoiceCommand::Voices => Ok(self.settings.preferences.list(requester.locale)),
+            VoiceCommand::Sound { name, over } => Ok(self.play_sound(&name, over).await),
+            VoiceCommand::Sounds => Ok(VoiceReport::Sounds(self.settings.sounds.names())),
         };
         if changes {
             self.remember().await;

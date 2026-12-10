@@ -1,7 +1,7 @@
 //! The tag vocabulary: what the text inside square brackets may say.
 
 use super::prosody::{Mood, Tempo, Volume};
-use super::sound::Sound;
+use super::tone::Tone;
 use crate::domain::normalize::normalize;
 use std::time::Duration;
 
@@ -14,7 +14,7 @@ const SOUND_WORDS: [&str; 2] = ["звук", "sound"];
 const PAUSE_WORDS: [&str; 2] = ["пауза", "pause"];
 
 /// What one tag asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tag {
     /// Change the mood from here on.
     Mood(Mood),
@@ -26,8 +26,9 @@ pub enum Tag {
     Reset,
     /// Silence.
     Pause(Duration),
-    /// A sound effect.
-    Sound(Sound),
+    /// A sound by name: a soundpad sound or a built-in tone, looked up
+    /// when it plays.
+    Sound(String),
     /// A sound or pause tag whose value is not understood: dropped.
     Unknown,
 }
@@ -89,7 +90,12 @@ impl Tag {
         let text = normalize(body);
         let (head, rest) = text.split_once(' ').unwrap_or((&text, ""));
         if SOUND_WORDS.contains(&head) {
-            return Some(Sound::named(rest).map_or(Self::Unknown, Self::Sound));
+            let name = rest.trim();
+            return Some(if name.is_empty() {
+                Self::Unknown
+            } else {
+                Self::Sound(name.to_owned())
+            });
         }
         if PAUSE_WORDS.contains(&head) {
             // Read from the raw text: normalizing would split "1.5" in two.
@@ -104,8 +110,8 @@ impl Tag {
                 .chain(w.en)
                 .any(|alias| normalize(alias) == text)
         });
-        word.map(|w| w.tag)
-            .or_else(|| Sound::named(&text).map(Self::Sound))
+        word.map(|w| w.tag.clone())
+            .or_else(|| Tone::named(&text).map(|tone| Self::Sound(tone.key().to_owned())))
     }
 
     /// A pause of "400", "400 мс" or "1.5 s"; nothing gives the default.
@@ -132,7 +138,6 @@ impl Tag {
 mod tests {
     use super::{DEFAULT_PAUSE, Tag};
     use crate::domain::expressive::prosody::{Mood, Volume};
-    use crate::domain::expressive::sound::Sound;
     use std::time::Duration;
 
     /// Russian and English spellings, ё or е, any case and the bracket
@@ -142,12 +147,15 @@ mod tests {
         assert_eq!(Tag::parse("Шепотом"), Some(Tag::Volume(Volume::Whisper)));
         assert_eq!(Tag::parse("whisper"), Some(Tag::Volume(Volume::Whisper)));
         assert_eq!(Tag::parse("удивлённо"), Some(Tag::Mood(Mood::Surprised)));
-        assert_eq!(Tag::parse("звук:смех"), Some(Tag::Sound(Sound::Laugh)));
+        let sound = |name: &str| Some(Tag::Sound(name.to_owned()));
+        assert_eq!(Tag::parse("звук:смех"), sound("смех"));
+        assert_eq!(Tag::parse("sound: drum roll"), sound("drum roll"));
+        assert_eq!(Tag::parse("дзынь"), sound("ding"));
         assert_eq!(
-            Tag::parse("sound: drum roll"),
-            Some(Tag::Sound(Sound::Drumroll))
+            Tag::parse("бадум-тсс"),
+            None,
+            "soundpad names need the sound word"
         );
-        assert_eq!(Tag::parse("фанфары"), Some(Tag::Sound(Sound::Fanfare)));
         assert_eq!(
             Tag::parse("пауза 800"),
             Some(Tag::Pause(Duration::from_millis(800)))
@@ -161,7 +169,7 @@ mod tests {
             Tag::parse("пауза 99999"),
             Some(Tag::Pause(Duration::from_secs(3)))
         );
-        assert_eq!(Tag::parse("звук:мяу"), Some(Tag::Unknown));
+        assert_eq!(Tag::parse("звук:"), Some(Tag::Unknown));
         assert_eq!(Tag::parse("Alex"), None);
     }
 }

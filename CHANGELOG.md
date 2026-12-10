@@ -7,6 +7,22 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Soundpad ([docs/soundpad.md](docs/soundpad.md)): Sintra's own folder of
+  meme sounds with an index of names, Russian and English aliases, tags,
+  source, licence and loudness (`soundpad.toml`). Sounds are decoded by
+  ffmpeg, brought to one loudness under speech and cut at
+  `[voice] soundpad_max_seconds`. `[звук:NAME]` in a reply, the tools
+  `sound.play`, `sound.list`, `sound.search`, `sound.fetch`, Discord
+  `/sound <name>` and `/sounds`, and the voice phrase «Синтра, звук
+  бадум-тсс» play them; names match across languages, transliteration and
+  typos. New crate `sintra-soundpad`.
+- Sounds from the internet: MyInstants search and pages, Freesound API v2
+  with `FREESOUND_API_KEY` (CC licence and author stored), direct audio
+  links and video clips through yt-dlp, all through `web.fetch`'s guarded
+  client with size and time limits. `sintra sounds list|search|fetch|seed`;
+  `seed` downloads a 14-sound starter pack on request, none ship with Sintra.
+- `/api/v1/sounds` endpoints to list, search, fetch, seed, upload, rename
+  and remove soundpad sounds and to read their audio.
 - Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself
   with `watch.create`, `watch.list` and `watch.cancel`. A watch polls a public
   address (JSON pointer, CSS selector, regex or the whole text, optional
@@ -41,7 +57,12 @@ follow [Semantic Versioning](https://semver.org/).
   and loudness, no longer pitch. Pitch was shifted by replaying the audio
   faster or slower, which moved the formants (a chipmunk or robot voice);
   `[шёпотом]` replaced the voice with filtered noise and is now the same
-  voice, quieter and slower.
+  voice, quieter and slower. A 150 ms breath separates a change of voice.
+- The synthesized laugh, sigh, fanfare and drumroll are gone; those names
+  now come from the soundpad. Six synthesized tones stay.
+- `[voice] sounds_dir` is now `soundpad_dir` (the old key still works) and
+  defaults to `~/.local/share/sintra/sounds`; its files are matched by the
+  soundpad index instead of by English effect name.
 
 ### Fixed
 - Voice: an expressive reply (a mood tag that shifts pitch) no longer

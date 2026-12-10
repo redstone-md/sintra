@@ -3,7 +3,8 @@
 //! Serves a token-protected JSON API under `/api/v1` and, optionally, the built
 //! web dashboard. The API reads and saves the configuration, stores provider
 //! keys, signs a ChatGPT account in, manages MCP servers and skills, lists
-//! provider presets and models, lists and cancels scheduled jobs, edits what the assistant remembers about each person, runs phrases
+//! provider presets and models, lists and cancels scheduled jobs, manages the
+//! soundpad, edits what the assistant remembers about each person, runs phrases
 //! through the voice interpreter, and lists, downloads and previews the speech
 //! voices; it never returns secret values.
 
@@ -25,6 +26,7 @@ pub use application::recognition::RecognitionService;
 pub use application::schedule::ScheduleService;
 pub use application::secrets::SecretService;
 pub use application::skills::SkillService;
+pub use application::sounds::SoundService;
 pub use application::status::StatusService;
 pub use application::voices::VoiceService;
 pub use application::watch::WatchService;

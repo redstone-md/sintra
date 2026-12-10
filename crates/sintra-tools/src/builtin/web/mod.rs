@@ -1,6 +1,7 @@
 //! The web group: `web.search`, `web.fetch` and `http.request`, and the
-//! guarded client watches read through.
+//! guarded client watches and soundpad downloads go through.
 
+mod download;
 mod extract;
 mod fetch_tool;
 mod fetcher;
@@ -10,6 +11,7 @@ mod resolver;
 mod search;
 mod search_tool;
 
+pub use download::guarded_downloader;
 pub(crate) use extract::{readable_html, squeeze};
 pub(crate) use fetch_tool::WebFetch;
 pub(crate) use fetcher::{Fetcher, Kind, Page, Request};

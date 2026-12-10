@@ -32,7 +32,8 @@ accounts = ["telegram:555000111"]
 # (message.send to another person or chat); `*` covers all of them.
 # `watch.*` (pages Sintra watches to speak up on a change) and `http.request`
 # (an API call with any method and body) are not covered by `web.*`: only the
-# owner has them unless a rule names them.
+# owner has them unless a rule names them. `sound.fetch` saves internet
+# downloads to the soundpad, so the member rule below leaves it out.
 [[rules]]
 roles = ["owner"]
 allow = ["*"]
@@ -42,6 +43,7 @@ roles = ["member"]
 allow = [
   "time.*", "music.*", "voice.*", "weather.*", "calc", "currency.*", "web.*", "note.*", "list.*",
   "timer.*", "alarm.*", "reminder.*", "message.send",
+  "sound.play", "sound.list", "sound.search",
   # Each person reaches only their own memory and profile.
   "memory.*", "profile.set",
 ]

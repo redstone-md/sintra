@@ -152,6 +152,14 @@ impl Grammar for LexiconGrammar {
         {
             return Some(intent);
         }
+        if let Some(name) = lx
+            .sound
+            .iter()
+            .find_map(|phrase| after_prefix(&text, phrase))
+            .filter(|name| !name.is_empty() && self.volume(&text).is_none())
+        {
+            return Some(FastIntent::Sound(name.to_owned()));
+        }
         // A play verb wins unless only volume words follow it ("включи погромче"),
         // so titles such as "louder than words" are not read as volume.
         if let Some(rest) = lx.play.iter().find_map(|verb| after_prefix(&text, verb)) {

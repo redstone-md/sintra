@@ -73,6 +73,12 @@ impl From<GatewayError> for ApiError {
                 _ => StatusCode::INTERNAL_SERVER_ERROR,
             },
             GatewayError::Skill(ref skill) => skill_status(skill),
+            GatewayError::Sound(ref sound) => match sound.kind() {
+                ErrorKind::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+                ErrorKind::NotFound => StatusCode::NOT_FOUND,
+                ErrorKind::Unavailable => StatusCode::BAD_GATEWAY,
+                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            },
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }

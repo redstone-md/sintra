@@ -62,6 +62,19 @@ pub const VOICE_MENU: &[MenuCommand] = &[
             ),
         }),
     },
+    MenuCommand {
+        name: "sound",
+        description: text(
+            "Play a soundpad sound in your voice channel",
+            "Сыграть звук из саундпада в голосовом канале",
+        ),
+        argument: Some(MenuArgument {
+            name: "name",
+            required: true,
+            description: text("The sound's name", "Название звука"),
+        }),
+    },
+    none("sounds", "List the soundpad", "Список звуков саундпада"),
 ];
 
 #[cfg(test)]

@@ -5156,6 +5156,7 @@ dependencies = [
  "sintra-scheduler",
  "sintra-shared",
  "sintra-skills",
+ "sintra-soundpad",
  "sintra-tools",
  "sintra-voice",
  "tokio",
@@ -5258,6 +5259,7 @@ dependencies = [
  "sintra-scheduler",
  "sintra-shared",
  "sintra-skills",
+ "sintra-soundpad",
  "sintra-tools",
  "sintra-voice",
  "subtle",
@@ -5446,6 +5448,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "sintra-soundpad"
+version = "0.2.0"
+dependencies = [
+ "async-trait",
+ "deunicode",
+ "dom_query",
+ "jiff 1.1.1",
+ "serde",
+ "serde_json",
+ "sintra-shared",
+ "strsim 0.11.1",
+ "tempfile",
+ "tokio",
+ "toml",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "sintra-speech"
 version = "0.2.0"
 dependencies = [
@@ -5505,6 +5526,7 @@ dependencies = [
  "sintra-memory",
  "sintra-scheduler",
  "sintra-shared",
+ "sintra-soundpad",
  "sintra-voice",
  "tempfile",
  "tokio",
@@ -5520,12 +5542,12 @@ dependencies = [
  "async-trait",
  "biquad",
  "fastrand",
- "hound",
  "rubato",
  "serde",
  "serde_json",
  "sintra-media",
  "sintra-shared",
+ "sintra-soundpad",
  "sintra-speech-protocol",
  "tempfile",
  "tokio",

@@ -1,6 +1,5 @@
-use super::{Cue, Markup, strip};
+use super::{BREATH, Cue, Markup, strip};
 use crate::domain::expressive::prosody::{Mood, Prosody, Voicing, Volume};
-use crate::domain::expressive::sound::Sound;
 use std::time::Duration;
 
 fn say(text: &str, voicing: Voicing) -> Cue {
@@ -18,7 +17,8 @@ fn mood(mood: Mood) -> Voicing {
 }
 
 /// Tags become cues and are never left in the text to synthesize; unknown
-/// tags disappear without a trace.
+/// tags disappear without a trace, and a change of voice mid-sentence
+/// gets a breath.
 #[test]
 fn tags_become_cues_and_unknown_ones_vanish() {
     let mut markup = Markup::default();
@@ -33,9 +33,10 @@ fn tags_become_cues_and_unknown_ones_vanish() {
         cues,
         [
             say("Получилось!", mood(Mood::Happy)),
-            Cue::Sound(Sound::Fanfare),
+            Cue::Sound("фанфары".to_owned()),
             Cue::Pause(Duration::from_millis(300)),
             say("Ну и", mood(Mood::Happy)),
+            Cue::Pause(BREATH),
             say("секрет.", whisper),
         ]
     );
@@ -58,7 +59,7 @@ fn mood_carries_over_clauses_until_reset() {
                 text: "Let's fix it.".to_owned(),
                 prosody: Prosody::NEUTRAL,
             },
-            Cue::Sound(Sound::Laugh),
+            Cue::Sound("laugh".to_owned()),
         ]
     );
 }

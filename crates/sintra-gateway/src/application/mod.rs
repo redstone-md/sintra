@@ -13,6 +13,7 @@ pub mod recognition;
 pub mod schedule;
 pub mod secrets;
 pub mod skills;
+pub mod sounds;
 pub mod status;
 pub mod voices;
 pub mod watch;

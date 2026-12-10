@@ -13,6 +13,9 @@ pub struct Lexicon {
     pub polite_lead: &'static [&'static str],
     /// Phrases that start a play request: "включи", "put on".
     pub play: &'static [&'static str],
+    /// Phrases before a soundpad sound's name: «звук», "play sound".
+    /// Longer phrases first, so «включи звук X» is not a music request.
+    pub sound: &'static [&'static str],
     /// Quantity words right after a play verb that are not part of the query:
     /// "play some jazz" searches for "jazz".
     pub play_filler: &'static [&'static str],

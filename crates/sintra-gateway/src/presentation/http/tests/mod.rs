@@ -5,13 +5,14 @@ mod chat;
 mod chatgpt;
 mod extensions;
 mod memory;
+mod sounds;
 mod voices;
 
 use crate::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
     GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
-    StatusService, TokenAuth, VoiceService, WatchService,
+    SoundService, StatusService, TokenAuth, VoiceService, WatchService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -139,13 +140,18 @@ impl Fixture {
                 WatchSettings::default(),
             ))),
             memory: MemoryAdminService::new(memory, directory),
-            mcp: McpService::new(store, mcp, secrets),
+            mcp: McpService::new(store, mcp, secrets.clone()),
             skills: SkillService::new(skills, installer, active),
+            sounds: SoundService::new(sound_fetcher(dir.path()), secrets),
         };
         Self {
             dir,
             gateway: Gateway::new(services, None),
         }
+    }
+
+    pub(super) fn router(&self) -> axum::Router {
+        self.gateway.router()
     }
 
     pub(super) async fn call(
@@ -173,6 +179,23 @@ impl Fixture {
             serde_json::from_slice(&bytes).unwrap_or(Value::Null),
         )
     }
+}
+
+/// A soundpad in `dir/sounds` with no internet sources.
+fn sound_fetcher(dir: &std::path::Path) -> Arc<sintra_soundpad::SoundFetcher> {
+    use sintra_soundpad::{FetchLimits, Ffmpeg, SoundFetcher, Soundpad, SoundpadSettings};
+    let settings = SoundpadSettings {
+        dir: dir.join("sounds"),
+        max_length: Duration::from_secs(10),
+    };
+    let pad = Arc::new(Soundpad::open(settings, Arc::new(Ffmpeg::default())));
+    let http = sintra_tools::guarded_downloader().unwrap();
+    Arc::new(SoundFetcher::new(
+        pad,
+        http,
+        Vec::new(),
+        FetchLimits::default(),
+    ))
 }
 
 /// The view without fields the PUT body does not take.

@@ -53,10 +53,14 @@ Works now:
   own, and the dashboard downloads, previews and sets the defaults
   ([docs/voice.md](docs/voice.md#choosing-a-voice)).
 - **Expressive speech:** the agent marks up spoken replies with mood,
-  volume, pauses and sound effects (`[радостно]`, `[whisper]`, `[пауза 400]`,
-  `[sound:laugh]`); the core turns them into pace, pitch, loudness, a whisper
-  and synthesized sounds, and `sintra voice-test --say` lets you hear them
+  volume, pauses and sounds (`[радостно]`, `[whisper]`, `[пауза 400]`,
+  `[звук:бадум-тсс]`); the core turns them into pace and loudness without
+  touching the pitch, and `sintra voice-test --say` lets you hear them
   ([docs/voice.md](docs/voice.md#expressive-speech)).
+- **Soundpad:** Sintra's own folder of meme sounds, played in voice rooms by
+  the agent, `/sound bruh` or «Синтра, звук бадум-тсс»; new ones come from
+  MyInstants, Freesound, a link or a file, levelled to the voice
+  ([docs/soundpad.md](docs/soundpad.md)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply
@@ -291,6 +295,7 @@ crates/
 ├── sintra-channels/         # channel port for Discord, Telegram, Slack, devices
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
+├── sintra-soundpad/         # meme sounds: index, matching, loudness, internet sources
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-memory/           # long-term facts and profiles per person
@@ -319,6 +324,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)
 - [Watches](docs/watch.md)
+- [Soundpad](docs/soundpad.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

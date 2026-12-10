@@ -17,8 +17,9 @@
 //! room chose, which every spoken reply resolves into a [`VoiceStyle`].
 //!
 //! Spoken replies may carry expressive tags (`[радостно]`, `[whisper]`,
-//! `[sound:laugh]`): the [`Markup`] reader turns them into [`Cue`]s, which
-//! [`shape`] and the [`SoundBank`] make audible; [`strip_markup`] removes
+//! `[sound:bruh]`): the [`Markup`] reader turns them into [`Cue`]s, which
+//! [`shape`] and the [`SoundBank`] (the soundpad, then synthesized tones)
+//! make audible; [`strip_markup`] removes
 //! them from text meant for a screen.
 //!
 //! [`VoiceMemory`] saves each room as a [`VoiceSnapshot`] so a restart can
@@ -45,7 +46,7 @@ pub use domain::conversation::{
     BargeInScope, Conversation, ConversationNotice, ConversationPolicy, FollowUpScope, is_speech,
 };
 pub use domain::expressive::{
-    Cue, Markup, Prosody, Sound, guide as expressive_guide, strip as strip_markup,
+    BREATH, Cue, Markup, Prosody, Tone, guide as expressive_guide, strip as strip_markup,
 };
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;

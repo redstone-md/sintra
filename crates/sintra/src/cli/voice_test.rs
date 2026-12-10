@@ -196,6 +196,8 @@ fn rehearse(intent: FastIntent, ceiling: u8) -> VoiceReport {
             VoiceChange::Reset => VoiceReport::VoiceReset,
         },
         VoiceCommand::Voices => VoiceReport::Voices(Vec::new()),
+        VoiceCommand::Sound { name, .. } => VoiceReport::SoundPlayed(name),
+        VoiceCommand::Sounds => VoiceReport::Sounds(Vec::new()),
     }
 }
 
