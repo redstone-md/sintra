@@ -46,9 +46,42 @@ impl Handler {
                 locale,
             )
             .await;
-        let Some(reply) = reply else {
-            return true;
+        if let Some(reply) = reply {
+            self.answer(message, reply).await;
+        }
+        true
+    }
+
+    /// Runs a play request typed in plain words ("Синтра, включи джаз") at
+    /// once, as speech would, so it never depends on the LLM. `text` is the
+    /// message already addressed to the assistant. False, and the message
+    /// goes to the agent, when it is no play request or the ACL refuses it.
+    pub(super) async fn voice_phrase(&self, message: &Message, text: &str) -> bool {
+        let Some(hub) = &self.voice else {
+            return false;
         };
+        let Some(query) = hub.typed_play(text) else {
+            return false;
+        };
+        let locale = self.locale_of(message.author.id, text);
+        let command = VoiceCommand::Play(query);
+        let Some(reply) = self
+            .run_voice(
+                hub,
+                message.author.id,
+                message.channel_id.get(),
+                command,
+                locale,
+            )
+            .await
+        else {
+            return false;
+        };
+        self.answer(message, reply).await;
+        true
+    }
+
+    async fn answer(&self, message: &Message, reply: String) {
         let sent = message
             .channel_id
             .send_message(
@@ -61,7 +94,6 @@ impl Handler {
         if let Err(error) = sent {
             tracing::warn!(channel = %self.channel, error = %domain_error(&error), "cannot answer a voice command");
         }
-        true
     }
 
     /// Runs a voice command picked from the menu; true when it was one.
@@ -78,7 +110,7 @@ impl Handler {
         let Some(command) = VoiceCommand::from_typed(name, argument) else {
             return true;
         };
-        // Searching and joining can take longer than Discord's three seconds.
+        // Joining can take longer than Discord's three seconds.
         if let Err(error) = interaction.defer(&self.http).await {
             tracing::warn!(channel = %self.channel, error = %domain_error(&error), "cannot defer a command");
             return true;
