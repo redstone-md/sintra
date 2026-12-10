@@ -1,5 +1,6 @@
 //! Runs agent turns and commands for messages from chat channels.
 
+mod quick;
 mod turn;
 
 use crate::application::commands::CommandService;

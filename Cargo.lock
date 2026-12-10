@@ -4666,14 +4666,17 @@ name = "sintra-host"
 version = "0.2.0"
 dependencies = [
  "async-trait",
+ "jiff 1.1.1",
  "serde",
  "sintra-agent",
  "sintra-channels",
  "sintra-config",
  "sintra-identity",
  "sintra-llm",
+ "sintra-scheduler",
  "sintra-shared",
  "sintra-tools",
+ "sintra-voice",
  "tempfile",
  "tokio",
  "tokio-util",

@@ -20,6 +20,9 @@ pub enum Command {
     Model(Option<String>),
     /// Reports version, uptime, providers and whether a turn runs here.
     Status,
+    /// Lists the sender's reminders, timers and alarms, or cancels the one
+    /// with the given number.
+    Reminders(Option<String>),
 }
 
 impl Command {
@@ -42,6 +45,7 @@ impl Command {
             "btw" => Self::Btw(argument.unwrap_or_default()),
             "model" => Self::Model(argument),
             "status" => Self::Status,
+            "reminders" => Self::Reminders(argument),
             _ => return None,
         };
         Some(command)

@@ -24,12 +24,15 @@ struct ScheduleTool {
     scheduler: Arc<Scheduler>,
 }
 
-fn requester(ctx: &ToolContext) -> Requester {
-    Requester {
-        principal: ctx.principal.clone(),
-        assurance: ctx.assurance,
-        audience: ctx.audience,
-        origin: ctx.origin.clone(),
+impl ToolContext {
+    /// The caller as the scheduler sees it.
+    pub fn requester(&self) -> Requester {
+        Requester {
+            principal: self.principal.clone(),
+            assurance: self.assurance,
+            audience: self.audience,
+            origin: self.origin.clone(),
+        }
     }
 }
 
@@ -138,7 +141,7 @@ impl Tool for ScheduleTool {
     }
 
     async fn call(&self, ctx: &ToolContext, args: Value) -> Result<ToolOutput, DomainError> {
-        let result = self.run(&requester(ctx), &args).await?;
+        let result = self.run(&ctx.requester(), &args).await?;
         Ok(ToolOutput {
             content: result.to_string(),
             tainted: false,

@@ -4,6 +4,7 @@ mod commands;
 mod host;
 mod queue;
 mod supervisor;
+mod timers;
 
 use async_trait::async_trait;
 use sintra_channels::{
