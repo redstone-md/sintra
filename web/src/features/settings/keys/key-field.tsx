@@ -19,12 +19,14 @@ type KeyFieldProps = {
   id?: string
   /** Wording: a provider's API key or a channel's bot token. */
   noun?: "keys" | "tokens"
+  /** Label instead of the noun's, such as the key's variable name. */
+  label?: string
 }
 
 const ENV_NAME = /^[A-Z][A-Z0-9_]{1,63}$/
 
 /** Write-only: the key goes straight to the secrets file and is never read back. */
-export function KeyField({ env, source, onStored, id = "provider-key", noun = "keys" }: KeyFieldProps) {
+export function KeyField({ env, source, onStored, id = "provider-key", noun = "keys", label }: KeyFieldProps) {
   const { t } = useTranslation()
   const client = useClient()
   const [value, setValue] = useState("")
@@ -49,7 +51,9 @@ export function KeyField({ env, source, onStored, id = "provider-key", noun = "k
   return (
     <Field data-invalid={error ? true : undefined}>
       <div className="flex items-center justify-between gap-2">
-        <FieldLabel htmlFor={id}>{t(`${noun}.label`)}</FieldLabel>
+        <FieldLabel htmlFor={id} className={label ? "font-mono text-xs" : undefined}>
+          {label ?? t(`${noun}.label`)}
+        </FieldLabel>
         <KeyStatus source={source} noun={noun} />
       </div>
       <InputGroup>

@@ -1,0 +1,51 @@
+{
+  "settings": {
+    "tabs": {
+      "tools": "Tools"
+    },
+    "tools": {
+      "title": "Everyday tools",
+      "description": "What Sintra can look up and keep for you. The model picks the tool; replies stay short for speech.",
+      "groups": {
+        "web": "Web search and pages",
+        "weather": "Weather",
+        "calc": "Calculator and currencies",
+        "notes": "Notes and lists",
+        "clock": "World clock"
+      },
+      "groupHints": {
+        "web": "web.search and web.fetch; private network addresses are refused",
+        "weather": "weather.now and weather.forecast through Open-Meteo, no key",
+        "calc": "calc with units, currency.convert at ECB and market rates",
+        "notes": "note.* and list.*, such as «добавь молоко в список покупок»; each person sees only their own",
+        "clock": "time.world: «сколько времени в Токио»"
+      },
+      "restartHint": "Switching a group on or off applies after a restart; the other settings apply to the next request.",
+      "location": "Home location",
+      "locationPlaceholder": "Moscow",
+      "locationHint": "Used when a weather question names no place, and as \"here\" for the world clock. Sent to Open-Meteo only with weather requests.",
+      "web": {
+        "title": "Web search",
+        "description": "Providers are tried in order; one that is not set up, fails or finds nothing hands over to the next.",
+        "order": "Providers",
+        "orderHint": "Switch a provider off to skip it. DuckDuckGo needs no key and suits as the last resort.",
+        "providers": {
+          "searxng": "SearXNG",
+          "brave": "Brave Search",
+          "tavily": "Tavily",
+          "duckduckgo": "DuckDuckGo"
+        },
+        "providerHints": {
+          "searxng": "Your own instance; needs its URL",
+          "brave": "API key, free tier available",
+          "tavily": "API key, free tier available",
+          "duckduckgo": "No key; reads the HTML results page"
+        },
+        "searxng": "SearXNG URL",
+        "searxngHint": "Base URL of an instance with the JSON format enabled in its settings.",
+        "keyNames": "Key names",
+        "keyNamesHint": "Comma-separated names starting with {{prefix}}. Several keys are used in turn; a rate-limited key hands over to the next."
+      }
+    }
+  }
+}

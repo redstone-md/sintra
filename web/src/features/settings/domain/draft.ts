@@ -15,6 +15,10 @@ export const CHATGPT_BASE_URL = "https://chatgpt.com/backend-api/codex"
 export const MAX_VOLUME = 150
 export const MAX_RESTORE_AGE_MINUTES = 7 * 24 * 60
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
+export const TOOL_GROUPS = ["web", "weather", "calc", "notes", "clock"] as const
+export const SEARCH_PROVIDERS = ["searxng", "brave", "tavily", "duckduckgo"] as const
+/** Search providers that need keys, with the field holding their key names. */
+export const KEYED_PROVIDERS = { brave: "brave_keys", tavily: "tavily_keys" } as const
 
 let nextUid = 1
 
@@ -64,6 +68,16 @@ export function toDraft(view: ConfigView): Draft {
       telegram: { enabled: view.channels.telegram.enabled },
       discord: { enabled: view.channels.discord.enabled },
     },
+    tools: {
+      groups: [...view.tools.groups],
+      web: {
+        ...view.tools.web,
+        search_providers: [...view.tools.web.search_providers],
+        brave_keys: [...view.tools.web.brave_keys],
+        tavily_keys: [...view.tools.web.tavily_keys],
+      },
+      weather: { ...view.tools.weather },
+    },
   }
 }
 
@@ -79,9 +93,23 @@ export function toProviderInput(p: DraftProvider): ProviderInput {
   }
 }
 
-/** The request body for `PUT /config`. */
+/** The request body for `PUT /config`; blank optional texts become `null`. */
 export function toInput(draft: Draft): ConfigInput {
-  return { ...draft, llm: { providers: draft.llm.providers.map(toProviderInput) } }
+  const { web, weather } = draft.tools
+  return {
+    ...draft,
+    llm: { providers: draft.llm.providers.map(toProviderInput) },
+    tools: {
+      ...draft.tools,
+      web: {
+        ...web,
+        searxng_url: web.searxng_url?.trim() || null,
+        brave_keys: web.brave_keys.filter(Boolean),
+        tavily_keys: web.tavily_keys.filter(Boolean),
+      },
+      weather: { default_location: weather.default_location?.trim() || null },
+    },
+  }
 }
 
 export function sameConfig(a: Draft, b: Draft): boolean {
@@ -95,6 +123,7 @@ export function keySourcesOf(view: ConfigView): KeySources {
   const sources: KeySources = {}
   for (const p of view.llm.providers) if (p.api_key_env) sources[p.api_key_env] = p.key_source
   for (const id of CHANNELS) sources[view.channels[id].token_name] = view.channels[id].token_source
+  Object.assign(sources, view.tools.key_sources)
   return sources
 }
 
