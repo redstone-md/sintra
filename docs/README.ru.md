@@ -15,4 +15,5 @@
 | [getting-started.md](getting-started.md) | Сборка, тесты, CLI, кросс-компиляция |
 | [channels.md](channels.md) | Telegram и Discord: токены ботов, группы и серверы, как узнать свой id |
 | [configuration.md](configuration.md) | `sintra.toml`, переменные окружения, `acl.toml` |
+| [parity/](parity/README.md) | Паритет функций с picoclaw: таблица и этапы P1–P9 (на английском) |
 | [adr/](adr/) | Архитектурные решения (ADR) |

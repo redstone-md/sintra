@@ -13,4 +13,5 @@
 | [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |
 | [channels.md](channels.md) | Telegram and Discord: bot tokens, groups and servers, finding your id |
 | [configuration.md](configuration.md) | `sintra.toml`, environment variables, `acl.toml` |
+| [parity/](parity/README.md) | Feature parity with picoclaw: matrix and phases P1–P9 |
 | [adr/](adr/) | Architecture decision records |

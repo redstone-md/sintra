@@ -7,6 +7,8 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Feature-parity plan against picoclaw in `docs/parity/`: a matrix of its
+  features with Sintra's status and decision, and phases P1–P9.
 - Cargo workspace with domain crates: shared kernel, identity, LLM, tools,
   channels, media, voice, config and the speech protocol.
 - Access policy from `acl.toml` with roles, capability globs, assurance levels,

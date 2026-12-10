@@ -173,6 +173,7 @@ web/                         # веб-панель (React, shadcn/ui), соби�
 - [Веб-панель](docs/dashboard.md)
 - [Начало работы](docs/getting-started.md)
 - [Каналы чата](docs/channels.md)
+- [Паритет функций с picoclaw](docs/parity/README.md)
 - [Конфигурация](docs/configuration.md)
 - [Решения (ADR)](docs/adr/)
 - [Список изменений](CHANGELOG.md)

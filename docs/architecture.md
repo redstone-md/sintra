@@ -271,4 +271,10 @@ Budget and measured model numbers: [voice.md](voice.md).
 | M4 | `sintra-speech` with local STT, TTS and wake word; Pi 4 profile |
 | M5 | Spotify plugin, smart speakers (ESPHome satellites) |
 
+M0 and M1 are done. The remaining milestones are folded into phases P1–P9 of the
+[picoclaw parity plan](parity/README.md): P1 text agent essentials, P2 ops and CLI,
+P3 MCP and skills (M2), P4 voice and music (M3, M4), P5 memory and persona,
+P6 workspace tools and sandbox, P7 sub-agents and routing, P8 more channels,
+P9 later items including M5.
+
 Decisions behind this design are in [adr/](adr/).

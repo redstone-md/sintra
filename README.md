@@ -171,6 +171,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Web dashboard](docs/dashboard.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
+- [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)
 - [Changelog](CHANGELOG.md)
