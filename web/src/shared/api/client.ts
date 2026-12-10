@@ -2,6 +2,14 @@ import { z } from "zod"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
+  chatgptStatusSchema,
+  devicePollSchema,
+  deviceStartSchema,
+  type ChatgptStatus,
+  type DevicePoll,
+  type DeviceStart,
+} from "@/shared/api/chatgpt-schema"
+import {
   configSchema,
   parseResultSchema,
   statusSchema,
@@ -93,6 +101,23 @@ export class GatewayClient {
       method: "POST",
       body: JSON.stringify(provider),
     })
+  }
+
+  chatgptStatus(): Promise<ChatgptStatus> {
+    return this.request("/api/v1/auth/chatgpt", chatgptStatusSchema)
+  }
+
+  /** Starts a device-code sign-in; the gateway keeps polling state. */
+  startChatgptLogin(): Promise<DeviceStart> {
+    return this.request("/api/v1/auth/chatgpt/device", deviceStartSchema, { method: "POST" })
+  }
+
+  pollChatgptLogin(): Promise<DevicePoll> {
+    return this.request("/api/v1/auth/chatgpt/device", devicePollSchema)
+  }
+
+  signOutChatgpt(): Promise<void> {
+    return this.request("/api/v1/auth/chatgpt", noContent, { method: "DELETE" })
   }
 
   parse(phrase: string): Promise<ParseResult> {

@@ -38,7 +38,7 @@ export const modelSchema = z.object({
 })
 
 export const modelListSchema = z.object({
-  source: z.enum(["models.dev", "none"]),
+  source: z.enum(["models.dev", "curated", "none"]),
   fetched_at: z.number().nullable(),
   models: z.array(modelSchema),
 })

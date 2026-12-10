@@ -184,7 +184,8 @@
     "kind": "Protocol",
     "kinds": {
       "openai-compatible": "OpenAI-compatible",
-      "anthropic": "Anthropic Messages"
+      "anthropic": "Anthropic Messages",
+      "chatgpt": "ChatGPT account (Codex)"
     },
     "baseUrl": "Base URL",
     "model": "Model",
