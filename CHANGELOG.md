@@ -7,6 +7,15 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- Tool calls that a provider returns as text (DeepSeek V3.2 DSML, DeepSeek V3
+  and Kimi special tokens, Hermes/Qwen `<tool_call>`) are run as tool calls
+  instead of being shown or spoken; streamed text is held back while it may
+  be markup. Unreadable markup is dropped and the model is asked once more
+  with a note that is never stored, so it no longer talks about a "DSML
+  error". A provider error naming DSML or a failed tool-call parse moves the
+  chain to the next provider. Replies and spoken clauses pass a last filter
+  for leftover special tokens
+  ([docs/agent.md](docs/agent.md#tool-calls-returned-as-text)).
 - Volume: a number is always percent («громкость 3» is 3 %, no longer read
   on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the
   level and never reaches 0 % (only mute does); a level above

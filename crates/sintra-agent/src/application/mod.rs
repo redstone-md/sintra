@@ -2,6 +2,7 @@
 
 pub mod agent;
 mod compaction;
+mod completion;
 mod prompt;
 pub mod sessions;
 mod tool_runner;

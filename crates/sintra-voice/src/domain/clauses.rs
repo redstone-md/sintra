@@ -1,6 +1,8 @@
 //! Splitting a reply into clauses, so synthesis of the first one starts
 //! while the model is still writing the rest.
 
+use sintra_shared::MarkupScanner;
+
 /// Clauses shorter than this are joined to the next, so synthesis is not
 /// started for a lone "Ok.".
 const MIN_CLAUSE: usize = 24;
@@ -47,7 +49,9 @@ impl ClauseSplitter {
 
     fn take(&mut self) -> String {
         self.at_end = false;
-        let clause = self.current.trim().to_owned();
+        // The LLM chain already holds tool-call markup back; this is the
+        // last filter before a speech synthesizer would read tags aloud.
+        let clause = MarkupScanner::strip(&self.current).trim().to_owned();
         self.current.clear();
         clause
     }
@@ -76,6 +80,7 @@ mod tests {
             ]
         );
         assert!(clauses("  ").is_empty());
+        assert_eq!(clauses("Готово.<｜end▁of▁sentence｜>"), ["Готово."]);
     }
 
     /// The first clause goes to synthesis while the model still writes.

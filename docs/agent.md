@@ -35,6 +35,36 @@ whole; one that rejects it (400 or 422) is asked again without streaming.
 `ProviderChain::stream` falls back to the next provider only before the first
 text delta, because the caller has already shown that text.
 
+### Tool calls returned as text
+
+Some OpenAI-compatible servers do not parse a model's native tool-call
+markup and return it as plain `content`. The chain repairs every completion,
+whichever provider answered (`sintra-llm` `domain/leaked`):
+
+| Format | Example |
+|---|---|
+| DeepSeek V3.2 DSML | `<｜DSML｜function_calls><｜DSML｜invoke name="…"><｜DSML｜parameter name="…" string="true">…` |
+| DeepSeek V3 / V3.1 special tokens | `<｜tool▁calls▁begin｜><｜tool▁call▁begin｜>function<｜tool▁sep｜>name` + fenced JSON |
+| Kimi K2 special tokens | `<\|tool_calls_section_begin\|><\|tool_call_begin\|>functions.name:0<\|tool_call_argument_begin\|>{…}` |
+| Hermes, Qwen | `<tool_call>{"name": …, "arguments": …}</tool_call>` |
+
+Both bar spellings (`｜` and `|`) are matched. A readable block becomes a
+tool call with a fresh id and runs as usual; DSML parameters with
+`string="true"` are taken as text, the others as JSON. The markup is taken
+out of the text. While streaming, `MarkupGuard` holds text back from the first
+character that may open markup until it is known to be markup (dropped) or
+plain text (released); held text does not count as shown, so the chain can
+still fall back. Markup that cannot be read is dropped too and marks the
+completion `malformed_tool_markup`; the agent then asks once more with a
+system note that is sent with that request only and never stored. A provider
+error that names DSML or a failed tool-call parse moves the chain to the next
+provider instead of stopping it.
+
+Before a request, assistant messages from history are filtered the same way,
+so a history written before this filter does not teach the model to talk
+about the markup. The final reply and every clause sent to speech synthesis
+pass `MarkupScanner::strip` (`sintra-shared`) as a last filter.
+
 Prompt caching: the Anthropic body sends system messages as blocks and marks
 the first one, the fixed system prompt, with `cache_control: ephemeral`, so
 the tools and that prompt are cached. `CompletionRequest::cache_key` becomes

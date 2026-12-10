@@ -30,8 +30,28 @@ model ids with `GET <base_url>/models`.
 | Local (Ollama, llama.cpp, vLLM) | your host | — | On a machine in the LAN, not on the Pi |
 | ChatGPT (Codex) account | `https://chatgpt.com/backend-api/codex` | Included in a ChatGPT Plus or Pro plan, within its usage limits | Sign-in instead of a key: [chatgpt.md](chatgpt.md) |
 
+DeepSeek V3.2 and some Kimi and Qwen models write tool calls in their own
+markup. A server that does not parse it returns the markup as text; Sintra
+reads such calls and runs them, and never shows or speaks the markup (see
+[agent.md](agent.md#tool-calls-returned-as-text)). If a model keeps doing it,
+prefer a provider that serves it with native tool calling.
+
 Not usable for free: Cerebras (30-day trial credit), Mistral (free keys get HTTP
 402), GitHub Models (retired 30 July 2026).
+
+### Troubleshooting: the assistant mentions "DSML" or tool-call tags
+
+The provider returned the model's tool-call markup as text. These log lines
+show it:
+
+| Line | Level | Meaning |
+|---|---|---|
+| `provider returned tool-call markup as text provider=… model=… calls=… malformed=…` | WARN | Markup was taken out of the reply; `calls` were recovered and run. |
+| `unreadable tool-call markup, asking the model again` | WARN | `malformed=true`: the agent repeats the request once with a hidden note. |
+| `provider failed, trying next kind=unavailable` | WARN | The provider itself reported a DSML or tool-call parse error; the chain moved on. |
+
+Frequent lines for one provider mean its server does not support the model's
+tool calling: move another provider ahead of it in the chain.
 
 ## Cloud speech (optional)
 
