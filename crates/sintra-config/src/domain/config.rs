@@ -105,12 +105,13 @@ impl Config {
     }
 
     /// Copies the settings the dashboard does not edit from `current`, so a
-    /// save from the dashboard keeps them: the speech loopback, `[speech]`,
-    /// yt-dlp, the default music request, the Discord voice switches and
-    /// `[mcp]`, which has its own endpoints.
+    /// save from the dashboard keeps them: the speech loopback, the sounds
+    /// directory, `[speech]`, yt-dlp, the default music request, the Discord
+    /// voice switches and `[mcp]`, which has its own endpoints.
     pub fn keep_file_only(&mut self, current: &Config) {
         self.mcp = current.mcp.clone();
         self.voice.speech_loopback = current.voice.speech_loopback;
+        self.voice.sounds_dir = current.voice.sounds_dir.clone();
         self.speech = current.speech.clone();
         self.music.ytdlp = current.music.ytdlp.clone();
         self.music.default_request = current.music.default_request.clone();
