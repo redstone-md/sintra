@@ -66,7 +66,7 @@ impl LexiconGrammar {
 
     /// A volume command made of volume words only. A direction with a number is a
     /// relative change ("громче на 20"); a level word with a number and no direction
-    /// is absolute, read on a 0-10 scale up to 10 unless said in percent.
+    /// is absolute, in percent.
     fn volume(&self, text: &str) -> Option<VolumeChange> {
         let lx = self.lexicon;
         let tokens: Vec<&str> = text.split_whitespace().collect();
@@ -83,10 +83,8 @@ impl LexiconGrammar {
             (true, false) => 1,
             (false, true) => -1,
             (false, false) => {
-                let percent = has(lx.percent) || tokens.iter().any(|t| t.ends_with('%'));
                 return match number {
-                    Some(n) if has(lx.level) && percent => Some(VolumeChange::from_percent(n)),
-                    Some(n) if has(lx.level) => Some(VolumeChange::from_spoken_level(n)),
+                    Some(n) if has(lx.level) => Some(VolumeChange::from_percent(n)),
                     _ => None,
                 };
             }

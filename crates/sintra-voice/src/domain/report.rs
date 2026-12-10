@@ -52,6 +52,9 @@ pub enum VoiceReport {
     },
     /// The volume now, in percent.
     Volume(u8),
+    /// The volume asked for was above `[voice] volume_ceiling`; this is the
+    /// ceiling it was held at.
+    VolumeCapped(u8),
     /// Muted.
     Muted,
     /// Unmuted, at this level.
@@ -168,6 +171,17 @@ impl VoiceReport {
                     format!("Volume {level}%.")
                 }
             }
+            Self::VolumeCapped(level) => {
+                if ru {
+                    format!(
+                        "Громкость {level}%: выше нельзя, это предел в настройках (volume_ceiling)."
+                    )
+                } else {
+                    format!(
+                        "Volume {level}%: that is the limit set in the settings (volume_ceiling)."
+                    )
+                }
+            }
             Self::Muted => pick("Muted.", "Звук выключен."),
             Self::Unmuted(level) => {
                 if ru {
@@ -207,6 +221,7 @@ impl VoiceReport {
                 | Self::Queue { .. }
                 | Self::NotFound { .. }
                 | Self::NothingToPlay
+                | Self::VolumeCapped(_)
                 | Self::Voice(_)
                 | Self::Speed(_)
                 | Self::VoiceReset
