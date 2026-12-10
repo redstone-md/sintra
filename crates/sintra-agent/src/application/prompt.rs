@@ -1,7 +1,9 @@
 //! The system prompt.
 
+use crate::application::turn_end::EMPTY_REPLY;
 use crate::domain::prompt_section::PromptSection;
 use sintra_llm::{Message, Role};
+use sintra_shared::MarkupScanner;
 use sintra_tools::ToolContext;
 use std::sync::Arc;
 
@@ -76,7 +78,21 @@ pub(crate) fn system_prompt(
 pub(crate) fn messages(system: &[Message], history: &[Message], turn: &[Message]) -> Vec<Message> {
     let mut messages = Vec::with_capacity(system.len() + history.len() + turn.len());
     messages.extend_from_slice(system);
-    messages.extend_from_slice(history);
+    messages.extend(history.iter().map(without_markup));
     messages.extend_from_slice(turn);
     messages
+}
+
+/// A history stored before leaked tool-call markup was filtered may still
+/// hold it; the model must not read it back, or it keeps talking about it.
+fn without_markup(message: &Message) -> Message {
+    let mut message = message.clone();
+    if message.role == Role::Assistant && message.content.contains('<') {
+        let clean = MarkupScanner::strip(&message.content);
+        message.content = match clean.trim() {
+            "" if message.tool_calls.is_empty() => EMPTY_REPLY.to_owned(),
+            clean => clean.to_owned(),
+        };
+    }
+    message
 }

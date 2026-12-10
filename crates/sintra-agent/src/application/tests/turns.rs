@@ -118,3 +118,22 @@ async fn a_cancelled_turn_ends_at_once_and_leaves_history_alone() {
     assert!(matches!(result, Err(crate::TurnError::Cancelled)));
     assert_eq!(history.len(), 1);
 }
+
+#[tokio::test]
+async fn unreadable_tool_markup_is_retried_once_and_never_stored() {
+    let broken = text("Минуту.\n<｜DSML｜function_calls>\n<｜DSML｜invoke>сломано");
+    let (agent, chain, provider) = setup(OWNER_ALL, vec![broken, text("Сейчас 14:05.")]);
+    let mut history = Vec::new();
+    let reply = agent
+        .run(&chain, &owner(), &mut history, "Который час?")
+        .await
+        .unwrap();
+
+    assert_eq!(reply.reply, "Сейчас 14:05.");
+    let requests = provider.requests();
+    assert_eq!(requests.len(), 2);
+    let note = requests[1].messages.last().unwrap();
+    assert_eq!(note.role, Role::System);
+    assert!(!history.iter().any(|m| m.content.contains("DSML")));
+    assert!(!history.iter().any(|m| m.role == Role::System));
+}

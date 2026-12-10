@@ -7,5 +7,7 @@ pub mod domain;
 pub use domain::error::{DomainError, ErrorKind};
 pub use domain::ids::{ChannelId, ConversationId, PrincipalId, SessionKey};
 pub use domain::locale::Locale;
+pub use domain::markup::scan::{Extracted, MarkupBlock, MarkupScanner};
+pub use domain::markup::syntax::MarkupFormat;
 pub use domain::origin::Origin;
 pub use domain::state::{SavedState, StateStore};

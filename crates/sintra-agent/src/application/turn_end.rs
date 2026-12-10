@@ -2,6 +2,7 @@
 
 use crate::domain::reply::{AgentReply, Step};
 use sintra_llm::{Completion, Message, Role, ToolCall, Usage};
+use sintra_shared::MarkupScanner;
 
 /// Unique tool calls of one completion allowed to run. More parallel calls are
 /// almost always a provider or model malfunction, and repeating the same
@@ -9,7 +10,7 @@ use sintra_llm::{Completion, Message, Role, ToolCall, Usage};
 const MAX_PARALLEL_TOOL_CALLS: usize = 4;
 
 /// Stored in place of an empty final answer.
-const EMPTY_REPLY: &str = "(no reply)";
+pub(crate) const EMPTY_REPLY: &str = "(no reply)";
 
 /// The calls of one completion that may run: unique by tool and arguments,
 /// and bounded so a malfunctioning provider cannot turn one answer into a
@@ -38,15 +39,18 @@ pub(crate) fn finish(
     usage: Option<Usage>,
     steps: Vec<Step>,
 ) -> AgentReply {
+    // The chain already took leaked tool-call markup out; this is the last
+    // filter before the reply is shown, spoken and stored.
+    let text = MarkupScanner::strip(&completion.text);
     // History never holds an empty assistant turn: providers reject one.
-    let stored = match completion.text.trim() {
+    let stored = match text.trim() {
         "" => EMPTY_REPLY.to_owned(),
-        _ => completion.text.clone(),
+        _ => text.clone(),
     };
     turn.push(Message::text(Role::Assistant, stored));
     history.extend(turn);
     AgentReply {
-        reply: completion.text,
+        reply: text,
         provider: completion.provider,
         model: completion.model,
         usage,

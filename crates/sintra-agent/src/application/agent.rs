@@ -1,6 +1,7 @@
 //! One agent turn: completions and tool calls until the model answers.
 
 use crate::application::compaction::Compactor;
+use crate::application::completion::{MarkupRetry, complete};
 use crate::application::prompt::{PROMPT_CACHE_KEY, messages, system_prompt};
 use crate::application::tool_runner::ToolRunner;
 use crate::application::turn_context::gather;
@@ -10,9 +11,7 @@ use crate::domain::events::{AgentEvent, AgentObserver};
 use crate::domain::prompt_section::PromptSection;
 use crate::domain::reply::{AgentReply, Step};
 use crate::domain::turn_context::TurnContext;
-use sintra_llm::{
-    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage,
-};
+use sintra_llm::{CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage};
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
@@ -170,19 +169,22 @@ impl Agent {
             system.push(Message::text(Role::System, personal));
         }
         let mut trimmed = false;
+        let mut retry = MarkupRetry::default();
         let mut round = 0;
         while round <= self.max_tool_rounds {
             // The last round forbids tool calls, which forces a text answer.
             let last = round == self.max_tool_rounds;
             // Asked every round: a tool search may promote tools mid-turn.
+            let mut messages = messages(&system, history, &turn);
+            retry.apply(&mut messages);
             let request = CompletionRequest {
-                messages: messages(&system, history, &turn),
+                messages,
                 tools: registry.visible_specs(ctx),
                 max_tokens: 0,
                 forbid_tool_calls: last,
                 cache_key: Some(PROMPT_CACHE_KEY.to_owned()),
             };
-            let completion = match self.complete(chain, &request, observer).await {
+            let completion = match complete(chain, &request, observer).await {
                 // One retry with half the history; the turn itself stays whole.
                 Err(ProviderError::ContextOverflow(reason))
                     if !trimmed && Compactor::emergency_trim(history) =>
@@ -197,6 +199,9 @@ impl Agent {
                 emit(AgentEvent::Usage { usage: counts });
             }
             usage = Usage::add(usage, completion.usage);
+            if !last && retry.wanted(&completion) {
+                continue;
+            }
             // A provider that ignores the ban gets its calls dropped, not run.
             if completion.tool_calls.is_empty() || last {
                 let reply = finish(history, turn, completion, usage, steps);
@@ -250,25 +255,6 @@ impl Agent {
         Err(ProviderError::Unavailable(
             "the agent made no completion".into(),
         ))
-    }
-
-    async fn complete(
-        &self,
-        chain: &ProviderChain,
-        request: &CompletionRequest,
-        observer: Option<&dyn AgentObserver>,
-    ) -> Result<Completion, ProviderError> {
-        match observer {
-            None => chain.complete(request).await,
-            Some(observer) => {
-                let on_delta = |text: &str| {
-                    observer.on_event(AgentEvent::TextDelta {
-                        text: text.to_owned(),
-                    });
-                };
-                chain.stream(request, &on_delta).await
-            }
-        }
     }
 }
 
