@@ -41,6 +41,30 @@ async fn a_tool_outside_the_policy_is_hidden_and_refused() {
 }
 
 #[tokio::test]
+async fn duplicate_parallel_tool_calls_run_only_once() {
+    use sintra_llm::{Completion, ToolCall};
+
+    let repeated = Completion {
+        tool_calls: (0..30)
+            .map(|n| ToolCall {
+                id: format!("c{n}"),
+                name: "time.now".into(),
+                arguments: serde_json::json!({}),
+            })
+            .collect(),
+        ..Completion::default()
+    };
+    let (agent, chain, _) = setup(OWNER_ALL, vec![repeated, text("готово")]);
+    let reply = agent
+        .run(&chain, &owner(), &mut Vec::new(), "time?")
+        .await
+        .unwrap();
+
+    assert_eq!(reply.steps.len(), 1);
+    assert_eq!(reply.reply, "готово");
+}
+
+#[tokio::test]
 async fn a_model_stuck_calling_tools_is_made_to_answer_without_a_crash() {
     let options = AgentOptions {
         max_tool_rounds: 2,

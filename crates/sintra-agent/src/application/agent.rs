@@ -7,7 +7,7 @@ use crate::domain::error::TurnError;
 use crate::domain::events::{AgentEvent, AgentObserver};
 use crate::domain::reply::{AgentReply, Step};
 use sintra_llm::{
-    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage,
+    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, ToolCall, Usage,
 };
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
@@ -15,6 +15,11 @@ use tokio_util::sync::CancellationToken;
 
 /// Stored in place of an empty final answer.
 const EMPTY_REPLY: &str = "(no reply)";
+
+/// Unique tool calls of one completion allowed to run. More parallel calls are
+/// almost always a provider or model malfunction, and repeating the same
+/// mutating call is never useful for this assistant.
+const MAX_PARALLEL_TOOL_CALLS: usize = 4;
 
 /// Limits of one turn and of the history it carries.
 #[derive(Debug, Clone, Copy)]
@@ -159,15 +164,36 @@ impl Agent {
                 });
                 return Ok(reply);
             }
+            let calls = executable_calls(&completion.tool_calls);
+            if calls.len() != completion.tool_calls.len() {
+                tracing::warn!(
+                    offered = completion.tool_calls.len(),
+                    executed = calls.len(),
+                    "dropped duplicate or excessive parallel tool calls"
+                );
+            }
             turn.push(Message {
-                tool_calls: completion.tool_calls.clone(),
+                tool_calls: calls.clone(),
                 ..Message::text(Role::Assistant, completion.text.clone())
             });
-            for call in &completion.tool_calls {
+            for call in &calls {
                 emit(AgentEvent::ToolStart {
                     name: call.name.clone(),
                 });
-                let step = self.runner.call(ctx, call).await;
+                let step = match steps
+                    .iter()
+                    .find(|step: &&Step| step.tool == call.name && step.arguments == call.arguments)
+                    .cloned()
+                {
+                    Some(step) => {
+                        tracing::warn!(
+                            tool = %call.name,
+                            "reused an earlier result instead of repeating a tool side effect"
+                        );
+                        step
+                    }
+                    None => self.runner.call(ctx, call).await,
+                };
                 emit(AgentEvent::ToolEnd {
                     name: call.name.clone(),
                     status: step.status,
@@ -211,6 +237,26 @@ impl Agent {
         messages.extend_from_slice(turn);
         messages
     }
+}
+
+/// The calls of one completion that may run: unique by tool and arguments,
+/// and bounded so a malfunctioning provider cannot turn one answer into a
+/// long cascade of side effects.
+fn executable_calls(calls: &[ToolCall]) -> Vec<ToolCall> {
+    let mut unique = Vec::new();
+    for call in calls {
+        if unique
+            .iter()
+            .any(|seen: &&ToolCall| seen.name == call.name && seen.arguments == call.arguments)
+        {
+            continue;
+        }
+        unique.push(call);
+        if unique.len() == MAX_PARALLEL_TOOL_CALLS {
+            break;
+        }
+    }
+    unique.into_iter().cloned().collect()
 }
 
 fn finish(
