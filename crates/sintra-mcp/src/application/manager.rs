@@ -31,11 +31,13 @@ pub struct McpManager {
 impl McpManager {
     /// Creates handles for the configured servers; nothing connects yet.
     pub fn new(store: Arc<ConfigStore>, secrets: Arc<SecretStore>) -> Result<Arc<Self>, McpError> {
+        // A bare `sintra.toml` has an empty parent, which no process can use
+        // as its working directory.
         let base_dir = store
             .path()
             .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_default();
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
         let manager = Arc::new(Self {
             store,
             secrets,
