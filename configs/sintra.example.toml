@@ -53,6 +53,34 @@ summary_after_tokens = 6000
 # Latest messages a summary keeps word for word (2-100, below history_messages).
 summary_keep_messages = 10
 
+# Everyday tools (see docs/tools.md). A change of groups applies after a
+# restart; the other settings apply to the next call.
+[tools]
+# web: web.search, web.fetch; weather: weather.now, weather.forecast;
+# calc: calc, currency.convert; notes: note.*, list.*; clock: time.world.
+groups = ["web", "weather", "calc", "notes", "clock"]
+
+[tools.web]
+# Search providers in the order they are tried; one that is not set up,
+# fails or finds nothing hands over to the next. duckduckgo needs nothing.
+search_providers = ["searxng", "brave", "tavily", "duckduckgo"]
+# searxng_url = "https://searx.example.org"
+# Names of the API keys (environment or sintra.secrets.toml), used in turn.
+brave_keys = ["BRAVE_API_KEY"]
+tavily_keys = ["TAVILY_API_KEY"]
+# Results per search (1-10).
+max_results = 5
+# Largest page web.fetch downloads, in bytes (16384-10000000).
+fetch_max_bytes = 2000000
+# Characters of page text web.fetch returns (500-50000).
+fetch_max_chars = 4000
+# Seconds one search or fetch may take (1-60).
+timeout_secs = 15
+
+[tools.weather]
+# Place used when a question names none; also "here" for time.world.
+# default_location = "Moscow"
+
 [voice]
 # wake: wake word; addressed: the name at the start or end of a phrase; open: everything.
 listen = ["wake", "addressed"]
