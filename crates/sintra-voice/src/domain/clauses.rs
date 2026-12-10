@@ -1,0 +1,94 @@
+//! Splitting a reply into clauses, so synthesis of the first one starts
+//! while the model is still writing the rest.
+
+/// Clauses shorter than this are joined to the next, so synthesis is not
+/// started for a lone "Ok.".
+const MIN_CLAUSE: usize = 24;
+
+/// Cuts text that arrives in pieces into clauses at sentence ends and line
+/// breaks, dropping Markdown marks. A sentence end counts once the next
+/// character is a space, so "3.5" or "v1.2" is not cut.
+#[derive(Debug, Default)]
+pub struct ClauseSplitter {
+    current: String,
+    /// The last character ended a sentence; the next one decides.
+    at_end: bool,
+}
+
+impl ClauseSplitter {
+    /// Adds text and returns the clauses it completed.
+    pub fn push(&mut self, text: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        for c in text.chars() {
+            if matches!(c, '*' | '_' | '`' | '#') {
+                continue;
+            }
+            if self.at_end && c.is_whitespace() && self.long_enough() {
+                out.push(self.take());
+            }
+            self.at_end = matches!(c, '.' | '!' | '?' | '…');
+            self.current.push(c);
+            if c == '\n' && self.long_enough() {
+                out.push(self.take());
+            }
+        }
+        out
+    }
+
+    /// The text after the last clause, once the reply is complete.
+    pub fn finish(&mut self) -> Option<String> {
+        let rest = self.take();
+        (!rest.is_empty()).then_some(rest)
+    }
+
+    fn long_enough(&self) -> bool {
+        self.current.trim().chars().count() >= MIN_CLAUSE
+    }
+
+    fn take(&mut self) -> String {
+        self.at_end = false;
+        let clause = self.current.trim().to_owned();
+        self.current.clear();
+        clause
+    }
+}
+
+/// Splits a complete reply into clauses.
+pub fn clauses(text: &str) -> Vec<String> {
+    let mut splitter = ClauseSplitter::default();
+    let mut out = splitter.push(text);
+    out.extend(splitter.finish());
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ClauseSplitter, clauses};
+
+    #[test]
+    fn replies_split_into_clauses_without_markdown() {
+        let parts = clauses("**Привет!** Сегодня в Москве солнечно, плюс 20.5. Хорошего дня!");
+        assert_eq!(
+            parts,
+            [
+                "Привет! Сегодня в Москве солнечно, плюс 20.5.",
+                "Хорошего дня!"
+            ]
+        );
+        assert!(clauses("  ").is_empty());
+    }
+
+    /// The first clause goes to synthesis while the model still writes.
+    #[test]
+    fn the_first_clause_is_ready_before_the_reply_ends() {
+        let mut splitter = ClauseSplitter::default();
+        assert!(splitter.push("Сейчас посмотрю погоду").is_empty());
+        assert_eq!(
+            splitter.push(" в Москве. Завтра"),
+            ["Сейчас посмотрю погоду в Москве."]
+        );
+        assert!(splitter.push(" будет дождь").is_empty());
+        assert_eq!(splitter.finish().as_deref(), Some("Завтра будет дождь"));
+        assert_eq!(splitter.finish(), None);
+    }
+}

@@ -17,7 +17,7 @@ pub use application::sessions::SessionStore;
 pub use domain::MAX_MESSAGE_CHARS;
 pub use domain::error::TurnError;
 pub use domain::events::{AgentEvent, AgentObserver};
-pub use domain::history::{HistoryError, HistoryStore, trim_history};
+pub use domain::history::{HistoryError, HistoryStore, record_interrupted, trim_history};
 pub use domain::reply::{AgentReply, Step, StepStatus};
 pub use infrastructure::sqlite_history::SqliteHistory;
 pub use infrastructure::sqlite_state::SqliteState;

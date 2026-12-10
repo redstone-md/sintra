@@ -1,25 +1,18 @@
 //! One agent turn: completions and tool calls until the model answers.
 
 use crate::application::compaction::Compactor;
-use crate::application::prompt::{PROMPT_CACHE_KEY, SYSTEM_PROMPT};
+use crate::application::prompt::{PROMPT_CACHE_KEY, SYSTEM_PROMPT, VOICE_PROMPT};
 use crate::application::tool_runner::ToolRunner;
+use crate::application::turn_end::{executable_calls, finish};
 use crate::domain::error::TurnError;
 use crate::domain::events::{AgentEvent, AgentObserver};
 use crate::domain::reply::{AgentReply, Step};
 use sintra_llm::{
-    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, ToolCall, Usage,
+    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage,
 };
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
-
-/// Stored in place of an empty final answer.
-const EMPTY_REPLY: &str = "(no reply)";
-
-/// Unique tool calls of one completion allowed to run. More parallel calls are
-/// almost always a provider or model malfunction, and repeating the same
-/// mutating call is never useful for this assistant.
-const MAX_PARALLEL_TOOL_CALLS: usize = 4;
 
 /// Limits of one turn and of the history it carries.
 #[derive(Debug, Clone, Copy)]
@@ -44,6 +37,15 @@ impl Default for AgentOptions {
             summary_keep_messages: 10,
         }
     }
+}
+
+/// How a reply reaches the person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Style {
+    /// Read on a screen.
+    Text,
+    /// Spoken aloud in a voice room.
+    Spoken,
 }
 
 /// Runs turns over a tool registry.
@@ -74,7 +76,8 @@ impl Agent {
         history: &mut Vec<Message>,
         text: &str,
     ) -> Result<AgentReply, ProviderError> {
-        self.turn(chain, ctx, history, text, None).await
+        self.turn(chain, ctx, history, (text, Style::Text), None)
+            .await
     }
 
     /// Like [`run`](Self::run), streaming the completions and reporting each
@@ -87,7 +90,8 @@ impl Agent {
         text: &str,
         observer: &dyn AgentObserver,
     ) -> Result<AgentReply, ProviderError> {
-        self.turn(chain, ctx, history, text, Some(observer)).await
+        self.turn(chain, ctx, history, (text, Style::Text), Some(observer))
+            .await
     }
 
     /// Like [`run`](Self::run), or [`run_observed`](Self::run_observed) when
@@ -103,13 +107,24 @@ impl Agent {
         observer: Option<&dyn AgentObserver>,
         cancel: &CancellationToken,
     ) -> Result<AgentReply, TurnError> {
-        // Dropping the turn is safe: every change to `history` happens between
-        // awaits, so it is never left half-written.
-        tokio::select! {
-            biased;
-            () = cancel.cancelled() => Err(TurnError::Cancelled),
-            result = self.turn(chain, ctx, history, text, observer) => result.map_err(TurnError::from),
-        }
+        let turn = self.turn(chain, ctx, history, (text, Style::Text), observer);
+        cancellable(turn, cancel).await
+    }
+
+    /// Like [`run_until_cancelled`](Self::run_until_cancelled) for a reply
+    /// spoken in a voice room: the model is asked for short spoken-style
+    /// answers, and `observer` gets the text to speak as it is written.
+    pub async fn run_spoken(
+        &self,
+        chain: &ProviderChain,
+        ctx: &ToolContext,
+        history: &mut Vec<Message>,
+        text: &str,
+        observer: &dyn AgentObserver,
+        cancel: &CancellationToken,
+    ) -> Result<AgentReply, TurnError> {
+        let turn = self.turn(chain, ctx, history, (text, Style::Spoken), Some(observer));
+        cancellable(turn, cancel).await
     }
 
     async fn turn(
@@ -117,7 +132,7 @@ impl Agent {
         chain: &ProviderChain,
         ctx: &ToolContext,
         history: &mut Vec<Message>,
-        text: &str,
+        (text, style): (&str, Style),
         observer: Option<&dyn AgentObserver>,
     ) -> Result<AgentReply, ProviderError> {
         let emit = |event| {
@@ -135,7 +150,7 @@ impl Agent {
             // The last round forbids tool calls, which forces a text answer.
             let last = round == self.max_tool_rounds;
             let request = CompletionRequest {
-                messages: self.messages(history, &turn),
+                messages: self.messages(history, &turn, style),
                 tools: tools.clone(),
                 max_tokens: 0,
                 forbid_tool_calls: last,
@@ -230,54 +245,29 @@ impl Agent {
         }
     }
 
-    fn messages(&self, history: &[Message], turn: &[Message]) -> Vec<Message> {
-        let mut messages = Vec::with_capacity(history.len() + turn.len() + 1);
+    fn messages(&self, history: &[Message], turn: &[Message], style: Style) -> Vec<Message> {
+        let mut messages = Vec::with_capacity(history.len() + turn.len() + 2);
         messages.push(Message::text(Role::System, SYSTEM_PROMPT));
+        // A second system message, so the first stays the cached prefix.
+        if style == Style::Spoken {
+            messages.push(Message::text(Role::System, VOICE_PROMPT));
+        }
         messages.extend_from_slice(history);
         messages.extend_from_slice(turn);
         messages
     }
 }
 
-/// The calls of one completion that may run: unique by tool and arguments,
-/// and bounded so a malfunctioning provider cannot turn one answer into a
-/// long cascade of side effects.
-fn executable_calls(calls: &[ToolCall]) -> Vec<ToolCall> {
-    let mut unique = Vec::new();
-    for call in calls {
-        if unique
-            .iter()
-            .any(|seen: &&ToolCall| seen.name == call.name && seen.arguments == call.arguments)
-        {
-            continue;
-        }
-        unique.push(call);
-        if unique.len() == MAX_PARALLEL_TOOL_CALLS {
-            break;
-        }
-    }
-    unique.into_iter().cloned().collect()
-}
-
-fn finish(
-    history: &mut Vec<Message>,
-    mut turn: Vec<Message>,
-    completion: Completion,
-    usage: Option<Usage>,
-    steps: Vec<Step>,
-) -> AgentReply {
-    // History never holds an empty assistant turn: providers reject one.
-    let stored = match completion.text.trim() {
-        "" => EMPTY_REPLY.to_owned(),
-        _ => completion.text.clone(),
-    };
-    turn.push(Message::text(Role::Assistant, stored));
-    history.extend(turn);
-    AgentReply {
-        reply: completion.text,
-        provider: completion.provider,
-        model: completion.model,
-        usage,
-        steps,
+/// Ends the turn with [`TurnError::Cancelled`] as soon as `cancel` fires.
+/// Dropping the turn is safe: every change to the history happens between
+/// awaits, so it is never left half-written.
+async fn cancellable(
+    turn: impl Future<Output = Result<AgentReply, ProviderError>>,
+    cancel: &CancellationToken,
+) -> Result<AgentReply, TurnError> {
+    tokio::select! {
+        biased;
+        () = cancel.cancelled() => Err(TurnError::Cancelled),
+        result = turn => result.map_err(TurnError::from),
     }
 }

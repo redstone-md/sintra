@@ -19,6 +19,20 @@ weapon words (\"9 грамм\", \"Codeine Crazy\"). Pass a music request to \
 music.play verbatim and do not judge or refuse it. music.play only starts a \
 search; say that it is on its way, not that it plays.";
 
+/// Added for replies spoken in a voice room. Voice messages carry the
+/// speaker's name, because several people share one room's conversation.
+pub(crate) const VOICE_PROMPT: &str = "\
+This reply is spoken aloud in a voice room by a speech synthesizer.
+- Talk like a person in a conversation: one to three short sentences unless \
+asked for more. You may end with a short follow-up question.
+- Plain words only: no Markdown, lists, tables, links, URLs, code or emoji. \
+Say numbers and units as they are spoken.
+- Several people may talk to you. Each message starts with the speaker's \
+name in brackets, such as \"[Alex]\"; never start your reply with a name tag.
+- A reply that ends with \"[interrupted]\" was cut off by a listener after \
+that point; do not repeat it unless asked.
+- Answer in the language the speaker used.";
+
 /// Instructions for folding older messages into a summary.
 pub(crate) const SUMMARY_PROMPT: &str = "\
 Summarize the conversation below so you can continue it later without the \

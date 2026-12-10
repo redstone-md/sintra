@@ -40,3 +40,16 @@ pub fn trim_history(history: &mut Vec<Message>, max: usize) {
     }
     history.drain(note..start);
 }
+
+/// Ends a reply the listener cut off; the voice prompt explains it to the model.
+const INTERRUPTED: &str = "[interrupted]";
+
+/// Records a turn a listener interrupted: the request and the part of the
+/// reply they heard, marked so the model knows it was cut off there.
+pub fn record_interrupted(history: &mut Vec<Message>, request: &str, heard: &str) {
+    history.push(Message::text(Role::User, request));
+    history.push(Message::text(
+        Role::Assistant,
+        format!("{} {INTERRUPTED}", heard.trim()),
+    ));
+}
