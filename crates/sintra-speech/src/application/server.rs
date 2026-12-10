@@ -16,7 +16,7 @@ use sintra_speech_protocol::{
     CoreToSpeech, EndpointListener, PROTOCOL_VERSION, ReadHalf, SpeechToCore, StreamId, WriteHalf,
     read_frame, write_frame,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::mpsc;
@@ -25,6 +25,9 @@ use tokio::sync::mpsc;
 const STREAM_QUEUE: usize = 100;
 /// Outgoing messages queued per connection.
 const OUT_QUEUE: usize = 256;
+/// Refused stream ids remembered per connection, so the core hears about an
+/// unknown stream once rather than once per 20 ms frame.
+const REFUSED_MEMORY: usize = 1024;
 
 enum Input {
     Audio(Vec<i16>),
@@ -92,7 +95,7 @@ impl SpeechServer {
             _ => anyhow::bail!("the first message must be Hello"),
         }
         let synthesis = SynthesisQueue::start(self.engines.clone(), out.clone());
-        let mut streams: HashMap<StreamId, StreamHandle> = HashMap::new();
+        let mut streams = Streams::default();
         while let Some(message) = read_frame::<_, CoreToSpeech>(&mut reader).await? {
             match message {
                 CoreToSpeech::Audio { stream, pcm } => {
@@ -108,6 +111,7 @@ impl SpeechServer {
                     if let Err(message) =
                         self.open(&mut streams, stream, locale, listen.transcribe, &out)
                     {
+                        streams.refuse(stream);
                         out.send(error(Some(stream), message)).await?;
                     }
                 }
@@ -118,7 +122,7 @@ impl SpeechServer {
                 }
                 CoreToSpeech::Close { stream } => {
                     // Dropping the sender lets the worker finish the turn and exit.
-                    streams.remove(&stream);
+                    streams.live.remove(&stream);
                 }
                 CoreToSpeech::Synthesize { id, locale, text } => {
                     if let Err(message) = synthesis.submit(id, locale, text) {
@@ -133,7 +137,7 @@ impl SpeechServer {
                 CoreToSpeech::Cancel { id } => synthesis.cancel(id),
                 CoreToSpeech::Health => {
                     out.send(SpeechToCore::Health {
-                        streams: streams.len() as u32,
+                        streams: streams.live.len() as u32,
                         uptime_secs: self.started.elapsed().as_secs(),
                     })
                     .await?;
@@ -164,16 +168,16 @@ impl SpeechServer {
 
     fn open(
         &self,
-        streams: &mut HashMap<StreamId, StreamHandle>,
+        streams: &mut Streams,
         stream: StreamId,
         locale: Option<Locale>,
         transcribe: bool,
         out: &mpsc::Sender<SpeechToCore>,
     ) -> Result<(), String> {
-        if streams.contains_key(&stream) {
+        if streams.live.contains_key(&stream) {
             return Err("stream is already open".into());
         }
-        if streams.len() >= self.engines.max_streams {
+        if streams.live.len() >= self.engines.max_streams {
             return Err(format!(
                 "at most {} streams per connection",
                 self.engines.max_streams
@@ -194,20 +198,40 @@ impl SpeechServer {
             }
             listener.finish(&mut emit);
         });
-        streams.insert(stream, StreamHandle { input, dropped: 0 });
+        streams.refused.remove(&stream);
+        streams
+            .live
+            .insert(stream, StreamHandle { input, dropped: 0 });
         Ok(())
     }
 }
 
+/// The streams of one connection.
+#[derive(Default)]
+struct Streams {
+    live: HashMap<StreamId, StreamHandle>,
+    /// Ids the core was already told are unknown.
+    refused: HashSet<StreamId>,
+}
+
+impl Streams {
+    /// Remembers a refused id; true the first time. The memory is cleared
+    /// when full, at worst repeating one notice per id.
+    fn refuse(&mut self, stream: StreamId) -> bool {
+        if self.refused.len() >= REFUSED_MEMORY {
+            self.refused.clear();
+        }
+        self.refused.insert(stream)
+    }
+}
+
 /// Queues input for a stream. Returns a message for the core when the stream
-/// is unknown or frames had to be dropped.
-fn push(
-    streams: &mut HashMap<StreamId, StreamHandle>,
-    stream: StreamId,
-    input: Input,
-) -> Option<SpeechToCore> {
-    let Some(handle) = streams.get_mut(&stream) else {
-        return Some(error(Some(stream), "unknown stream".into()));
+/// is unknown (once per id) or frames had to be dropped.
+fn push(streams: &mut Streams, stream: StreamId, input: Input) -> Option<SpeechToCore> {
+    let Some(handle) = streams.live.get_mut(&stream) else {
+        return streams
+            .refuse(stream)
+            .then(|| error(Some(stream), "unknown stream".into()));
     };
     match handle.input.try_send(input) {
         Ok(()) if handle.dropped > 0 => Some(SpeechToCore::Dropped {
@@ -220,7 +244,8 @@ fn push(
             None
         }
         Err(mpsc::error::TrySendError::Closed(_)) => {
-            streams.remove(&stream);
+            streams.live.remove(&stream);
+            streams.refuse(stream);
             Some(error(Some(stream), "stream worker stopped".into()))
         }
     }
@@ -231,5 +256,18 @@ fn error(stream: Option<StreamId>, message: String) -> SpeechToCore {
         stream,
         id: None,
         message,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Input, Streams, push};
+
+    #[test]
+    fn an_unknown_stream_is_reported_once() {
+        let mut streams = Streams::default();
+        assert!(push(&mut streams, 7, Input::Audio(vec![0; 320])).is_some());
+        assert!(push(&mut streams, 7, Input::Audio(vec![0; 320])).is_none());
+        assert!(push(&mut streams, 8, Input::Audio(vec![0; 320])).is_some());
     }
 }
