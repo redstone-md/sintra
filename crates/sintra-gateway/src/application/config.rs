@@ -1,10 +1,12 @@
 //! Reads and saves the configuration without exposing key values.
 
 use crate::domain::config_view::{
-    ChannelDto, ChannelsDto, ConfigDto, LlmDto, MusicDto, ProviderDto, VoiceDto,
+    ChannelDto, ChannelsDto, ConfigDto, LlmDto, MusicDto, ProviderDto, ToolsDto, VoiceDto,
 };
 use crate::domain::error::GatewayError;
-use sintra_config::{ChannelKind, Config, ConfigError, ConfigStore, ProviderConfig, SecretStore};
+use sintra_config::{
+    ChannelKind, Config, ConfigError, ConfigStore, ProviderConfig, SearchProvider, SecretStore,
+};
 use std::sync::Arc;
 
 /// `/config` use cases.
@@ -48,6 +50,7 @@ impl ConfigService {
                 telegram: self.channel(&config, ChannelKind::Telegram),
                 discord: self.channel(&config, ChannelKind::Discord),
             },
+            tools: self.tools(&config),
         }
     }
 
@@ -71,6 +74,18 @@ impl ConfigService {
             enabled: config.channels.enabled(kind),
             token_name: kind.token_name(),
             token_source: self.secrets.source(kind.token_name()),
+        }
+    }
+
+    fn tools(&self, config: &Config) -> ToolsDto {
+        let key_sources = SearchProvider::ALL
+            .into_iter()
+            .flat_map(|provider| config.tools.web.keys(provider))
+            .map(|name| (name.clone(), self.secrets.source(name)))
+            .collect();
+        ToolsDto {
+            config: config.tools.clone(),
+            key_sources,
         }
     }
 

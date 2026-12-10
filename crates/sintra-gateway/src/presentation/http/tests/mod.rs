@@ -134,5 +134,9 @@ pub(super) fn as_input(mut view: Value) -> Value {
         channel.remove("token_name");
         channel.remove("token_source");
     }
+    object["tools"]
+        .as_object_mut()
+        .unwrap()
+        .remove("key_sources");
     view
 }

@@ -3,7 +3,7 @@
 use super::{Fixture, as_input};
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 #[tokio::test]
@@ -109,6 +109,37 @@ async fn a_stored_key_shows_as_file_without_its_value() {
     assert_eq!(telegram["token_name"], "TELEGRAM_BOT_TOKEN");
     assert_eq!(telegram["token_source"], "file");
     assert!(!view.to_string().contains("123:abc"));
+
+    let brave = "/api/v1/secrets/BRAVE_API_KEY";
+    let (status, _) = fixture
+        .call(Method::PUT, brave, Some(json!({ "value": "brave-secret" })))
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "search keys are stored too");
+    let (_, view) = fixture.call(Method::GET, "/api/v1/config", None).await;
+    assert_eq!(view["tools"]["key_sources"]["BRAVE_API_KEY"], "file");
+    assert_eq!(view["tools"]["key_sources"]["TAVILY_API_KEY"], Value::Null);
+    assert!(!view.to_string().contains("brave-secret"));
+}
+
+#[tokio::test]
+async fn tool_settings_round_trip_and_search_keys_stay_with_search() {
+    let fixture = Fixture::new();
+    let (_, view) = fixture.call(Method::GET, "/api/v1/config", None).await;
+    let mut input = as_input(view);
+    input["tools"]["groups"] = json!(["web", "calc"]);
+    input["tools"]["weather"]["default_location"] = json!("Москва");
+    let (status, saved) = fixture
+        .call(Method::PUT, "/api/v1/config", Some(input.clone()))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["tools"]["groups"], json!(["web", "calc"]));
+    assert_eq!(saved["tools"]["weather"]["default_location"], "Москва");
+
+    input["llm"]["providers"][0]["api_key_env"] = json!("BRAVE_API_KEY");
+    let (status, _) = fixture
+        .call(Method::PUT, "/api/v1/config", Some(input))
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]
