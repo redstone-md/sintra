@@ -168,6 +168,17 @@ impl EventHandler for Handler {
         self.register().await;
     }
 
+    /// Every guild, with its voice states, has arrived: the moment to rejoin
+    /// the voice rooms saved before a restart.
+    async fn cache_ready(&self, ctx: Context, _guilds: Vec<GuildId>) {
+        if let Some(hub) = &self.voice
+            && !self.stopped(&ctx)
+        {
+            let hub = hub.clone();
+            tokio::spawn(async move { hub.restore().await });
+        }
+    }
+
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
         if let Interaction::Command(command) = interaction
             && !self.stopped(&ctx)

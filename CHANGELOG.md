@@ -6,6 +6,16 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Discord voice rooms survive a restart or crash: the channel, music queue,
+  current track position, pause and volume are saved in `sintra.db`
+  (`runtime_state` table, `StateStore` port) and restored when Discord is
+  ready, if people are still in the channel and the bot may connect. `/leave`,
+  leaving when alone and being disconnected forget the room; `SIGTERM` keeps
+  it, so `systemctl restart` resumes.
+- Config: `voice.restore` (default `true`) and `voice.restore_max_age_minutes`
+  (default 360), editable in the dashboard.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

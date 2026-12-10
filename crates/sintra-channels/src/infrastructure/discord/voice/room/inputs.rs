@@ -16,14 +16,20 @@ const MUSIC_RATE: u32 = 48_000;
 const MUSIC_CHANNELS: u32 = 2;
 
 /// A lazy input for a track: radio streams are fetched directly, everything
-/// else goes through yt-dlp and ffmpeg when playback starts.
-fn music(track: &Track, client: reqwest_serenity::Client, ytdlp: &'static str) -> Input {
+/// else goes through yt-dlp and ffmpeg when playback starts, `start` into it.
+fn music(
+    track: &Track,
+    client: reqwest_serenity::Client,
+    ytdlp: &'static str,
+    start: Duration,
+) -> Input {
     match track.source {
         SourceKind::Radio => HttpRequest::new(client, track.locator.clone()).into(),
         _ => Input::Lazy(Box::new(FfmpegYtDlp {
             ytdlp,
             client,
             locator: track.locator.clone(),
+            start,
             metadata: None,
         })),
     }
@@ -39,6 +45,8 @@ struct FfmpegYtDlp {
     ytdlp: &'static str,
     client: reqwest_serenity::Client,
     locator: String,
+    /// Where to begin, for a track resumed after a restart.
+    start: Duration,
     metadata: Option<AuxMetadata>,
 }
 
@@ -78,11 +86,15 @@ impl Compose for FfmpegYtDlp {
             let _ = download.kill();
             return Err(Self::fail("yt-dlp did not expose its output"));
         };
-        let decoder = Command::new("ffmpeg")
+        let mut decoder = Command::new("ffmpeg");
+        decoder.args(["-hide_banner", "-loglevel", "error"]);
+        if !self.start.is_zero() {
+            // On a pipe ffmpeg decodes up to the position and drops it, which
+            // is far quicker than real time and needs no seekable source.
+            decoder.args(["-ss", &format!("{:.3}", self.start.as_secs_f64())]);
+        }
+        let decoder = decoder
             .args([
-                "-hide_banner",
-                "-loglevel",
-                "error",
                 "-i",
                 "pipe:0",
                 "-vn",
@@ -144,6 +156,7 @@ pub(super) async fn first_playable(
     candidates: Vec<Track>,
     client: reqwest_serenity::Client,
     ytdlp: &'static str,
+    start: Duration,
 ) -> Option<(Track, Input)> {
     for track in candidates {
         // songbird passes the locator to yt-dlp without "--"; a leading dash
@@ -152,7 +165,7 @@ pub(super) async fn first_playable(
             tracing::warn!("skipping a track whose locator looks like an option");
             continue;
         }
-        let input = music(&track, client.clone(), ytdlp);
+        let input = music(&track, client.clone(), ytdlp, start);
         if !track.live {
             return Some((track, input));
         }

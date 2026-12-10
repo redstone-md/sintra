@@ -2,12 +2,13 @@
 
 use super::Room;
 use super::inputs;
-use sintra_media::MusicQuery;
+use sintra_media::{MusicQuery, Track as Found};
 use sintra_shared::DomainError;
-use sintra_voice::{VoiceReport, VolumeChange};
+use sintra_voice::{SavedTrack, VoiceReport, VolumeChange};
 use songbird::tracks::{Track, TrackHandle, TrackQueue};
 use songbird::{Event, EventContext, EventHandler, TrackEvent};
 use std::collections::HashMap;
+use std::time::Duration;
 
 /// A track id as a plain integer, so no uuid dependency is needed.
 type Uuid = u128;
@@ -39,6 +40,17 @@ impl Mix {
     pub fn gain(&self) -> f32 {
         let base = f32::from(self.level) / 100.0;
         if self.ducked { base * Self::DUCK } else { base }
+    }
+
+    /// The level and the level to unmute to, for saving.
+    pub fn levels(&self) -> (u8, Option<u8>) {
+        (self.level, self.muted_from)
+    }
+
+    /// Brings back saved levels, under the current ceiling.
+    pub fn restore(&mut self, level: u8, muted_from: Option<u8>, ceiling: u8) {
+        self.level = level.min(ceiling);
+        self.muted_from = muted_from.map(|l| l.min(ceiling));
     }
 
     /// Applies a volume command and returns the report.
@@ -79,27 +91,49 @@ impl EventHandler for TrackFailed {
     }
 }
 
-fn key(handle: &TrackHandle) -> Uuid {
+pub(super) fn key(handle: &TrackHandle) -> Uuid {
     handle.uuid().as_u128()
 }
 
 impl Room {
-    async fn queue(&self) -> TrackQueue {
+    pub(super) async fn queue(&self) -> TrackQueue {
         self.call.lock().await.queue().clone()
     }
 
-    fn mix(&self) -> std::sync::MutexGuard<'_, Mix> {
+    pub(super) fn mix(&self) -> std::sync::MutexGuard<'_, Mix> {
         self.mix.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     /// Finds the query and queues the first candidate.
     pub(super) async fn play(&self, query: MusicQuery) -> Result<VoiceReport, DomainError> {
         let found = self.settings.catalog.find(&query).await?;
-        let (track, mut input) =
-            inputs::first_playable(found, self.live.client.clone(), self.settings.ytdlp)
-                .await
-                .ok_or_else(|| DomainError::unavailable("none of the found streams plays"))?;
-        let preload = inputs::preload_time(&mut input).await;
+        let title = self.enqueue(found, Duration::ZERO).await?;
+        let position = self.queue().await.len();
+        Ok(if position <= 1 {
+            VoiceReport::Playing(title)
+        } else {
+            VoiceReport::Queued(title)
+        })
+    }
+
+    /// Queues the first of `candidates` that plays, `start` into it, and
+    /// returns its title.
+    pub(super) async fn enqueue(
+        &self,
+        candidates: Vec<Found>,
+        start: Duration,
+    ) -> Result<String, DomainError> {
+        let (track, mut input) = inputs::first_playable(
+            candidates,
+            self.live.client.clone(),
+            self.settings.ytdlp,
+            start,
+        )
+        .await
+        .ok_or_else(|| DomainError::unavailable("none of the found streams plays"))?;
+        let preload = inputs::preload_time(&mut input)
+            .await
+            .map(|at| at.saturating_sub(start));
         let gain = self.mix().gain();
         // Not `enqueue`: it runs yt-dlp for metadata while holding the call
         // lock, which would stall speech, ducking and voice ticks meanwhile.
@@ -114,12 +148,9 @@ impl Room {
         );
         self.mix().titles.insert(key(&handle), track.title.clone());
         tracing::info!(guild = %self.guild, source = ?track.source, "queued a track");
-        let position = self.queue().await.len();
-        Ok(if position <= 1 {
-            VoiceReport::Playing(track.title)
-        } else {
-            VoiceReport::Queued(track.title)
-        })
+        let title = track.title.clone();
+        self.track_queued(&handle, SavedTrack::Resolved(track), start);
+        Ok(title)
     }
 
     pub(super) async fn pause(&self) -> Result<VoiceReport, DomainError> {

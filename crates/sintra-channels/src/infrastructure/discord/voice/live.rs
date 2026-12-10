@@ -1,7 +1,7 @@
 //! The Discord connection the voice side uses while the adapter runs.
 
 use crate::domain::channel::InboundSink;
-use serenity::all::{Cache, ChannelId, GuildId, Http, UserId};
+use serenity::all::{Cache, ChannelId, GuildId, Http, Permissions, UserId};
 use sintra_shared::{ChannelId as SintraChannel, Locale};
 use songbird::Songbird;
 use std::sync::Arc;
@@ -56,6 +56,24 @@ impl Live {
             })
             .map(|v| v.user_id)
             .collect()
+    }
+
+    /// Whether the bot may see and connect to `channel`. False when the
+    /// channel is gone; true when the cache lacks the bot's member, so the
+    /// join itself decides.
+    pub fn may_connect(&self, guild: GuildId, channel: ChannelId) -> bool {
+        let me = self.cache.current_user().id;
+        let Some(guild) = self.cache.guild(guild) else {
+            return false;
+        };
+        let Some(channel) = guild.channels.get(&channel) else {
+            return false;
+        };
+        guild.members.get(&me).is_none_or(|member| {
+            guild
+                .user_permissions_in(channel, member)
+                .contains(Permissions::VIEW_CHANNEL | Permissions::CONNECT)
+        })
     }
 
     /// The name `user` goes by in `guild`.

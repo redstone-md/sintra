@@ -83,6 +83,10 @@ Built, not yet tried on a live Discord server:
 - **Music:** internet radio from radio-browser.info (a search for «джаз» and
   a station switch were tried live), YouTube, SoundCloud and links through
   yt-dlp.
+- **State survives restarts:** after a crash or `systemctl restart`, Sintra
+  goes back into the voice channel if people are still there and brings back
+  the queue, the position of the current track and the volume; `/leave`
+  forgets it ([docs/voice.md](docs/voice.md#state-across-restarts)).
 
 Planned:
 

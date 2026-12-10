@@ -12,6 +12,7 @@ use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
 };
 use sintra_identity::ToolGate;
+use sintra_shared::StateStore;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -55,7 +56,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         .enable_all()
         .build()?;
     let _entered = tokio.enter();
-    let voice = voice_hub(&runtime)?;
+    let voice = voice_hub(&runtime, Arc::new(history.state()))?;
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
     let registry = Arc::new(ChannelRegistry::new());
@@ -99,12 +100,23 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
 
 /// The Discord voice hub, when Discord is compiled in and its voice is on.
 #[cfg(feature = "discord")]
-fn voice_hub(runtime: &Runtime) -> anyhow::Result<Option<channels::VoiceHub>> {
-    crate::cli::voice::hub(&runtime.store.get(), runtime.store.path(), &runtime.acl)
+fn voice_hub(
+    runtime: &Runtime,
+    state: Arc<dyn StateStore>,
+) -> anyhow::Result<Option<channels::VoiceHub>> {
+    crate::cli::voice::hub(
+        &runtime.store.get(),
+        runtime.store.path(),
+        &runtime.acl,
+        state,
+    )
 }
 
 #[cfg(not(feature = "discord"))]
-fn voice_hub(_runtime: &Runtime) -> anyhow::Result<Option<channels::VoiceHub>> {
+fn voice_hub(
+    _runtime: &Runtime,
+    _state: Arc<dyn StateStore>,
+) -> anyhow::Result<Option<channels::VoiceHub>> {
     Ok(None)
 }
 

@@ -5,8 +5,8 @@ use sintra_channels::discord::{VoiceHub, VoiceSettings};
 use sintra_config::Config;
 use sintra_identity::Acl;
 use sintra_media::{MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, YtDlp};
-use sintra_shared::ChannelId;
-use sintra_voice::{LoopbackSpeech, SpeechPort};
+use sintra_shared::{ChannelId, StateStore};
+use sintra_voice::{LoopbackSpeech, SpeechPort, VoiceMemory};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,8 +14,14 @@ use std::time::Duration;
 /// The hub, or `None` when `[channels.discord] voice = false`. Must run
 /// inside the Tokio runtime: the speech client connects in the background.
 /// `config_path` resolves a relative `[speech] socket`, as `sintra-speech`
-/// does, and is handed to the engine when this process starts it.
-pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Option<VoiceHub>> {
+/// does, and is handed to the engine when this process starts it. Rooms are
+/// saved to `state` for a restart when `[voice] restore` is on.
+pub fn hub(
+    config: &Config,
+    config_path: &Path,
+    acl: &Acl,
+    state: Arc<dyn StateStore>,
+) -> anyhow::Result<Option<VoiceHub>> {
     let discord = &config.channels.discord;
     if !discord.voice {
         return Ok(None);
@@ -40,6 +46,11 @@ pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Opt
     };
     // Leaked once per process: songbird's yt-dlp input borrows the name for 'static.
     let ytdlp: &'static str = Box::leak(config.music.ytdlp.clone().into_boxed_str());
+    let max_age = Duration::from_secs(u64::from(config.voice.restore_max_age_minutes) * 60);
+    let memory = config
+        .voice
+        .restore
+        .then(|| VoiceMemory::new(state, max_age));
     Ok(Some(VoiceHub::new(VoiceSettings {
         speech,
         router: super::speech::router(config),
@@ -50,6 +61,7 @@ pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Opt
         silence_tail: Duration::from_millis(u64::from(config.speech.end_of_turn_ms))
             + VoiceSettings::TAIL_MARGIN,
         ytdlp,
+        memory,
     })))
 }
 

@@ -224,9 +224,11 @@ Providers, fallback and the tool-calling loop are in [agent.md](agent.md).
 
 - Sessions: one per peer in direct messages, one per thread or voice room in
   shared spaces.
-- Storage: SQLite (`sintra.db`); conversation history is there now, long-term
-  memory with FTS5 and vectors (`sqlite-vec`, only when an embedder is
-  configured) is planned.
+- Storage: SQLite (`sintra.db`); conversation history is there now, and so is
+  runtime state that survives a restart (`runtime_state`, behind the
+  `StateStore` port of `sintra-shared`): the Discord voice rooms with their
+  music queue and volume. Long-term memory with FTS5 and vectors
+  (`sqlite-vec`, only when an embedder is configured) is planned.
 - Audio lives in RAM ring buffers and is zeroed after use. Nothing is written to
   disk unless a recording is explicitly requested by a principal with the
   `voice.record` capability.

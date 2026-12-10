@@ -3,6 +3,7 @@
 mod clauses;
 mod events;
 mod inputs;
+mod memory;
 mod music;
 mod receive;
 mod speakers;
@@ -11,6 +12,7 @@ mod turns;
 
 use super::live::Live;
 use super::settings::VoiceSettings;
+use memory::RoomMemory;
 use music::Mix;
 use serenity::all::{ChannelId, GuildId};
 use sintra_shared::DomainError;
@@ -32,6 +34,7 @@ pub(crate) struct Room {
     live: Live,
     settings: Arc<VoiceSettings>,
     mix: Mutex<Mix>,
+    memory: RoomMemory,
     tts: Mutex<Tts>,
     speakers: Mutex<Speakers>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
@@ -59,6 +62,7 @@ impl Room {
             live,
             settings,
             mix: Mutex::new(Mix::new(level)),
+            memory: RoomMemory::default(),
             tts: Mutex::default(),
             speakers: Mutex::default(),
             tasks: Mutex::default(),
@@ -84,6 +88,8 @@ impl Room {
 
     /// Stops everything and leaves the channel.
     pub async fn close(&self) {
+        // First, so tracks ending below do not save an emptied room.
+        self.memory.close();
         for task in self.lock_tasks().drain(..) {
             task.abort();
         }
@@ -104,7 +110,14 @@ impl Room {
 
     /// Runs a command other than join and leave, which the hub handles.
     pub async fn execute(&self, command: VoiceCommand) -> Result<VoiceReport, DomainError> {
-        match command {
+        let changes = !matches!(
+            command,
+            VoiceCommand::NowPlaying
+                | VoiceCommand::Queue
+                | VoiceCommand::Join
+                | VoiceCommand::Leave
+        );
+        let report = match command {
             VoiceCommand::Play(query) => self.play(query).await,
             VoiceCommand::Pause => self.pause().await,
             VoiceCommand::Resume => self.resume().await,
@@ -115,7 +128,11 @@ impl Room {
             VoiceCommand::Volume(change) => Ok(self.change_volume(change).await),
             VoiceCommand::Join => Ok(VoiceReport::Joined),
             VoiceCommand::Leave => Ok(VoiceReport::Left),
+        };
+        if changes {
+            self.remember().await;
         }
+        report
     }
 
     /// People in the channel besides bots: the audience of anything said here.
