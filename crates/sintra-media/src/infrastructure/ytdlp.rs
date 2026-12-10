@@ -77,6 +77,12 @@ fn parse(stdout: &str, kind: SourceKind) -> Vec<Track> {
         .filter_map(|line| serde_json::from_str::<Entry>(line).ok())
         .filter_map(|entry| {
             let locator = entry.webpage_url.or(entry.url)?;
+            // The locator comes from remote content and is later handed to
+            // yt-dlp as an argument; anything but a web URL could be read as
+            // an option such as `--cookies=<path>`.
+            if !is_web_url(&locator) {
+                return None;
+            }
             Some(Track {
                 title: entry.title.unwrap_or_else(|| locator.clone()),
                 source: kind,
@@ -85,6 +91,11 @@ fn parse(stdout: &str, kind: SourceKind) -> Vec<Track> {
             })
         })
         .collect()
+}
+
+/// Whether `locator` is an http(s) URL, the only kind of locator played.
+fn is_web_url(locator: &str) -> bool {
+    locator.starts_with("http://") || locator.starts_with("https://")
 }
 
 #[async_trait]
@@ -167,7 +178,11 @@ mod tests {
         let out = concat!(
             r#"{"title":"Song","webpage_url":"https://www.youtube.com/watch?v=1","is_live":false}"#,
             "\nnot json\n",
-            r#"{"url":"https://soundcloud.com/a/b"}"#
+            r#"{"url":"https://soundcloud.com/a/b"}"#,
+            "\n",
+            r#"{"title":"Evil","url":"--cookies=/x"}"#,
+            "\n",
+            r#"{"title":"Bare id","url":"dQw4w9WgXcQ"}"#
         );
         let tracks = parse(out, SourceKind::SoundCloud);
         assert_eq!(tracks.len(), 2);
