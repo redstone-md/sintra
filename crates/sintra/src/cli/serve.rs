@@ -84,7 +84,8 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             history,
             ToolGate::new(runtime.acl.policy.clone()),
         )
-        .with_scheduler(scheduler.clone()),
+        .with_scheduler(scheduler.clone())
+        .with_memory(memory.clone()),
     );
     let runner = crate::scheduler::runner(scheduler.clone(), commands.clone());
     let host = ChannelHost::new(

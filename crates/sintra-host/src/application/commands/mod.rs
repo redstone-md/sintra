@@ -2,6 +2,7 @@
 //! before the agent, for the chat channels and the dashboard alike.
 
 mod choices;
+mod memory;
 mod reminders;
 mod reports;
 mod turns;
@@ -18,6 +19,7 @@ use crate::domain::notice::Notice;
 use sintra_agent::{Agent, AgentReply, HistoryStore, TurnError};
 use sintra_identity::ToolGate;
 use sintra_llm::ProviderChain;
+use sintra_memory::MemoryService;
 use sintra_scheduler::Scheduler;
 use sintra_tools::ToolContext;
 use std::sync::Arc;
@@ -50,6 +52,7 @@ pub struct CommandService {
     choices: ModelChoices,
     started: Instant,
     scheduler: Option<Arc<Scheduler>>,
+    memory: Option<Arc<MemoryService>>,
 }
 
 impl CommandService {
@@ -69,12 +72,19 @@ impl CommandService {
             choices: ModelChoices::default(),
             started: Instant::now(),
             scheduler: None,
+            memory: None,
         }
     }
 
     /// Adds the scheduler behind `/reminders` and the timer fast path.
     pub fn with_scheduler(mut self, scheduler: Arc<Scheduler>) -> Self {
         self.scheduler = Some(scheduler);
+        self
+    }
+
+    /// Adds the long-term memory behind `/memory` and `/profile`.
+    pub fn with_memory(mut self, memory: Arc<MemoryService>) -> Self {
+        self.memory = Some(memory);
         self
     }
 
@@ -139,6 +149,10 @@ impl CommandService {
             Command::Reminders(argument) => {
                 return CommandOutput::Reply(self.reminders(ctx, argument.as_deref()).await);
             }
+            Command::Memory(argument) => {
+                return CommandOutput::Reply(self.memory(ctx, argument.as_deref()).await);
+            }
+            Command::Profile => return CommandOutput::Reply(self.profile(ctx).await),
             // `/use <skill>` runs as a turn; only the bare command gets here.
             Command::Use(_) => CommandReply::UseUsage,
         };

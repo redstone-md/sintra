@@ -39,6 +39,8 @@ roles = ["member"]
 allow = [
   "time.*", "music.*", "voice.*", "weather.*", "calc", "currency.*", "web.*", "note.*", "list.*",
   "timer.*", "alarm.*", "reminder.*", "message.send",
+  # Each person reaches only their own memory and profile.
+  "memory.*", "profile.set",
 ]
 
 [[rules]]

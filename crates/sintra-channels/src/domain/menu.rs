@@ -134,6 +134,26 @@ pub const COMMAND_MENU: &[MenuCommand] = &[
         }),
     },
     MenuCommand {
+        name: "memory",
+        description: text(
+            "What I remember about you; forget an item",
+            "Что я о вас помню; забыть пункт",
+        ),
+        argument: Some(MenuArgument {
+            name: "forget",
+            required: false,
+            description: text("Number to forget", "Номер, который забыть"),
+        }),
+    },
+    MenuCommand {
+        name: "profile",
+        description: text(
+            "Your profile: city, time zone, tone",
+            "Ваш профиль: город, часовой пояс, тон",
+        ),
+        argument: None,
+    },
+    MenuCommand {
         name: "status",
         description: text(
             "Show the assistant's status",

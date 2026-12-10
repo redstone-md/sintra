@@ -13,6 +13,7 @@ sintra-channels.workspace = true
 sintra-config.workspace = true
 sintra-identity.workspace = true
 sintra-llm.workspace = true
+sintra-memory.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
 sintra-scheduler.workspace = true

@@ -27,6 +27,11 @@ pub enum Command {
     /// becomes an ordinary turn (see [`Command::skill_turn`]); without one it
     /// explains the usage.
     Use(String),
+    /// Lists what the assistant remembers about the sender, or forgets fact
+    /// N: `/memory forget 3`.
+    Memory(Option<String>),
+    /// Shows the sender's profile: city, time zone, tone and the rest.
+    Profile,
 }
 
 impl Command {
@@ -51,6 +56,8 @@ impl Command {
             "status" => Self::Status,
             "reminders" => Self::Reminders(argument),
             "use" => Self::Use(argument.unwrap_or_default()),
+            "memory" => Self::Memory(argument),
+            "profile" => Self::Profile,
             _ => return None,
         };
         Some(command)
