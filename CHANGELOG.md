@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 - Feature-parity plan against picoclaw in `docs/parity/`: a matrix of its
   features with Sintra's status and decision, and phases P1–P9.
