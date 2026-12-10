@@ -1,0 +1,98 @@
+# LLM and the agent loop
+
+How Sintra reaches language models and runs one agent turn. The rest of the
+system is in [architecture.md](architecture.md).
+
+## LLM
+
+Every provider is an OpenAI-compatible endpoint or the Anthropic Messages API.
+`ProviderChain` tries them in order and moves on after HTTP 429, 5xx or a network
+error, and after 401, 402, 403 or 404 (a missing key or retired model). A
+rejected request (400, 413, 422) is not retried elsewhere, unless its body
+names an account problem (bad key, empty balance, token limit) or a
+model-specific failure, which some providers report as 400 or 413. The default chain uses
+free tiers: NVIDIA NIM, Gemini, Groq. See [providers.md](providers.md).
+
+Errors fall into classes (`ProviderError`): `rate_limited`, `unavailable`,
+`misconfigured`, `billing` (402, an empty balance, OpenAI's
+`insufficient_quota`), `context_overflow` and `rejected`. An `unavailable`
+provider is retried twice with jittered exponential backoff (0.5 s, then about
+1 s, via `backon`) before the chain moves on. A failure then cools the
+provider's model down in `Cooldowns`, keyed by provider and model, one step
+further for each failure in a row: rate limits and outages 1 m, 5 m, 25 m,
+1 h; misconfiguration 5 m, 25 m, 1 h, 5 h; billing 5 h, 24 h. A success clears
+the entry. Cooling providers are skipped unless every provider is cooling,
+then all are tried in order. A context overflow moves on too (another model
+may have a larger window); when the chain runs out it reports the overflow so
+the agent can shorten the conversation.
+
+`Provider::stream` passes generated text to a callback as it arrives and
+returns the whole completion, tool calls and usage included. `HttpProvider`
+reads server-sent events (`eventsource-stream`) of both wire formats and fails
+as `unavailable` after 90 s without an event or when the stream stops
+mid-answer. A server that answers a streaming request with plain JSON is read
+whole; one that rejects it (400 or 422) is asked again without streaming.
+`ProviderChain::stream` falls back to the next provider only before the first
+text delta, because the caller has already shown that text.
+
+Prompt caching: the Anthropic body sends system messages as blocks and marks
+the first one, the fixed system prompt, with `cache_control: ephemeral`, so
+the tools and that prompt are cached. `CompletionRequest::cache_key` becomes
+OpenAI's `prompt_cache_key`, sent only to `api.openai.com` because strict
+OpenAI-compatible servers reject unknown fields.
+
+`HttpProvider` speaks either wire format and reads its key from `SecretStore`
+on every request, so a key saved in the dashboard applies at once. Tool names
+travel with `__` for `.` because both APIs allow only `[a-zA-Z0-9_-]`.
+`LiveChain` rebuilds the chain when a saved configuration replaces the current
+one; the cooldowns live in `ProviderFactory` and survive the rebuild.
+
+## Agent loop
+
+`Agent::run` sends the system prompt, the session history and the tools the
+caller may use (`ToolRegistry::visible_specs`) to the chain. For each tool call
+it checks the ACL again, validates the arguments against the tool's JSON
+Schema, runs the tool and returns the output; output from untrusted sources is
+wrapped in `<untrusted>` tags. Arguments that are not a JSON object are reported
+back as an error. After `agent.max_tool_rounds` rounds of tool calls (six by
+default, see [configuration.md](configuration.md#agent)) the next request forbids tool
+calls (`tool_choice: none`) so the model must answer; calls it makes anyway are
+dropped. An empty answer is stored as `(no reply)`, because providers reject
+empty assistant turns in history. Calls that need a confirmation are refused for now with
+`needs_confirmation`; confirmation buttons arrive with the channels (M2).
+
+`Agent::run_observed` runs the same turn with streaming completions and
+reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as
+`AgentEvent`s: `text_delta`, `tool_start`, `tool_end` with the step status,
+`usage` per completion and `done` with the `AgentReply` that `run` returns.
+The events serialize as JSON with a `type` tag for the WebSocket and channel
+edits. `Agent::run` keeps answering in one piece.
+
+`Agent::run_until_cancelled` takes an optional observer and a
+`tokio_util` `CancellationToken`; when the token fires the turn is dropped at
+once and returns `TurnError::Cancelled`. Every change to the history happens
+between awaits, so a cancelled turn adds none of its messages. The channel
+host and the dashboard keep one token per conversation for `/stop`.
+
+Before a turn, when the estimated history (`estimate_messages`: about four
+characters per token for ASCII, two and a half for other scripts, plus four
+per message) passes `agent.summary_after_tokens`, the chain summarizes the
+older messages and keeps the latest `agent.summary_keep_messages` word for
+word, from a user message on. The summary becomes one system message at the
+start of the history, stored with the session, framed as a record rather than
+instructions; tool results are left out of the summarized text because they
+may carry untrusted content. History trimming keeps that note. If the
+summary fails, the history stays as it was. When the chain reports a context
+overflow, the agent drops the older half of the history (the note stays) and
+retries the completion once.
+
+The dashboard user (signed in with the gateway token) and `sintra chat` act as
+the owner. History between turns goes through the `HistoryStore` port.
+`SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
+updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
+busy timeout, runs every query on
+Tokio's blocking pool, keeps the last `agent.history_messages` messages of each
+conversation starting at a user message, and prunes all but the 500 most recently updated
+conversations of each key namespace (`dashboard`, `cli`, each channel). A row that fails to parse is dropped with a warning.
+`SessionStore` is the in-memory implementation used in tests.
+

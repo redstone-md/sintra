@@ -4,7 +4,7 @@ Any OpenAI-compatible `/v1/chat/completions` endpoint can be a provider, plus
 the Anthropic Messages API. Providers form a chain in `sintra.toml`; the chain
 moves to the next one after HTTP 429, a 5xx or a network error (after two
 short retries), and keeps a failing provider aside for a cooldown that grows
-with each failure in a row. See [architecture.md](architecture.md#llm).
+with each failure in a row. See [agent.md](agent.md#llm).
 One conversation can put another configured provider first with `/model
 <name>` (see [channels.md](channels.md#commands)); the others stay behind it as
 fallbacks and the cooldowns are shared.
