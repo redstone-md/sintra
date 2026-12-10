@@ -7,6 +7,26 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Voices: the catalog has 19 Piper voices (ru: dmitri, denis, irina, ruslan;
+  en-US: ljspeech, amy, amy-low, kristin, lessac, joe, john, norman, bryce,
+  ryan; en-GB: alba, cori, jenny, alan, northern-male), each SHA-256 pinned
+  with speaker, gender, quality, dataset licence (non-commercial ones flagged)
+  and a loudness gain. `sintra-speech voices list`, `say --voice --speed` and
+  `probe --voice`.
+- Voices per person and per room, kept per language in `sintra.db` (scope
+  `voice_pref`): phrases «смени голос на Ирину», «говори мужским голосом»,
+  «говори быстрее», "switch to the female voice", "speak slower", the typed
+  `/voice`, and agent tools `voice.set_voice`, `voice.set_room_voice` and
+  `voice.list_voices` behind the ACL.
+- Engine: voices load on first use into an LRU bounded by
+  `speech.tts_memory_mb` (300 MB on `pi4`); an unknown, foreign or missing
+  voice falls back to the language's default with a warning.
+- Config: `speech.tts_rate` (50-200 %), `speech.tts_normalize` and
+  `speech.tts_memory_mb`.
+- Gateway: `GET /api/v1/speech/voices`, `PUT /api/v1/speech/voices/settings`,
+  `POST /api/v1/speech/voices/{name}/download` and
+  `GET /api/v1/speech/voices/{name}/preview`; the dashboard's Settings has a
+  Voices tab with downloads, previews, default voices and a speed slider.
 - LLM: provider kind `chatgpt` and the "ChatGPT (Codex) account" preset: a
   ChatGPT Plus or Pro plan through the Codex backend's Responses API, with
   streaming, tool calls and the usual fallback and cooldowns.
@@ -41,6 +61,11 @@ follow [Semantic Versioning](https://semver.org/).
   is nothing to repeat.
 
 ### Changed
+- Speech protocol version 2: `Synthesize` carries optional `voice` and
+  `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
+  `sintra` and `sintra-speech` together.
+- The model catalog moved to `sintra-speech-protocol` so the core and the
+  gateway read it too.
 - Music: play requests answer at once ("searching…", place in the queue);
   the search runs in the background, two at a time per room, keeps request
   order, is cancelled by `/stopmusic` and leaving, and ends with a notice in

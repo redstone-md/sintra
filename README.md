@@ -43,6 +43,11 @@ Works now:
   for Russian and English; `sintra serve` starts and restarts it. Recognition
   is biased toward the name «Синтра», which Russian now hears in 4 of 5
   synthesized commands; English still often loses a leading "Sintra".
+- **A choice of voices:** 19 Piper voices (4 Russian, 15 English) with
+  dataset licences checked; each person picks a voice and speed by voice
+  («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
+  own, and the dashboard downloads, previews and sets the defaults
+  ([docs/voice.md](docs/voice.md#choosing-a-voice)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply

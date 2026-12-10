@@ -13,6 +13,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
+| Settings: voices | Every catalog voice per language with speaker, gender, quality, size, dataset licence (non-commercial flagged) and installed state; Download runs in the background and shows its percentage; Preview speaks the language's sample sentence at the chosen speed; the default voice per language and a speed slider are saved with their own button through `PUT /api/v1/speech/voices/settings` and apply at the engine's next start |
 | Settings: music | Enabled sources; Spotify shows a policy warning |
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
@@ -118,6 +119,8 @@ wiring are hand-written.
 | Provider editor | sheet, select, field, input-group | shadcn/ui | `npx shadcn@latest add select` (sheet and field already installed; input-group comes with command) |
 | Listening modes, sources, filters | checkbox, switch | shadcn/ui | `npx shadcn@latest add checkbox switch` |
 | Volume ceiling | slider | shadcn/ui | `npx shadcn@latest add slider` |
+| Voice list, downloads, previews | table, badge, button, spinner, tooltip, skeleton, alert | shadcn/ui | installed earlier |
+| Default voice and speed | card, field, select, slider | shadcn/ui | installed earlier |
 | Channel cards (Settings) | card, switch, field, alert | shadcn/ui | installed earlier |
 | Channel token field | input-group, button, badge (the provider key field, reused) | shadcn/ui | installed earlier |
 | Channel state badge | badge, spinner | shadcn/ui | installed earlier |
