@@ -23,6 +23,9 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | Provider key variables | — | Named by `llm.providers[].api_key_env`, for example `NVIDIA_API_KEY`; win over the secrets file |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
 | `BRAVE_API_KEY*`, `TAVILY_API_KEY*` | — | Web search keys named in [`[tools.web]`](#toolsweb); win over the secrets file |
+| `GITHUB_TOKEN` | — | Optional, for `sintra skills install`: higher GitHub API limits and private repositories ([skills.md](skills.md)) |
+| `XDG_DATA_HOME` | `~/.local/share` | Installed skills go to `$XDG_DATA_HOME/sintra/skills` |
+| Names in `${...}` of `[[mcp.servers]]` | — | Secrets of MCP servers ([mcp.md](mcp.md)); win over the secrets file |
 
 ## `profile`
 
@@ -154,6 +157,23 @@ Read at start.
 | `grace_seconds` | `300` | How late, 0 to 86400, a one-shot job missed while Sintra was down may still run; later ones are reported as missed |
 | `max_jobs_per_person` | `50` | Active jobs one person may own, 1 to 1000 |
 | `timezone` | system zone | IANA zone (`Europe/Moscow`) for people without `timezone` in `acl.toml` |
+## `[mcp]`
+
+MCP servers whose tools the agent uses: transports, keys, discovery and the
+CLI are in [mcp.md](mcp.md).
+
+| Key | Default | Description |
+|---|---|---|
+| `promote_turns` | `3` | Turns a tool found by `tools.search` stays offered, 1 to 50 |
+| `search_results` | `5` | Most results of one `tools.search`, 1 to 20 |
+| `servers` | `[]` | `[[mcp.servers]]` entries ([mcp.md](mcp.md#configuration)) |
+
+Servers are applied within five seconds of a change saved by the dashboard;
+`sintra mcp` edits reach a running `sintra serve` after a restart. Saving the
+general configuration from the dashboard keeps `[mcp]` from the file.
+
+Skills are not configured here: they are directories in `skills/` beside
+`sintra.toml` and in the user data directory ([skills.md](skills.md)).
 
 ## `[channels]`
 

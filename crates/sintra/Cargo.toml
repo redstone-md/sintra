@@ -19,6 +19,8 @@ sintra-config.workspace = true
 sintra-identity.workspace = true
 sintra-host.workspace = true
 sintra-llm.workspace = true
+sintra-mcp.workspace = true
+sintra-skills.workspace = true
 sintra-media.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
@@ -32,6 +34,7 @@ clap.workspace = true
 hound.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["sync", "time", "net"] }
+toml.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

@@ -5,6 +5,7 @@ pub mod channels;
 pub mod chatgpt;
 pub mod config;
 pub mod llm;
+pub mod mcp;
 pub mod profile;
 pub mod scheduler;
 pub mod secret;

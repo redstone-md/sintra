@@ -12,6 +12,17 @@ import {
 import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
 import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
 import {
+  installSchema,
+  mcpSchema,
+  probeSchema,
+  skillSchema,
+  type Install,
+  type McpServerConfig,
+  type McpView,
+  type Probe,
+  type Skill,
+} from "@/shared/api/extensions-schema"
+import {
   configSchema,
   parseResultSchema,
   statusSchema,
@@ -163,6 +174,42 @@ export class GatewayClient {
   /** Cancels one scheduled job and returns it as it is now. */
   cancelJob(id: number): Promise<Job> {
     return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
+  }
+
+  mcp(): Promise<McpView> {
+    return this.request("/api/v1/mcp", mcpSchema)
+  }
+
+  /** Adds or replaces server `name`; a different `config.name` renames it. */
+  saveMcpServer(name: string, config: McpServerConfig): Promise<McpView> {
+    return this.request(`/api/v1/mcp/servers/${encodeURIComponent(name)}`, mcpSchema, {
+      method: "PUT",
+      body: JSON.stringify(config),
+    })
+  }
+
+  removeMcpServer(name: string): Promise<void> {
+    return this.request(`/api/v1/mcp/servers/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
+  }
+
+  testMcpServer(config: McpServerConfig): Promise<Probe> {
+    return this.request("/api/v1/mcp/test", probeSchema, { method: "POST", body: JSON.stringify(config) })
+  }
+
+  skills(): Promise<Skill[]> {
+    return this.request("/api/v1/skills", z.array(skillSchema))
+  }
+
+  /** Without `sha256` only previews; with the previewed hash, installs. */
+  installSkill(source: string, sha256?: string): Promise<Install> {
+    return this.request("/api/v1/skills/install", installSchema, {
+      method: "POST",
+      body: JSON.stringify(sha256 ? { source, sha256 } : { source }),
+    })
+  }
+
+  removeSkill(name: string): Promise<void> {
+    return this.request(`/api/v1/skills/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
   }
 
   private async send(path: string, init: RequestInit): Promise<Response> {

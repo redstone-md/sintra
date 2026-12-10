@@ -18,6 +18,9 @@ export const statusSchema = z.object({
   profile: z.string(),
   uptime_secs: z.number(),
   channels: z.array(channelStatusSchema),
+  mcp: z
+    .array(z.object({ name: z.string(), state: z.string(), tools: z.number(), last_error: z.string().nullable() }))
+    .default([]),
 })
 
 export const keySourceSchema = z.enum(["env", "file"]).nullable()

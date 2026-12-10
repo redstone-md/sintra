@@ -19,6 +19,8 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
 | Settings: tools | Everyday tool groups (switch on or off, applied after a restart), the home location, web search providers in order (reorder, switch off), the SearXNG URL, and the search key names with their status (store or remove a key) |
 | Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
+| MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
+| Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones. See [skills.md](skills.md) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 On a narrow screen the row of settings tabs scrolls sideways. All settings
@@ -134,6 +136,9 @@ wiring are hand-written.
 | Schedule page | card, table, badge, button, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | Scheduler settings | card, field, switch, input | shadcn/ui | installed earlier |
 | ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |
+| MCP server cards and tool list | card, badge, item, switch, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
+| MCP server form | sheet, field, input, select, switch, textarea, button, spinner | shadcn/ui | installed earlier |
+| Skill list and install | card, item, badge, input, field, dialog, spinner, empty, skeleton | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |
 | Chat bubbles, Markdown, code | message (markdown, code-block) | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/message.json` |

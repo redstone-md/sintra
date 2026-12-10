@@ -51,6 +51,12 @@ pub enum GatewayError {
     /// The scheduler refused or failed.
     #[error(transparent)]
     Schedule(#[from] sintra_scheduler::ScheduleError),
+    /// No MCP server or skill has this name.
+    #[error("{0}")]
+    NotFound(String),
+    /// Installing, reading or removing a skill failed.
+    #[error(transparent)]
+    Skill(#[from] sintra_skills::SkillError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

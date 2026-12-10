@@ -139,6 +139,8 @@ impl CommandService {
             Command::Reminders(argument) => {
                 return CommandOutput::Reply(self.reminders(ctx, argument.as_deref()).await);
             }
+            // `/use <skill>` runs as a turn; only the bare command gets here.
+            Command::Use(_) => CommandReply::UseUsage,
         };
         CommandOutput::Reply(reply.text(ctx.principal.locale))
     }

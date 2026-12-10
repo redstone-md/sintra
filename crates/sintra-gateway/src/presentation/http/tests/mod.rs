@@ -3,12 +3,13 @@
 mod api;
 mod chat;
 mod chatgpt;
+mod extensions;
 mod voices;
 
 use crate::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
-    GatewayServices, GatewayToken, ParseService, ProviderTestService, ScheduleService,
-    SecretService, StatusService, TokenAuth, VoiceService,
+    GatewayServices, GatewayToken, McpService, ParseService, ProviderTestService, ScheduleService,
+    SecretService, SkillService, StatusService, TokenAuth, VoiceService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -67,6 +68,15 @@ impl Fixture {
             store.clone(),
             ProviderFactory::new(secrets.clone(), chatgpt.clone()).unwrap(),
         ));
+        let mcp = sintra_mcp::McpManager::new(store.clone(), secrets.clone()).unwrap();
+        let skills = Arc::new(sintra_skills::SkillCatalog::new(
+            None,
+            Some(dir.path().join("skills")),
+        ));
+        let installer = sintra_skills::SkillInstaller::new(
+            skills.clone(),
+            Arc::new(sintra_skills::GitHubFetcher::new(None).unwrap()),
+        );
         let owner = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
         let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
         register_builtin(&mut tools);
@@ -78,9 +88,10 @@ impl Fixture {
                 store.clone(),
                 Instant::now(),
                 Arc::new(sintra_host::ChannelStatusBoard::new()),
-            ),
+            )
+            .with_mcp(mcp.clone()),
             config: ConfigService::new(store.clone(), secrets.clone()),
-            secrets: SecretService::new(secrets),
+            secrets: SecretService::new(secrets.clone()),
             catalog: CatalogService::new(catalog),
             chat: ChatService::new(Arc::new(CommandService::new(
                 agent,
@@ -91,7 +102,7 @@ impl Fixture {
             chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
-            voices: VoiceService::new(store, EngineCli::new("/nonexistent".into(), path)),
+            voices: VoiceService::new(store.clone(), EngineCli::new("/nonexistent".into(), path)),
             schedule: ScheduleService::new(Arc::new(Scheduler::new(
                 Arc::new(MemoryJobs::default()),
                 Arc::new(ChannelDelivery::new(Arc::default())),
@@ -99,6 +110,8 @@ impl Fixture {
                 Directory::new(),
                 SchedulerSettings::default(),
             ))),
+            mcp: McpService::new(store, mcp, secrets),
+            skills: SkillService::new(skills, installer),
         };
         Self {
             dir,

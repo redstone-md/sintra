@@ -126,6 +126,27 @@ follow [Semantic Versioning](https://semver.org/).
   LLM, under the same `music.play` check.
 - Config: `[music] default_request`, what "play some music" plays when there
   is nothing to repeat.
+- MCP: `sintra-mcp`, an `rmcp` client for stdio and streamable HTTP servers
+  in `[[mcp.servers]]`. Tools are `mcp.<server>.<tool>` with capability
+  `mcp.<server>` and risk `act` by default (both per tool), tainted output cut
+  at `max_output_chars`; secrets as `${NAME}` in `env` and `headers`;
+  reconnect with backoff from 2 s to 5 min; per-server state in
+  `GET /api/v1/status`.
+- MCP: hidden and deferred servers stay out of the tool list; `tools.search`
+  ranks their tools with SQLite FTS5 and offers the matches for
+  `mcp.promote_turns` more turns.
+- Skills: `sintra-skills` reads `SKILL.md` from `skills/` beside the config,
+  `~/.local/share/sintra/skills` and the builtin `skill-creator`; the prompt
+  lists them and `skills.read` loads one; `/use <skill>` in every chat.
+- CLI: `sintra mcp add|list|show|test|remove` and
+  `sintra skills list|install|remove`; installs from GitHub show a preview
+  with SHA-256 and ask for confirmation (`--yes` for scripts), recorded in
+  `skills.lock`.
+- Gateway: `/api/v1/mcp`, `/api/v1/mcp/servers/{name}`, `/api/v1/mcp/test`,
+  `/api/v1/skills`, `/api/v1/skills/install` and `/api/v1/skills/{name}`;
+  the dashboard has MCP and Skills pages.
+- Tools: `ToolSource` for tools that appear at run time and `PromptSection`
+  for extra system prompt text; the tool list is rebuilt every round.
 
 ### Changed
 - Speech protocol version 2: `Synthesize` carries optional `voice` and

@@ -78,6 +78,12 @@ Works now:
   `/status` and `/reminders` are answered without the model, in Russian or English, and
   appear in the Telegram and Discord command menus
   ([docs/channels.md](docs/channels.md#commands)).
+- **MCP servers:** tools of any Model Context Protocol server over stdio or
+  streamable HTTP, under the same access rules; large tool sets stay hidden
+  until `tools.search` finds them ([docs/mcp.md](docs/mcp.md)).
+- **Skills:** `SKILL.md` skills in the Claude and OpenClaw format, listed in the
+  prompt and loaded on demand, `/use <skill>`, installed from GitHub with a
+  SHA-256 lock ([docs/skills.md](docs/skills.md)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
@@ -268,6 +274,8 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Providers](docs/providers.md)
 - [ChatGPT account](docs/chatgpt.md)
 - [Web dashboard](docs/dashboard.md)
+- [MCP servers](docs/mcp.md)
+- [Skills](docs/skills.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)

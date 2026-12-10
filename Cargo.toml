@@ -25,6 +25,8 @@ sintra-catalog = { path = "crates/sintra-catalog" }
 sintra-agent = { path = "crates/sintra-agent" }
 sintra-host = { path = "crates/sintra-host" }
 sintra-scheduler = { path = "crates/sintra-scheduler" }
+sintra-mcp = { path = "crates/sintra-mcp" }
+sintra-skills = { path = "crates/sintra-skills" }
 
 # Used now
 anyhow = "1.0.105"
@@ -76,8 +78,12 @@ hound = "3.5.1"
 symphonia = { version = "0.5.5", default-features = false, features = ["mp3", "aac", "isomp4", "mkv", "pcm"] }
 teloxide = { version = "0.17.0", default-features = false, features = ["rustls"] }
 slack-morphism = { version = "2.34.0", features = ["hyper"] }
-rmcp = { version = "3.12.1", default-features = false, features = ["client", "transport-child-process", "transport-streamable-http-client-reqwest", "reqwest-tls-no-provider"] }
+rmcp = { version = "3.13.0", default-features = false, features = ["client", "transport-child-process", "transport-streamable-http-client-reqwest", "reqwest-tls-no-provider"] }
 schemars = "1.2.3"
+# SKILL.md frontmatter: the YAML organisation's maintained serde_yaml successor.
+yaml_serde = "0.10.7"
+# `env_file` of stdio MCP servers.
+dotenvy = "0.15.7"
 jsonschema = { version = "0.65.0", default-features = false }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 sqlite-vec = "0.1.9"

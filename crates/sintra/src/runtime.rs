@@ -1,6 +1,7 @@
 //! Wires the configuration, keys, access policy, LLM chain and agent that every
 //! command shares.
 
+use crate::extensions::Extensions;
 use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
@@ -25,6 +26,7 @@ pub struct Runtime {
     pub chain: Arc<LiveChain>,
     pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
+    pub extensions: Extensions,
 }
 
 impl Runtime {
@@ -58,18 +60,20 @@ impl Runtime {
                 Acl::owner_only()
             }
         };
+        let extensions = Extensions::load(&store, &secrets)?;
         Ok(Self {
             store,
             secrets,
             chain,
             chatgpt,
             acl,
+            extensions,
         })
     }
 
-    /// The agent with the built-in tools behind the access policy, limited by
-    /// `[agent]` and `[tools]` as configured at start. Notes and lists are
-    /// kept in `state`.
+    /// The agent with the built-in, MCP and skill tools behind the access
+    /// policy, limited by `[agent]` and `[tools]` as configured at start.
+    /// Notes and lists are kept in `state`.
     pub fn agent(&self, state: Arc<dyn StateStore>) -> anyhow::Result<Agent> {
         self.agent_with(None, None, state)
     }
@@ -82,7 +86,8 @@ impl Runtime {
         scheduler: Option<Arc<Scheduler>>,
         state: Arc<dyn StateStore>,
     ) -> anyhow::Result<Agent> {
-        let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
+        let gate = ToolGate::new(self.acl.policy.clone());
+        let mut tools = ToolRegistry::new(gate.clone());
         register_builtin(&mut tools);
         let everyday = Everyday {
             config: self.store.clone(),
@@ -91,6 +96,7 @@ impl Runtime {
         };
         register_everyday(&mut tools, everyday)
             .map_err(|e| anyhow::anyhow!("cannot set up the tools: {}", e.message()))?;
+        self.extensions.register(&mut tools);
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
         }
@@ -104,7 +110,9 @@ impl Runtime {
             summary_keep_messages: config.summary_keep_messages,
             ..AgentOptions::default()
         };
-        Ok(Agent::new(Arc::new(tools), options))
+        Ok(self
+            .extensions
+            .extend(Agent::new(Arc::new(tools), options), gate))
     }
 
     /// Opens the history database, by default `sintra.db` beside the configuration.

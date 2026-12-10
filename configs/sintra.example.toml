@@ -170,3 +170,31 @@ enabled = false
 voice = true                 # join voice channels, listen and play music
 voice_auto_join = false      # follow the owner from acl.toml into voice channels
 voice_idle_minutes = 5       # leave after this long alone in a voice channel
+
+# MCP servers whose tools the agent may call, named mcp.<server>.<tool> (see
+# docs/mcp.md). Their capability is mcp.<server> unless set; allow it to roles
+# in acl.toml. Secrets go in values as ${NAME}, stored in the environment or in
+# sintra.secrets.toml, never here.
+[mcp]
+promote_turns = 3    # turns a tool found by tools.search stays offered
+search_results = 5   # most tools one tools.search returns
+
+# A child process over stdio. Each npx or uvx server is its own Node.js or
+# Python process: one npx server measured about 165 MB with its npm wrapper.
+# On a Pi prefer HTTP servers or native binaries, and mark rarely used ones
+# deferred.
+# [[mcp.servers]]
+# name = "files"
+# command = "npx"
+# args = ["-y", "@modelcontextprotocol/server-filesystem", "/srv/share"]
+# deferred = true    # start on the first tools.search that needs it
+# timeout_secs = 60  # the first npx run downloads the package
+# [mcp.servers.tools.read_file]
+# risk = "read"      # default act; per tool: enabled, capability, risk
+
+# A streamable HTTP server with a token from the secrets.
+# [[mcp.servers]]
+# name = "docs"
+# url = "https://mcp.example.com/mcp"
+# headers = { Authorization = "Bearer ${DOCS_MCP_TOKEN}" }
+# hidden = true      # tools reach the model only through tools.search

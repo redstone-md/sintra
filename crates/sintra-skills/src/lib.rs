@@ -1,0 +1,23 @@
+//! Skills.
+//!
+//! A skill is a directory with a `SKILL.md`: YAML frontmatter (`name`,
+//! `description`) and Markdown instructions, the format of OpenClaw, picoclaw
+//! and Claude skills. Skills are found in the workspace (`skills/` beside
+//! `sintra.toml`), then the user's data directory, then the builtins; the
+//! first one with a name wins. The prompt lists names and descriptions; the
+//! model loads a whole skill with `skills.read`. The owner installs skills
+//! from GitHub, recorded in `skills.lock` with a SHA-256 of their files.
+
+pub mod application;
+pub mod domain;
+pub mod infrastructure;
+
+pub use application::catalog::SkillCatalog;
+pub use application::installer::{InstallPreview, SkillFetcher, SkillInstaller};
+pub use application::prompt::SkillsPrompt;
+pub use application::read_tool::{READ_TOOL, SkillsRead};
+pub use domain::error::SkillError;
+pub use domain::skill::{LockState, Skill, SkillMeta, SkillTier};
+pub use domain::source::GitHubSource;
+pub use infrastructure::github::GitHubFetcher;
+pub use infrastructure::paths::user_skills_dir;

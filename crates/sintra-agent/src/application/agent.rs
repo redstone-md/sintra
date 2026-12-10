@@ -1,11 +1,12 @@
 //! One agent turn: completions and tool calls until the model answers.
 
 use crate::application::compaction::Compactor;
-use crate::application::prompt::{PROMPT_CACHE_KEY, SYSTEM_PROMPT, VOICE_PROMPT};
+use crate::application::prompt::{PROMPT_CACHE_KEY, messages, system_prompt};
 use crate::application::tool_runner::ToolRunner;
 use crate::application::turn_end::{executable_calls, finish};
 use crate::domain::error::TurnError;
 use crate::domain::events::{AgentEvent, AgentObserver};
+use crate::domain::prompt_section::PromptSection;
 use crate::domain::reply::{AgentReply, Step};
 use sintra_llm::{
     Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage,
@@ -53,6 +54,7 @@ pub struct Agent {
     runner: ToolRunner,
     compactor: Compactor,
     max_tool_rounds: usize,
+    sections: Vec<Arc<dyn PromptSection>>,
 }
 
 impl Agent {
@@ -62,7 +64,14 @@ impl Agent {
             runner: ToolRunner::new(tools, options.max_tool_output),
             compactor: Compactor::new(options.summary_after_tokens, options.summary_keep_messages),
             max_tool_rounds: options.max_tool_rounds,
+            sections: Vec::new(),
         }
+    }
+
+    /// Adds a block to the system prompt of every turn.
+    pub fn with_section(mut self, section: Arc<dyn PromptSection>) -> Self {
+        self.sections.push(section);
+        self
     }
 
     /// Answers `text` from the caller in `ctx`. `history` holds earlier messages
@@ -143,15 +152,18 @@ impl Agent {
         let mut usage = self.compactor.summarize(chain, history).await;
         let mut turn = vec![Message::text(Role::User, text)];
         let mut steps = Vec::new();
-        let tools = self.runner.tools().visible_specs(ctx);
+        let registry = self.runner.tools();
+        registry.begin_turn(ctx);
+        let system = system_prompt(&self.sections, ctx, style == Style::Spoken);
         let mut trimmed = false;
         let mut round = 0;
         while round <= self.max_tool_rounds {
             // The last round forbids tool calls, which forces a text answer.
             let last = round == self.max_tool_rounds;
+            // Asked every round: a tool search may promote tools mid-turn.
             let request = CompletionRequest {
-                messages: self.messages(history, &turn, style),
-                tools: tools.clone(),
+                messages: messages(&system, history, &turn),
+                tools: registry.visible_specs(ctx),
                 max_tokens: 0,
                 forbid_tool_calls: last,
                 cache_key: Some(PROMPT_CACHE_KEY.to_owned()),
@@ -243,18 +255,6 @@ impl Agent {
                 chain.stream(request, &on_delta).await
             }
         }
-    }
-
-    fn messages(&self, history: &[Message], turn: &[Message], style: Style) -> Vec<Message> {
-        let mut messages = Vec::with_capacity(history.len() + turn.len() + 2);
-        messages.push(Message::text(Role::System, SYSTEM_PROMPT));
-        // A second system message, so the first stays the cached prefix.
-        if style == Style::Spoken {
-            messages.push(Message::text(Role::System, VOICE_PROMPT));
-        }
-        messages.extend_from_slice(history);
-        messages.extend_from_slice(turn);
-        messages
     }
 }
 

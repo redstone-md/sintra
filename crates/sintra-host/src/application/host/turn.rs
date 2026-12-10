@@ -47,10 +47,15 @@ impl ChannelHost {
                     .filter(|_| event.modality == Modality::Voice),
             }),
         };
-        if let Some(reply) = self.quick_timer(&ctx, text).await {
+        let skill_turn = Command::skill_turn(text);
+        // A timer phrase is answered at once, unless a skill was asked for.
+        if skill_turn.is_none()
+            && let Some(reply) = self.quick_timer(&ctx, text).await
+        {
             self.reply(&event, reply).await;
             return;
         }
+        let text = skill_turn.as_deref().unwrap_or(text);
         let output = match Command::parse(text) {
             Some(command) if command.is_immediate() => {
                 if command == Command::Stop {

@@ -5,10 +5,12 @@ use crate::application::catalog::CatalogService;
 use crate::application::chat::ChatService;
 use crate::application::chatgpt_auth::ChatgptAuthService;
 use crate::application::config::ConfigService;
+use crate::application::mcp::McpService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
 use crate::application::schedule::ScheduleService;
 use crate::application::secrets::SecretService;
+use crate::application::skills::SkillService;
 use crate::application::status::StatusService;
 use crate::application::voices::VoiceService;
 use crate::presentation::http::router;
@@ -41,6 +43,10 @@ pub struct GatewayServices {
     pub voices: VoiceService,
     /// `/schedule`.
     pub schedule: ScheduleService,
+    /// `/mcp`.
+    pub mcp: McpService,
+    /// `/skills`.
+    pub skills: SkillService,
 }
 
 /// The HTTP gateway.

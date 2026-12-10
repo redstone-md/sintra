@@ -1,0 +1,102 @@
+{
+  "nav": {
+    "mcp": "MCP servers",
+    "skills": "Skills"
+  },
+  "mcp": {
+    "title": "MCP servers",
+    "hint": "Tools from Model Context Protocol servers, offered as mcp.<server>.<tool> behind the access policy. Their output is treated as untrusted.",
+    "add": "Add server",
+    "emptyTitle": "No MCP servers",
+    "emptyText": "Add a child-process server (npx, uvx or a binary) or a streamable HTTP endpoint.",
+    "heavy": "Each npx or uvx server is a separate Node.js or Python process of 50–100 MB or more. On a Raspberry Pi prefer HTTP servers or native binaries.",
+    "edit": "Edit",
+    "remove": "Remove",
+    "test": "Test",
+    "tools": "Tools ({{count}})",
+    "noTools": "No tools listed yet. Tools appear after the server connects.",
+    "toolToggle": "Offer {{name}} to the model",
+    "lastError": "Last error: {{error}}",
+    "retryIn": "next attempt in {{seconds}} s",
+    "hidden": "hidden",
+    "deferred": "on first use",
+    "disabled": "off",
+    "state": {
+      "disabled": "Off",
+      "idle": "Waiting",
+      "connecting": "Connecting",
+      "connected": "Connected",
+      "error": "Error"
+    },
+    "probeOk": "Connected in {{ms}} ms, {{count}} tools",
+    "probeFailed": "Failed: {{error}}",
+    "sheet": {
+      "addTitle": "Add MCP server",
+      "editTitle": "Edit {{name}}",
+      "hint": "Saved to [[mcp.servers]] in sintra.toml. Put secrets in values as ${NAME} and store NAME below; they are never shown again.",
+      "name": "Name",
+      "nameHint": "Lowercase letters, digits and hyphens; tools are named mcp.<name>.<tool>.",
+      "nameInvalid": "Use lowercase letters, digits and single hyphens.",
+      "nameTaken": "A server with this name exists.",
+      "transport": "Transport",
+      "stdio": "Command (stdio)",
+      "http": "Streamable HTTP",
+      "command": "Command",
+      "args": "Arguments, one per line",
+      "env": "Environment, NAME=value per line",
+      "envFile": "Environment file",
+      "envFileHint": "NAME=value lines, relative to the directory of sintra.toml.",
+      "url": "URL",
+      "headers": "Headers, Name=value per line",
+      "headersHint": "For example Authorization=Bearer ${DOCS_MCP_TOKEN}.",
+      "enabled": "Enabled",
+      "hiddenLabel": "Hidden",
+      "hiddenHint": "Keep the tools out of the prompt until tools.search finds them.",
+      "deferredLabel": "Connect on first use",
+      "deferredHint": "Start the server only when a search needs it; implies hidden.",
+      "timeout": "Timeout, seconds",
+      "capability": "ACL capability",
+      "capabilityHint": "Default mcp.{{name}}. Allow it to roles in acl.toml.",
+      "risk": "Risk",
+      "risks": {
+        "read": "Read",
+        "act": "Act",
+        "sensitive": "Sensitive",
+        "exfil": "Sends data out"
+      },
+      "secret": "Secret {{name}}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…"
+    }
+  },
+  "skills": {
+    "title": "Skills",
+    "hint": "SKILL.md instructions the assistant loads on demand with skills.read. The prompt lists only names and descriptions. Ask for one directly with /use <skill>.",
+    "emptyTitle": "No skills",
+    "emptyText": "Put skills in skills/ beside sintra.toml or install one from GitHub.",
+    "tier": {
+      "workspace": "workspace",
+      "user": "installed",
+      "builtin": "builtin"
+    },
+    "lock": {
+      "verified": "verified",
+      "modified": "modified since install"
+    },
+    "remove": "Remove",
+    "install": {
+      "title": "Install from GitHub",
+      "hint": "owner/repo/path, optionally @ref, or a github.com tree or blob URL. Skills steer the assistant: install only ones you trust.",
+      "placeholder": "owner/repo/skills/weather",
+      "preview": "Preview",
+      "confirmTitle": "Install {{name}}?",
+      "confirmText": "Review the source before installing. The files are recorded in skills.lock with this SHA-256.",
+      "files": "{{count}} files, {{bytes}} bytes",
+      "replaces": "Replaces the installed skill with the same name.",
+      "confirm": "Install",
+      "cancel": "Cancel",
+      "installed": "Installed {{name}}."
+    }
+  }
+}
