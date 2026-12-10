@@ -6,6 +6,34 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Discord voice: a room registers its receive handlers before joining.
+  Discord announces each speaker's SSRC once per connection, right after
+  it comes up, and an announcement that arrived before the handlers was
+  lost for the life of the room, so nobody already in the channel was
+  heard and nothing was logged.
+- Discord voice: when a speaker is announced but none of their audio
+  decrypts for 10 s (the DAVE session or their decryptor is not ready),
+  the room warns and renews its voice connection, at most every 2 minutes.
+- Speech: `sintra serve` starts `sintra-speech` when the Discord adapter
+  comes online, also when Discord was enabled from the dashboard after
+  start; before, the engine was only started if Discord was on at launch.
+- Speech: audio for an engine that is not connected logs one warning per
+  outage with the last connection error instead of nothing.
+- Voice addressing: a name glued to the next word («синтратест») is split,
+  and a standalone name in the middle of a run-on transcript addresses what
+  follows it; typed messages keep the stricter rules.
+- Logs: `stream_lib` (songbird's HLS reader) is kept at `error` unless
+  `SINTRA_LOG` names it; it warned hundreds of times a second when a
+  SoundCloud track ended.
+
+### Added
+- Voice rooms log a `voice room summary` at INFO every 30 s when something
+  happened, each final transcript's decision and length at INFO (the text at
+  DEBUG), and each listed speaker heard; `docs/voice-troubleshooting.md`
+  explains every line.
+- `SpeechPort::start` and `SpeechPort::link` (`SpeechLink`).
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
