@@ -92,8 +92,8 @@ still to be taken; a Cortex-A72 core is roughly three to four times slower.
 
 | Test | 1 thread | 4 threads |
 |---|---|---|
-| STT ru, 4.7 s synthesized phrase, VAD included | RTF 0.045 | RTF 0.13 |
-| STT en, 6.5 s synthesized phrase | RTF 0.054 | RTF 0.16 |
+| STT ru, 4.7 s synthesized phrase, VAD included | RTF 0.055 | RTF 0.12 |
+| STT en, 6.5 s synthesized phrase | RTF 0.060 | RTF 0.091 |
 | STT en, 16.7 s LibriSpeech test file | RTF 0.049 | — |
 | TTS ru `piper-ru-dmitri`, 2 threads | RTF 0.10 | — |
 | TTS en `piper-en-ljspeech`, 2 threads | RTF 0.09 | — |
