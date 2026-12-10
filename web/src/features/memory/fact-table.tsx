@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { PinIcon, PinOffIcon, PlusIcon, XIcon } from "lucide-react"
+import { NotebookPenIcon, PinIcon, PinOffIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClient } from "@/features/auth/session-context"
 import { ApiError } from "@/shared/api/client"
+import { notifySuccess } from "@/shared/lib/notify"
+import { EmptyState } from "@/shared/ui/empty-state"
 import type { Fact } from "@/shared/api/memory-schema"
 
 /** A person's facts with pin and forget buttons and a row to add one. */
@@ -21,7 +23,7 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
   const [text, setText] = useState("")
   const [key, setKey] = useState("")
 
-  const run = (target: number | "add", action: () => Promise<unknown>) => {
+  const run = (target: number | "add", action: () => Promise<unknown>, done?: string) => {
     setBusy(target)
     setError(null)
     action().then(
@@ -31,6 +33,7 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
           setText("")
           setKey("")
         }
+        if (done) notifySuccess(done)
         onChanged()
       },
       (e: unknown) => {
@@ -52,7 +55,7 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault()
-            if (text.trim()) run("add", () => client.addFact(id, text.trim(), key.trim() || null))
+            if (text.trim()) run("add", () => client.addFact(id, text.trim(), key.trim() || null), t("toast.factAdded"))
           }}
         >
           <Input
@@ -77,7 +80,7 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
         </form>
         {error && <p className="text-sm text-destructive">{error}</p>}
         {facts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("memory.noFacts")}</p>
+          <EmptyState icon={NotebookPenIcon} title={t("memory.noFacts")} className="p-4 md:p-6" />
         ) : (
           <Table>
             <TableHeader>
@@ -94,7 +97,11 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
                   <TableCell className="text-muted-foreground tabular-nums">{index + 1}</TableCell>
                   <TableCell className="max-w-64 whitespace-normal sm:max-w-96">
                     <div className="flex flex-wrap items-center gap-1">
-                      {fact.key && <Badge variant="outline" className="font-mono">{fact.key}</Badge>}
+                      {fact.key && (
+                        <Badge variant="outline" className="font-mono">
+                          {fact.key}
+                        </Badge>
+                      )}
                       {fact.source === "inferred" && <Badge variant="secondary">{t("memory.inferred")}</Badge>}
                       <span>{fact.text}</span>
                     </div>
@@ -105,7 +112,7 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
                   <TableCell className="text-right whitespace-nowrap">
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       disabled={busy !== null}
                       aria-pressed={fact.pinned}
                       title={fact.pinned ? t("memory.unpin") : t("memory.pin")}
@@ -116,11 +123,11 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       disabled={busy !== null}
                       title={t("memory.forget")}
                       aria-label={t("memory.forgetLabel", { number: index + 1 })}
-                      onClick={() => run(fact.id, () => client.forgetFact(id, fact.id))}
+                      onClick={() => run(fact.id, () => client.forgetFact(id, fact.id), t("toast.factForgotten"))}
                     >
                       {busy === fact.id ? <Spinner /> : <XIcon />}
                     </Button>

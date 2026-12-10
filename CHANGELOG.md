@@ -6,8 +6,57 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself
+  with `watch.create`, `watch.list` and `watch.cancel`. A watch polls a public
+  address (JSON pointer, CSS selector, regex or the whole text, optional
+  headers) and, on a change, runs a turn as its creator in the conversation
+  where it was asked, spoken in a voice room after the current speech. Watches
+  expire (2 h by default), stop after repeated failed checks and survive
+  restarts in `sintra.db`.
+- `http.request`: one call to a public API with any method, headers and a
+  body, behind the `web.fetch` address guard; owner-only unless `acl.toml`
+  names it. Together with a watch it lets Sintra play an online chess game.
+- `[watch]` (`enabled`, `min_interval_seconds`, `default_interval_seconds`,
+  `max_active`, `default_ttl_minutes`, `max_ttl_minutes`, `max_failures`).
+- `GET /api/v1/watches`, `DELETE /api/v1/watches/{id}` and a Watches section
+  on the dashboard's Schedule page.
+- Active skills ([docs/skills.md](docs/skills.md#active-skills)): a skill the
+  agent loads with `skills.read` stays on in that conversation, survives
+  restarts in `sintra.db` and is added to every turn's system prompt, up to
+  `agent.active_skills_chars`, until `skills.deactivate`, `/clear` or the
+  dashboard's Skills page switches it off.
+- `GET /api/v1/skills/active` and `POST /api/v1/skills/active/deactivate`.
+- The history budget is sized from the answering model's context window, from
+  the provider's new `context_window` or models.dev:
+  `agent.context_budget` (`"auto"` or tokens), `agent.context_percent` and
+  `agent.default_context_window`, editable on the dashboard.
+- Background summaries: after a turn, a history past
+  `agent.soft_compact_percent` of the budget or of `history_messages` is
+  summarized on a separate task and swapped in by the next turn, which never
+  waits for it.
+
 ### Fixed
 - Model archives whose entries start with `./` (Parakeet 110M) unpack.
+- Voice: an expressive reply (a mood tag that shifts pitch) no longer
+  crashes `sintra`. Clips at odd sample rates overflowed songbird's
+  resampler buffer and aborted the process; speech is now resampled to
+  48 kHz before it reaches songbird, and whole-buffer resampling no longer
+  cuts the end of clips at odd rate ratios.
+- A persona or mode switched on with a skill was forgotten after a few
+  replies: its instructions lived only in a tool result, which history
+  trimming and summaries dropped. Summaries now keep standing requests,
+  facts about people and games in progress, in the conversation's language,
+  and voice rooms summarize instead of silently dropping old messages.
+- Tool calls that a provider returns as text (DeepSeek V3.2 DSML, DeepSeek V3
+  and Kimi special tokens, Hermes/Qwen `<tool_call>`) are run as tool calls
+  instead of being shown or spoken; streamed text is held back while it may
+  be markup. Unreadable markup is dropped and the model is asked once more
+  with a note that is never stored, so it no longer talks about a "DSML
+  error". A provider error naming DSML or a failed tool-call parse moves the
+  chain to the next provider. Replies and spoken clauses pass a last filter
+  for leftover special tokens
+  ([docs/agent.md](docs/agent.md#tool-calls-returned-as-text)).
 - Volume: a number is always percent («громкость 3» is 3 %, no longer read
   on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the
   level and never reaches 0 % (only mute does); a level above
@@ -20,7 +69,7 @@ follow [Semantic Versioning](https://semver.org/).
   and Supertonic voices ([docs/speech.md](docs/speech.md#profiles)).
 - `profile = "auto"`: picks `pi4`, `pi5`, `desktop` or `server` from the
   Raspberry Pi board name, hardware threads and `/proc/meminfo`, logged at INFO.
-- Second-pass recognition (ADR 0009): with `[speech] second_pass` (default on
+- Second-pass recognition (ADR 0010): with `[speech] second_pass` (default on
   for `desktop` and `server`) each finished utterance is decoded again by an
   offline NeMo transducer, biased toward the assistant's name, and that text
   is the final transcript; the streaming text is the fallback. On synthesized
@@ -34,6 +83,41 @@ follow [Semantic Versioning](https://semver.org/).
 - `sintra-speech models download` without names fetches the configured
   profile's models, second pass included, once per shared archive.
 - Dashboard: `server` and `auto` in the hardware profile select (en, ru).
+- Shared context across conversations ([docs/memory.md](docs/memory.md#shared-context-across-conversations)):
+  each turn also sees the speaker's latest messages from their other
+  conversations, so a Discord voice room, Telegram and Discord chats and the
+  dashboard know what was just said in the others. Finished turns, voice
+  ones included, are logged per person in the new `recent_messages` table of
+  `sintra.db` for a week; secrets are never logged; `/clear` forgets a
+  conversation's messages. New `[memory]` keys `shared_context`,
+  `shared_context_messages`, `shared_context_hours`, `shared_context_chars`
+  and `shared_context_in_groups` (in group chats and shared voice rooms only
+  the owner's context by default), also on the dashboard's Persona tab.
+- Opt-in cloud final transcripts from NVIDIA's free hosted Whisper large-v3
+  (build.nvidia.com): `[speech] final_recognizer = "nvidia"` and
+  `[speech.nvidia]` (`language`, `timeout_ms`, `endpoint`, `function_id`), key
+  `NVIDIA_API_KEY` from the environment or `sintra.secrets.toml`. Only the
+  final of each finished utterance goes to the cloud; partials stay local, and
+  errors, timeouts, rate limits and invented subtitle credits fall back to the
+  local final behind a breaker ([docs/speech.md](docs/speech.md#cloud-final-transcripts),
+  ADR 0009). New crate `sintra-riva` (Riva ASR gRPC over tonic with rustls,
+  vendored MIT protos), `sintra-speech cloud` to try a key and time the round
+  trip, `GET`/`PUT /api/v1/speech/recognition` and a Recognition tab in the
+  dashboard settings with the key field.
+- Expressive speech ([docs/voice.md](docs/voice.md#expressive-speech)): on
+  voice turns the agent may mark up its reply with mood (`[радостно]`/`[happy]`,
+  `[грустно]`/`[sad]` and five more), volume (`[тихо]`, `[громко]`,
+  `[шёпотом]`), pace (`[быстро]`, `[медленно]`), pauses (`[пауза 400]`) and
+  ten synthesized sound effects (`[звук:смех]`, `[sound:fanfare]`,
+  `[sound:drumroll]`...). Pace goes to Piper; pitch, gain with a soft limiter
+  and the whisper are applied to the audio in the core, so the speech
+  protocol is unchanged. Unknown tags are dropped, never spoken; text
+  channels get replies without tags.
+- `[voice] expressive`, `expressive_sounds` (both on by default, also in the
+  dashboard) and `sounds_dir` for WAV files that replace sounds by name.
+- `sintra voice-test --say "<text with tags>" --out file.wav` renders a
+  marked-up reply as a voice room plays it.
+- `PromptSection::spoken_section` adds a system block to voice turns only.
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
   language, tone, reply length) in `sintra.db` with an FTS5 index. Tools
@@ -199,6 +283,24 @@ follow [Semantic Versioning](https://semver.org/).
   pass on.
 - Hotwords also work with character vocabularies (GigaAM) and cased BPE
   vocabularies (Parakeet), which get both "Sintra" and "sintra".
+- `agent.summary_after_tokens` is replaced by `agent.context_budget`: the old
+  key still loads but is ignored and dropped on the next save. The summary
+  note's header now says that the user's standing requests in it still apply.
+- Dashboard redesign ([docs/dashboard.md](docs/dashboard.md)): the tweakcn
+  `vercel` theme with self-hosted Geist fonts, light, dark or system theme
+  chosen in the header; a sidebar with grouped pages that collapses to icons;
+  a header with breadcrumbs, a live gateway badge and theme and language
+  menus; a Ctrl+K command menu; a new sign-in page. The overview gets status
+  cards for the gateway, chat channels, providers and speech, the next
+  scheduled jobs and MCP server states. Settings sections are listed in groups
+  beside the form with a sticky save bar. Every page has the same header,
+  skeletons and empty states, and actions confirm with toasts. The API is
+  unchanged.
+- The dashboard chat and `sintra chat` act as the `acl.toml` owner (the
+  first person with the `owner` role) instead of the principals `dashboard`
+  and `cli`, so they share the owner's memory, notes, lists and reminders
+  with their Telegram, Discord and voice accounts. Records kept under the old
+  ids move to the owner at start; without an owner the old ids stay.
 - Speech protocol version 2: `Synthesize` carries optional `voice` and
   `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
   `sintra` and `sintra-speech` together.

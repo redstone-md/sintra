@@ -9,11 +9,13 @@ use crate::application::mcp::McpService;
 use crate::application::memory::MemoryAdminService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
+use crate::application::recognition::RecognitionService;
 use crate::application::schedule::ScheduleService;
 use crate::application::secrets::SecretService;
 use crate::application::skills::SkillService;
 use crate::application::status::StatusService;
 use crate::application::voices::VoiceService;
+use crate::application::watch::WatchService;
 use crate::presentation::http::router;
 use axum::Router;
 use std::path::PathBuf;
@@ -42,8 +44,12 @@ pub struct GatewayServices {
     pub parse: ParseService,
     /// `/speech/voices`.
     pub voices: VoiceService,
+    /// `/speech/recognition`.
+    pub recognition: RecognitionService,
     /// `/schedule`.
     pub schedule: ScheduleService,
+    /// `/watches`.
+    pub watches: WatchService,
     /// `/memory`.
     pub memory: MemoryAdminService,
     /// `/mcp`.

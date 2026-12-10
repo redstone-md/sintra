@@ -49,12 +49,21 @@ Works now:
   of 64 English test commands at 1.5% and 5.3% WER; `server` also runs 16
   speakers at once and speaks with Supertonic 3 voices at 44.1 kHz
   ([docs/getting-started.md](docs/getting-started.md#running-on-a-server)).
+- **Optional cloud finals:** with `[speech] final_recognizer = "nvidia"` and a
+  free `NVIDIA_API_KEY`, the final text of each utterance comes from NVIDIA's
+  hosted Whisper large-v3, falling back to the local text on any error. Off by
+  default: when on, utterance audio leaves the machine.
 - **A choice of voices:** 19 Piper `medium` voices (4 Russian, 15 English),
   5 Piper `high` and 20 Supertonic voices (10 Russian, 10 English) with
   dataset licences checked; each person picks a voice and speed by voice
   («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
   own, and the dashboard downloads, previews and sets the defaults
   ([docs/voice.md](docs/voice.md#choosing-a-voice)).
+- **Expressive speech:** the agent marks up spoken replies with mood,
+  volume, pauses and sound effects (`[радостно]`, `[whisper]`, `[пауза 400]`,
+  `[sound:laugh]`); the core turns them into pace, pitch, loudness, a whisper
+  and synthesized sounds, and `sintra voice-test --say` lets you hear them
+  ([docs/voice.md](docs/voice.md#expressive-speech)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply
@@ -64,8 +73,10 @@ Works now:
   Discord, in Russian and English ([docs/music.md](docs/music.md)).
 - **Free providers in a chain:** NVIDIA NIM, Gemini, Groq, OpenRouter or your own
   llama.cpp; on a rate limit Sintra moves to the next one and rests the failing
-  one with a growing cooldown. Long conversations are folded into a summary
-  instead of being cut off.
+  one with a growing cooldown. The history each reply carries is sized from
+  the model's context window on models.dev, and long conversations are folded
+  into a summary in the background, keeping standing requests such as a tone
+  or a mode, instead of being cut off.
 - **ChatGPT account as a provider:** sign in with a ChatGPT Plus or Pro plan
   (`sintra auth login chatgpt`, a device code for a headless Pi, or from the
   dashboard) and use its Codex models without an API key
@@ -85,7 +96,9 @@ Works now:
   city; facts, the name to use, «ты» or «вы», tone and reply length are kept
   per person and shape every reply to that person only. Passwords and card
   numbers are refused, the assistant's name and character are set once, and
-  everything stays on the device except the prompt to your LLM provider
+  everything stays on the device except the prompt to your LLM provider.
+  Voice, Telegram, Discord and the dashboard share one memory and see what
+  you said lately in the others
   ([docs/memory.md](docs/memory.md)).
 - **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`,
   `/status`, `/reminders`, `/memory` and `/profile` are answered without the model, in Russian or English, and
@@ -96,13 +109,15 @@ Works now:
   until `tools.search` finds them ([docs/mcp.md](docs/mcp.md)).
 - **Skills:** `SKILL.md` skills in the Claude and OpenClaw format, listed in the
   prompt and loaded on demand, `/use <skill>`, installed from GitHub with a
-  SHA-256 lock ([docs/skills.md](docs/skills.md)).
+  SHA-256 lock. A loaded skill stays on in its conversation until someone
+  turns it off ([docs/skills.md](docs/skills.md)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
   and Discord bots with their live state, scheduled jobs, each person's
   memory and profile, the persona, plus a phrase
-  playground.
+  playground; light and dark themes, Russian and English, and a Ctrl+K
+  command menu.
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
   to disk.
@@ -137,6 +152,10 @@ Built, not yet tried on a live Discord server:
   in the same Telegram or Discord chat, a direct message, or says it in the
   voice room after a chime. Jobs survive restarts
   ([docs/scheduler.md](docs/scheduler.md)).
+- **Watches:** "watch the chess board and tell me when I move" makes Sintra
+  poll the page or its API and speak up on its own when it changes, in the
+  same chat or voice room; with `http.request` it can make its own move
+  ([docs/watch.md](docs/watch.md)).
 
 Planned:
 
@@ -237,6 +256,16 @@ Try a whole voice turn without Discord (`sintra` starts the engine itself):
 ./target/release/sintra voice-test --locale ru --reply-out reply.wav ru.wav
 ```
 
+Optional: final transcripts from NVIDIA's hosted Whisper large-v3 (sends
+utterance audio to NVIDIA; get a free `nvapi-` key at
+[build.nvidia.com](https://build.nvidia.com/openai/whisper-large-v3)):
+
+```bash
+export NVIDIA_API_KEY=nvapi-PLACEHOLDER
+./target/release/sintra-speech cloud --locale ru ru.wav   # text and round trip
+# then set [speech] final_recognizer = "nvidia" and restart
+```
+
 See [docs/speech.md](docs/speech.md).
 
 ## Configuration
@@ -247,12 +276,13 @@ See [docs/speech.md](docs/speech.md).
 | `SINTRA_LOG` | unset | Log filter, for example `info` |
 | `SINTRA_ACL` | `acl.toml` beside the config | People and access rules |
 | `SINTRA_DB` | `sintra.db` beside the config | Chat history |
-| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml` |
+| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml`; `NVIDIA_API_KEY` also serves cloud final transcripts |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the enabled channels |
 | `BRAVE_API_KEY`, `TAVILY_API_KEY` | — | Optional web search keys |
 
-The `[agent]` section of `sintra.toml` sets the tool-round limit, how many
-messages a conversation keeps and when older ones are summarized. All options:
+The `[agent]` section of `sintra.toml` sets the tool-round limit, how much
+history a reply carries (sized from the model's context window by default)
+and when older messages are summarized. All options:
 [docs/configuration.md](docs/configuration.md).
 
 ## Project structure
@@ -269,12 +299,13 @@ crates/
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
-├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks
+├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-memory/           # long-term facts and profiles per person
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
 ├── sintra-speech-protocol/  # messages and framing between sintra and sintra-speech
+├── sintra-riva/             # NVIDIA Riva ASR gRPC client (hosted Whisper finals)
 └── sintra-speech/           # binary: local VAD, STT and TTS (sherpa-onnx), models
 web/                         # web dashboard (React, shadcn/ui), built to static files
 ```
@@ -294,6 +325,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)
+- [Watches](docs/watch.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

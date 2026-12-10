@@ -20,6 +20,7 @@ sintra-channels = { path = "crates/sintra-channels" }
 sintra-media = { path = "crates/sintra-media" }
 sintra-voice = { path = "crates/sintra-voice" }
 sintra-speech-protocol = { path = "crates/sintra-speech-protocol" }
+sintra-riva = { path = "crates/sintra-riva" }
 sintra-gateway = { path = "crates/sintra-gateway" }
 sintra-catalog = { path = "crates/sintra-catalog" }
 sintra-memory = { path = "crates/sintra-memory" }
@@ -72,8 +73,12 @@ deunicode = "1.6.2"
 html-escape = "0.3.1"
 # Same major as songbird's resampler, so one copy is compiled.
 rubato = "0.16.2"
-# WAV files for `sintra voice-test`.
+# WAV files for `sintra voice-test` and user sound effects.
 hound = "3.5.1"
+# Filters for the synthesized sound effects of expressive speech.
+biquad = "0.6.0"
+# Seeded noise for the synthesized sound effects.
+fastrand = "2.5.0"
 # Codecs songbird decodes: MP3 radio, AAC/M4A and WebM/Opus from yt-dlp,
 # and raw PCM for synthesized speech.
 symphonia = { version = "0.5.5", default-features = false, features = ["mp3", "aac", "isomp4", "mkv", "pcm"] }
@@ -112,6 +117,16 @@ url = "2.5.9"
 dom_smoothie = "0.20.0"
 dom_query = "0.30.0"
 fend-core = "1.5.9"
+# Watches: the regex a watch may extract its value with.
+regex = "1.13.2"
+# NVIDIA Riva ASR over gRPC: the hosted Whisper final recognizer (ADR 0009).
+# rustls with ring and bundled Mozilla roots, like the rest of the workspace.
+tonic = { version = "0.14.10", default-features = false, features = ["channel", "codegen", "tls-ring", "tls-webpki-roots"] }
+tonic-prost = "0.14.10"
+tonic-prost-build = "0.14.10"
+prost = "0.14.6"
+# protoc for the build script, so no system protobuf compiler is needed.
+protoc-bin-vendored = "3.3.0"
 # Scheduler: cron expressions evaluated in IANA zones through jiff.
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 

@@ -32,6 +32,7 @@ export const providerSchema = z.object({
   base_url: z.string(),
   model: z.string(),
   api_key_env: z.string().nullable(),
+  context_window: z.number().nullable().default(null),
   key_source: keySourceSchema,
 })
 
@@ -64,8 +65,12 @@ export const configSchema = z.object({
   agent: z.object({
     max_tool_rounds: z.number(),
     history_messages: z.number(),
-    summary_after_tokens: z.number(),
+    context_budget: z.union([z.literal("auto"), z.number()]),
+    context_percent: z.number(),
+    default_context_window: z.number(),
+    soft_compact_percent: z.number(),
     summary_keep_messages: z.number(),
+    active_skills_chars: z.number(),
     persona: z.object({ name: z.string(), personality: z.string(), tone: z.string() }),
   }),
   voice: z.object({
@@ -79,6 +84,8 @@ export const configSchema = z.object({
     chat_idle_minutes: z.number(),
     barge_in_scope: z.enum(["answered", "anyone"]),
     barge_in_ms: z.number(),
+    expressive: z.boolean(),
+    expressive_sounds: z.boolean(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
   scheduler: z.object({
@@ -93,6 +100,11 @@ export const configSchema = z.object({
     prompt_budget_chars: z.number(),
     prompt_facts: z.number(),
     auto_remember: z.boolean(),
+    shared_context: z.boolean(),
+    shared_context_messages: z.number(),
+    shared_context_hours: z.number(),
+    shared_context_chars: z.number(),
+    shared_context_in_groups: z.enum(["never", "owner", "everyone"]),
   }),
   channels: z.object({
     telegram: channelConfigSchema,

@@ -27,7 +27,24 @@ export const MEMORY_LIMITS = {
   max_facts_per_person: { min: 10, max: 1000 },
   prompt_budget_chars: { min: 200, max: 8000 },
   prompt_facts: { min: 0, max: 50 },
+  shared_context_messages: { min: 1, max: 40 },
+  shared_context_hours: { min: 1, max: 168 },
+  shared_context_chars: { min: 200, max: 4000 },
 } as const
+/** Values of `[memory] shared_context_in_groups`. */
+export const GROUP_SHARING = ["never", "owner", "everyone"] as const
+/** Allowed ranges of the `[agent]` context keys, as the gateway checks them. */
+export const CONTEXT_LIMITS = {
+  history_messages: { min: 4, max: 500 },
+  context_budget: { min: 500, max: 1_000_000 },
+  context_percent: { min: 10, max: 90 },
+  default_context_window: { min: 2048, max: 10_000_000 },
+  soft_compact_percent: { min: 0, max: 95 },
+  summary_keep_messages: { min: 2, max: 100 },
+  active_skills_chars: { min: 500, max: 50_000 },
+} as const
+/** Allowed `context_window` of a provider. */
+export const CONTEXT_WINDOW = { min: 1024, max: 10_000_000 } as const
 export const PERSONA_LIMITS = { name: 40, personality: 1000, tone: 200 } as const
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 export const TOOL_GROUPS = ["web", "weather", "calc", "notes", "clock"] as const
@@ -46,6 +63,7 @@ export function newProvider(fields: Partial<ProviderInput> = {}): DraftProvider 
     base_url: "",
     model: "",
     api_key_env: null,
+    context_window: null,
     ...fields,
   }
 }
@@ -73,7 +91,15 @@ export function toDraft(view: ConfigView): Draft {
     profile: view.profile,
     llm: {
       providers: view.llm.providers.map((p) =>
-        newProvider({ name: p.name, preset: p.preset, kind: p.kind, base_url: p.base_url, model: p.model, api_key_env: p.api_key_env }),
+        newProvider({
+          name: p.name,
+          preset: p.preset,
+          kind: p.kind,
+          base_url: p.base_url,
+          model: p.model,
+          api_key_env: p.api_key_env,
+          context_window: p.context_window,
+        }),
       ),
     },
     agent: { ...view.agent, persona: { ...view.agent.persona } },
@@ -107,6 +133,7 @@ export function toProviderInput(p: DraftProvider): ProviderInput {
     base_url: p.base_url.trim(),
     model: p.model.trim(),
     api_key_env: p.api_key_env?.trim() ? p.api_key_env.trim() : null,
+    context_window: p.context_window,
   }
 }
 

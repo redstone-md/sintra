@@ -1,8 +1,9 @@
-//! Per-turn prompt blocks: gathering them, and the memory's block.
+//! Per-turn prompt blocks: gathering them, the memory's block and the
+//! shared context of other conversations.
 
 use crate::domain::turn_context::TurnContext;
 use async_trait::async_trait;
-use sintra_memory::MemoryPrompt;
+use sintra_memory::{Here, Listener, MemoryPrompt, SharedContext};
 use sintra_tools::ToolContext;
 use std::sync::Arc;
 
@@ -28,5 +29,32 @@ pub(crate) async fn gather(
 impl TurnContext for MemoryPrompt {
     async fn context(&self, ctx: &ToolContext, message: &str) -> Option<String> {
         self.block(&ctx.principal.id, ctx.audience, message).await
+    }
+}
+
+/// The conversation a turn of `ctx` belongs to: its channel conversation,
+/// or the dashboard, whose turns, like the CLI's, carry no origin.
+fn here(ctx: &ToolContext) -> Here {
+    match &ctx.origin {
+        Some(origin) => Here::Conversation(format!("{}:{}", origin.channel, origin.conversation)),
+        None => Here::Namespace(DASHBOARD.to_owned()),
+    }
+}
+
+/// History namespace of the dashboard's sessions.
+const DASHBOARD: &str = "dashboard";
+
+/// The speaker's recent messages in their other conversations.
+#[async_trait]
+impl TurnContext for SharedContext {
+    async fn context(&self, ctx: &ToolContext, _message: &str) -> Option<String> {
+        let here = here(ctx);
+        self.block(&Listener {
+            person: &ctx.principal.id,
+            owner: ctx.principal.is_owner(),
+            here: &here,
+            audience: ctx.audience,
+        })
+        .await
     }
 }

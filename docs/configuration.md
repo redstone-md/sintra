@@ -21,6 +21,7 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | `SINTRA_GATEWAY_TOKEN` | — | Bearer token for `sintra serve`, at least 32 characters; required by that command |
 | `SINTRA_LOG` | unset (errors only) | Log filter, for example `info` or `sintra_llm=debug` |
 | Provider key variables | — | Named by `llm.providers[].api_key_env`, for example `NVIDIA_API_KEY`; win over the secrets file |
+| `NVIDIA_API_KEY` | — | Also the key of cloud final transcripts when `[speech] final_recognizer = "nvidia"`; read by `sintra-speech` at start ([`[speech]`](#speech)) |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
 | `BRAVE_API_KEY*`, `TAVILY_API_KEY*` | — | Web search keys named in [`[tools.web]`](#toolsweb); win over the secrets file |
 | `GITHUB_TOKEN` | — | Optional, for `sintra skills install`: higher GitHub API limits and private repositories ([skills.md](skills.md)) |
@@ -61,6 +62,7 @@ Tried in order; see [providers.md](providers.md).
 | `base_url` | yes | API base URL |
 | `model` | yes | Model id at that provider |
 | `api_key_env` | no | Name of the key; omit for keyless local servers and `chatgpt`. Bot tokens and names starting with `BRAVE_API_KEY` or `TAVILY_API_KEY` are refused |
+| `context_window` | no | The model's context window in tokens, 1024 to 10000000, when models.dev does not know it or this endpoint serves less, such as a local server started with a smaller window. Sizes the history with `agent.context_budget = "auto"` |
 
 A `chatgpt` provider uses the account signed in with `sintra auth login
 chatgpt`; its `base_url` must be `https://chatgpt.com/backend-api/codex`, so
@@ -73,9 +75,17 @@ Read at start; restart after changing it.
 | Key | Default | Description |
 |---|---|---|
 | `max_tool_rounds` | `6` | Rounds of tool calls in one turn before the model must answer in text, 1 to 30 |
-| `history_messages` | `40` | Messages kept per conversation, 4 to 500 |
-| `summary_after_tokens` | `6000` | Estimated history tokens above which older messages are summarized into one note; `0` turns summaries off, otherwise 500 to 200000 |
+| `history_messages` | `40` | Messages kept per conversation, 4 to 500; an upper bound beside the token budget, and older messages are summarized before they would be dropped |
+| `context_budget` | `"auto"` | Estimated history tokens a turn may carry. `"auto"` sizes it from the answering model's context window ([agent.md](agent.md#context-budget-and-summaries)); a number, 500 to 1000000, fixes it. Past it, older messages are summarized before the turn |
+| `context_percent` | `50` | Share of the window, after the reserved reply, that `"auto"` gives to the prompt, tools and history, 10 to 90 |
+| `default_context_window` | `32768` | Window assumed when neither the provider's `context_window` nor models.dev knows the model's, 2048 to 10000000 |
+| `soft_compact_percent` | `75` | After a turn, older messages are summarized in the background once the history passes this share of the budget or of `history_messages`; 30 to 95, `0` turns it off |
 | `summary_keep_messages` | `10` | Latest messages a summary keeps word for word, 2 to 100 and below `history_messages` |
+| `active_skills_chars` | `6000` | Most characters of switched-on skills' instructions added to each prompt, 500 to 50000; a longer skill is shortened with a note ([skills.md](skills.md#active-skills)) |
+
+`summary_after_tokens`, the fixed threshold of earlier versions, is still
+read so older files load, but it is ignored and dropped on the next save; set
+`context_budget` to a number for a fixed budget.
 
 ### `[agent.persona]`
 
@@ -101,6 +111,11 @@ applies after a restart; the other keys apply to the next turn.
 | `prompt_budget_chars` | `1200` | Longest notes block added to one turn, 200 to 8000 characters |
 | `prompt_facts` | `8` | Facts matching the message added to the block besides keyed and pinned ones, 0 to 50 |
 | `auto_remember` | `false` | `false`: store only what a person asks to remember. `true`: the model may also store stable facts a person states about themselves |
+| `shared_context` | `true` | Each turn also sees the speaker's latest messages from their other conversations (voice room, Telegram, Discord, dashboard); off, nothing new is logged ([memory.md](memory.md#shared-context-across-conversations)) |
+| `shared_context_messages` | `8` | Most such messages per turn, 1 to 40 |
+| `shared_context_hours` | `12` | How far back they reach, 1 to 168 hours; the log keeps a week |
+| `shared_context_chars` | `1000` | Longest block of them in one turn, 200 to 4000 characters |
+| `shared_context_in_groups` | `"owner"` | When several people read or hear the reply (a group chat, a voice room with others): `never` adds nothing, `owner` only the owner's other conversations, `everyone` every speaker's |
 
 ## `[tools]`
 
@@ -149,6 +164,9 @@ Key values are read from the environment first, then from
 | `chat_idle_minutes` | `3` | Quiet minutes after which chat mode ends, 1 to 60. Read at start |
 | `barge_in_scope` | `"anyone"` | Whose voice over a reply stops it: `anyone` listed or only the person `answered`. Read at start |
 | `barge_in_ms` | `300` | How long someone must be loud over a reply before one recognized word stops it (two words always do), 100 to 2000. Read at start |
+| `expressive` | `true` | Teach the agent tags for mood, volume, pace and pauses in spoken replies, such as `[радостно]` or `[whisper]` ([voice.md](voice.md#expressive-speech)). Voice rooms always read the tags, so they are never spoken; text replies have them removed. Applies from the next turn |
+| `expressive_sounds` | `true` | Also teach the sound effect tags (`[звук:смех]`, `[sound:fanfare]`). Applies from the next turn |
+| `sounds_dir` | unset | Directory of WAV files that replace sound effects by English name (`laugh.wav`), relative to the configuration file. Not editable from the dashboard. Read at start |
 
 ## `[speech]`
 
@@ -175,6 +193,20 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `name_boost` | `5` | How strongly recognition favors `[voice] names` (0-20, `0` off). Above about 6 ordinary words start to turn into the name. Second-pass models scale their own tuned boost by `name_boost / 5` |
 | `spawn` | `true` | `sintra serve` and `sintra voice-test` start `sintra-speech` on `socket` and restart it with backoff (1 s up to 60 s). Ignored with `tcp`; nothing is started while another engine answers on the socket |
 | `binary` | next to `sintra`, else `sintra-speech` on PATH | Engine executable for `spawn`; relative paths are beside the config |
+| `final_recognizer` | `local` | Final transcript of each utterance: `local`, or `nvidia` for NVIDIA's hosted Whisper large-v3, which **receives the audio of every finished utterance**. Partials stay local; errors and timeouts fall back to the local final. Needs `NVIDIA_API_KEY` ([speech.md](speech.md#cloud-final-transcripts), ADR 0009) |
+
+### `[speech.nvidia]`
+
+Used with `final_recognizer = "nvidia"`. The dashboard's Recognition tab edits
+`final_recognizer`, `language` and `timeout_ms`; `endpoint` and `function_id`
+decide where the key and the audio go, so they are edited in the file only.
+
+| Key | Default | Description |
+|---|---|---|
+| `language` | `locale` | `locale` sends the stream's `ru` or `en`; `multi` lets Whisper detect the language |
+| `timeout_ms` | `2500` | Wait at most this long (300-15000) before using the local final |
+| `endpoint` | `https://grpc.nvcf.nvidia.com:443` | Riva gRPC endpoint; `http://host:50051` for a self-hosted Riva or Whisper NIM in the LAN |
+| `function_id` | `b702f636-f60c-4a3d-a6f4-f3568c13bd7d` with the default endpoint, none otherwise | NVCF function id of the model, sent as the `function-id` header |
 
 ## `[music]`
 
@@ -195,6 +227,21 @@ Read at start.
 | `grace_seconds` | `300` | How late, 0 to 86400, a one-shot job missed while Sintra was down may still run; later ones are reported as missed |
 | `max_jobs_per_person` | `50` | Active jobs one person may own, 1 to 1000 |
 | `timezone` | system zone | IANA zone (`Europe/Moscow`) for people without `timezone` in `acl.toml` |
+
+## `[watch]`
+
+Watches the agent sets on web pages to react when they change
+([watch.md](watch.md)). Read at start; the dashboard does not edit it.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Accept and check watches; off, `watch.create` refuses and stored watches wait |
+| `min_interval_seconds` | `10` | Shortest time between two checks, 2 to 3600; shorter requests are raised to it |
+| `default_interval_seconds` | `30` | Interval when the request names none, from `min_interval_seconds` to 86400 |
+| `max_active` | `5` | Active watches one person may have, 1 to 100 |
+| `default_ttl_minutes` | `120` | Lifetime when the request names none, 1 to `max_ttl_minutes` |
+| `max_ttl_minutes` | `720` | Longest lifetime, 1 to 10080; longer requests are cut to it |
+| `max_failures` | `5` | Failed checks in a row that stop a watch, 1 to 100 |
 ## `[mcp]`
 
 MCP servers whose tools the agent uses: transports, keys, discovery and the
@@ -294,7 +341,7 @@ modes or sources are rejected.
 dashboard chat under `dashboard:<session>`, channel conversations under
 `<channel>:<chat id>` (`telegram:<chat id>/<topic id>` for a Telegram forum
 topic), and `sintra chat --session` under `cli:<name>`. Each
-conversation keeps its last `agent.history_messages` messages (40 by default). The database keeps the 500 most
+conversation keeps its last `agent.history_messages` messages (40 by default), older ones folded into a summary note. The database keeps the 500 most
 recently used conversations of each namespace (`dashboard`, `cli` and each
 channel), so channel chats never push out the dashboard's or the terminal's. A row that cannot be read is dropped with a warning. The
 file holds message text and tool results, so on Unix Sintra creates it and its
@@ -384,6 +431,11 @@ Scheduler capabilities are the tool names `timer.set`, `timer.list`,
 and spoken timer phrases use the `timer.*` ones. `remind.others` lets a person
 schedule reminders and tasks for someone else, and `message.others` lets
 `message.send` write to another person or chat ([scheduler.md](scheduler.md#permissions)).
+
+Watch capabilities are `watch.create`, `watch.list` and `watch.cancel`;
+`http.request` calls an API with any method and body. None of them is
+covered by `web.*`, so the example policy leaves them to the owner
+([watch.md](watch.md#tools)).
 
 Besides tool capabilities, the rules grant `command.model`: switching a
 conversation's provider with `/model <name>` ([channels.md](channels.md#commands)).

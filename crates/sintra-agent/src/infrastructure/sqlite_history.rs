@@ -3,7 +3,9 @@
 use super::sqlite_db::{SqliteDb, StorageError, now_millis, storage};
 use super::sqlite_jobs::SqliteJobs;
 use super::sqlite_memory::SqliteMemory;
+use super::sqlite_recent::SqliteRecent;
 use super::sqlite_state::SqliteState;
+use super::sqlite_watches::SqliteWatches;
 use crate::domain::history::{HistoryError, HistoryStore, trim_history};
 use async_trait::async_trait;
 use rusqlite::{OptionalExtension, params};
@@ -56,9 +58,19 @@ impl SqliteHistory {
         SqliteMemory::new(self.db.clone())
     }
 
+    /// The log of each person's latest messages in the same file.
+    pub fn recent(&self) -> SqliteRecent {
+        SqliteRecent::new(self.db.clone())
+    }
+
     /// The scheduler's job store in the same file.
     pub fn jobs(&self) -> SqliteJobs {
         SqliteJobs::new(self.db.clone())
+    }
+
+    /// The watch store in the same file.
+    pub fn watches(&self) -> SqliteWatches {
+        SqliteWatches::new(self.db.clone())
     }
 }
 

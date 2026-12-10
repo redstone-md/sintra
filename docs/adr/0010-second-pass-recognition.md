@@ -1,4 +1,4 @@
-# 0009. Second-pass recognition for the final transcript
+# 0010. Second-pass recognition for the final transcript
 
 - Status: accepted
 - Date: 2026-12-10

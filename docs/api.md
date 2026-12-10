@@ -23,8 +23,12 @@ to 64 KiB.
 | `PUT /api/v1/speech/voices/settings` | Default voice per language and speaking rate |
 | `POST /api/v1/speech/voices/{name}/download` | Download a voice in the background |
 | `GET /api/v1/speech/voices/{name}/preview` | A WAV of the voice saying a sample sentence |
+| `GET /api/v1/speech/recognition` | Who gives final transcripts, and whether `NVIDIA_API_KEY` is set |
+| `PUT /api/v1/speech/recognition` | Local or NVIDIA final transcripts, language and time limit |
 | `GET /api/v1/schedule` | Timers, alarms, reminders and agent tasks of everyone |
 | `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
+| `GET /api/v1/watches` | Watches the agent set, of everyone |
+| `DELETE /api/v1/watches/{id}` | Stop one watch |
 | `GET /api/v1/memory/people` | People from `acl.toml` and anyone with stored memory |
 | `GET /api/v1/memory/people/{id}` | One person's profile and facts |
 | `PUT /api/v1/memory/people/{id}/profile` | Replace a person's profile |
@@ -38,6 +42,8 @@ to 64 KiB.
 | `GET /api/v1/skills` | Installed and builtin skills |
 | `POST /api/v1/skills/install` | Preview or install a skill from GitHub |
 | `DELETE /api/v1/skills/{name}` | Remove an installed skill |
+| `GET /api/v1/skills/active` | Skills switched on, by conversation |
+| `POST /api/v1/skills/active/deactivate` | Switch a skill, or all, off in one conversation |
 
 ## Status
 
@@ -85,6 +91,7 @@ to 64 KiB.
         "base_url": "https://api.groq.com/openai/v1",
         "model": "openai/gpt-oss-120b",
         "api_key_env": "GROQ_API_KEY",
+        "context_window": null,
         "key_source": "file"
       }
     ]
@@ -92,10 +99,14 @@ to 64 KiB.
   "agent": {
     "max_tool_rounds": 6,
     "history_messages": 40,
-    "summary_after_tokens": 6000,
-    "summary_keep_messages": 10
+    "context_budget": "auto",
+    "context_percent": 50,
+    "default_context_window": 32768,
+    "soft_compact_percent": 75,
+    "summary_keep_messages": 10,
+    "active_skills_chars": 6000
   },
-  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360, "follow_up_seconds": 8, "follow_up_scope": "speaker", "chat_idle_minutes": 3, "barge_in_scope": "anyone", "barge_in_ms": 300 },
+  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360, "follow_up_seconds": 8, "follow_up_scope": "speaker", "chat_idle_minutes": 3, "barge_in_scope": "anyone", "barge_in_ms": 300, "expressive": true, "expressive_sounds": true },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
   "scheduler": { "enabled": true, "grace_seconds": 300, "max_jobs_per_person": 50 },
   "channels": {
@@ -132,6 +143,7 @@ to 64 KiB.
 - `follow_up_seconds`: 0 to 60; `follow_up_scope`: `speaker` or `room`.
 - `chat_idle_minutes`: 1 to 60.
 - `barge_in_scope`: `answered` or `anyone`; `barge_in_ms`: 100 to 2000.
+- `expressive`, `expressive_sounds`: booleans; `sounds_dir` is kept from the file.
 - `agent`: the `[agent]` section with the ranges in
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
   defaults.
@@ -324,6 +336,50 @@ token acting as the owner ([scheduler.md](scheduler.md)):
 list. Errors: 404 for an unknown id or a job that is no longer active, 500
 when `sintra.db` cannot be written.
 
+## Watches
+
+`GET /api/v1/watches` returns every watch of every person ([watch.md](watch.md)):
+
+```json
+{
+  "enabled": true,
+  "watches": [
+    {
+      "id": 3,
+      "label": "chess board",
+      "url": "https://chess.yuki-lab.com/api/rooms/FW5UVP95UJ/state",
+      "extract": "json",
+      "path": "/match/moves",
+      "headers": ["authorization"],
+      "instruction": "we play chess, I am black; make my move and say it",
+      "owner": "alex",
+      "channel": "discord",
+      "voice": true,
+      "state": "active",
+      "every_seconds": 10,
+      "created_at": "2026-12-10T19:11:11Z",
+      "expires_at": "2026-12-10T21:11:11Z",
+      "last_check": "2026-12-10T19:14:01Z",
+      "last_change": "2026-12-10T19:13:51Z",
+      "changes": 4,
+      "failures": 0,
+      "last_error": null
+    }
+  ]
+}
+```
+
+- `enabled`: `[watch] enabled`; when `false` nothing is checked.
+- `url` has no query and `headers` only names: tokens never leave the host.
+- `extract`: `text`, `json`, `css` or `regex`, with its `path`.
+- `channel` and `voice`: where its turns run; `channel` is `null` for a watch
+  made from the dashboard or the CLI.
+- `state`: `active`, `expired`, `failed` or `cancelled`. Ended watches are
+  listed for 7 days. Times are RFC 3339 in UTC.
+
+`DELETE /api/v1/watches/{id}` stops an active watch and returns it as in the
+list; 404 for an unknown id or a watch that is no longer active.
+
 ## Memory
 
 The owner, holding the gateway token, reads and edits every person's
@@ -480,6 +536,34 @@ seconds. 503 when the voice is not installed or the engine cannot run.
 It answers with the list. 422 when a voice does not speak the language it is
 set for or the rate is outside 50-200. The engine reads the new defaults at
 its next start; choices people made by voice are kept.
+
+## Speech recognition
+
+`GET /api/v1/speech/recognition`:
+
+```json
+{
+  "final_recognizer": "local",
+  "language": "locale",
+  "timeout_ms": 2500,
+  "endpoint": "https://grpc.nvcf.nvidia.com:443",
+  "key_name": "NVIDIA_API_KEY",
+  "key_source": null
+}
+```
+
+`key_source` is `env`, `file` or `null`; the key is stored with
+`PUT /api/v1/secrets/NVIDIA_API_KEY`. `PUT /api/v1/speech/recognition` saves
+`[speech] final_recognizer` and `[speech.nvidia] language` and `timeout_ms`:
+
+```json
+{ "final_recognizer": "nvidia", "language": "multi", "timeout_ms": 3000 }
+```
+
+It answers with the view. 422 for a time limit outside 300-15000 or any other
+field: `endpoint` and `function_id` decide where the key and the audio go, so
+they are edited in `sintra.toml` only. The engine reads the setting at its
+next start ([speech.md](speech.md#cloud-final-transcripts)).
 ## MCP
 
 `GET /api/v1/mcp` returns `promote_turns`, `search_results` and `servers`.
@@ -531,3 +615,9 @@ answers with `"installed": true`. `409` when the files changed since the
 preview, `422` for an invalid source or `SKILL.md`, `413` when it is too
 large, `502` when GitHub fails. `DELETE /api/v1/skills/{name}` answers `204`,
 or `404` unless it is a skill in the user directory.
+
+`GET /api/v1/skills/active` lists the conversations with skills switched on,
+oldest skill first: `[{ "conversation": "discord:123", "skills": ["rude"] }]`.
+`POST /api/v1/skills/active/deactivate` with `{ "conversation": "discord:123",
+"name": "rude" }` switches that skill off there, or every skill there without
+`name`, and answers with the same list ([skills.md](skills.md#active-skills)).

@@ -1,23 +1,16 @@
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
-import { Spinner } from "@/components/ui/spinner"
+import { MCP_TONES } from "@/features/mcp/mcp-tones"
 import type { McpState } from "@/shared/api/extensions-schema"
-
-const VARIANTS = {
-  disabled: "outline",
-  idle: "secondary",
-  connecting: "secondary",
-  connected: "default",
-  error: "destructive",
-} as const satisfies Record<McpState, string>
+import { StatusDot } from "@/shared/ui/status-dot"
 
 /** Connection state of one MCP server. */
 export function McpStateBadge({ state }: { state: McpState }) {
   const { t } = useTranslation()
   return (
-    <Badge variant={VARIANTS[state]} data-state={state}>
-      {state === "connecting" && <Spinner aria-hidden role={undefined} aria-label={undefined} />}
+    <Badge variant="outline" data-state={state} className="gap-1.5">
+      <StatusDot tone={MCP_TONES[state]} />
       {t(`mcp.state.${state}`)}
     </Badge>
   )

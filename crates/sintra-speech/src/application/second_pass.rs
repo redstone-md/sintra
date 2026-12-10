@@ -1,13 +1,14 @@
 //! The final transcript of an utterance: the second pass when it works, the
 //! streaming recognizer's result otherwise.
 
+use crate::application::final_pass::MAX_SECONDS;
 use crate::domain::ports::{Recognition, Recognized, Transcriber};
 use sintra_speech_protocol::SAMPLE_RATE;
 
-/// Longest utterance kept for the second pass: 30 s of 16 kHz audio, 1.9 MB.
-/// A longer turn keeps the streaming result rather than holding more memory
-/// and blocking a decoder slot for seconds.
-pub const MAX_SAMPLES: usize = SAMPLE_RATE as usize * 30;
+/// Longest utterance kept for the second and final passes: 30 s of 16 kHz
+/// audio, 1.9 MB. A longer turn keeps the streaming result rather than
+/// holding more memory and blocking a decoder slot for seconds.
+pub const MAX_SAMPLES: usize = (MAX_SECONDS * SAMPLE_RATE) as usize;
 
 /// Audio of the current utterance, collected for the second pass.
 #[derive(Debug, Default)]

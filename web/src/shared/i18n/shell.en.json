@@ -1,0 +1,85 @@
+{
+  "shell": {
+    "groups": {
+      "assistant": "Assistant",
+      "extensions": "Extensions",
+      "system": "System"
+    },
+    "search": "Search",
+    "searchPlaceholder": "Go to a page or run a command…",
+    "searchEmpty": "Nothing matches",
+    "commandTitle": "Command menu",
+    "commandHint": "Jump to a page or change a preference",
+    "pages": "Pages",
+    "actions": "Actions",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "language": "Language",
+    "languages": {
+      "ru": "Русский",
+      "en": "English"
+    },
+    "status": {
+      "online": "Online",
+      "offline": "Gateway unreachable",
+      "checking": "Connecting"
+    },
+    "owner": "Owner",
+    "ownerHint": "Signed in with the gateway token",
+    "menu": "Account menu",
+    "skip": "Skip to content",
+    "refresh": "Refresh"
+  },
+  "pages": {
+    "overview": "Gateway health, chat channels, the LLM chain and what is coming up.",
+    "settings": "Everything in sintra.toml. Changes collect in a draft until you save them."
+  },
+  "toast": {
+    "saved": "Configuration saved",
+    "profileSaved": "Profile saved",
+    "factAdded": "Fact added",
+    "factForgotten": "Fact forgotten",
+    "watchCancelled": "Watch stopped",
+    "jobCancelled": "Job cancelled",
+    "skillInstalled": "Skill {{name}} installed",
+    "skillRemoved": "Skill {{name}} removed",
+    "serverSaved": "Server {{name}} saved",
+    "serverRemoved": "Server {{name}} removed",
+    "failed": "Something went wrong"
+  },
+  "overviewCards": {
+    "gateway": "Gateway",
+    "channels": "Chat channels",
+    "channelsConnected": "{{connected}} of {{total}} connected",
+    "channelsNone": "No channel is switched on",
+    "speech": "Speech",
+    "voicesInstalled_one": "{{count}} voice installed",
+    "voicesInstalled_other": "{{count}} voices installed",
+    "voicesUnknown": "Voice list unavailable",
+    "rate": "Speaking rate {{rate}} %",
+    "mcp": "MCP servers",
+    "mcpConnected": "{{connected}} of {{total}} connected",
+    "mcpTools_one": "{{count}} tool offered",
+    "mcpTools_other": "{{count}} tools offered",
+    "mcpNone": "No servers configured",
+    "upcoming": "Coming up",
+    "upcomingHint": "The next active timers, alarms, reminders and tasks.",
+    "upcomingEmpty": "Nothing is scheduled",
+    "viewAll": "View all",
+    "configure": "Configure",
+    "first": "First: {{name}}"
+  },
+  "settingsNav": {
+    "label": "Settings sections",
+    "groups": {
+      "assistant": "Assistant",
+      "speech": "Speech and music",
+      "connections": "Connections",
+      "system": "System"
+    }
+  }
+}

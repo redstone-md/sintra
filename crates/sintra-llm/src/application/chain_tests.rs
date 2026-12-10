@@ -209,3 +209,53 @@ async fn a_preferred_provider_answers_first_and_shares_the_cooldowns() {
     assert_eq!(preferred.providers().len(), 2);
     assert!(base.preferring("openai").is_none());
 }
+
+/// Streams DeepSeek DSML as plain content, the way some servers pass it on.
+struct Leaky;
+
+impl Leaky {
+    const PARTS: [&'static str; 3] = [
+        "Ок.\n\n<｜DSML｜func",
+        "tion_calls>\n<｜DSML｜invoke name=\"time__now\">\n<｜DSML｜parameter name=\"tz\" ",
+        "string=\"true\">UTC</｜DSML｜parameter>\n</｜DSML｜invoke>\n</｜DSML｜function_calls>",
+    ];
+}
+
+#[async_trait]
+impl Provider for Leaky {
+    fn name(&self) -> &str {
+        "leaky"
+    }
+
+    async fn complete(&self, _: &CompletionRequest) -> Result<Completion, ProviderError> {
+        Ok(Completion {
+            text: Self::PARTS.concat(),
+            ..Completion::default()
+        })
+    }
+
+    async fn stream(
+        &self,
+        request: &CompletionRequest,
+        on_delta: &OnDelta<'_>,
+    ) -> Result<Completion, ProviderError> {
+        Self::PARTS.iter().for_each(|part| on_delta(part));
+        self.complete(request).await
+    }
+}
+
+#[tokio::test]
+async fn tool_calls_leaked_as_text_run_and_are_never_shown() {
+    let seen = Mutex::new(String::new());
+    let sink = |text: &str| seen.lock().unwrap().push_str(text);
+    let chain = ProviderChain::new(vec![Arc::new(Leaky) as Arc<dyn Provider>]);
+    let answer = chain.stream(&request(), &sink).await.unwrap();
+    assert_eq!(seen.lock().unwrap().as_str(), "Ок.\n\n");
+    assert_eq!(answer.text, "Ок.");
+    assert_eq!(answer.tool_calls[0].name, "time.now");
+    assert_eq!(
+        answer.tool_calls[0].arguments,
+        serde_json::json!({"tz": "UTC"})
+    );
+    assert!(!answer.malformed_tool_markup);
+}

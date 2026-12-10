@@ -16,6 +16,7 @@ Settings: [`[tools]` in configuration.md](configuration.md#tools) or the
 |---|---|---|---|---|
 | `web` | `web.search` | `web.search` | read | SearXNG, Brave, Tavily or DuckDuckGo |
 | `web` | `web.fetch` | `web.fetch` | read | the page's own site |
+| `web` | `http.request` | `http.request` | exfil | the API's own site |
 | `weather` | `weather.now`, `weather.forecast` | same as the name | read | Open-Meteo (no key) |
 | `calc` | `calc` | `calc` | read | nobody: computed on the device |
 | `calc` | `currency.convert` | `currency.convert` | read | Frankfurter (ECB) and open.er-api.com |
@@ -29,6 +30,10 @@ IANA zone) is always on. The memory tools follow `[memory] enabled` rather
 than a group and are described in [memory.md](memory.md). Capabilities are
 checked by `acl.toml` like any tool: the example policy gives members the
 weather, calc, currency, web, note, list, memory and profile tools; guests get only `time.*`.
+`http.request` is outside `web.*`: it sends data with any method, so only a
+rule that names it (or the owner's `*`) allows it. With the scheduler, the
+watch tools `watch.create`, `watch.list` and `watch.cancel` poll a page and
+make the agent speak up when it changes ([watch.md](watch.md)).
 
 Third parties receive only what a request needs: the search query, the page
 address, a place name or coordinates, nothing about the person asking. Results
@@ -112,6 +117,15 @@ The address guard keeps the fetch off the home network:
 Bodies are decoded as UTF-8; pages in other encodings lose their non-ASCII
 letters.
 
+## `http.request`
+
+One call to a public HTTP API: `method` (GET, POST, PUT, PATCH, DELETE),
+`url`, `headers` and a `json` or text `body`. It goes through the same
+address guard, size cap and time limit as `web.fetch`; only GET follows
+redirects. The answer's status and text come back whatever the status, so
+the model reads an API's error. Use: joining an online game room and making
+moves ([watch.md](watch.md#example-online-chess-in-a-voice-room)).
+
 ## Weather
 
 `weather.now` and `weather.forecast` use [Open-Meteo](https://open-meteo.com)
@@ -155,7 +169,7 @@ days old are still used.
 
 Stored in the `runtime_state` table of `sintra.db` under the scopes
 `notes/<person>` and `lists/<person>`, where `<person>` is the principal id
-from `acl.toml` (`cli` for `sintra chat`, the owner for the dashboard). A
+from `acl.toml` (the dashboard and `sintra chat` use the owner's). A
 person only ever reads and changes their own notes and lists; the capabilities
 decide who may use the tools at all.
 

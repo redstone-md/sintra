@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod dialogue;
+pub mod expressive;
 pub mod fast_path;
 pub mod grammar;
 pub mod interpreter;

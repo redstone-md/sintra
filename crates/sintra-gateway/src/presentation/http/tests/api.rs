@@ -177,4 +177,11 @@ async fn the_schedule_lists_jobs_and_refuses_unknown_ones() {
         .call(Method::DELETE, "/api/v1/schedule/42", None)
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, body) = fixture.call(Method::GET, "/api/v1/watches", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "enabled": true, "watches": [] }));
+    let (status, _) = fixture
+        .call(Method::DELETE, "/api/v1/watches/7", None)
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

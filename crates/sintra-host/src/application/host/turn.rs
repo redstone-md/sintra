@@ -1,14 +1,17 @@
 //! One job of a conversation: a command or an agent turn, and its reply.
 
-use super::ChannelHost;
+use super::{ChannelHost, Job};
 use crate::application::commands::CommandOutput;
 use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
 use sintra_channels::{InboundEvent, Modality, OutboundMessage};
-use sintra_identity::{Assurance, Principal};
+use sintra_identity::Assurance;
+use sintra_llm::{Message, ProviderChain};
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
+use sintra_voice::strip_markup;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// How often the typing indicator is renewed; platforms drop it after about five seconds.
@@ -18,10 +21,15 @@ const TYPING_EVERY: Duration = Duration::from_secs(4);
 const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
 
 impl ChannelHost {
-    pub(super) async fn turn(&self, principal: Principal, event: InboundEvent) {
+    pub(super) async fn turn(&self, job: Job) {
+        let Job {
+            principal,
+            event,
+            proactive,
+        } = job;
         let text = event.text.trim();
         let length = text.chars().count();
-        if length == 0 || length > MAX_MESSAGE_CHARS {
+        if !proactive && (length == 0 || length > MAX_MESSAGE_CHARS) {
             let notice = if length == 0 {
                 Notice::Empty
             } else {
@@ -46,17 +54,20 @@ impl ChannelHost {
                     .clone()
                     .filter(|_| event.modality == Modality::Voice),
             }),
+            conversation: Some(key.clone()),
         };
-        let skill_turn = Command::skill_turn(text);
+        let skill_turn = Command::skill_turn(text).filter(|_| !proactive);
         // A timer phrase is answered at once, unless a skill was asked for.
-        if skill_turn.is_none()
+        if !proactive
+            && skill_turn.is_none()
             && let Some(reply) = self.quick_timer(&ctx, text).await
         {
             self.reply(&event, reply).await;
             return;
         }
         let text = skill_turn.as_deref().unwrap_or(text);
-        let output = match Command::parse(text) {
+        let command = Command::parse(text).filter(|_| !proactive);
+        let output = match command {
             Some(command) if command.is_immediate() => {
                 if command == Command::Stop {
                     let dropped = self.inner.lanes.clear_waiting(&key);
@@ -94,8 +105,7 @@ impl ChannelHost {
         event: &InboundEvent,
     ) -> Option<CommandOutput> {
         let commands = &self.inner.commands;
-        let history_store = commands.history();
-        let (mut history, loaded) = match history_store.history(key).await {
+        let (mut history, loaded) = match commands.load_history(key).await {
             Ok(history) => (history, true),
             Err(error) => {
                 tracing::warn!(%key, %error, "starting without history");
@@ -123,16 +133,22 @@ impl ChannelHost {
             }
         };
         drop(guard);
+        let voice = spoken.is_some();
         let output = match result {
             Ok(reply) => {
                 // Saving would replace the unread conversation with this turn alone.
-                self.save(key, history, loaded).await;
+                self.save(key, ctx, &chain, history, loaded).await;
+                commands
+                    .share_turn(key, ctx, voice, text, &reply.reply)
+                    .await;
                 CommandOutput::Answer(reply)
             }
             Err(TurnError::Cancelled) => {
-                if let Some(cut) = spoken.as_ref().and_then(|s| s.interrupted(&mut history)) {
-                    tracing::debug!(%key, heard_chars = cut, "keeping an interrupted reply");
-                    self.save(key, history, loaded).await;
+                if let Some(heard) = spoken.as_ref().and_then(|s| s.interrupted(&mut history)) {
+                    let heard_chars = heard.chars().count();
+                    tracing::debug!(%key, heard_chars, "keeping an interrupted reply");
+                    self.save(key, ctx, &chain, history, loaded).await;
+                    commands.share_turn(key, ctx, voice, text, &heard).await;
                 }
                 CommandOutput::Cancelled
             }
@@ -147,10 +163,21 @@ impl ChannelHost {
         }
     }
 
-    async fn save(&self, key: &str, history: Vec<sintra_llm::Message>, loaded: bool) {
+    async fn save(
+        &self,
+        key: &str,
+        ctx: &ToolContext,
+        chain: &Arc<ProviderChain>,
+        history: Vec<Message>,
+        loaded: bool,
+    ) {
+        let commands = &self.inner.commands;
         if !loaded {
             tracing::warn!(%key, "not saving: the stored history could not be read");
-        } else if let Err(error) = self.inner.commands.history().save(key, history).await {
+        } else if let Err(error) = commands
+            .save_history(key, ctx, chain.clone(), history)
+            .await
+        {
             tracing::warn!(%key, %error, "cannot save the history");
         }
     }
@@ -160,6 +187,11 @@ impl ChannelHost {
             CommandOutput::Reply(text) => text,
             CommandOutput::Answer(reply) => reply.reply,
             CommandOutput::Cancelled => return,
+        };
+        // Expressive tags are for the voice room; a screen shows the words.
+        let text = match event.modality {
+            Modality::Text => strip_markup(&text),
+            Modality::Voice => text,
         };
         if !text.trim().is_empty() {
             self.reply(event, text).await;

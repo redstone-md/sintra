@@ -60,14 +60,14 @@ impl SpokenTurn {
     }
 
     /// After a cancelled turn: records what the listener heard before they
-    /// cut it off, and returns its length; `None` when nothing was heard.
-    pub(super) fn interrupted(&self, history: &mut Vec<Message>) -> Option<usize> {
+    /// cut it off, and returns it; `None` when nothing was heard.
+    pub(super) fn interrupted(&self, history: &mut Vec<Message>) -> Option<String> {
         let heard = self.stream.as_ref()?.heard()?;
         if heard.trim().is_empty() {
             return None;
         }
         record_interrupted(history, &self.request, &heard);
-        Some(heard.chars().count())
+        Some(heard)
     }
 
     /// Hands the outcome to the stream; returns it when there is none and

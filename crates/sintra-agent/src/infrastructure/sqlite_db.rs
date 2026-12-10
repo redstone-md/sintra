@@ -56,6 +56,8 @@ impl SqliteDb {
             SCHEMA,
             super::sqlite_jobs::SCHEMA,
             super::sqlite_memory_schema::SCHEMA,
+            super::sqlite_recent::SCHEMA,
+            super::sqlite_watches::SCHEMA,
         ] {
             connection
                 .execute_batch(schema)

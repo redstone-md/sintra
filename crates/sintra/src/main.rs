@@ -2,8 +2,11 @@
 
 mod cli;
 mod extensions;
+mod legacy_owner;
+mod model_limits;
 mod runtime;
 mod scheduler;
+mod watch;
 
 use clap::Parser;
 use tracing_subscriber::EnvFilter;

@@ -46,13 +46,28 @@ api_key_env = "GROQ_API_KEY"
 [agent]
 # Rounds of tool calls in one turn before the model must answer (1-30).
 max_tool_rounds = 6
-# Messages kept per conversation (4-500).
+# Messages kept per conversation (4-500), an upper bound beside the token
+# budget: older ones are summarized before they would be dropped.
 history_messages = 40
-# Estimated history tokens above which older messages are summarized into one
-# note; 0 turns summaries off (otherwise 500-200000).
-summary_after_tokens = 6000
+# Estimated history tokens a turn may carry. "auto" sizes it from the context
+# window of the model about to answer (the provider's context_window, else
+# models.dev); a number (500-1000000) fixes it. Past it, older messages are
+# summarized before the turn.
+context_budget = "auto"
+# Share of the model's window, after the reserved reply, that "auto" gives to
+# the prompt, tools and history (10-90 percent).
+context_percent = 50
+# Window assumed when the model's is unknown (2048-10000000 tokens).
+default_context_window = 32768
+# After a turn, older messages are summarized in the background once the
+# history passes this share of the budget or of history_messages, so the next
+# turn need not wait (30-95 percent; 0 turns it off).
+soft_compact_percent = 75
 # Latest messages a summary keeps word for word (2-100, below history_messages).
 summary_keep_messages = 10
+# Most characters of switched-on skills' instructions in each prompt
+# (500-50000); a longer skill is shortened with a note.
+active_skills_chars = 6000
 
 [agent.persona]
 # The assistant's name, its character and the default reply tone. A person's
@@ -74,6 +89,18 @@ prompt_facts = 8
 # false: store only what the person explicitly asks to remember. true: the
 # model may also store stable facts the person states about themselves.
 auto_remember = false
+# A turn also sees the speaker's latest messages from their other
+# conversations (voice room, Telegram, Discord, dashboard), so voice and text
+# share what was just said. Secrets are never kept. See docs/memory.md.
+shared_context = true
+# Most such messages per turn (1-40), how many hours back (1-168) and the
+# longest block in characters (200-4000).
+shared_context_messages = 8
+shared_context_hours = 12
+shared_context_chars = 1000
+# In a group chat or a voice room with others: whose other conversations are
+# shown. never | owner | everyone.
+shared_context_in_groups = "owner"
 
 # Everyday tools (see docs/tools.md). A change of groups applies after a
 # restart; the other settings apply to the next call.
@@ -127,6 +154,12 @@ chat_idle_minutes = 3
 # or only the person "answered".
 barge_in_scope = "anyone"
 barge_in_ms = 300
+# The agent may color spoken replies with tags such as [радостно], [whisper],
+# [пауза 400] and, with expressive_sounds, [звук:смех] (docs/voice.md).
+expressive = true
+expressive_sounds = true
+# WAV files replacing sound effects by English name (laugh.wav, fanfare.wav).
+# sounds_dir = "sounds"
 
 # Local speech: sintra-speech runs VAD, recognition and synthesis on this machine
 # (see docs/speech.md). Get the models with `sintra-speech models download`.
@@ -164,6 +197,19 @@ name_boost = 5
 # when it runs as its own service or on another machine ([speech] tcp).
 spawn = true
 # binary = "/opt/sintra/sintra-speech"  # default: next to sintra, else PATH
+# Final transcript of each utterance: "local" (default, nothing leaves the
+# machine) or "nvidia": NVIDIA's free hosted Whisper large-v3, which receives
+# the audio of every finished utterance. Partial transcripts stay local, and
+# any error or timeout falls back to the local final. Needs NVIDIA_API_KEY
+# (an nvapi- key from build.nvidia.com) in the environment or in
+# sintra.secrets.toml; see docs/speech.md.
+final_recognizer = "local"
+
+# [speech.nvidia]
+# language = "locale"   # the stream's ru/en; "multi" lets Whisper detect it
+# timeout_ms = 2500     # 300-15000; after it the local final is used
+# endpoint = "https://grpc.nvcf.nvidia.com:443"  # http://host:50051 for a LAN Riva
+# function_id = "b702f636-f60c-4a3d-a6f4-f3568c13bd7d"  # whisper-large-v3
 
 [music]
 # Spotify is off by default: add "spotify" to enable it (see docs/music.md).
@@ -184,6 +230,17 @@ grace_seconds = 300
 max_jobs_per_person = 50
 # IANA zone for people whose acl.toml entry sets no timezone; unset, the host's.
 # timezone = "Europe/Moscow"
+
+# Watches: pages the agent polls to speak up on its own when they change
+# (see docs/watch.md).
+[watch]
+enabled = true
+min_interval_seconds = 10        # shortest time between checks (2-3600)
+default_interval_seconds = 30
+max_active = 5                   # active watches per person (1-100)
+default_ttl_minutes = 120        # lifetime when none is asked
+max_ttl_minutes = 720            # longest lifetime (up to 10080)
+max_failures = 5                 # failed checks in a row that stop a watch
 
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to

@@ -56,3 +56,14 @@ pub struct ModelList {
     /// Newest first.
     pub models: Vec<ModelInfo>,
 }
+
+/// The model with id `id` in `models`: the same id, ignoring ASCII case, or
+/// else the same name after the vendor prefix (`openai/gpt-oss-120b` and
+/// `gpt-oss-120b`), because providers spell ids differently.
+pub fn find_model<'a>(models: &'a [ModelInfo], id: &str) -> Option<&'a ModelInfo> {
+    let bare = |id: &str| id.rsplit('/').next().unwrap_or(id).to_ascii_lowercase();
+    models
+        .iter()
+        .find(|model| model.id.eq_ignore_ascii_case(id))
+        .or_else(|| models.iter().find(|model| bare(&model.id) == bare(id)))
+}

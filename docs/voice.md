@@ -337,6 +337,77 @@ gain of streaming is the LLM's: the first sentence is spoken as soon as the
 model has written it instead of after the whole reply. Time to first audio
 is then end of speech + 0.35 s + the provider's time to the first sentence.
 
+## Expressive speech
+
+With `[voice] expressive = true` (the default) voice turns get one more
+system block that teaches the agent tags in square brackets. It is told to
+use at most two per reply, where a person's voice would change. Russian and
+English forms are equal; case, `ё`/`е`, `[звук:смех]`, `[звук смех]` and a
+bare `[смех]` are all read the same way.
+
+| Tags | Effect |
+|---|---|
+| `[радостно]` `[happy]` | speed x1.06, +1 dB, +1.5 semitones |
+| `[грустно]` `[sad]` | x0.88, -3 dB, -1.5 st |
+| `[взволнованно]` `[excited]` | x1.12, +2 dB, +2.5 st |
+| `[спокойно]` `[calm]` | x0.92, -2 dB, -0.5 st |
+| `[удивлённо]` `[surprised]` | +1 dB, +3 st |
+| `[таинственно]` `[mysterious]` | x0.88, -5 dB, -2 st |
+| `[серьёзно]` `[serious]` | x0.95, -1 st |
+| `[тихо]` `[soft]` | -7 dB |
+| `[громко]` `[loud]` | +4 dB, held under -1 dBFS by a soft limiter |
+| `[шёпотом]` `[whisper]` | whispered (unvoiced), -2 dB, x0.92 |
+| `[быстро]` `[fast]` / `[медленно]` `[slow]` | x1.18 / x0.85 |
+| `[обычно]` `[normal]` | back to the configured voice |
+| `[пауза 400]` `[pause 1.5 s]` | silence, 100 ms to 3 s; 400 ms without a number |
+| `[звук:NAME]` `[sound:NAME]` | a sound effect, below |
+
+A mood, a volume and a pace each hold until another tag of the same kind or
+`[обычно]`, across sentences, and combine: `[грустно] [тихо]` is sad and
+soft. Speeds multiply with the voice's own speed and are clamped to 0.5-2.
+
+Sounds (with `expressive_sounds = true`): `смех`/`laugh`, `вздох`/`sigh`,
+`дзынь`/`ding`, `успех`/`success`, `ошибка`/`error`, `фанфары`/`fanfare`,
+`барабан`/`drumroll`, `вжух`/`whoosh`, `тик`/`tick`, `чпок`/`pop`. They are
+synthesized from tones, filtered noise and formant filters, no recorded
+samples: each is 0.1-1.5 s long, peaks at -10.5 dBFS at most and stays at or below
+-25 dBFS RMS, about 4 dB under synthesized speech. A WAV file in
+`[voice] sounds_dir` named after the English name (`laugh.wav`,
+`fanfare.wav`) replaces a sound; it is mixed to mono, cut at 4 s and scaled
+to peak at -6 dBFS at most.
+
+How it works (`sintra-voice/src/domain/expressive/`,
+`application/expressive/`):
+
+- The clause splitter never cuts inside brackets, so a tag reaches the
+  reader whole. `Markup` turns each clause into cues: text with its prosody,
+  a sound or a pause. A bracket that looks like a tag but is none (`[shrug]`,
+  `[Alex]`, `[звук:мяу]`) is dropped and never read aloud; a Markdown link
+  or `[1]` is not tag-shaped and stays text.
+- Piper has no emotion control and the speech protocol is unchanged. Speed
+  goes to the engine in `Synthesize`. Pitch is shifted by playing the audio
+  at a higher or lower rate, which also changes the pace, so the engine is
+  asked for a speed divided by the same factor. Gain, the soft limiter and
+  the whisper are applied to the PCM in the core. The whisper keeps each
+  25 ms frame's linear prediction envelope (order 18) and loudness and
+  replaces the voiced excitation with noise.
+- Sounds and pauses join the room's speech queue between the synthesized
+  clauses, so everything plays in order and barge-in stops it all.
+- Replies sent to Telegram, Discord text and a privately sent fallback have
+  the tags removed (`strip_markup`); text turns never get the block.
+
+Hear it without Discord:
+
+```bash
+sintra voice-test -c sintra.toml --out demo.wav \
+  --say "[радостно] Готово! [звук:фанфары] [пауза 300] [шёпотом] А это секрет."
+```
+
+It prints every cue with its length and peak and writes one 48 kHz WAV.
+Measured with `piper-ru-dmitri`: whisper -6.6 dB RMS under normal speech
+with voicing 0.12 (normal 0.8-0.9), `[громко]` +4 dB with no clipped samples,
+`[радостно]` raises the median pitch from 198 to 215 Hz.
+
 ## Discord voice pipeline
 
 Code: `sintra-channels/src/infrastructure/discord/voice/`.

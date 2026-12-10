@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { HttpClient, noContent } from "@/shared/api/http"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
@@ -9,8 +10,14 @@ import {
   type DevicePoll,
   type DeviceStart,
 } from "@/shared/api/chatgpt-schema"
+import {
+  recognitionSchema,
+  type Recognition,
+  type RecognitionSettings,
+} from "@/shared/api/recognition-schema"
 import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
 import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
+import { watchSchema, watchesSchema, type Watch, type Watches } from "@/shared/api/watch-schema"
 import {
   factSchema,
   peopleSchema,
@@ -26,11 +33,13 @@ import {
   mcpSchema,
   probeSchema,
   skillSchema,
+  activeSkillsSchema,
   type Install,
   type McpServerConfig,
   type McpView,
   type Probe,
   type Skill,
+  type ActiveSkills,
 } from "@/shared/api/extensions-schema"
 import {
   configSchema,
@@ -43,34 +52,10 @@ import {
   type Status,
 } from "@/shared/api/schema"
 
-// 204 responses carry no body; `request` reads it as null.
-const noContent = z.null().transform((): void => undefined)
-
-/** Raised for any failed gateway call; `status` is 0 for network errors. */
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.name = "ApiError"
-    this.status = status
-  }
-
-  get unauthorized(): boolean {
-    return this.status === 401
-  }
-}
+export { ApiError } from "@/shared/api/http"
 
 /** Typed client for the Sintra gateway (`sintra serve`). */
-export class GatewayClient {
-  private readonly token: string
-  private readonly baseUrl: string
-
-  constructor(token: string, baseUrl = "") {
-    this.token = token
-    this.baseUrl = baseUrl
-  }
-
+export class GatewayClient extends HttpClient {
   /** Gateway status; `signal` cancels the request. */
   status(signal?: AbortSignal): Promise<Status> {
     return this.request("/api/v1/status", statusSchema, { signal })
@@ -81,10 +66,7 @@ export class GatewayClient {
   }
 
   saveConfig(config: ConfigInput): Promise<ConfigView> {
-    return this.request("/api/v1/config", configSchema, {
-      method: "PUT",
-      body: JSON.stringify(config),
-    })
+    return this.request("/api/v1/config", configSchema, { method: "PUT", body: JSON.stringify(config) })
   }
 
   setSecret(name: string, value: string): Promise<void> {
@@ -95,9 +77,7 @@ export class GatewayClient {
   }
 
   deleteSecret(name: string): Promise<void> {
-    return this.request(`/api/v1/secrets/${encodeURIComponent(name)}`, noContent, {
-      method: "DELETE",
-    })
+    return this.request(`/api/v1/secrets/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
   }
 
   async presets(): Promise<Preset[]> {
@@ -161,6 +141,17 @@ export class GatewayClient {
     })
   }
 
+  recognition(): Promise<Recognition> {
+    return this.request("/api/v1/speech/recognition", recognitionSchema)
+  }
+
+  saveRecognition(settings: RecognitionSettings): Promise<Recognition> {
+    return this.request("/api/v1/speech/recognition", recognitionSchema, {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    })
+  }
+
   /** Starts a background download; progress shows in `voices()`. */
   downloadVoice(name: string): Promise<void> {
     return this.request(`/api/v1/speech/voices/${encodeURIComponent(name)}/download`, noContent, {
@@ -184,6 +175,16 @@ export class GatewayClient {
   /** Cancels one scheduled job and returns it as it is now. */
   cancelJob(id: number): Promise<Job> {
     return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
+  }
+
+  /** Watches the agent set on web pages, of everyone. */
+  watches(): Promise<Watches> {
+    return this.request("/api/v1/watches", watchesSchema)
+  }
+
+  /** Stops one watch and returns it as it is now. */
+  cancelWatch(id: number): Promise<Watch> {
+    return this.request(`/api/v1/watches/${id}`, watchSchema, { method: "DELETE" })
   }
 
   /** People from acl.toml and anyone with stored memory. */
@@ -260,34 +261,15 @@ export class GatewayClient {
     return this.request(`/api/v1/skills/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
   }
 
-  private async send(path: string, init: RequestInit): Promise<Response> {
-    try {
-      return await fetch(this.baseUrl + path, {
-        ...init,
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          "Content-Type": "application/json",
-        },
-      })
-    } catch {
-      throw new ApiError(0, "network")
-    }
+  /** Skills switched on, by conversation. */
+  activeSkills(): Promise<ActiveSkills> {
+    return this.request("/api/v1/skills/active", activeSkillsSchema)
   }
 
-  private async failure(response: Response): Promise<ApiError> {
-    const body: unknown = await response.json().catch(() => null)
-    const message = body && typeof body === "object" && "error" in body ? String(body.error) : response.statusText
-    return new ApiError(response.status, message)
+  /** Switches `name` off in `conversation`; every skill there without a name. */
+  deactivateSkill(conversation: string, name?: string): Promise<ActiveSkills> {
+    const body = JSON.stringify(name ? { conversation, name } : { conversation })
+    return this.request("/api/v1/skills/active/deactivate", activeSkillsSchema, { method: "POST", body })
   }
 
-  private async request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
-    const response = await this.send(path, init)
-    if (!response.ok) throw await this.failure(response)
-    const body: unknown = await response.json().catch(() => null)
-    const parsed = schema.safeParse(body)
-    if (!parsed.success) {
-      throw new ApiError(response.status, "unexpected response shape")
-    }
-    return parsed.data
-  }
 }

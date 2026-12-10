@@ -9,12 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner"
 import { useClient } from "@/features/auth/session-context"
 import { ApiError } from "@/shared/api/client"
-import {
-  ADDRESS_FORMS,
-  LANGUAGES,
-  REPLY_LENGTHS,
-  type MemoryProfile,
-} from "@/shared/api/memory-schema"
+import { notifySuccess } from "@/shared/lib/notify"
+import { ADDRESS_FORMS, LANGUAGES, REPLY_LENGTHS, type MemoryProfile } from "@/shared/api/memory-schema"
 
 /** The value a select shows for an unset field. */
 const UNSET = "unset"
@@ -50,6 +46,7 @@ export function ProfileForm({
         setSaving(false)
         setBase(next)
         setProfile(next)
+        notifySuccess(t("toast.profileSaved"))
       },
       (e: unknown) => {
         setSaving(false)

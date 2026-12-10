@@ -12,8 +12,12 @@ import ruConnections from "@/shared/i18n/connections.ru.json"
 import ru from "@/shared/i18n/ru.json"
 import enSchedule from "@/shared/i18n/schedule.en.json"
 import ruSchedule from "@/shared/i18n/schedule.ru.json"
+import enShell from "@/shared/i18n/shell.en.json"
+import ruShell from "@/shared/i18n/shell.ru.json"
 import enTools from "@/shared/i18n/tools.en.json"
 import ruTools from "@/shared/i18n/tools.ru.json"
+import enRecognition from "@/shared/i18n/recognition.en.json"
+import ruRecognition from "@/shared/i18n/recognition.ru.json"
 import enVoices from "@/shared/i18n/voices.en.json"
 import ruVoices from "@/shared/i18n/voices.ru.json"
 
@@ -24,25 +28,30 @@ type Connections = typeof enConnections
 type Chatgpt = typeof enChatgpt
 type Tools = typeof enTools
 type VoiceStrings = typeof enVoices
+type RecognitionStrings = typeof enRecognition
 type Schedule = typeof enSchedule
 type Extensions = typeof enExtensions
 type MemoryStrings = typeof enMemory
+type Shell = typeof enShell
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// the schedule, memory, MCP servers and skills live in their own files per language to
-// keep each file short.
+// speech recognition, the schedule, memory, MCP servers, skills and the app shell live in their own files
+// per language to keep each file short.
 function withConnections(
   base: Strings,
   connections: Connections,
   chatgpt: Chatgpt,
   tools: Tools,
   voices: VoiceStrings,
+  recognition: RecognitionStrings,
   schedule: Schedule,
   extensions: Extensions,
   memory: MemoryStrings,
+  shell: Shell,
 ) {
   return {
     ...base,
+    ...shell,
     ...connections,
     ...chatgpt,
     ...schedule,
@@ -55,13 +64,16 @@ function withConnections(
       ...connections.settings,
       ...tools.settings,
       ...voices.settings,
+      recognition: recognition.settings.recognition,
       ...schedule.settings,
       persona: memory.settings.persona,
       memory: memory.settings.memory,
+      context: memory.settings.context,
       tabs: {
         ...base.settings.tabs,
         ...tools.settings.tabs,
         ...voices.settings.tabs,
+        ...recognition.settings.tabs,
         ...memory.settings.tabs,
       },
     },
@@ -83,9 +95,11 @@ void i18n.use(initReactI18next).init({
         enChatgpt,
         enTools,
         enVoices,
+        enRecognition,
         enSchedule,
         enExtensions,
         enMemory,
+        enShell,
       ),
     },
     ru: {
@@ -95,9 +109,11 @@ void i18n.use(initReactI18next).init({
         ruChatgpt,
         ruTools,
         ruVoices,
+        ruRecognition,
         ruSchedule,
         ruExtensions,
         ruMemory,
+        ruShell,
       ),
     },
   },
@@ -112,8 +128,15 @@ i18n.on("languageChanged", (lang) => {
 })
 document.documentElement.lang = i18n.language
 
+export const LANGUAGES = ["ru", "en"] as const
+export type Language = (typeof LANGUAGES)[number]
+
+export function setLanguage(lang: Language): void {
+  void i18n.changeLanguage(lang)
+}
+
 export function toggleLanguage(): void {
-  void i18n.changeLanguage(i18n.language === "ru" ? "en" : "ru")
+  setLanguage(i18n.language === "ru" ? "en" : "ru")
 }
 
 export default i18n

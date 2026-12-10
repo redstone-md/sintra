@@ -44,9 +44,43 @@ available at once.
 - The system prompt lists up to 40 skills by name and description, when the
   asker may use `skills.read`.
 - `skills.read` (capability `skills.read`, risk `read`) returns the full
-  `SKILL.md` body. Guests need `skills.read` allowed in `acl.toml`.
+  `SKILL.md` body and switches the skill on in the conversation (see
+  [Active skills](#active-skills)). Guests need `skills.read` allowed in
+  `acl.toml`.
 - `/use <skill> [request]` in the dashboard chat, `sintra chat` or a channel
   tells the agent to load that skill first and apply it to the request.
+
+## Active skills
+
+A skill the agent loads with `skills.read` stays on in that conversation:
+"включи режим X", `/use X` or any request that makes the model read it.
+Without this, a skill lived only as a tool result in the history, so a
+persona or mode was forgotten as soon as the history was trimmed or
+summarized, often after a few replies in a busy voice room.
+
+- The names are kept per conversation (its history key, such as
+  `discord:<channel>` or `dashboard:<session>`) in the `runtime_state` table
+  of `sintra.db` (scope `skills.active`), so they survive a restart. At most
+  three are on at once; switching on a fourth drops the oldest.
+- Every turn of the conversation gets the active skills' instructions in a
+  system message (`<active-skills>`), not in the history, so trimming and
+  summaries cannot drop them. They apply to whoever speaks there, like the
+  history they used to live in. Together they are cut to
+  `agent.active_skills_chars` (6000) characters; a shortened skill ends with
+  a note telling the model to call `skills.read` for the rest. A skill
+  removed from disk is skipped.
+- `skills.deactivate` (capability `skills.deactivate`, risk `act`) switches
+  one skill off, or all without a name. The model calls it when someone asks
+  ("выключи режим X", "stop being X") or when a skill for a one-off task is
+  done.
+- `/clear` switches off every skill of the conversation with its history.
+- The dashboard's Skills page lists the skills on in each conversation and
+  switches them off (`GET /api/v1/skills/active`,
+  `POST /api/v1/skills/active/deactivate` with `conversation` and an optional
+  `name`).
+
+Switching a skill on needs `skills.read`, switching it off `skills.deactivate`;
+the default `acl.toml` gives both only to the owner.
 
 ## Installing from GitHub
 

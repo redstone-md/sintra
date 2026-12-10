@@ -14,5 +14,5 @@ pub use domain::assurance::Assurance;
 pub use domain::directory::{Directory, GUEST_PREFIX, Person};
 pub use domain::error::PolicyError;
 pub use domain::policy::{AclPolicy, Confirm, Rule};
-pub use domain::principal::{Principal, Role};
+pub use domain::principal::{OWNER_ROLE, Principal, Role};
 pub use domain::request::{AccessRequest, Decision};

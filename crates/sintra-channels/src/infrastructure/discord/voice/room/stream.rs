@@ -4,7 +4,7 @@
 use super::Room;
 use crate::domain::stream::ReplyStream;
 use sintra_shared::Locale;
-use sintra_voice::{ClauseSplitter, VoiceStyle};
+use sintra_voice::{ClauseSplitter, Markup, VoiceStyle, strip_markup};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -99,6 +99,7 @@ async fn speak(
     state: Arc<ReplyState>,
 ) {
     let mut splitter = ClauseSplitter::default();
+    let mut markup = Markup::default();
     let mut written = String::new();
     let mut locale = None;
     let mut style = None;
@@ -126,20 +127,21 @@ async fn speak(
             Piece::End(_) => (splitter.finish().into_iter().collect(), true),
         };
         for clause in clauses {
-            let locale = *locale.get_or_insert_with(|| Locale::detect(&clause));
+            let locale = *locale.get_or_insert_with(|| Locale::detect(&strip_markup(&clause)));
             if !unspoken {
                 if style.is_none() {
                     style = Some(room.voice_style(locale, Some(user)).await);
                 }
                 let style = style.get_or_insert_with(VoiceStyle::default);
-                let queued =
-                    room.speak_clause(&clause, locale, style, Some(user), Some(state.clone()));
+                let to = (Some(user), Some(state.clone()));
+                let queued = room.speak_marked(&clause, &mut markup, locale, style, to);
                 unspoken = queued.await.is_err();
             }
         }
         if end {
             if unspoken {
-                room.send_privately(&written, Some(user)).await;
+                room.send_privately(&strip_markup(&written), Some(user))
+                    .await;
             }
             room.end_turn(turn);
             return;

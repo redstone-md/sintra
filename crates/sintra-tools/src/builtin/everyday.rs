@@ -6,7 +6,7 @@ use super::common::geo::Geocoder;
 use super::common::http::Http;
 use super::notes::{ListKind, ListTool, NoteKind, NoteTool, PersonalStore};
 use super::weather::{WeatherKind, WeatherTool};
-use super::web::{WebFetch, WebSearch};
+use super::web::{HttpRequest, WebFetch, WebSearch};
 use crate::application::registry::ToolRegistry;
 use sintra_config::{ConfigStore, SecretStore, ToolGroup};
 use sintra_memory::MemoryService;
@@ -39,6 +39,7 @@ pub fn register_everyday(registry: &mut ToolRegistry, deps: Everyday) -> Result<
             deps.secrets.clone(),
         )));
         registry.register(Arc::new(WebFetch::new(deps.config.clone())?));
+        registry.register(Arc::new(HttpRequest::new(deps.config.clone())?));
     }
     if tools.enabled(ToolGroup::Weather) {
         for kind in [WeatherKind::Now, WeatherKind::Forecast] {

@@ -2,6 +2,7 @@
 
 mod chime;
 mod events;
+mod expressive;
 mod health;
 mod inputs;
 mod memory;

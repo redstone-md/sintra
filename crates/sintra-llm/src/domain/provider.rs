@@ -56,6 +56,9 @@ pub struct Completion {
     pub model: String,
     /// Token counts, when the provider reports them.
     pub usage: Option<Usage>,
+    /// The model wrote tool-call markup that could not be read as a call; it
+    /// was taken out of `text`.
+    pub malformed_tool_markup: bool,
 }
 
 /// Receives generated text as it arrives, one fragment per call.

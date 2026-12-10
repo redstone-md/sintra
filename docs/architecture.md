@@ -56,12 +56,13 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume, `VoiceRouter`, `VoiceCommand` and the `VoiceControl` port, the `SpeechPort` with `LoopbackSpeech` and `SocketSpeech`, `SpeakerPipeline` (48 kHz stereo to 16 kHz mono frames) |
 | `sintra-scheduler` | Timers, alarms, reminders and agent tasks: `Job`, `Schedule` (one-shot, interval, cron in an IANA zone), `Scheduler` use cases, `SchedulerRunner`, the `JobStore`, `DeliveryPort` and `TaskPort` ports ([scheduler.md](scheduler.md)); `SqliteJobs` lives in `sintra-agent` |
 | `sintra-mcp` | MCP client over `rmcp` (stdio and streamable HTTP), reconnect with backoff, `mcp.<server>.<tool>` tools as a `ToolSource`, `tools.search` over an FTS5 index with per-conversation promotion ([mcp.md](mcp.md)) |
-| `sintra-skills` | `SKILL.md` catalog (workspace, user, builtin), `skills.read`, the prompt's skill list, GitHub installer with `skills.lock` ([skills.md](skills.md)) |
+| `sintra-skills` | `SKILL.md` catalog (workspace, user, builtin), `skills.read`, `skills.deactivate`, the prompt's skill list, skills switched on per conversation and their prompt block, GitHub installer with `skills.lock` ([skills.md](skills.md)) |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
 | `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |
 | `sintra-speech-protocol` | Messages and socket framing between `sintra` and `sintra-speech` |
-| `sintra-speech` | Speech binary: Silero VAD, streaming zipformer STT, Piper TTS (sherpa-onnx), model downloads ([speech.md](speech.md)) |
+| `sintra-speech` | Speech binary: Silero VAD, streaming zipformer STT, Piper TTS (sherpa-onnx), model downloads, the optional final pass through a `FinalRecognizer` ([speech.md](speech.md)) |
+| `sintra-riva` | NVIDIA Riva ASR gRPC client (tonic, vendored protos) for NVIDIA's hosted Whisper or a LAN Riva server (ADR 0009) |
 | `sintra` | Composition root and CLI |
 
 Dependencies point inward: adapters depend on ports, ports depend on the shared

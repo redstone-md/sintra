@@ -35,6 +35,36 @@ whole; one that rejects it (400 or 422) is asked again without streaming.
 `ProviderChain::stream` falls back to the next provider only before the first
 text delta, because the caller has already shown that text.
 
+### Tool calls returned as text
+
+Some OpenAI-compatible servers do not parse a model's native tool-call
+markup and return it as plain `content`. The chain repairs every completion,
+whichever provider answered (`sintra-llm` `domain/leaked`):
+
+| Format | Example |
+|---|---|
+| DeepSeek V3.2 DSML | `<｜DSML｜function_calls><｜DSML｜invoke name="…"><｜DSML｜parameter name="…" string="true">…` |
+| DeepSeek V3 / V3.1 special tokens | `<｜tool▁calls▁begin｜><｜tool▁call▁begin｜>function<｜tool▁sep｜>name` + fenced JSON |
+| Kimi K2 special tokens | `<\|tool_calls_section_begin\|><\|tool_call_begin\|>functions.name:0<\|tool_call_argument_begin\|>{…}` |
+| Hermes, Qwen | `<tool_call>{"name": …, "arguments": …}</tool_call>` |
+
+Both bar spellings (`｜` and `|`) are matched. A readable block becomes a
+tool call with a fresh id and runs as usual; DSML parameters with
+`string="true"` are taken as text, the others as JSON. The markup is taken
+out of the text. While streaming, `MarkupGuard` holds text back from the first
+character that may open markup until it is known to be markup (dropped) or
+plain text (released); held text does not count as shown, so the chain can
+still fall back. Markup that cannot be read is dropped too and marks the
+completion `malformed_tool_markup`; the agent then asks once more with a
+system note that is sent with that request only and never stored. A provider
+error that names DSML or a failed tool-call parse moves the chain to the next
+provider instead of stopping it.
+
+Before a request, assistant messages from history are filtered the same way,
+so a history written before this filter does not teach the model to talk
+about the markup. The final reply and every clause sent to speech synthesis
+pass `MarkupScanner::strip` (`sintra-shared`) as a last filter.
+
 Prompt caching: the Anthropic body sends system messages as blocks and marks
 the first one, the fixed system prompt, with `cache_control: ephemeral`, so
 the tools and that prompt are cached. `CompletionRequest::cache_key` becomes
@@ -66,11 +96,14 @@ servers ([mcp.md](mcp.md)); the tool list is rebuilt every round, so a tool
 that `tools.search` finds can be called in the same turn. `PromptSection`s
 added with `Agent::with_section` append text to the system prompt as a second
 system message, computed once per turn for the asker; the skill list
-([skills.md](skills.md)) is one. A `TurnContext` added with
+([skills.md](skills.md)) is one. `PromptSection::spoken_section` adds a block
+only to replies spoken in a voice room: the expressive speech tags
+([voice.md](voice.md#expressive-speech)) come this way. A `TurnContext` added with
 `Agent::with_turn_context` is the asynchronous counterpart: it sees the
 message and may look things up, and its block joins the same system messages
 without being saved to history. The speaker's persona settings, profile and
-remembered facts come this way ([memory.md](memory.md)).
+remembered facts come this way, and so do their latest messages from other
+conversations ([memory.md](memory.md#shared-context-across-conversations)).
 
 `Agent::run_observed` runs the same turn with streaming completions and
 reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as
@@ -96,20 +129,58 @@ reply cancels the turn. The part they heard is then stored with
 Voice requests reach the model as `[Name] text`
 ([voice.md](voice.md#conversation)).
 
-Before a turn, when the estimated history (`estimate_messages`: about four
-characters per token for ASCII, two and a half for other scripts, plus four
-per message) passes `agent.summary_after_tokens`, the chain summarizes the
-older messages and keeps the latest `agent.summary_keep_messages` word for
-word, from a user message on. The summary becomes one system message at the
-start of the history, stored with the session, framed as a record rather than
+### Context budget and summaries
+
+Each turn sizes its history from the context window of the model about to
+answer: the first provider of the chain that is not cooling down. Its window
+comes from the provider's `context_window` in `sintra.toml`, else from
+models.dev (the catalogue `sintra serve` already fetches for the dashboard,
+looked up by the provider's `preset` and model id, read from memory only so a
+turn never waits for the network), else `agent.default_context_window`
+(32768). With `agent.context_budget = "auto"` the history budget is
+`agent.context_percent` (50 %) of the window after a reserved reply (the
+model's output limit, at most 8192 tokens and a quarter of the window), minus
+the turn's system prompt and tool definitions, and never under 1000 tokens. A
+number in `context_budget` fixes the budget instead. Tokens are estimated by
+`estimate_messages`: about four characters per token for ASCII, two and a
+half for other scripts, plus four per message. `agent.history_messages`
+stays an upper bound on the messages kept.
+
+Older messages are folded into one summary note, keeping the latest
+`agent.summary_keep_messages` word for word from a user message on:
+
+- **In the background, after a turn.** Once the turn is saved,
+  `Agent::compact_later` checks the history against the soft limit,
+  `agent.soft_compact_percent` (75 %) of the token budget or of
+  `history_messages`, and summarizes a copy on a Tokio task. The finished
+  summary waits in memory; the next turn of that conversation swaps it in
+  when it loads the history (`Agent::take_ready_summary`), but only while the
+  history still starts with the summarized messages. A turn never waits for a
+  summary in progress, so voice replies are not delayed, and since the count
+  limit triggers too, messages are summarized before the store would drop
+  them unread. `/clear` drops a waiting summary.
+- **Before a turn, as a last resort.** When the history is still over the
+  whole budget, the summary is made before the completion.
+
+The summary prompt asks, in the conversation's language, for standing
+requests first (a tone, persona, role or mode the user asked for, rules of a
+game, things to avoid), then facts about the people, open tasks and games in
+progress, and decisions; an earlier summary is merged. The note is stored as
+one system message at the start of the history. Its header says the user's
+standing requests in it still apply and the rest is a record, not
 instructions; tool results are left out of the summarized text because they
-may carry untrusted content. History trimming keeps that note. If the
-summary fails, the history stays as it was. When the chain reports a context
+may carry untrusted content. History trimming keeps the note. If a summary
+fails, the history stays as it was. When the chain reports a context
 overflow, the agent drops the older half of the history (the note stays) and
 retries the completion once.
 
+Skills switched on in a conversation do not depend on any of this: their
+instructions are added to every turn's system prompt
+([skills.md](skills.md#active-skills)).
+
 The dashboard user (signed in with the gateway token) and `sintra chat` act as
-the owner. History between turns goes through the `HistoryStore` port.
+the owner: the first `acl.toml` person with the `owner` role, or the
+principals `dashboard` and `cli` when there is none. History between turns goes through the `HistoryStore` port.
 `SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
 updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
 busy timeout, runs every query on

@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "tabs": {
+      "recognition": "Recognition"
+    },
+    "recognition": {
+      "title": "Speech recognition",
+      "description": "Sintra recognizes speech on this machine while it is spoken, so barge-in and addressing work offline. The final transcript of each utterance, the text the assistant answers, can come from NVIDIA's hosted Whisper large-v3 instead: more accurate, free with an NVIDIA API key, and the local text is used whenever the cloud fails or is slow.",
+      "final": "Final transcripts",
+      "kinds": {
+        "local": "On this machine",
+        "nvidia": "NVIDIA Whisper large-v3 (cloud)"
+      },
+      "kindHints": {
+        "local": "No audio leaves the machine.",
+        "nvidia": "Each finished utterance is sent to NVIDIA; errors and timeouts fall back to the local text, and repeated failures pause the cloud for a while."
+      },
+      "privacyTitle": "Audio leaves this machine",
+      "privacy": "The audio of every finished utterance of everyone Sintra hears goes to {{endpoint}}. NVIDIA's trial terms ask not to upload confidential information, and the free tier allows about 40 requests a minute.",
+      "keyHow": "Get a free nvapi- key: sign in, open the model page and press «Get API Key».",
+      "docs": "Setup guide",
+      "language": "Language sent",
+      "languages": {
+        "locale": "The speaker's language (ru or en)",
+        "multi": "Detect automatically"
+      },
+      "timeout": "Time limit, ms",
+      "timeoutHint": "After this the local text is used ({{min}}-{{max}} ms).",
+      "save": "Save",
+      "saveHint": "Saved to sintra.toml; the speech engine uses it, and a new key, after its next start."
+    }
+  }
+}

@@ -80,7 +80,7 @@
 | Cross-channel identity links | `identity_links` | done: ACL `Directory` | — | — |
 | Persona files (SOUL.md, USER.md, AGENT.md frontmatter) | yes, reloaded on mtime change | partial: fixed short prompt | adopt: workspace `SOUL.md` plus per-person profile from acl.toml people; reload on mtime | P5 |
 | Long-term memory (MEMORY.md + daily notes) | file-based, maintained through generic file tools | planned: FTS5 + vectors | adopt, as SQLite tables with dedicated `memory.save/search/forget` tools scoped per person. No free-form file writes | P5 |
-| Summarization at a threshold | 20 messages or 75 % of the window | done: rolling summary past `agent.summary_after_tokens` into one system note stored with the session | — | P1 |
+| Summarization at a threshold | 20 messages or 75 % of the window | done: background summary after a turn past `agent.soft_compact_percent` of a budget sized from the model's window on models.dev, a synchronous one past the whole budget, one system note stored with the session | — | P1 |
 | Hierarchical compaction + recall tools (`short_grep`/`short_expand`) | seahorse, SQLite FTS5 | planned (FTS5) | adopt: same idea in the existing `sintra.db` | P5 |
 | Vector memory | none | planned (`sqlite-vec`, optional) | adopt-later; an advantage over picoclaw | P5 |
 | Token estimator + `/context` | yes | partial: heuristic `estimate_messages` and `/context`; no usage view in the dashboard | adopt: show usage in the dashboard | P1 |

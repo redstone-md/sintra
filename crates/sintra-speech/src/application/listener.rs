@@ -6,12 +6,15 @@
 //! keeps a short pre-roll of audio and feeds it to the recognizer at onset,
 //! which keeps the first syllable in the transcript.
 //!
-//! With a second-pass model for the language, the utterance's audio is kept
-//! and decoded again when the turn ends; that text is the `Final`.
+//! The utterance's audio is kept when the language has a local second-pass
+//! model or a final pass is configured. The second pass decodes it when the
+//! turn ends; the final pass (see `final_pass`) then gets the audio with that
+//! text as its fallback and emits the `Final`.
 
 use crate::application::engines::Engines;
+use crate::application::final_pass::{FinalQueue, Pending};
 use crate::application::second_pass::{UtteranceAudio, final_result};
-use crate::domain::pcm::{samples_to_ms, to_f32};
+use crate::domain::pcm::{samples_to_ms, to_f32, to_i16};
 use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
 use sintra_shared::Locale;
 use sintra_speech_protocol::{SAMPLE_RATE, SpeechToCore, StreamId, TranscriptInfo};
@@ -53,6 +56,7 @@ pub struct Listener {
     current: Option<Utterance>,
     speaking: bool,
     position: u64,
+    final_queue: Option<FinalQueue>,
 }
 
 impl Listener {
@@ -75,7 +79,15 @@ impl Listener {
             current: None,
             speaking: false,
             position: 0,
+            final_queue: None,
         })
+    }
+
+    /// Hands finished utterances to a final pass instead of emitting the
+    /// local final.
+    pub fn with_final_queue(mut self, queue: Option<FinalQueue>) -> Self {
+        self.final_queue = queue;
+        self
     }
 
     /// Switches the language from the next utterance on.
@@ -127,11 +139,9 @@ impl Listener {
         let preroll: Vec<f32> = self.preroll.iter().copied().collect();
         let mut utterance = Utterance {
             recognition: recognizer.start(),
-            audio: self
-                .engines
-                .second_pass
-                .contains_key(&self.locale)
-                .then(UtteranceAudio::default),
+            audio: (self.final_queue.is_some()
+                || self.engines.second_pass.contains_key(&self.locale))
+            .then(UtteranceAudio::default),
             locale: self.locale,
             start_sample: self.position - preroll.len() as u64,
             last_partial: String::new(),
@@ -177,14 +187,30 @@ impl Listener {
         }
         let start_ms = samples_to_ms(u.start_sample, SAMPLE_RATE);
         let end_ms = samples_to_ms(self.position, SAMPLE_RATE);
+        let info = TranscriptInfo {
+            start_ms,
+            end_ms,
+            decode_ms,
+            confidence: confidence(&result, end_ms.saturating_sub(start_ms)),
+        };
+        // The final pass hook: the whole utterance goes to the final
+        // recognizer, which emits the `Final` with the local text as fallback.
+        let audio = u.audio.as_ref().and_then(UtteranceAudio::samples);
+        if let (Some(queue), Some(audio)) = (&self.final_queue, audio) {
+            let pending = Pending {
+                stream: self.stream,
+                locale: u.locale,
+                local: result.text,
+                info,
+                pcm: to_i16(audio),
+                decided,
+            };
+            queue.submit(pending, emit);
+            return;
+        }
         emit(SpeechToCore::Final {
             stream: self.stream,
-            info: TranscriptInfo {
-                start_ms,
-                end_ms,
-                decode_ms,
-                confidence: confidence(&result, end_ms.saturating_sub(start_ms)),
-            },
+            info,
             text: result.text,
             locale: u.locale,
         });

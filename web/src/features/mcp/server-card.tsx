@@ -12,6 +12,7 @@ import { useClient } from "@/features/auth/session-context"
 import { McpStateBadge } from "@/features/mcp/mcp-state-badge"
 import { ProbeResult } from "@/features/mcp/probe-result"
 import type { McpServer, McpView, Probe } from "@/shared/api/extensions-schema"
+import { notifySuccess } from "@/shared/lib/notify"
 
 type ServerCardProps = {
   server: McpServer
@@ -54,7 +55,11 @@ export function ServerCard({ server, onEdit, onChanged }: ServerCardProps) {
         </CardTitle>
         <CardDescription className="font-mono text-xs break-all">{target}</CardDescription>
         <CardAction className="flex gap-1">
-          <IconButton label={t("mcp.test")} disabled={busy} onClick={() => void act(async () => setProbe(await client.testMcpServer(config)))}>
+          <IconButton
+            label={t("mcp.test")}
+            disabled={busy}
+            onClick={() => void act(async () => setProbe(await client.testMcpServer(config)))}
+          >
             {busy ? <Spinner /> : <PlugZapIcon />}
           </IconButton>
           <IconButton label={t("mcp.edit")} onClick={onEdit}>
@@ -63,10 +68,13 @@ export function ServerCard({ server, onEdit, onChanged }: ServerCardProps) {
           <IconButton
             label={t("mcp.remove")}
             disabled={busy}
-            onClick={() => void act(async () => {
-              await client.removeMcpServer(config.name)
-              onChanged(null)
-            })}
+            onClick={() =>
+              void act(async () => {
+                await client.removeMcpServer(config.name)
+                notifySuccess(t("toast.serverRemoved", { name: config.name }))
+                onChanged(null)
+              })
+            }
           >
             <Trash2Icon />
           </IconButton>
@@ -82,7 +90,9 @@ export function ServerCard({ server, onEdit, onChanged }: ServerCardProps) {
         <ProbeResult probe={probe} />
         <p className="text-sm font-medium">{t("mcp.tools", { count: server.tools.length })}</p>
         {server.tools.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("mcp.noTools")}</p>
+          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+            {t("mcp.noTools")}
+          </p>
         ) : (
           <ItemGroup className="gap-1">
             {server.tools.map((tool) => (

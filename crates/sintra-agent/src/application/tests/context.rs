@@ -1,7 +1,7 @@
 //! Rolling summaries and the emergency trim on a context overflow.
 
 use super::{OWNER_ALL, owner, setup_with, text};
-use crate::{AgentOptions, HistoryStore, SessionStore};
+use crate::{AgentOptions, ContextOptions, HistoryStore, SessionStore};
 use sintra_llm::{Message, ProviderError, Role};
 
 /// `pairs` exchanges of about 30 tokens each, with a tool result in the first.
@@ -23,7 +23,10 @@ fn long_history(pairs: usize) -> Vec<Message> {
 #[tokio::test]
 async fn a_long_history_is_folded_into_one_summary_note() {
     let options = AgentOptions {
-        summary_after_tokens: 100,
+        context: ContextOptions {
+            budget_tokens: Some(100),
+            ..ContextOptions::default()
+        },
         summary_keep_messages: 2,
         ..AgentOptions::default()
     };
@@ -66,10 +69,7 @@ async fn a_long_history_is_folded_into_one_summary_note() {
 
 #[tokio::test]
 async fn a_context_overflow_trims_the_history_and_retries_once() {
-    let options = AgentOptions {
-        summary_after_tokens: 0,
-        ..AgentOptions::default()
-    };
+    let options = AgentOptions::default();
     let overflow = || Err(ProviderError::ContextOverflow("prompt is too long".into()));
     let (agent, chain, provider) = setup_with(options, OWNER_ALL, vec![overflow(), Ok(text("ok"))]);
     let mut history = long_history(4);

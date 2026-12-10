@@ -1,6 +1,7 @@
 //! Command-line interface.
 
 mod bench;
+mod cloud;
 mod models;
 mod probe;
 mod serve;
@@ -84,6 +85,18 @@ enum Command {
         /// Input WAV file, mono; resampled to 16 kHz if needed.
         wav: PathBuf,
     },
+    /// Send a WAV file to the [speech.nvidia] endpoint (the audio leaves the
+    /// machine) and print the text and the round trip of each call.
+    Cloud {
+        /// Language sent unless speech.nvidia.language is multi.
+        #[arg(long, value_parser = parse_locale, default_value = "ru")]
+        locale: Locale,
+        /// Calls to make, to see the round trip once the connection is warm.
+        #[arg(long, default_value_t = 3)]
+        repeat: u32,
+        /// Input WAV file, mono; resampled to 16 kHz if needed.
+        wav: PathBuf,
+    },
     /// Connect to a running server, stream a WAV file and print the events.
     Probe {
         /// Language to open the stream with.
@@ -133,7 +146,7 @@ impl Cli {
     pub fn run(self) -> anyhow::Result<()> {
         let settings = load_settings(&self.config)?;
         match self.command {
-            Command::Serve { socket, tcp } => serve::run(settings, socket, tcp),
+            Command::Serve { socket, tcp } => serve::run(settings, &self.config, socket, tcp),
             Command::Models { command } => match command {
                 ModelsCommand::List => models::list(&settings),
                 ModelsCommand::Download { names } => models::download(&settings, &names),
@@ -163,6 +176,11 @@ impl Cli {
                 threads,
                 wav,
             } => bench::transcribe(&settings, locale, threads, &wav),
+            Command::Cloud {
+                locale,
+                repeat,
+                wav,
+            } => cloud::run(&self.config, locale, repeat, &wav),
             Command::Probe {
                 locale,
                 say,

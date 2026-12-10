@@ -64,6 +64,17 @@ pub struct InstallRequest {
     pub sha256: Option<String>,
 }
 
+/// `POST /skills/active/deactivate`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeactivateRequest {
+    /// History key of the conversation, as `GET /skills/active` lists it.
+    pub conversation: String,
+    /// The skill to switch off; every skill when missing.
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
 /// Answer of `POST /skills/install`.
 #[derive(Debug, Clone, Serialize)]
 pub struct InstallResponse {

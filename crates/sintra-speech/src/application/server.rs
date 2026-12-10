@@ -9,6 +9,7 @@
 //! growing memory.
 
 use crate::application::engines::Engines;
+use crate::application::final_pass::FinalPass;
 use crate::application::listener::Listener;
 use crate::application::synthesis::{Request, SynthesisQueue};
 use sintra_shared::Locale;
@@ -42,14 +43,16 @@ struct StreamHandle {
 /// The speech server.
 pub struct SpeechServer {
     engines: Arc<Engines>,
+    final_pass: Option<Arc<FinalPass>>,
     started: Instant,
 }
 
 impl SpeechServer {
-    /// A server over loaded engines.
-    pub fn new(engines: Arc<Engines>) -> Arc<Self> {
+    /// A server over loaded engines and, when configured, a final pass.
+    pub fn new(engines: Arc<Engines>, final_pass: Option<Arc<FinalPass>>) -> Arc<Self> {
         Arc::new(Self {
             engines,
+            final_pass,
             started: Instant::now(),
         })
     }
@@ -196,7 +199,9 @@ impl SpeechServer {
                 self.engines.max_streams
             ));
         }
-        let mut listener = Listener::new(stream, self.engines.clone(), locale, transcribe)?;
+        let final_queue = self.final_pass.as_ref().map(|p| p.queue(out.clone()));
+        let mut listener = Listener::new(stream, self.engines.clone(), locale, transcribe)?
+            .with_final_queue(final_queue);
         let (input, mut rx) = mpsc::channel::<Input>(STREAM_QUEUE);
         let out = out.clone();
         tokio::task::spawn_blocking(move || {

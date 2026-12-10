@@ -1,7 +1,9 @@
 //! Routes, limits and static files.
 
 use crate::presentation::http::server::GatewayServices;
-use crate::presentation::http::{auth, chatgpt, extensions, handlers, memory, voices};
+use crate::presentation::http::{
+    auth, chatgpt, extensions, handlers, memory, recognition, voices, watches,
+};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
@@ -35,6 +37,8 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/providers/test", post(handlers::test_provider))
         .route("/schedule", get(handlers::schedule))
         .route("/schedule/{id}", delete(handlers::cancel_job))
+        .route("/watches", get(watches::list))
+        .route("/watches/{id}", delete(watches::cancel))
         .route("/memory/people", get(memory::people))
         .route("/memory/people/{id}", get(memory::person))
         .route("/memory/people/{id}/profile", put(memory::save_profile))
@@ -55,6 +59,10 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/speech/voices/settings", put(voices::update))
         .route("/speech/voices/{name}/download", post(voices::download))
         .route("/speech/voices/{name}/preview", get(voices::preview))
+        .route(
+            "/speech/recognition",
+            get(recognition::view).put(recognition::update),
+        )
         .route("/mcp", get(extensions::mcp))
         .route(
             "/mcp/servers/{name}",
@@ -63,6 +71,11 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/mcp/test", post(extensions::test_server))
         .route("/skills", get(extensions::skills))
         .route("/skills/install", post(extensions::install_skill))
+        .route("/skills/active", get(extensions::active_skills))
+        .route(
+            "/skills/active/deactivate",
+            post(extensions::deactivate_skill),
+        )
         .route("/skills/{name}", delete(extensions::remove_skill))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(

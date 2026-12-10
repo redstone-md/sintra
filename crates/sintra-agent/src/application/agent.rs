@@ -1,6 +1,9 @@
 //! One agent turn: completions and tool calls until the model answers.
 
 use crate::application::compaction::Compactor;
+use crate::application::completion::{MarkupRetry, complete};
+use crate::application::context::ContextKeeper;
+pub use crate::application::options::AgentOptions;
 use crate::application::prompt::{PROMPT_CACHE_KEY, messages, system_prompt};
 use crate::application::tool_runner::ToolRunner;
 use crate::application::turn_context::gather;
@@ -10,37 +13,10 @@ use crate::domain::events::{AgentEvent, AgentObserver};
 use crate::domain::prompt_section::PromptSection;
 use crate::domain::reply::{AgentReply, Step};
 use crate::domain::turn_context::TurnContext;
-use sintra_llm::{
-    Completion, CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage,
-};
+use sintra_llm::{CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage};
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
-
-/// Limits of one turn and of the history it carries.
-#[derive(Debug, Clone, Copy)]
-pub struct AgentOptions {
-    /// Completions with tool calls before the model must answer in text.
-    pub max_tool_rounds: usize,
-    /// Longest tool output passed back to the model, in characters.
-    pub max_tool_output: usize,
-    /// Estimated history tokens above which older messages are summarized
-    /// before the turn; 0 turns summaries off.
-    pub summary_after_tokens: usize,
-    /// Latest messages a summary leaves word for word.
-    pub summary_keep_messages: usize,
-}
-
-impl Default for AgentOptions {
-    fn default() -> Self {
-        Self {
-            max_tool_rounds: 6,
-            max_tool_output: 8_000,
-            summary_after_tokens: 6_000,
-            summary_keep_messages: 10,
-        }
-    }
-}
 
 /// How a reply reaches the person.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,11 +29,11 @@ enum Style {
 
 /// Runs turns over a tool registry.
 pub struct Agent {
-    runner: ToolRunner,
-    compactor: Compactor,
+    pub(crate) runner: ToolRunner,
+    pub(crate) context: ContextKeeper,
     max_tool_rounds: usize,
     contexts: Vec<Arc<dyn TurnContext>>,
-    sections: Vec<Arc<dyn PromptSection>>,
+    pub(crate) sections: Vec<Arc<dyn PromptSection>>,
 }
 
 impl Agent {
@@ -65,7 +41,7 @@ impl Agent {
     pub fn new(tools: Arc<ToolRegistry>, options: AgentOptions) -> Self {
         Self {
             runner: ToolRunner::new(tools, options.max_tool_output),
-            compactor: Compactor::new(options.summary_after_tokens, options.summary_keep_messages),
+            context: ContextKeeper::new(options.context, options.summary_keep_messages),
             max_tool_rounds: options.max_tool_rounds,
             sections: Vec::new(),
             contexts: Vec::new(),
@@ -160,7 +136,6 @@ impl Agent {
                 observer.on_event(event);
             }
         };
-        let mut usage = self.compactor.summarize(chain, history).await;
         let mut turn = vec![Message::text(Role::User, text)];
         let mut steps = Vec::new();
         let registry = self.runner.tools();
@@ -169,20 +144,27 @@ impl Agent {
         if let Some(personal) = gather(&self.contexts, ctx, text).await {
             system.push(Message::text(Role::System, personal));
         }
+        let budget = self
+            .context
+            .budget(chain, &system, &registry.visible_specs(ctx));
+        let mut usage = self.context.fit(chain, history, &budget).await;
         let mut trimmed = false;
+        let mut retry = MarkupRetry::default();
         let mut round = 0;
         while round <= self.max_tool_rounds {
             // The last round forbids tool calls, which forces a text answer.
             let last = round == self.max_tool_rounds;
             // Asked every round: a tool search may promote tools mid-turn.
+            let mut messages = messages(&system, history, &turn);
+            retry.apply(&mut messages);
             let request = CompletionRequest {
-                messages: messages(&system, history, &turn),
+                messages,
                 tools: registry.visible_specs(ctx),
                 max_tokens: 0,
                 forbid_tool_calls: last,
                 cache_key: Some(PROMPT_CACHE_KEY.to_owned()),
             };
-            let completion = match self.complete(chain, &request, observer).await {
+            let completion = match complete(chain, &request, observer).await {
                 // One retry with half the history; the turn itself stays whole.
                 Err(ProviderError::ContextOverflow(reason))
                     if !trimmed && Compactor::emergency_trim(history) =>
@@ -197,6 +179,9 @@ impl Agent {
                 emit(AgentEvent::Usage { usage: counts });
             }
             usage = Usage::add(usage, completion.usage);
+            if !last && retry.wanted(&completion) {
+                continue;
+            }
             // A provider that ignores the ban gets its calls dropped, not run.
             if completion.tool_calls.is_empty() || last {
                 let reply = finish(history, turn, completion, usage, steps);
@@ -250,25 +235,6 @@ impl Agent {
         Err(ProviderError::Unavailable(
             "the agent made no completion".into(),
         ))
-    }
-
-    async fn complete(
-        &self,
-        chain: &ProviderChain,
-        request: &CompletionRequest,
-        observer: Option<&dyn AgentObserver>,
-    ) -> Result<Completion, ProviderError> {
-        match observer {
-            None => chain.complete(request).await,
-            Some(observer) => {
-                let on_delta = |text: &str| {
-                    observer.on_event(AgentEvent::TextDelta {
-                        text: text.to_owned(),
-                    });
-                };
-                chain.stream(request, &on_delta).await
-            }
-        }
     }
 }
 

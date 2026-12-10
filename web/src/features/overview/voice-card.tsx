@@ -14,7 +14,7 @@ export function VoiceCard({ config }: { config: ConfigView }) {
         <CardTitle>{t("overview.listening")}</CardTitle>
         <CardDescription>{t("overview.listeningHint")}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
+      <CardContent className="flex flex-col gap-3 text-sm">
         <Row label={t("overview.listening")}>
           {voice.listen.map((mode) => (
             <Badge key={mode} variant="secondary">
@@ -44,7 +44,7 @@ export function VoiceCard({ config }: { config: ConfigView }) {
             </Badge>
           ))}
         </Row>
-        <p className="text-muted-foreground">{t("overview.musicHint")}</p>
+        <p className="text-xs text-muted-foreground">{t("overview.musicHint")}</p>
       </CardContent>
     </Card>
   )
@@ -52,9 +52,9 @@ export function VoiceCard({ config }: { config: ConfigView }) {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-muted-foreground">{label}</span>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+    <div className="flex items-start justify-between gap-4">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <div className="flex flex-wrap justify-end gap-1.5">{children}</div>
     </div>
   )
 }

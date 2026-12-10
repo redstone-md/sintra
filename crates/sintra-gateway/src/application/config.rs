@@ -46,6 +46,8 @@ impl ConfigService {
                 chat_idle_minutes: config.voice.chat_idle_minutes,
                 barge_in_scope: config.voice.barge_in_scope,
                 barge_in_ms: config.voice.barge_in_ms,
+                expressive: config.voice.expressive,
+                expressive_sounds: config.voice.expressive_sounds,
             },
             agent: config.agent.clone(),
             music: MusicDto {
@@ -96,6 +98,7 @@ impl ConfigService {
             base_url: provider.base_url.clone(),
             model: provider.model.clone(),
             api_key_env: provider.api_key_env.clone(),
+            context_window: provider.context_window,
             key_source: provider
                 .api_key_env
                 .as_deref()

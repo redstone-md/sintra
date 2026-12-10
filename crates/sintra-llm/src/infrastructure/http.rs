@@ -30,6 +30,7 @@ impl Reply {
             provider: provider.to_owned(),
             model: self.model.unwrap_or_else(|| model.to_owned()),
             usage: self.usage,
+            malformed_tool_markup: false,
         }
     }
 }

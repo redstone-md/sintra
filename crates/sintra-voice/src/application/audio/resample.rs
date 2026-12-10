@@ -20,21 +20,20 @@ pub fn resample(mono: &[f32], from: u32, to: u32) -> Result<Vec<f32>, DomainErro
     let delay = resampler.output_delay();
     let mut out = Vec::with_capacity(expected + delay + CHUNK * 2);
     let mut buffer = resampler.output_buffer_allocate(true);
-    // Zero padding pushes the last real samples and the delay through.
-    let padded = mono.iter().copied().chain(std::iter::repeat_n(
-        0.0,
-        CHUNK * 2 + delay * from as usize / to as usize,
-    ));
-    let mut chunk = Vec::with_capacity(CHUNK);
-    for sample in padded {
-        chunk.push(sample);
-        if chunk.len() == CHUNK {
-            let (_, produced) = resampler
-                .process_into_buffer(&[&chunk], &mut buffer, None)
-                .map_err(|e| DomainError::invalid(format!("resampling failed: {e}")))?;
-            out.extend_from_slice(&buffer[0][..produced]);
-            chunk.clear();
-        }
+    // The resampler may round its chunk size for odd rate ratios, so it is
+    // asked for each chunk's length; zero padding pushes the last real
+    // samples and the start-up delay through until enough output exists.
+    let mut input = mono.iter().copied();
+    let mut chunk = Vec::new();
+    while out.len() < expected + delay {
+        chunk.clear();
+        let wanted = resampler.input_frames_next();
+        chunk.extend(input.by_ref().take(wanted));
+        chunk.resize(wanted, 0.0);
+        let (_, produced) = resampler
+            .process_into_buffer(&[&chunk], &mut buffer, None)
+            .map_err(|e| DomainError::invalid(format!("resampling failed: {e}")))?;
+        out.extend_from_slice(&buffer[0][..produced]);
     }
     Ok(out.into_iter().skip(delay).take(expected).collect())
 }
@@ -49,10 +48,15 @@ pub fn to_f32(pcm: &[i16]) -> Vec<f32> {
 pub fn to_stereo_i16(mono: &[f32]) -> Vec<i16> {
     mono.iter()
         .flat_map(|s| {
-            let v = (s * 32_768.0).round().clamp(-32_768.0, 32_767.0) as i16;
+            let v = to_i16(*s);
             [v, v]
         })
         .collect()
+}
+
+/// One float sample in `-1.0..=1.0` as 16-bit PCM.
+pub fn to_i16(sample: f32) -> i16 {
+    (sample * 32_768.0).round().clamp(-32_768.0, 32_767.0) as i16
 }
 
 #[cfg(test)]

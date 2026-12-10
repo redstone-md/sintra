@@ -123,7 +123,7 @@ function ProviderRow({ provider, index, last, keySources, onMove, onEdit, onRemo
   const { t } = useTranslation()
   const { test, run } = useProviderTest()
   return (
-    <Item variant="outline" className="flex-nowrap items-start sm:items-center">
+    <Item variant="outline" className="items-start sm:flex-nowrap sm:items-center">
       <ItemMedia variant="icon" className="font-mono text-sm tabular-nums">
         {index + 1}
       </ItemMedia>
@@ -145,7 +145,7 @@ function ProviderRow({ provider, index, last, keySources, onMove, onEdit, onRemo
         </ItemDescription>
         <ProviderTestResult test={test} className="mt-1" />
       </ItemContent>
-      <ItemActions className="flex-col gap-1 sm:flex-row">
+      <ItemActions className="w-full justify-end gap-1 border-t pt-2 sm:w-auto sm:border-0 sm:pt-0">
         <div className="flex gap-1">
           <IconButton label={t("providers.up")} disabled={index === 0} onClick={() => onMove(index - 1)}>
             <ArrowUpIcon />

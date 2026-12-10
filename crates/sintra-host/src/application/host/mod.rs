@@ -3,6 +3,7 @@
 mod quick;
 mod spoken;
 mod turn;
+mod watch;
 
 use crate::application::commands::CommandService;
 use crate::application::lanes::{Admission, ConversationLanes};
@@ -21,7 +22,23 @@ use tokio::sync::Semaphore;
 const MAX_TURNS: usize = 4;
 
 /// A resolved sender's event, waiting for its turn.
-type Job = (Principal, InboundEvent);
+struct Job {
+    principal: Principal,
+    event: InboundEvent,
+    /// Nobody asked just now: a watch noticed a change. Such a turn skips
+    /// commands and the timer phrases, and its note may be long.
+    proactive: bool,
+}
+
+impl Job {
+    fn asked(principal: Principal, event: InboundEvent) -> Self {
+        Self {
+            principal,
+            event,
+            proactive: false,
+        }
+    }
+}
 
 /// The [`InboundSink`] adapters push to. Cheap to clone.
 #[derive(Clone)]
@@ -69,7 +86,7 @@ impl ChannelHost {
     /// nor rate-limits, so the caller orders the events.
     pub async fn handle(&self, event: InboundEvent) {
         if let Some(principal) = self.resolve(&event) {
-            self.turn(principal, event).await;
+            self.turn(Job::asked(principal, event)).await;
         }
     }
 
@@ -101,8 +118,8 @@ impl ChannelHost {
                 key: &key,
             };
             let mut next = Some(first);
-            while let Some((principal, event)) = next {
-                host.turn(principal, event).await;
+            while let Some(job) = next {
+                host.turn(job).await;
                 next = host.inner.lanes.next(&key);
             }
             std::mem::forget(abandon);
@@ -123,16 +140,18 @@ impl InboundSink for ChannelHost {
         // `/stop`, `/status` and the like must not wait behind the turn they are about.
         if Command::parse(&event.text).is_some_and(|c| c.is_immediate()) {
             let host = self.clone();
-            tokio::spawn(async move { host.turn(principal, event).await });
+            tokio::spawn(async move { host.turn(Job::asked(principal, event)).await });
             return;
         }
         let key = Self::history_key(&event.channel, &event.conversation);
         // Admitted here, in the order the adapter pushes, so turns keep that order.
-        match self.inner.lanes.admit(&key, (principal, event)) {
+        match self.inner.lanes.admit(&key, Job::asked(principal, event)) {
             Admission::Run(job) => self.run_lane(key, job),
             Admission::Queued => {}
             Admission::Full { job, first } => {
-                let (principal, event) = job;
+                let Job {
+                    principal, event, ..
+                } = job;
                 tracing::info!(principal = %principal.id, "dropping a message: the conversation is busy");
                 if first {
                     let host = self.clone();

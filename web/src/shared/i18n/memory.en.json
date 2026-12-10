@@ -61,6 +61,28 @@
       "tonePlaceholder": "friendly and to the point",
       "toneHint": "Empty keeps the built-in brief style."
     },
+    "context": {
+      "title": "Conversation context",
+      "description": "How much of a conversation each reply carries. Older messages are summarized, keeping standing requests such as a tone or a mode.",
+      "history_messages": "Messages kept",
+      "history_messagesHint": "{{min}} to {{max}}. An upper bound beside the token budget; older messages are summarized before they would be dropped.",
+      "context_budget": "History budget",
+      "context_budgetHint": "Auto sizes it from the context window of the model about to answer, from models.dev or the provider's context window.",
+      "budgetAuto": "Auto, from the model",
+      "budgetFixed": "Fixed number of tokens",
+      "context_budgetTokens": "Tokens",
+      "context_budgetTokensHint": "{{min}} to {{max}}. Past it, older messages are summarized before the reply.",
+      "context_percent": "Share of the window, %",
+      "context_percentHint": "{{min}} to {{max}}. Of the model's window after the reply's reserve, for the prompt, tools and history.",
+      "default_context_window": "Window of an unknown model",
+      "default_context_windowHint": "{{min}} to {{max}} tokens, when models.dev and the provider do not say.",
+      "soft_compact_percent": "Summarize in the background at, %",
+      "soft_compact_percentHint": "30 to {{max}}; 0 turns it off. After a reply, once the history passes this share of the budget or of the messages kept, it is summarized without delaying the next reply.",
+      "summary_keep_messages": "Latest messages kept word for word",
+      "summary_keep_messagesHint": "{{min}} to {{max}}, below the messages kept.",
+      "active_skills_chars": "Switched-on skills, characters",
+      "active_skills_charsHint": "{{min}} to {{max}}. The most of active skills' instructions in each prompt; a longer skill is shortened with a note."
+    },
     "memory": {
       "title": "Long-term memory",
       "description": "Facts and profiles per person, kept in sintra.db. Each person reaches only their own.",
@@ -73,7 +95,18 @@
       "prompt_budget_chars": "Prompt budget, characters",
       "prompt_budget_charsHint": "{{min}} to {{max}}. The longest notes block added to one reply.",
       "prompt_facts": "Matching facts per reply",
-      "prompt_factsHint": "{{min}} to {{max}}. Besides keyed and pinned facts."
+      "prompt_factsHint": "{{min}} to {{max}}. Besides keyed and pinned facts.",
+      "shared_context": "Shared context across conversations",
+      "shared_contextHint": "A reply also sees what the person said lately in their other chats: voice room, Telegram, Discord, dashboard. Secrets are never kept.",
+      "shared_context_messages": "Messages from other conversations",
+      "shared_context_messagesHint": "{{min}} to {{max}} per reply.",
+      "shared_context_hours": "How far back, hours",
+      "shared_context_hoursHint": "{{min}} to {{max}}. Older messages are not shown; the log keeps a week.",
+      "shared_context_chars": "Shared context budget, characters",
+      "shared_context_charsHint": "{{min}} to {{max}}. The longest block of those messages in one reply.",
+      "shared_context_in_groups": "In group chats and shared voice rooms",
+      "shared_context_in_groupsHint": "Whose other conversations a reply heard or read by several people may use. The model is told not to repeat them.",
+      "groupSharing": { "never": "Nobody's", "owner": "Only the owner's", "everyone": "Everyone's" }
     }
   }
 }

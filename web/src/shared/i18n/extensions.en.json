@@ -97,6 +97,16 @@
       "confirm": "Install",
       "cancel": "Cancel",
       "installed": "Installed {{name}}."
+    },
+    "active": {
+      "title": "On in conversations",
+      "hint": "A skill the assistant loads stays on in that conversation: its instructions go into every reply until someone says to stop, /clear runs or you switch it off here.",
+      "empty": "No skill is on in any conversation.",
+      "dashboard": "Dashboard chat",
+      "off": "Switch off",
+      "offLabel": "Switch off {{name}} in {{conversation}}",
+      "allOff": "Switch all off",
+      "switchedOff": "Switched off {{name}}."
     }
   }
 }

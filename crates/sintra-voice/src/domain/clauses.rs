@@ -1,18 +1,23 @@
 //! Splitting a reply into clauses, so synthesis of the first one starts
 //! while the model is still writing the rest.
 
+use sintra_shared::MarkupScanner;
+
 /// Clauses shorter than this are joined to the next, so synthesis is not
 /// started for a lone "Ok.".
 const MIN_CLAUSE: usize = 24;
 
 /// Cuts text that arrives in pieces into clauses at sentence ends and line
 /// breaks, dropping Markdown marks. A sentence end counts once the next
-/// character is a space, so "3.5" or "v1.2" is not cut.
+/// character is a space, so "3.5" or "v1.2" is not cut, and never inside
+/// square brackets, so an expressive tag such as `[пауза 1.5 с]` stays whole.
 #[derive(Debug, Default)]
 pub struct ClauseSplitter {
     current: String,
     /// The last character ended a sentence; the next one decides.
     at_end: bool,
+    /// Inside `[...]`, where nothing is cut.
+    in_tag: bool,
 }
 
 impl ClauseSplitter {
@@ -23,8 +28,13 @@ impl ClauseSplitter {
             if matches!(c, '*' | '_' | '`' | '#') {
                 continue;
             }
-            if self.at_end && c.is_whitespace() && self.long_enough() {
+            if self.at_end && !self.in_tag && c.is_whitespace() && self.long_enough() {
                 out.push(self.take());
+            }
+            match c {
+                '[' => self.in_tag = true,
+                ']' | '\n' => self.in_tag = false,
+                _ => {}
             }
             self.at_end = matches!(c, '.' | '!' | '?' | '…');
             self.current.push(c);
@@ -47,7 +57,9 @@ impl ClauseSplitter {
 
     fn take(&mut self) -> String {
         self.at_end = false;
-        let clause = self.current.trim().to_owned();
+        // The LLM chain already holds tool-call markup back; this is the
+        // last filter before a speech synthesizer would read tags aloud.
+        let clause = MarkupScanner::strip(&self.current).trim().to_owned();
         self.current.clear();
         clause
     }
@@ -76,6 +88,7 @@ mod tests {
             ]
         );
         assert!(clauses("  ").is_empty());
+        assert_eq!(clauses("Готово.<｜end▁of▁sentence｜>"), ["Готово."]);
     }
 
     /// The first clause goes to synthesis while the model still writes.
@@ -90,5 +103,18 @@ mod tests {
         assert!(splitter.push(" будет дождь").is_empty());
         assert_eq!(splitter.finish().as_deref(), Some("Завтра будет дождь"));
         assert_eq!(splitter.finish(), None);
+    }
+
+    /// A tag that arrives in two pieces and holds a full stop is not cut.
+    #[test]
+    fn tags_are_never_cut() {
+        let mut splitter = ClauseSplitter::default();
+        let mut parts = splitter.push("Ну что ж, вот и всё на сегодня. [пауза 1. ");
+        parts.extend(splitter.push("5 с] Пока!"));
+        parts.extend(splitter.finish());
+        assert_eq!(
+            parts,
+            ["Ну что ж, вот и всё на сегодня.", "[пауза 1. 5 с] Пока!"]
+        );
     }
 }

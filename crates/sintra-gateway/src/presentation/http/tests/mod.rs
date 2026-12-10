@@ -10,21 +10,23 @@ mod voices;
 use crate::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
     GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
-    ProviderTestService, ScheduleService, SecretService, SkillService, StatusService, TokenAuth,
-    VoiceService,
+    ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
+    StatusService, TokenAuth, VoiceService, WatchService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
 use serde_json::Value;
-use sintra_agent::{Agent, AgentOptions, SessionStore};
+use sintra_agent::{Agent, AgentOptions, SessionStore, SqliteHistory};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::{ChannelDelivery, CommandService};
-use sintra_identity::{AclPolicy, Directory, ToolGate};
+use sintra_identity::{Acl, AclPolicy, Directory, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{InMemoryStore, MemoryService};
-use sintra_scheduler::{MemoryJobs, Scheduler, SchedulerSettings};
-use sintra_tools::{ToolRegistry, register_builtin};
+use sintra_scheduler::{
+    MemoryJobs, MemoryWatches, Scheduler, SchedulerSettings, WatchSettings, Watcher,
+};
+use sintra_tools::{PageReader, ToolRegistry, register_builtin};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
@@ -80,10 +82,20 @@ impl Fixture {
             skills.clone(),
             Arc::new(sintra_skills::GitHubFetcher::new(None).unwrap()),
         );
+        let db = SqliteHistory::open(&dir.path().join("sintra.db"), 4, 40).unwrap();
+        let active = Arc::new(sintra_skills::ActiveSkills::new(Arc::new(db.state())));
         let owner = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
         let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
         register_builtin(&mut tools);
         let agent = Agent::new(Arc::new(tools), AgentOptions::default());
+        // The dashboard acts as this owner, with the same memory.
+        let directory = Acl::from_toml("[[people]]\nid = \"alex\"\nroles = [\"owner\"]\n")
+            .unwrap()
+            .directory;
+        let memory = Arc::new(MemoryService::new(
+            Arc::new(InMemoryStore::new()),
+            store.clone(),
+        ));
         let services = GatewayServices {
             auth: TokenAuth::new(GatewayToken::new(TOKEN).unwrap()),
             status: StatusService::new(
@@ -95,17 +107,24 @@ impl Fixture {
             .with_mcp(mcp.clone()),
             config: ConfigService::new(store.clone(), secrets.clone()),
             secrets: SecretService::new(secrets.clone()),
-            catalog: CatalogService::new(catalog),
-            chat: ChatService::new(Arc::new(CommandService::new(
-                agent,
-                chain.clone(),
-                Arc::new(SessionStore::new(4, 40)),
-                ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
-            ))),
+            catalog: CatalogService::new(Arc::new(catalog)),
+            chat: ChatService::new(
+                Arc::new(
+                    CommandService::new(
+                        agent,
+                        chain.clone(),
+                        Arc::new(SessionStore::new(4, 40)),
+                        ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
+                    )
+                    .with_memory(memory.clone()),
+                ),
+                directory.clone(),
+            ),
             chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
             voices: VoiceService::new(store.clone(), EngineCli::new("/nonexistent".into(), path)),
+            recognition: RecognitionService::new(store.clone(), secrets.clone()),
             schedule: ScheduleService::new(Arc::new(Scheduler::new(
                 Arc::new(MemoryJobs::default()),
                 Arc::new(ChannelDelivery::new(Arc::default())),
@@ -113,15 +132,15 @@ impl Fixture {
                 Directory::new(),
                 SchedulerSettings::default(),
             ))),
-            memory: MemoryAdminService::new(
-                Arc::new(MemoryService::new(
-                    Arc::new(InMemoryStore::new()),
-                    store.clone(),
-                )),
+            watches: WatchService::new(Arc::new(Watcher::new(
+                Arc::new(MemoryWatches::default()),
+                Arc::new(PageReader::new(store.clone()).unwrap()),
                 Directory::new(),
-            ),
+                WatchSettings::default(),
+            ))),
+            memory: MemoryAdminService::new(memory, directory),
             mcp: McpService::new(store, mcp, secrets),
-            skills: SkillService::new(skills, installer),
+            skills: SkillService::new(skills, installer, active),
         };
         Self {
             dir,

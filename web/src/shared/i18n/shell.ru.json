@@ -1,0 +1,89 @@
+{
+  "shell": {
+    "groups": {
+      "assistant": "Ассистент",
+      "extensions": "Расширения",
+      "system": "Система"
+    },
+    "search": "Поиск",
+    "searchPlaceholder": "Перейти на страницу или выполнить команду…",
+    "searchEmpty": "Ничего не найдено",
+    "commandTitle": "Меню команд",
+    "commandHint": "Перейдите на страницу или поменяйте настройку",
+    "pages": "Страницы",
+    "actions": "Действия",
+    "theme": {
+      "label": "Тема",
+      "light": "Светлая",
+      "dark": "Тёмная",
+      "system": "Как в системе"
+    },
+    "language": "Язык",
+    "languages": {
+      "ru": "Русский",
+      "en": "English"
+    },
+    "status": {
+      "online": "В сети",
+      "offline": "Шлюз не отвечает",
+      "checking": "Подключение"
+    },
+    "owner": "Владелец",
+    "ownerHint": "Вход по токену шлюза",
+    "menu": "Меню аккаунта",
+    "skip": "К содержимому",
+    "refresh": "Обновить"
+  },
+  "pages": {
+    "overview": "Состояние шлюза, чат-каналы, цепочка LLM и ближайшие задачи.",
+    "settings": "Всё, что лежит в sintra.toml. Изменения копятся в черновике, пока вы их не сохраните."
+  },
+  "toast": {
+    "saved": "Конфигурация сохранена",
+    "profileSaved": "Профиль сохранён",
+    "factAdded": "Факт добавлен",
+    "factForgotten": "Факт забыт",
+    "watchCancelled": "Наблюдение остановлено",
+    "jobCancelled": "Задача отменена",
+    "skillInstalled": "Навык {{name}} установлен",
+    "skillRemoved": "Навык {{name}} удалён",
+    "serverSaved": "Сервер {{name}} сохранён",
+    "serverRemoved": "Сервер {{name}} удалён",
+    "failed": "Что-то пошло не так"
+  },
+  "overviewCards": {
+    "gateway": "Шлюз",
+    "channels": "Чат-каналы",
+    "channelsConnected": "Подключено {{connected}} из {{total}}",
+    "channelsNone": "Ни один канал не включён",
+    "speech": "Речь",
+    "voicesInstalled_one": "Установлен {{count}} голос",
+    "voicesInstalled_few": "Установлено {{count}} голоса",
+    "voicesInstalled_many": "Установлено {{count}} голосов",
+    "voicesInstalled_other": "Установлено {{count}} голоса",
+    "voicesUnknown": "Список голосов недоступен",
+    "rate": "Скорость речи {{rate}} %",
+    "mcp": "MCP-серверы",
+    "mcpConnected": "Подключено {{connected}} из {{total}}",
+    "mcpTools_one": "Доступен {{count}} инструмент",
+    "mcpTools_few": "Доступно {{count}} инструмента",
+    "mcpTools_many": "Доступно {{count}} инструментов",
+    "mcpTools_other": "Доступно {{count}} инструмента",
+    "mcpNone": "Серверы не настроены",
+    "upcoming": "Скоро",
+    "upcomingHint": "Ближайшие активные таймеры, будильники, напоминания и задачи.",
+    "upcomingEmpty": "Ничего не запланировано",
+    "viewAll": "Все задачи",
+    "configure": "Настроить",
+    "first": "Первый: {{name}}"
+  },
+  "settingsNav": {
+    "label": "Разделы настроек",
+    "groups": {
+      "assistant": "Ассистент",
+      "speech": "Речь и музыка",
+      "connections": "Подключения",
+      "system": "Система"
+    }
+  }
+}

@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use sintra_media::SourceKind;
+use std::path::{Path, PathBuf};
 
 /// When Sintra treats speech in a voice room as meant for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -57,7 +58,7 @@ pub struct VoiceConfig {
     pub speech_loopback: bool,
     /// After a restart, rejoin the voice channels the bot was in and bring
     /// back their music queue and volume.
-    #[serde(default = "default_restore")]
+    #[serde(default = "default_true")]
     pub restore: bool,
     /// State saved longer ago than this many minutes is not restored.
     #[serde(default = "default_restore_max_age")]
@@ -78,9 +79,28 @@ pub struct VoiceConfig {
     /// Milliseconds of talking over a reply that stop it.
     #[serde(default = "default_barge_in_ms")]
     pub barge_in_ms: u32,
+    /// Teach the agent tags for mood, volume and pauses in spoken replies.
+    #[serde(default = "default_true")]
+    pub expressive: bool,
+    /// Teach it the sound effect tags as well.
+    #[serde(default = "default_true")]
+    pub expressive_sounds: bool,
+    /// A directory of WAV files replacing sound effects by name
+    /// (`laugh.wav`), relative to the configuration file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sounds_dir: Option<PathBuf>,
 }
 
 impl VoiceConfig {
+    /// [`Self::sounds_dir`] resolved against the directory of `config_path`.
+    pub fn sounds_path(&self, config_path: &Path) -> Option<PathBuf> {
+        let base = config_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        self.sounds_dir.as_ref().map(|dir| base.join(dir))
+    }
+
     /// Longest allowed [`Self::restore_max_age_minutes`]: one week.
     pub const MAX_RESTORE_AGE_MINUTES: u32 = 7 * 24 * 60;
     /// Allowed [`Self::follow_up_seconds`].
@@ -130,7 +150,7 @@ fn default_barge_in_ms() -> u32 {
     300
 }
 
-fn default_restore() -> bool {
+fn default_true() -> bool {
     true
 }
 
@@ -153,13 +173,16 @@ impl Default for VoiceConfig {
             names: Vec::new(),
             volume_ceiling: default_ceiling(),
             speech_loopback: false,
-            restore: default_restore(),
+            restore: true,
             restore_max_age_minutes: default_restore_max_age(),
             follow_up_seconds: default_follow_up(),
             follow_up_scope: FollowUpScope::default(),
             chat_idle_minutes: default_chat_idle(),
             barge_in_scope: BargeInScope::default(),
             barge_in_ms: default_barge_in_ms(),
+            expressive: true,
+            expressive_sounds: true,
+            sounds_dir: None,
         }
     }
 }
