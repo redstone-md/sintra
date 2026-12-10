@@ -8,7 +8,8 @@
 use async_trait::async_trait;
 use sintra_shared::DomainError;
 pub use sintra_speech_protocol::{
-    CoreToSpeech, FRAME_SAMPLES, ListenOptions, SAMPLE_RATE, SpeechToCore, StreamId, SynthesisId,
+    CoreToSpeech, Endpoint, FRAME_SAMPLES, ListenOptions, SAMPLE_RATE, SpeechToCore, StreamId,
+    SynthesisId,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::broadcast;

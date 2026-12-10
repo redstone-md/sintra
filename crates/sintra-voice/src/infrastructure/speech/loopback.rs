@@ -74,10 +74,14 @@ impl SpeechPort for LoopbackSpeech {
                 let _ = self.events.send(SpeechToCore::Speech {
                     id,
                     pcm: tone(),
+                    sample_rate: SAMPLE_RATE,
                     last: true,
                 });
             }
-            CoreToSpeech::Hello { .. } | CoreToSpeech::Cancel { .. } => {}
+            CoreToSpeech::Hello { .. }
+            | CoreToSpeech::Health
+            | CoreToSpeech::SetLocale { .. }
+            | CoreToSpeech::Cancel { .. } => {}
         }
         Ok(())
     }
@@ -106,7 +110,7 @@ mod tests {
             .await
             .unwrap();
         match events.recv().await.unwrap() {
-            SpeechToCore::Speech { id, pcm, last } => {
+            SpeechToCore::Speech { id, pcm, last, .. } => {
                 assert_eq!(id, 9);
                 assert_eq!(pcm.len(), 3200);
                 assert!(last);

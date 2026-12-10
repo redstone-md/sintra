@@ -132,9 +132,9 @@ Telegram и Discord, работа в группах и как узнать св�
 В Discord зайдите в голосовой канал и наберите `/join`, затем скажите
 «Синтра, включи джаз» или наберите `/play jazz`. Для YouTube и SoundCloud
 нужен [yt-dlp](https://github.com/yt-dlp/yt-dlp) в `PATH`. Речь
-распознаётся и синтезируется на самой машине через `sintra-speech`, путь к
-его сокету — `voice.speech_socket`; пока его нет, вместо речи звучит
-короткий сигнал ([docs/voice.md](docs/voice.md)).
+распознаётся и синтезируется на самой машине через `sintra-speech` по
+сокету `[speech] socket`; с `voice.speech_loopback = true` вместо речи
+звучит короткий сигнал ([docs/voice.md](docs/voice.md)).
 
 Открыть веб-панель (Node.js нужен только для сборки):
 

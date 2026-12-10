@@ -222,7 +222,7 @@ Sintra leaves a voice channel after `voice_idle_minutes` (default 5) with
 nobody but bots in it. With `voice_auto_join = true` it follows people with
 the `owner` role in `acl.toml` into the voice channel they join.
 
-Without `voice.speech_socket` a loopback stands in for the speech engine: it
+With `voice.speech_loopback = true` a stand-in replaces the speech engine: it
 logs who is streamed and answers each reply with a short tone, so joining,
 music and commands can be tried before the local models are installed. If
 speech synthesis is unavailable, spoken replies are posted in the voice

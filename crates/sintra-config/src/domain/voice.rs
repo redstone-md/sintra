@@ -2,7 +2,6 @@
 
 use serde::{Deserialize, Serialize};
 use sintra_media::SourceKind;
-use std::path::PathBuf;
 
 /// When Sintra treats speech in a voice room as meant for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -29,10 +28,11 @@ pub struct VoiceConfig {
     /// Highest volume a command can set, in percent.
     #[serde(default = "default_ceiling")]
     pub volume_ceiling: u8,
-    /// Unix socket of the local `sintra-speech` engine. Unset: a loopback
-    /// stand-in logs audio and answers synthesis with a tone.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub speech_socket: Option<PathBuf>,
+    /// Use a loopback stand-in instead of `sintra-speech` (`[speech]`): it
+    /// logs audio and answers synthesis with a tone, for trying Discord
+    /// voice before the models are installed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub speech_loopback: bool,
 }
 
 fn default_listen() -> Vec<ListenMode> {
@@ -49,7 +49,7 @@ impl Default for VoiceConfig {
             listen: default_listen(),
             names: Vec::new(),
             volume_ceiling: default_ceiling(),
-            speech_socket: None,
+            speech_loopback: false,
         }
     }
 }

@@ -34,11 +34,17 @@ pub(super) fn spawn(
 impl Room {
     async fn on_engine(&self, event: SpeechToCore) {
         match event {
-            SpeechToCore::Speech { id, pcm, last } => self.on_speech(id, pcm, last).await,
+            SpeechToCore::Speech {
+                id,
+                pcm,
+                sample_rate,
+                last,
+            } => self.on_speech(id, pcm, sample_rate, last).await,
             SpeechToCore::Final {
                 stream,
                 text,
                 locale,
+                ..
             } => self.on_final(stream, text, locale).await,
             SpeechToCore::Wake { stream, .. } => self.arm(stream),
             SpeechToCore::Activity {
@@ -51,11 +57,32 @@ impl Room {
                     self.stop_speaking().await;
                 }
             }
-            SpeechToCore::Error { message } => {
-                tracing::warn!(%message, "speech engine error");
+            // A failed clause is finished with what it has, so the clauses
+            // after it still play instead of waiting forever.
+            SpeechToCore::Error {
+                id: Some(id),
+                message,
+                ..
+            } if self.owns_synthesis(id) => {
+                tracing::warn!(guild = %self.guild, %message, "speech synthesis failed");
+                self.on_speech(id, Vec::new(), 0, true).await;
             }
-            SpeechToCore::Activity { .. }
+            SpeechToCore::Error {
+                stream: Some(stream),
+                message,
+                ..
+            } if self.speakers().by_stream(stream).is_some() => {
+                tracing::warn!(guild = %self.guild, %message, "speech recognition failed");
+            }
+            SpeechToCore::Dropped { stream, frames } => {
+                if self.speakers().by_stream(stream).is_some() {
+                    tracing::warn!(guild = %self.guild, frames, "speech engine dropped audio");
+                }
+            }
+            SpeechToCore::Error { .. }
+            | SpeechToCore::Activity { .. }
             | SpeechToCore::Partial { .. }
+            | SpeechToCore::Health { .. }
             | SpeechToCore::Ready { .. } => {}
         }
     }

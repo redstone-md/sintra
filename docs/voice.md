@@ -39,7 +39,7 @@ they send `CoreToSpeech` messages and subscribe to `SpeechToCore` events from
 | Implementation | Use |
 |---|---|
 | `LoopbackSpeech` | No engine: logs streams and frame counts, answers each synthesis with a 200 ms tone |
-| `SocketSpeech` | Client of `sintra-speech` on a Unix socket; reconnects with backoff (0.5 s to 10 s) and reopens live streams after a reconnect |
+| `SocketSpeech` | Client of `sintra-speech` at `[speech] socket` (relative to the config directory) or `[speech] tcp`; reconnects with backoff (0.5 s to 10 s) and reopens live streams after a reconnect |
 
 Each Discord speaker gets a `SpeakerPipeline`: 48 kHz interleaved stereo is
 averaged to mono, resampled to 16 kHz with `rubato` (`FftFixedInOut`, 960 in,
@@ -51,11 +51,13 @@ turn. Unaddressed speech is ignored unless the `open` mode is on.
 
 ### Wire format
 
-Each message on the socket is a 4-byte little-endian body length followed by
-the JSON body (`sintra_speech_protocol::wire`). Bodies above 4 MiB are
-refused before they are read. The core opens with `Hello { version }`; the
-engine answers `Ready { version }`, and a version mismatch closes the
+Each message is a 4-byte big-endian length followed by the `postcard` body
+(`sintra_speech_protocol::{read_frame, write_frame}`). The core opens with
+`Hello { version, client }` and waits up to 5 s for
+`Ready { version, server, stt, tts }`; a version mismatch closes the
 connection. Audio frames sent while the socket lags are dropped, not queued.
+A synthesis `Error` finishes that clause so the rest of the reply still
+plays; synthesized audio is played at the `sample_rate` the engine reports.
 
 ## Wake word
 

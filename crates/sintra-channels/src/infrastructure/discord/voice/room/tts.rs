@@ -20,6 +20,8 @@ const MIN_CLAUSE: usize = 24;
 struct Utterance {
     id: SynthesisId,
     pcm: Vec<i16>,
+    /// The voice's native rate, from the engine's first chunk.
+    sample_rate: u32,
     done: bool,
 }
 
@@ -92,6 +94,7 @@ impl Room {
             self.tts().pending.push_back(Utterance {
                 id,
                 pcm: Vec::new(),
+                sample_rate: 0,
                 done: false,
             });
             let request = CoreToSpeech::Synthesize {
@@ -108,13 +111,21 @@ impl Room {
         }
     }
 
+    /// Whether a synthesis request is one of this room's.
+    pub(super) fn owns_synthesis(&self, id: SynthesisId) -> bool {
+        self.tts().pending.iter().any(|u| u.id == id)
+    }
+
     /// Audio from the engine for one of this room's requests.
-    pub(super) async fn on_speech(&self, id: SynthesisId, pcm: Vec<i16>, last: bool) {
+    pub(super) async fn on_speech(&self, id: SynthesisId, pcm: Vec<i16>, rate: u32, last: bool) {
         {
             let mut tts = self.tts();
             let Some(utterance) = tts.pending.iter_mut().find(|u| u.id == id) else {
                 return;
             };
+            if rate > 0 {
+                utterance.sample_rate = rate;
+            }
             utterance.pcm.extend(pcm);
             utterance.done |= last;
         }
@@ -139,11 +150,12 @@ impl Room {
                 self.duck(false).await;
                 return;
             };
-            if utterance.pcm.is_empty() {
+            if utterance.pcm.is_empty() || utterance.sample_rate == 0 {
                 continue;
             }
             self.duck(true).await;
-            let track = Track::new(inputs::speech(&utterance.pcm)).volume(1.0);
+            let input = inputs::speech(&utterance.pcm, utterance.sample_rate);
+            let track = Track::new(input).volume(1.0);
             let handle = self.call.lock().await.play(track);
             let _ = handle.add_event(Event::Track(TrackEvent::End), SpeechEnded(self.me.clone()));
             let _ = handle.add_event(

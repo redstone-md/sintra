@@ -1,10 +1,10 @@
-//! Client of the `sintra-speech` process over its Unix socket.
+//! Client of the `sintra-speech` process over its Unix socket or TCP.
 
 use super::connection::{self, Shared};
 use crate::domain::speech::{CoreToSpeech, EVENT_BUFFER, SpeechPort, SpeechToCore};
 use async_trait::async_trait;
 use sintra_shared::DomainError;
-use std::path::PathBuf;
+use sintra_speech_protocol::Endpoint;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::mpsc::error::TrySendError;
@@ -22,11 +22,11 @@ pub struct SocketSpeech {
 }
 
 impl SocketSpeech {
-    /// Starts connecting to the socket at `path` in the background. Must be
-    /// called inside a Tokio runtime.
-    pub fn connect(path: PathBuf) -> Self {
+    /// Starts connecting to `endpoint` in the background. Must be called
+    /// inside a Tokio runtime.
+    pub fn connect(endpoint: Endpoint) -> Self {
         let shared = Arc::new(Shared {
-            path,
+            endpoint,
             events: broadcast::channel(EVENT_BUFFER).0,
             open: Default::default(),
             connected: Default::default(),
@@ -100,26 +100,21 @@ mod tests {
     use super::SocketSpeech;
     use crate::domain::speech::{CoreToSpeech, ListenOptions, SpeechPort, SpeechToCore};
     use sintra_shared::Locale;
-    use sintra_speech_protocol::PROTOCOL_VERSION;
-    use sintra_speech_protocol::wire::{self, HEADER_LEN};
+    use sintra_speech_protocol::{
+        Endpoint, PROTOCOL_VERSION, ReadHalf, TranscriptInfo, read_frame, write_frame,
+    };
     use std::time::Duration;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::{UnixListener, UnixStream};
 
-    async fn recv(stream: &mut UnixStream) -> CoreToSpeech {
-        let mut header = [0u8; HEADER_LEN];
-        stream.read_exact(&mut header).await.unwrap();
-        let mut body = vec![0u8; wire::body_len(header).unwrap()];
-        stream.read_exact(&mut body).await.unwrap();
-        wire::decode(&body).unwrap()
+    async fn recv(reader: &mut ReadHalf) -> CoreToSpeech {
+        read_frame(reader).await.unwrap().unwrap()
     }
 
     #[tokio::test]
     async fn handshake_replays_open_streams_and_forwards_events() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("speech.sock");
-        let listener = UnixListener::bind(&path).unwrap();
-        let client = SocketSpeech::connect(path);
+        let endpoint = Endpoint::Unix(dir.path().join("speech.sock"));
+        let listener = endpoint.bind().await.unwrap();
+        let client = SocketSpeech::connect(endpoint);
         let mut events = client.subscribe();
         let open = CoreToSpeech::Open {
             stream: 3,
@@ -131,28 +126,34 @@ mod tests {
         };
         // Sent before the engine answers: kept and replayed after the handshake.
         client.send(open.clone()).await.unwrap();
-        let (mut server, _) = listener.accept().await.unwrap();
-        assert_eq!(
-            recv(&mut server).await,
+        let (mut reader, mut writer, _) = listener.accept().await.unwrap();
+        assert!(matches!(
+            recv(&mut reader).await,
             CoreToSpeech::Hello {
-                version: PROTOCOL_VERSION
+                version: PROTOCOL_VERSION,
+                ..
             }
-        );
-        let ready = wire::encode(&SpeechToCore::Ready {
+        ));
+        let ready = SpeechToCore::Ready {
             version: PROTOCOL_VERSION,
-        })
-        .unwrap();
-        server.write_all(&ready).await.unwrap();
-        assert_eq!(recv(&mut server).await, open);
+            server: "test".into(),
+            stt: vec![Locale::Ru],
+            tts: vec![Locale::Ru],
+        };
+        write_frame(&mut writer, &ready).await.unwrap();
+        assert_eq!(recv(&mut reader).await, open);
         let heard = SpeechToCore::Final {
             stream: 3,
             text: "синтра стоп".into(),
             locale: Locale::Ru,
+            info: TranscriptInfo {
+                start_ms: 0,
+                end_ms: 900,
+                decode_ms: 40,
+                confidence: 0.9,
+            },
         };
-        server
-            .write_all(&wire::encode(&heard).unwrap())
-            .await
-            .unwrap();
+        write_frame(&mut writer, &heard).await.unwrap();
         let got = tokio::time::timeout(Duration::from_secs(5), events.recv())
             .await
             .unwrap()
@@ -167,7 +168,7 @@ mod tests {
             .await
             .unwrap();
         assert!(matches!(
-            recv(&mut server).await,
+            recv(&mut reader).await,
             CoreToSpeech::Audio { stream: 3, .. }
         ));
     }

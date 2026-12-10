@@ -6,28 +6,32 @@ use sintra_config::{Config, ListenMode};
 use sintra_identity::Acl;
 use sintra_media::{MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, YtDlp};
 use sintra_shared::ChannelId;
+use sintra_voice::domain::speech::Endpoint;
 use sintra_voice::{
     Addressing, FastPath, ListenModes, LoopbackSpeech, SocketSpeech, SpeechPort, VoiceRouter,
 };
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 /// The hub, or `None` when `[channels.discord] voice = false`. Must run
 /// inside the Tokio runtime: the speech client connects in the background.
-pub fn hub(config: &Config, acl: &Acl) -> anyhow::Result<Option<VoiceHub>> {
+/// `config_dir` resolves a relative `[speech] socket`, as `sintra-speech` does.
+pub fn hub(config: &Config, config_dir: &Path, acl: &Acl) -> anyhow::Result<Option<VoiceHub>> {
     let discord = &config.channels.discord;
     if !discord.voice {
         return Ok(None);
     }
-    let speech: Arc<dyn SpeechPort> = match &config.voice.speech_socket {
-        Some(path) => {
-            tracing::info!(path = %path.display(), "speech engine socket");
-            Arc::new(SocketSpeech::connect(path.clone()))
-        }
-        None => {
-            tracing::info!("no voice.speech_socket: speech is a loopback that only logs");
-            Arc::new(LoopbackSpeech::default())
-        }
+    let speech: Arc<dyn SpeechPort> = if config.voice.speech_loopback {
+        tracing::info!("voice.speech_loopback: speech is a stand-in that only logs");
+        Arc::new(LoopbackSpeech::default())
+    } else {
+        let endpoint = match config.speech.tcp {
+            Some(addr) => Endpoint::Tcp(addr),
+            None => Endpoint::Unix(config_dir.join(&config.speech.socket)),
+        };
+        tracing::info!(%endpoint, "speech engine");
+        Arc::new(SocketSpeech::connect(endpoint))
     };
     let addressing = if config.voice.names.is_empty() {
         Addressing::default()

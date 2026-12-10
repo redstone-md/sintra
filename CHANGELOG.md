@@ -16,7 +16,7 @@ follow [Semantic Versioning](https://semver.org/).
   barge-in; music queue from radio (with failover between stations) and
   yt-dlp; `/play`, `/pause`, `/resume`, `/skip`, `/stopmusic`, `/np`,
   `/queue` and `/volume` as slash and typed commands.
-- Config: `voice.speech_socket`, `music.ytdlp`, and `voice`,
+- Config: `voice.speech_loopback`, `music.ytdlp`, and `voice`,
   `voice_auto_join` and `voice_idle_minutes` in `[channels.discord]`; the
   dashboard keeps them on save.
 - Music and voice tools: `music.play`, `music.stop`, `music.pause`,

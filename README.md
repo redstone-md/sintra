@@ -130,8 +130,9 @@ and Discord bot setup, groups and finding your id:
 In Discord, sit in a voice channel and type `/join`, then say «Синтра, включи
 джаз» or type `/play jazz`. YouTube and SoundCloud need
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) on `PATH`. Speech runs on the
-machine itself through `sintra-speech`, set as `voice.speech_socket`; until
-then a loopback answers with a tone ([docs/voice.md](docs/voice.md)).
+machine itself through `sintra-speech` at `[speech] socket`; with
+`voice.speech_loopback = true` a stand-in answers with a tone instead
+([docs/voice.md](docs/voice.md)).
 
 Open the web dashboard (Node.js is needed only to build it):
 

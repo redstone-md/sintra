@@ -89,10 +89,10 @@ impl Config {
     }
 
     /// Copies the settings the dashboard does not edit from `current`, so a
-    /// save from the dashboard keeps them: the speech socket, yt-dlp and the
-    /// Discord voice switches.
+    /// save from the dashboard keeps them: the speech loopback, yt-dlp and
+    /// the Discord voice switches.
     pub fn keep_file_only(&mut self, current: &Config) {
-        self.voice.speech_socket = current.voice.speech_socket.clone();
+        self.voice.speech_loopback = current.voice.speech_loopback;
         self.music.ytdlp = current.music.ytdlp.clone();
         let discord = &mut self.channels.discord;
         discord.voice = current.channels.discord.voice;

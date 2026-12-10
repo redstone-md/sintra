@@ -1,7 +1,6 @@
 //! Songbird inputs for music tracks and synthesized speech.
 
 use sintra_media::{SourceKind, Track};
-use sintra_voice::domain::speech::SAMPLE_RATE;
 use songbird::input::codecs::{get_codec_registry, get_probe};
 use songbird::input::{HttpRequest, Input, RawAdapter, YoutubeDl};
 use std::io::Cursor;
@@ -47,13 +46,14 @@ pub(super) async fn first_playable(
     None
 }
 
-/// An input for 16 kHz mono speech; songbird resamples it to 48 kHz.
-pub(super) fn speech(pcm: &[i16]) -> Input {
+/// An input for mono speech at the voice's `rate` (22 050 Hz for Piper
+/// medium voices); songbird resamples it to 48 kHz.
+pub(super) fn speech(pcm: &[i16], rate: u32) -> Input {
     let bytes: Vec<u8> = pcm
         .iter()
         .flat_map(|s| (f32::from(*s) / 32_768.0).to_le_bytes())
         .collect();
-    RawAdapter::new(Cursor::new(bytes), SAMPLE_RATE, 1).into()
+    RawAdapter::new(Cursor::new(bytes), rate, 1).into()
 }
 
 #[cfg(test)]
@@ -63,9 +63,9 @@ mod tests {
 
     /// Guards the `pcm` codec feature: without it speech plays as nothing.
     #[tokio::test]
-    async fn synthesized_speech_decodes_as_16k_mono() {
+    async fn synthesized_speech_decodes_at_the_voice_rate() {
         let pcm: Vec<i16> = (0..3200).map(|n| ((n % 40) * 300) as i16).collect();
-        let mut input = speech(&pcm)
+        let mut input = speech(&pcm, 22_050)
             .make_playable_async(get_codec_registry(), get_probe())
             .await
             .expect("raw speech must decode");
@@ -76,7 +76,7 @@ mod tests {
             .expect("a track")
             .codec_params
             .clone();
-        assert_eq!(params.sample_rate, Some(16_000));
+        assert_eq!(params.sample_rate, Some(22_050));
         assert_eq!(params.channels.map(|c| c.count()), Some(1));
         let mut frames = 0;
         while let Ok(packet) = parsed.format.next_packet() {
