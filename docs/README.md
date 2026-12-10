@@ -9,6 +9,7 @@
 | [voice.md](voice.md) | Local speech on a Pi 4, wake word, latency and RAM budgets |
 | [voice-troubleshooting.md](voice-troubleshooting.md) | Log lines of the voice receive chain |
 | [speech.md](speech.md) | `sintra-speech`: models, pipeline, languages, protocol, native libraries, measurements |
+| [scheduler.md](scheduler.md) | Timers, alarms, reminders, scheduled agent tasks, delivery, catch-up after restarts |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |
 | [chatgpt.md](chatgpt.md) | A ChatGPT Plus or Pro account as a provider |

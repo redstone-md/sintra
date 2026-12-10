@@ -11,6 +11,7 @@
 | [voice.md](voice.md) | Локальная речь на Pi 4, wake word, бюджеты задержки и памяти |
 | [voice-troubleshooting.md](voice-troubleshooting.md) | Строки журнала цепочки приёма голоса |
 | [speech.md](speech.md) | `sintra-speech`: модели, конвейер, языки, протокол, нативные библиотеки, замеры |
+| [scheduler.md](scheduler.md) | Таймеры, будильники, напоминания, задачи агента по расписанию, доставка, догон после перезапуска |
 | [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
 | [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |
 | [chatgpt.md](chatgpt.md) | Аккаунт ChatGPT Plus или Pro как провайдер |

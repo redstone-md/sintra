@@ -19,6 +19,8 @@ to 64 KiB.
 | `POST /api/v1/chat` | Talk to the agent: LLM chain and tools |
 | `DELETE /api/v1/chat/{session}` | Forget a chat session |
 | `POST /api/v1/providers/test` | Send a short prompt to one provider |
+| `GET /api/v1/schedule` | Timers, alarms, reminders and agent tasks of everyone |
+| `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
 
 ## Status
 
@@ -73,6 +75,7 @@ to 64 KiB.
   },
   "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360 },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
+  "scheduler": { "enabled": true, "grace_seconds": 300, "max_jobs_per_person": 50 },
   "channels": {
     "telegram": { "enabled": true, "token_name": "TELEGRAM_BOT_TOKEN", "token_source": "file" },
     "discord": { "enabled": false, "token_name": "DISCORD_BOT_TOKEN", "token_source": null }
@@ -94,6 +97,9 @@ to 64 KiB.
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
   defaults.
 - `sources`: any of `radio`, `spotify`, `soundcloud`, `youtube`, `local`, `url`.
+- `scheduler`: the `[scheduler]` section with the ranges in
+  [configuration.md](configuration.md#scheduler); `timezone` is present only
+  when set. `PUT` may omit the section to reset the defaults.
 - `channels`: which chat platforms to connect. Tokens are secrets and are not
   part of the configuration: `token_name` is the fixed name to store the token
   under, `token_source` is `env`, `file` or `null` like `key_source`.
@@ -231,6 +237,47 @@ assurance) with the saved LLM chain and the built-in tools:
 
 `DELETE /api/v1/chat/{session}` returns 204, also for an unknown session; 500
 when the database cannot be written.
+
+## Schedule
+
+`GET /api/v1/schedule` returns every job of every person, the dashboard's
+token acting as the owner ([scheduler.md](scheduler.md)):
+
+```json
+{
+  "enabled": true,
+  "jobs": [
+    {
+      "id": 7,
+      "kind": "reminder",
+      "detail": "позвонить маме",
+      "owner": "alex",
+      "recipient": "alex",
+      "state": "active",
+      "next_run": "2026-12-11T09:00:00+03:00[Europe/Moscow]",
+      "last_run": null,
+      "created_at": "2026-12-10T20:15:04+03:00[Europe/Moscow]",
+      "zone": "Europe/Moscow",
+      "repeats": false,
+      "repeat": null,
+      "deliver_to": "here"
+    }
+  ]
+}
+```
+
+- `enabled`: `[scheduler] enabled`; when `false` nothing fires.
+- `kind`: `timer`, `alarm`, `reminder` or `task`.
+- `detail`: the reminder text, task prompt, timer name or alarm label, or `null`.
+- `state`: `active`, `done`, `missed` or `cancelled`. Finished jobs are listed
+  for 7 days.
+- Times are RFC 3339 in the job's zone, followed by the zone name in brackets.
+- `repeat`: the cron pattern, `every <n>s` or `null` for a one-shot job.
+- `deliver_to`: `here`, `dm`, `voice`, `telegram` or `discord`.
+
+`DELETE /api/v1/schedule/{id}` cancels an active job and returns it as in the
+list. Errors: 404 for an unknown id or a job that is no longer active, 500
+when `sintra.db` cannot be written.
 
 ## Provider test
 

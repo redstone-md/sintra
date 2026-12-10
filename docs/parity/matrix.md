@@ -116,8 +116,8 @@
 | Sensitive-data filtering of tool output | `[FILTERED]` | missing | adopt: an Aho-Corasick filter built from SecretStore values | P1 |
 | `web_search` (Brave, Tavily, SearXNG, DDG, …; auto fallback) | yes | missing | adopt: SearXNG, Brave, Tavily, plus DuckDuckGo HTML with no key; key rotation | P1 |
 | `web_fetch` with SSRF guard and size cap | yes | missing | adopt: check the resolved IP, pin the connection, size cap, readable-text extraction | P1 |
-| `message` tool (proactive send, media) | yes | missing | adopt: sends only to conversations the principal may reach under the ACL | P1 |
-| Reminders / timers / cron tool | yes | missing | adopt: high value for a voice assistant ("напомни через 10 минут") | P1 |
+| `message` tool (proactive send, media) | yes | partial: `message.send` text to here, a DM, the voice room, Telegram or Discord; other people and chats need `message.others`; no media | media with vision | P1 |
+| Reminders / timers / cron tool | yes | done: `timer.*`, `alarm.*`, `reminder.*`, `schedule.task`, plus a timer fast path without the LLM in RU and EN | — | P1 |
 | `reaction` tool | yes | missing | adopt-later | P9 |
 | fs tools (read/write/edit/append/list) | workspace sandbox | missing | adopt, owner only, confined to the workspace with `cap-std` | P6 |
 | `exec` with background sessions and PTY | regex deny list, allow_remote | missing | adopt, owner only with Account assurance plus confirmation; real sandbox (see Security) rather than regex | P6 |
@@ -131,8 +131,8 @@
 
 | Feature | picoclaw | Sintra today | Decision | Milestone |
 |---|---|---|---|---|
-| Persistent scheduler (at, every, cron expression) | jobs.json; ignores the `tz` field | missing | adopt in SQLite with correct time zones (fixes picoclaw's tz bug) | P1 |
-| Job modes: agent turn / direct message / shell command | yes | missing | adopt the first two; shell jobs come after exec in P6 | P1 / P6 |
+| Persistent scheduler (at, every, cron expression) | jobs.json; ignores the `tz` field | done: `sintra-scheduler`, jobs in `sintra.db`, IANA zone per job or person, catch-up with a grace period | — | P1 |
+| Job modes: agent turn / direct message / shell command | yes | partial: agent turn and message | shell jobs come after exec in P6 | P6 |
 | `cron` CLI | list/add/remove/enable/disable | missing | adopt | P2 |
 | Heartbeat (periodic HEARTBEAT.md turn) | default every 30 min | missing | adopt-later, off by default (one LLM call per tick) | P7 |
 

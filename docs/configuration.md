@@ -102,6 +102,18 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `ytdlp` | `"yt-dlp"` | Program for YouTube, SoundCloud and links: a name on `PATH` or a full path |
 | `default_request` | unset | What a request naming nothing («включи музыку», "play something") plays when the room has no earlier request to repeat, such as `"lofi"`; unset, Sintra asks what to play |
 
+## `[scheduler]`
+
+Timers, alarms, reminders and scheduled agent tasks ([scheduler.md](scheduler.md)).
+Read at start.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Run jobs and offer the scheduler tools; off, the tools refuse and stored jobs wait |
+| `grace_seconds` | `300` | How late, 0 to 86400, a one-shot job missed while Sintra was down may still run; later ones are reported as missed |
+| `max_jobs_per_person` | `50` | Active jobs one person may own, 1 to 1000 |
+| `timezone` | system zone | IANA zone (`Europe/Moscow`) for people without `timezone` in `acl.toml` |
+
 ## `[channels]`
 
 Chat platforms `sintra serve` connects to. Each is off by default.
@@ -206,6 +218,7 @@ account is known, so channel messages are ignored and logged at `info` as
 id = "alex"                       # stable id across channels
 roles = ["owner"]
 locale = "ru"                     # ru or en; default: the language of each message
+timezone = "Europe/Moscow"        # IANA zone for reminders and alarms; optional
 accounts = ["telegram:123456789", "discord:987654321098765432"]
 
 [guests]                          # optional; without it unknown senders are ignored
@@ -217,6 +230,7 @@ roles = ["guest"]
 | `people[].id` | Non-empty, unique, must not start with `guest:` |
 | `people[].roles` | Roles the rules refer to |
 | `people[].locale` | Reply language for notices; optional |
+| `people[].timezone` | IANA zone for the person's alarms, reminders and cron jobs; optional, an unknown name falls back to `[scheduler] timezone` with a warning |
 | `people[].accounts` | `<channel>:<user id>`, both parts non-empty; an account may belong to one person only |
 | `guests.roles` | Roles of senders no person lists; their principal id is `guest:<channel>:<user id>` |
 
@@ -264,6 +278,13 @@ Music and voice capabilities are `music.play`, `music.pause`,
 tools of the same names, the Discord voice commands and spoken fast-path
 commands alike; a spoken or typed command runs only on a plain allow, since
 there is nobody to confirm it.
+
+Scheduler capabilities are the tool names `timer.set`, `timer.list`,
+`timer.cancel`, `alarm.set`, `alarm.list`, `alarm.cancel`, `reminder.set`,
+`reminder.list`, `reminder.cancel`, `schedule.task` and `message.send`; typed
+and spoken timer phrases use the `timer.*` ones. `remind.others` lets a person
+schedule reminders and tasks for someone else, and `message.others` lets
+`message.send` write to another person or chat ([scheduler.md](scheduler.md#permissions)).
 
 Besides tool capabilities, the rules grant `command.model`: switching a
 conversation's provider with `/model <name>` ([channels.md](channels.md#commands)).
