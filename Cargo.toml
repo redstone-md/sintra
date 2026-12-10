@@ -20,6 +20,7 @@ sintra-channels = { path = "crates/sintra-channels" }
 sintra-media = { path = "crates/sintra-media" }
 sintra-voice = { path = "crates/sintra-voice" }
 sintra-speech-protocol = { path = "crates/sintra-speech-protocol" }
+sintra-riva = { path = "crates/sintra-riva" }
 sintra-gateway = { path = "crates/sintra-gateway" }
 sintra-catalog = { path = "crates/sintra-catalog" }
 sintra-memory = { path = "crates/sintra-memory" }
@@ -112,6 +113,14 @@ url = "2.5.9"
 dom_smoothie = "0.20.0"
 dom_query = "0.30.0"
 fend-core = "1.5.9"
+# NVIDIA Riva ASR over gRPC: the hosted Whisper final recognizer (ADR 0009).
+# rustls with ring and bundled Mozilla roots, like the rest of the workspace.
+tonic = { version = "0.14.10", default-features = false, features = ["channel", "codegen", "tls-ring", "tls-webpki-roots"] }
+tonic-prost = "0.14.10"
+tonic-prost-build = "0.14.10"
+prost = "0.14.6"
+# protoc for the build script, so no system protobuf compiler is needed.
+protoc-bin-vendored = "3.3.0"
 # Scheduler: cron expressions evaluated in IANA zones through jiff.
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 
