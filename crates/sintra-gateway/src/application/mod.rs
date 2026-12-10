@@ -9,3 +9,4 @@ pub mod parse;
 pub mod provider_test;
 pub mod secrets;
 pub mod status;
+pub mod voices;

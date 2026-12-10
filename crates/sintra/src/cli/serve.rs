@@ -5,8 +5,9 @@ use crate::runtime::Runtime;
 use anyhow::Context;
 use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_gateway::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
-    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
+    GatewayServices, GatewayToken, ParseService, ProviderTestService, SecretService, StatusService,
+    TokenAuth, VoiceService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
@@ -59,6 +60,10 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let voice = voice_hub(&runtime, Arc::new(history.state()))?;
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
+    let engine = EngineCli::new(
+        crate::cli::speech::binary(&store.get(), store.path()),
+        store.path().to_path_buf(),
+    );
     let registry = Arc::new(ChannelRegistry::new());
     let board = Arc::new(ChannelStatusBoard::new());
     let commands = Arc::new(CommandService::new(
@@ -94,7 +99,8 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         chat: ChatService::new(commands),
         chatgpt: ChatgptAuthService::new(runtime.chatgpt.clone()),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
-        parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+        parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
+        voices: VoiceService::new(store, engine),
     };
     tokio.block_on(serve(options, services, supervisor))
 }

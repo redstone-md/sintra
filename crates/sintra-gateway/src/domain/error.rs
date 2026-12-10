@@ -42,6 +42,12 @@ pub enum GatewayError {
     /// Signing in to ChatGPT failed.
     #[error(transparent)]
     ChatgptAuth(#[from] sintra_llm::AuthError),
+    /// No voice of that name is in the catalog.
+    #[error("unknown voice {0}")]
+    UnknownVoice(String),
+    /// The speech engine could not download or speak.
+    #[error("{0}")]
+    Speech(String),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

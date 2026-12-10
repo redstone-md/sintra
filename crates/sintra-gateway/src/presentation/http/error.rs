@@ -40,7 +40,8 @@ impl From<GatewayError> for ApiError {
             GatewayError::InvalidSecretName
             | GatewayError::EmptySecret
             | GatewayError::InvalidMessage { .. } => StatusCode::BAD_REQUEST,
-            GatewayError::Llm(_) => StatusCode::SERVICE_UNAVAILABLE,
+            GatewayError::Llm(_) | GatewayError::Speech(_) => StatusCode::SERVICE_UNAVAILABLE,
+            GatewayError::UnknownVoice(_) => StatusCode::NOT_FOUND,
             GatewayError::Cancelled => StatusCode::CONFLICT,
             GatewayError::Catalog(CatalogError::UnknownPreset(_)) => StatusCode::NOT_FOUND,
             GatewayError::Catalog(CatalogError::Unavailable(_)) => StatusCode::BAD_GATEWAY,
