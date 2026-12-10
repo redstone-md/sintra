@@ -61,6 +61,13 @@ dropped. An empty answer is stored as `(no reply)`, because providers reject
 empty assistant turns in history. Calls that need a confirmation are refused for now with
 `needs_confirmation`; confirmation buttons arrive with the channels (M2).
 
+Tools also come from `ToolSource`s registered on the registry, such as MCP
+servers ([mcp.md](mcp.md)); the tool list is rebuilt every round, so a tool
+that `tools.search` finds can be called in the same turn. `PromptSection`s
+added with `Agent::with_section` append text to the system prompt as a second
+system message, computed once per turn for the asker; the skill list
+([skills.md](skills.md)) is one.
+
 `Agent::run_observed` runs the same turn with streaming completions and
 reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as
 `AgentEvent`s: `text_delta`, `tool_start`, `tool_end` with the step status,

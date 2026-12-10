@@ -15,6 +15,8 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
 | Settings: music | Enabled sources; Spotify shows a policy warning |
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
+| MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
+| Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones. See [skills.md](skills.md) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 On a narrow screen the row of settings tabs scrolls sideways. All settings
@@ -124,6 +126,9 @@ wiring are hand-written.
 | Channel list (Overview) | card, item | shadcn/ui | installed earlier |
 | Chain rows | item, empty | shadcn/ui | installed earlier |
 | ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |
+| MCP server cards and tool list | card, badge, item, switch, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
+| MCP server form | sheet, field, input, select, switch, textarea, button, spinner | shadcn/ui | installed earlier |
+| Skill list and install | card, item, badge, input, field, dialog, spinner, empty, skeleton | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |
 | Chat bubbles, Markdown, code | message (markdown, code-block) | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/message.json` |

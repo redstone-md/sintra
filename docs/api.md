@@ -19,6 +19,13 @@ to 64 KiB.
 | `POST /api/v1/chat` | Talk to the agent: LLM chain and tools |
 | `DELETE /api/v1/chat/{session}` | Forget a chat session |
 | `POST /api/v1/providers/test` | Send a short prompt to one provider |
+| `GET /api/v1/mcp` | MCP servers with status, tools and secret references |
+| `PUT /api/v1/mcp/servers/{name}` | Add, replace or rename an MCP server |
+| `DELETE /api/v1/mcp/servers/{name}` | Remove an MCP server |
+| `POST /api/v1/mcp/test` | Connect to an MCP entry once and list its tools |
+| `GET /api/v1/skills` | Installed and builtin skills |
+| `POST /api/v1/skills/install` | Preview or install a skill from GitHub |
+| `DELETE /api/v1/skills/{name}` | Remove an installed skill |
 
 ## Status
 
@@ -33,6 +40,10 @@ to 64 KiB.
   "channels": [
     { "id": "telegram", "enabled": true, "state": "connected", "detail": null },
     { "id": "discord", "enabled": true, "state": "error", "detail": "this build has no discord adapter" }
+  ],
+  "mcp": [
+    { "name": "files", "transport": "stdio", "state": "connected", "hidden": false,
+      "deferred": false, "tools": 11, "last_error": null, "retry_in_secs": null }
   ]
 }
 ```
@@ -43,6 +54,7 @@ to 64 KiB.
 - `channels[].detail`: why the channel is in `error`, otherwise `null`. It
   never contains the token.
 - The list follows the configuration within five seconds of a change.
+- `mcp`: one entry per `[[mcp.servers]]` entry, as in [MCP](#mcp) `status`.
 
 ## Configuration
 
@@ -287,3 +299,55 @@ progress:
 `signed_in` (with `account`) or `expired`. The gateway asks auth.openai.com at
 most once per interval, however often it is polled. 502 when auth.openai.com
 cannot be reached or refuses, 500 when the auth file cannot be written.
+
+## MCP
+
+`GET /api/v1/mcp` returns `promote_turns`, `search_results` and `servers`.
+Each server has:
+
+- `config`: the `[[mcp.servers]]` entry ([mcp.md](mcp.md#configuration)).
+  Secrets appear only as `${NAME}` references, as written in the file.
+- `status`: `name`, `transport` (`stdio` or `http`), `state` (`disabled`,
+  `idle` for a deferred server not started yet, `connecting`, `connected`,
+  `error`), `hidden`, `deferred`, `tools`, `last_error` and `retry_in_secs`.
+- `tools`: `name` (`mcp.<server>.<tool>`), `original`, `description`,
+  `enabled`, `capability` and `risk`, from the last connection.
+- `secrets`: `{ "name": "DOCS_MCP_TOKEN", "source": "file" }` per reference;
+  `source` is `env`, `file` or `null` when the secret is missing.
+
+`PUT /api/v1/mcp/servers/{name}` takes one entry. `{name}` is the entry to
+replace; a different `name` in the body renames it, and a new `{name}` adds
+one. The configuration is validated and saved like `PUT /api/v1/config`, and
+the server is reconnected within five seconds. Answers with the new `GET` body;
+`422` for an invalid entry. `DELETE` answers `204`, or `404` for an unknown
+name. Store secret values with `PUT /api/v1/secrets/{name}`.
+
+`POST /api/v1/mcp/test` takes an entry, saved or not, starts it once and
+answers:
+
+```json
+{ "ok": true, "elapsed_ms": 7039, "tools": [ ... ], "error": null }
+```
+
+## Skills
+
+`GET /api/v1/skills` returns skills with `name`, `description`, `tier`
+(`workspace`, `user` or `builtin`), `source` (from `skills.lock`, or `null`)
+and `lock` (`unlocked`, `verified` or `modified`).
+
+`POST /api/v1/skills/install` with `{ "source": "owner/repo/path" }` downloads
+and validates the skill and returns a preview without installing:
+
+```json
+{
+  "preview": { "name": "pdf", "description": "...", "source": "github:owner/repo/path@main",
+               "files": 4, "bytes": 18234, "sha256": "9f2c...", "replaces": false },
+  "installed": false
+}
+```
+
+Repeating the request with `"sha256"` from the preview installs it and
+answers with `"installed": true`. `409` when the files changed since the
+preview, `422` for an invalid source or `SKILL.md`, `413` when it is too
+large, `502` when GitHub fails. `DELETE /api/v1/skills/{name}` answers `204`,
+or `404` unless it is a skill in the user directory.

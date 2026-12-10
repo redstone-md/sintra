@@ -12,6 +12,8 @@
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |
 | [chatgpt.md](chatgpt.md) | A ChatGPT Plus or Pro account as a provider |
+| [mcp.md](mcp.md) | MCP servers: transports, configuration, tool discovery, CLI, RAM on a Pi |
+| [skills.md](skills.md) | `SKILL.md` skills: format, directories, `/use`, installing from GitHub |
 | [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |
 | [api.md](api.md) | Gateway HTTP API used by the dashboard |
 | [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |

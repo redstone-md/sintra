@@ -69,6 +69,13 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
   и `/status` Sintra выполняет без языковой модели, по-русски или по-английски,
   и показывает в меню команд Telegram и Discord
   ([docs/channels.md](docs/channels.md#commands)).
+- **MCP-серверы:** инструменты любого сервера Model Context Protocol через
+  stdio или streamable HTTP, по тем же правилам доступа; большие наборы
+  инструментов скрыты, пока их не найдёт `tools.search`
+  ([docs/mcp.md](docs/mcp.md)).
+- **Навыки:** навыки `SKILL.md` в формате Claude и OpenClaw: список в промпте,
+  загрузка по требованию, `/use <навык>`, установка с GitHub с замком SHA-256
+  ([docs/skills.md](docs/skills.md)).
 - **Веб-панель:** все настройки в браузере, её раздаёт тот же бинарник:
   цепочка LLM из 25 готовых пресетов провайдеров, модели с возможностями и
   ценами из models.dev, ключи, голос и музыка, боты Telegram и Discord с их
@@ -243,6 +250,8 @@ web/                         # веб-панель (React, shadcn/ui), соби�
 - [Провайдеры](docs/providers.md)
 - [Аккаунт ChatGPT](docs/chatgpt.md)
 - [Веб-панель](docs/dashboard.md)
+- [MCP-серверы](docs/mcp.md)
+- [Навыки](docs/skills.md)
 - [Начало работы](docs/getting-started.md)
 - [Каналы чата](docs/channels.md)
 - [Паритет функций с picoclaw](docs/parity/README.md)
