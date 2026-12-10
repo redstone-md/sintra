@@ -79,6 +79,9 @@ follow [Semantic Versioning](https://semver.org/).
   cancels the conversation's running turn through a `CancellationToken` and
   drops the queued messages; `/model <name>` puts a configured provider first
   for one conversation and needs the `command.model` ACL capability.
+- `[speech]` section in `sintra.toml` (config): socket, optional TCP address,
+  models directory, loaded languages, default language, STT and TTS model per
+  language, thread counts and end-of-turn silence; `Profile::stt_threads`.
 
 ### Changed
 - `ChannelHost::new` and the gateway's `ChatService::new` take a shared

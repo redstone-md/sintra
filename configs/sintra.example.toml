@@ -53,6 +53,25 @@ volume_ceiling = 100
 # word on this machine). Unset: a loopback logs voice and answers with a tone.
 # speech_socket = "/run/sintra/speech.sock"
 
+# Local speech: sintra-speech runs VAD, recognition and synthesis on this machine
+# (see docs/speech.md). Get the models with `sintra-speech models download`.
+[speech]
+# Unix socket of sintra-speech; relative paths are beside this file.
+socket = "sintra-speech.sock"
+# tcp = "0.0.0.0:7410"  # for a core on another machine; unencrypted, LAN only
+# models_dir = "models"  # default: ~/.local/share/sintra/models
+# Languages loaded at start; each costs one recognizer and one voice in RAM.
+locales = ["ru", "en"]
+default_locale = "ru"
+# Silence that ends a turn, in milliseconds (100-3000).
+end_of_turn_ms = 500
+# Models per language; unset ones use the profile's defaults
+# (`sintra-speech models list` shows the catalog).
+# stt = { ru = "zipformer-ru-small", en = "zipformer-en-20m" }
+# tts = { ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }
+# stt_threads = 1  # default from the profile: 1 on a Pi
+# tts_threads = 2
+
 [music]
 # Spotify is off by default: add "spotify" to enable it (see docs/music.md).
 sources = ["radio", "soundcloud", "youtube", "local"]

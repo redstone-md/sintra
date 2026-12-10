@@ -25,11 +25,14 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 
 ## `profile`
 
-| Value | Hardware | Local STT streams | Piper threads |
-|---|---|---|---|
-| `pi4` (default) | Raspberry Pi 4, 4 GB | 2 | 2 |
-| `pi5` | Raspberry Pi 5 | 4 | 3 |
-| `desktop` | x86_64 or Apple Silicon | 8 | 4 |
+| Value | Hardware | Parallel STT decodes | STT threads per stream | Piper threads |
+|---|---|---|---|---|
+| `pi4` (default) | Raspberry Pi 4, 4 GB | 2 | 1 | 2 |
+| `pi5` | Raspberry Pi 5 | 4 | 1 | 3 |
+| `desktop` | x86_64 or Apple Silicon | 8 | 2 | 4 |
+
+Parallel decodes cap how many speakers' audio is decoded at the same moment in
+`sintra-speech`; more speakers wait a few frames in their queue.
 
 ## `[[llm.providers]]`
 
@@ -63,6 +66,24 @@ Read at start; restart after changing it.
 | `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra and cintra |
 | `volume_ceiling` | `100` | Highest volume a command can set, at most 150 |
 | `speech_socket` | unset | Unix socket of the local speech engine `sintra-speech`; unset means a loopback that logs and answers with a tone ([voice.md](voice.md#speech-port)) |
+
+## `[speech]`
+
+Read by `sintra-speech` (and later by `sintra` to find it). See
+[speech.md](speech.md).
+
+| Key | Default | Description |
+|---|---|---|
+| `socket` | `sintra-speech.sock` | Unix socket; relative paths are beside the config. Mode 0600 |
+| `tcp` | unset | Extra TCP address such as `0.0.0.0:7410`, for a core on another machine. Unencrypted: LAN only |
+| `models_dir` | `$XDG_DATA_HOME/sintra/models`, else `~/.local/share/sintra/models` | Model directory; relative paths are beside the config |
+| `locales` | `["ru", "en"]` | Languages loaded at start; each adds one recognizer and one voice |
+| `default_locale` | `ru` | Language of a stream whose speaker's language is unknown; must be in `locales` |
+| `stt` | profile defaults | Recognizer per language, e.g. `{ ru = "zipformer-ru-small", en = "zipformer-en-20m" }` |
+| `tts` | profile defaults | Voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }` |
+| `stt_threads` | from `profile` | ONNX threads per recognition stream (1-16) |
+| `tts_threads` | from `profile` | ONNX threads for synthesis (1-16) |
+| `end_of_turn_ms` | `500` | Silence that ends a turn (100-3000) |
 
 ## `[music]`
 
