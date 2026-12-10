@@ -2,6 +2,7 @@
 
 use crate::domain::genre::GenreDictionary;
 use crate::domain::query::{MusicQuery, SourceKind};
+use crate::domain::request::RequestKind;
 use crate::domain::source::{MusicSource, Track};
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -19,6 +20,9 @@ pub const MIRRORS: &[&str] = &[
 /// One mirror's budget, so a dead one costs seconds, not the whole request.
 const MIRROR_TIMEOUT: Duration = Duration::from_secs(6);
 
+/// Stations fetched per wanted result, so ranking has a choice.
+const OVERFETCH: usize = 5;
+
 /// A station as the directory lists it; unknown fields are ignored.
 #[derive(Debug, Deserialize)]
 struct Station {
@@ -27,6 +31,36 @@ struct Station {
     url_resolved: String,
     #[serde(default)]
     url: String,
+    #[serde(default)]
+    votes: u32,
+    #[serde(default)]
+    clickcount: u32,
+    #[serde(default)]
+    bitrate: u32,
+    /// 1 when the directory's last check of the stream succeeded.
+    #[serde(default = "checked_ok")]
+    lastcheckok: u8,
+}
+
+fn checked_ok() -> u8 {
+    1
+}
+
+impl Station {
+    /// Rank among stations of a search: a stream that answered the last
+    /// check first, then a usual bitrate (64 to 320 kbit/s; 0 is unknown),
+    /// then votes and clicks on a log scale, so one huge station does not
+    /// hide every other.
+    fn rank(&self) -> f64 {
+        let alive = if self.lastcheckok == 1 { 100.0 } else { 0.0 };
+        let bitrate = match self.bitrate {
+            64..=320 => 10.0,
+            0 => 3.0,
+            _ => 0.0,
+        };
+        let popularity = f64::from(self.votes).ln_1p() + 0.5 * f64::from(self.clickcount).ln_1p();
+        alive + bitrate + popularity
+    }
 }
 
 /// Searches stations by tag for genres and by name otherwise. MP3 stations
@@ -80,22 +114,25 @@ impl RadioBrowser {
 fn params(query: &MusicQuery, limit: usize) -> Vec<(&'static str, String)> {
     let mut params = vec![
         ("hidebroken", "true".to_owned()),
-        ("order", "clickcount".to_owned()),
+        ("order", "votes".to_owned()),
         ("reverse", "true".to_owned()),
         ("codec", "MP3".to_owned()),
-        ("limit", limit.to_string()),
+        ("limit", (limit * OVERFETCH).to_string()),
     ];
     let text = query.text.trim();
-    if GenreDictionary.is_genre(text) {
-        params.push(("tag", GenreDictionary.normalize(text)));
-    } else if !text.is_empty() {
-        params.push(("name", text.to_owned()));
+    match GenreDictionary.classify(text) {
+        RequestKind::Station { tag } | RequestKind::Mix { genre: tag, .. } => {
+            params.push(("tag", tag));
+        }
+        _ if !text.is_empty() => params.push(("name", text.to_owned())),
+        _ => {}
     }
     params
 }
 
-/// Stations with a playable URL, as tracks.
-fn tracks(stations: Vec<Station>) -> Vec<Track> {
+/// The best `limit` stations with a playable URL, as tracks.
+fn tracks(mut stations: Vec<Station>, limit: usize) -> Vec<Track> {
+    stations.sort_by(|a, b| b.rank().total_cmp(&a.rank()));
     stations
         .into_iter()
         .filter_map(|s| {
@@ -111,6 +148,7 @@ fn tracks(stations: Vec<Station>) -> Vec<Track> {
                 live: true,
             })
         })
+        .take(limit)
         .collect()
 }
 
@@ -125,14 +163,15 @@ impl MusicSource for RadioBrowser {
     }
 
     async fn search(&self, query: &MusicQuery, limit: usize) -> Result<Vec<Track>, DomainError> {
-        let params = params(query, limit.max(1));
+        let limit = limit.max(1);
+        let params = params(query, limit);
         let first = self.preferred.load(Ordering::Relaxed);
         for step in 0..self.mirrors.len() {
             let index = (first + step) % self.mirrors.len();
             match self.fetch(&self.mirrors[index], &params).await {
                 Ok(stations) => {
                     self.preferred.store(index, Ordering::Relaxed);
-                    return Ok(tracks(stations));
+                    return Ok(tracks(stations, limit));
                 }
                 Err(error) => {
                     tracing::debug!(mirror = %self.mirrors[index], %error, "radio mirror failed");
@@ -161,13 +200,26 @@ mod tests {
     }
 
     #[test]
+    fn live_stations_with_a_usual_bitrate_and_votes_come_first() {
+        let stations: Vec<Station> = serde_json::from_str(
+            r#"[{"name":"Dead","url":"http://a","votes":9000,"bitrate":128,"lastcheckok":0},
+                {"name":"Odd","url":"http://b","votes":500,"bitrate":0},
+                {"name":"Good","url":"http://c","votes":400,"bitrate":128},
+                {"name":"Quiet","url":"http://d","votes":2,"bitrate":192}]"#,
+        )
+        .unwrap();
+        let names: Vec<String> = tracks(stations, 3).into_iter().map(|t| t.title).collect();
+        assert_eq!(names, ["Good", "Quiet", "Odd"]);
+    }
+
+    #[test]
     fn stations_without_a_web_url_are_skipped() {
         let stations: Vec<Station> = serde_json::from_str(
             r#"[{"name":" Jazz FM ","url":"http://a/s","url_resolved":"https://b/s.mp3","codec":"MP3"},
                 {"name":"Bad","url":"rtsp://x","url_resolved":""}]"#,
         )
         .unwrap();
-        let found = tracks(stations);
+        let found = tracks(stations, 3);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].title, "Jazz FM");
         assert_eq!(found[0].locator, "https://b/s.mp3");

@@ -4,7 +4,9 @@
 use sintra_channels::discord::{VoiceHub, VoiceSettings};
 use sintra_config::Config;
 use sintra_identity::Acl;
-use sintra_media::{MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, YtDlp};
+use sintra_media::{
+    MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, SpotifyPages, YtDlp,
+};
 use sintra_shared::ChannelId;
 use sintra_voice::{LoopbackSpeech, SpeechPort};
 use std::path::Path;
@@ -43,7 +45,9 @@ pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Opt
     Ok(Some(VoiceHub::new(VoiceSettings {
         speech,
         router: super::speech::router(config),
-        catalog: MusicCatalog::new(SourceRouter::new(sources(config, ytdlp)?)),
+        catalog: MusicCatalog::new(SourceRouter::new(sources(config, ytdlp)?)).with_spotify(
+            Arc::new(SpotifyPages::new().map_err(|e| anyhow::anyhow!(e.message().to_owned()))?),
+        ),
         volume_ceiling: config.voice.volume_ceiling,
         idle_leave: Duration::from_secs(u64::from(discord.voice_idle_minutes) * 60),
         follow,
