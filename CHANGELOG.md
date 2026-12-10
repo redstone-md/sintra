@@ -13,6 +13,16 @@ follow [Semantic Versioning](https://semver.org/).
   `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
 
 ### Added
+- Shared context across conversations ([docs/memory.md](docs/memory.md#shared-context-across-conversations)):
+  each turn also sees the speaker's latest messages from their other
+  conversations, so a Discord voice room, Telegram and Discord chats and the
+  dashboard know what was just said in the others. Finished turns, voice
+  ones included, are logged per person in the new `recent_messages` table of
+  `sintra.db` for a week; secrets are never logged; `/clear` forgets a
+  conversation's messages. New `[memory]` keys `shared_context`,
+  `shared_context_messages`, `shared_context_hours`, `shared_context_chars`
+  and `shared_context_in_groups` (in group chats and shared voice rooms only
+  the owner's context by default), also on the dashboard's Persona tab.
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
   language, tone, reply length) in `sintra.db` with an FTS5 index. Tools

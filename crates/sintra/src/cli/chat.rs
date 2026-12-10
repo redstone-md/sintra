@@ -27,7 +27,7 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
     // Notes and lists live in the database even when the chat is not stored.
     let history = runtime.history(options.db)?;
     let memory = runtime.memory(&history);
-    let agent = runtime.agent(Arc::new(history.state()), memory.clone())?;
+    let agent = runtime.agent(Arc::new(history.state()), &memory)?;
     let message = options.message.as_str();
     // The owner of acl.toml, so the terminal shares their memory.
     let principal = runtime
@@ -49,7 +49,7 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
         .build()?
         .block_on(async {
             if let Some(legacy) = LegacyOwner::new(&runtime.acl.directory) {
-                legacy.adopt(&history, &memory).await;
+                legacy.adopt(&history, &memory.service).await;
             }
             let mut history = match &stored {
                 Some((store, key)) => store.history(key).await?,

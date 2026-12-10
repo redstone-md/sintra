@@ -27,7 +27,12 @@ export const MEMORY_LIMITS = {
   max_facts_per_person: { min: 10, max: 1000 },
   prompt_budget_chars: { min: 200, max: 8000 },
   prompt_facts: { min: 0, max: 50 },
+  shared_context_messages: { min: 1, max: 40 },
+  shared_context_hours: { min: 1, max: 168 },
+  shared_context_chars: { min: 200, max: 4000 },
 } as const
+/** Values of `[memory] shared_context_in_groups`. */
+export const GROUP_SHARING = ["never", "owner", "everyone"] as const
 export const PERSONA_LIMITS = { name: 40, personality: 1000, tone: 200 } as const
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 export const TOOL_GROUPS = ["web", "weather", "calc", "notes", "clock"] as const

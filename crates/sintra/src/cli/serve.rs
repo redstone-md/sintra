@@ -63,7 +63,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let state: Arc<dyn StateStore> = Arc::new(history.state());
     let memory = runtime.memory(&history);
     if let Some(legacy) = LegacyOwner::new(&runtime.acl.directory) {
-        tokio.block_on(legacy.adopt(&history, &memory));
+        tokio.block_on(legacy.adopt(&history, &memory.service));
     }
     let voice = voice_hub(&runtime, state.clone())?;
     let mcp = runtime.extensions.mcp.clone();
@@ -83,14 +83,15 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
                 voice_control(&voice),
                 Some(scheduler.clone()),
                 state,
-                memory.clone(),
+                &memory,
             )?,
             runtime.chain.clone(),
             history,
             ToolGate::new(runtime.acl.policy.clone()),
         )
         .with_scheduler(scheduler.clone())
-        .with_memory(memory.clone()),
+        .with_memory(memory.service.clone())
+        .with_shared_context(memory.shared.clone()),
     );
     let runner = crate::scheduler::runner(scheduler.clone(), commands.clone());
     let host = ChannelHost::new(
@@ -124,7 +125,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
         voices: VoiceService::new(store.clone(), engine),
         schedule: ScheduleService::new(scheduler),
-        memory: MemoryAdminService::new(memory, runtime.acl.directory.clone()),
+        memory: MemoryAdminService::new(memory.service, runtime.acl.directory.clone()),
         mcp: McpService::new(store, mcp, runtime.secrets.clone()),
         skills: SkillService::new(
             runtime.extensions.skills.clone(),

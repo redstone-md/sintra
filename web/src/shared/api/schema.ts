@@ -93,6 +93,11 @@ export const configSchema = z.object({
     prompt_budget_chars: z.number(),
     prompt_facts: z.number(),
     auto_remember: z.boolean(),
+    shared_context: z.boolean(),
+    shared_context_messages: z.number(),
+    shared_context_hours: z.number(),
+    shared_context_chars: z.number(),
+    shared_context_in_groups: z.enum(["never", "owner", "everyone"]),
   }),
   channels: z.object({
     telegram: channelConfigSchema,

@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { MEMORY_LIMITS, type Draft } from "@/features/settings/domain/draft"
+import { GROUP_SHARING, MEMORY_LIMITS, type Draft } from "@/features/settings/domain/draft"
 
 type Memory = Draft["memory"]
 type Limited = keyof typeof MEMORY_LIMITS
-type Toggle = "enabled" | "auto_remember"
+type Toggle = "enabled" | "auto_remember" | "shared_context"
 
 /** The `[memory]` section. */
 export function MemorySection({ memory, onChange }: { memory: Memory; onChange: (memory: Memory) => void }) {
@@ -60,6 +61,31 @@ export function MemorySection({ memory, onChange }: { memory: Memory; onChange: 
           {number("max_facts_per_person")}
           {number("prompt_budget_chars")}
           {number("prompt_facts")}
+          {toggle("shared_context")}
+          {number("shared_context_messages")}
+          {number("shared_context_hours")}
+          {number("shared_context_chars")}
+          <Field>
+            <FieldLabel htmlFor="memory-shared_context_in_groups">{t("settings.memory.shared_context_in_groups")}</FieldLabel>
+            <Select
+              value={memory.shared_context_in_groups}
+              onValueChange={(next) =>
+                onChange({ ...memory, shared_context_in_groups: next as Memory["shared_context_in_groups"] })
+              }
+            >
+              <SelectTrigger id="memory-shared_context_in_groups" className="w-full sm:w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {GROUP_SHARING.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(`settings.memory.groupSharing.${option}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>{t("settings.memory.shared_context_in_groupsHint")}</FieldDescription>
+          </Field>
         </FieldGroup>
       </CardContent>
     </Card>

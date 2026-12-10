@@ -95,6 +95,9 @@ impl ChatService {
         if let Err(error) = history_store.save(key, history).await {
             tracing::error!(%error, "cannot save a dashboard chat");
         }
+        self.commands
+            .share_turn(key, ctx, false, message, &reply.reply)
+            .await;
         Ok(reply)
     }
 
@@ -112,8 +115,7 @@ impl ChatService {
     /// Forgets a session.
     pub async fn reset(&self, session: &str) -> Result<(), GatewayError> {
         self.commands
-            .history()
-            .remove(&Self::key(session))
+            .forget(&Self::key(session))
             .await
             .map_err(storage)
     }

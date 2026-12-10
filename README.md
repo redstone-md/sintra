@@ -78,7 +78,9 @@ Works now:
   city; facts, the name to use, «ты» or «вы», tone and reply length are kept
   per person and shape every reply to that person only. Passwords and card
   numbers are refused, the assistant's name and character are set once, and
-  everything stays on the device except the prompt to your LLM provider
+  everything stays on the device except the prompt to your LLM provider.
+  Voice, Telegram, Discord and the dashboard share one memory and see what
+  you said lately in the others
   ([docs/memory.md](docs/memory.md)).
 - **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`,
   `/status`, `/reminders`, `/memory` and `/profile` are answered without the model, in Russian or English, and

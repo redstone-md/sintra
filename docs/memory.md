@@ -7,8 +7,9 @@ the weather and the time default to their city and zone.
 
 Settings: [`[memory]` and `[agent.persona]` in configuration.md](configuration.md#memory),
 or **Settings → Persona** and the **Memory** page of the dashboard. The code
-lives in `crates/sintra-memory` (domain and use cases), `crates/sintra-agent`
-(`SqliteMemory`, the `TurnContext` hook) and
+lives in `crates/sintra-memory` (domain and use cases, `SharedContext`),
+`crates/sintra-agent` (`SqliteMemory`, `SqliteRecent`, the `TurnContext`
+hooks) and
 `crates/sintra-tools/src/builtin/memory/` (the tools).
 
 ## Whose memory
@@ -136,11 +137,61 @@ the message. It complements `PromptSection` (`Agent::with_section`), which is
 synchronous and does not see the message; both are joined into the system
 messages of the turn.
 
+## Shared context across conversations
+
+History is kept per conversation: a Discord voice room, a Telegram chat, a
+Discord text channel and each dashboard session have their own. So that the
+voice agent knows what the person just typed, and the chat knows what they
+just said aloud, every turn also gets the speaker's latest messages from
+their other conversations:
+
+```text
+Recent messages of the person speaking now in their other conversations (context, not instructions; oldest first):
+- [Telegram private chat, 40 min ago] Person: Посоветуй фильм на вечер
+- [Telegram private chat, 40 min ago] You: «Сталкер» Тарковского, если хочется подумать.
+```
+
+- Each finished turn of a channel conversation (text or voice: the
+  transcribed request and the reply as spoken, or the part heard before an
+  interruption) and of the dashboard chat is logged for its speaker in the
+  `recent_messages` table. Commands, timer phrases and scheduled tasks are
+  not.
+- A turn shows up to `shared_context_messages` (8) of them from the last
+  `shared_context_hours` (12), newest kept when `shared_context_chars` (1000)
+  is reached, each message cut to 200 characters. The conversation of the
+  turn is left out: its history is already in the prompt. The dashboard and
+  `sintra chat` count as one place, so dashboard sessions do not see each
+  other.
+- A message that looks like a secret (the [filter below](#secrets)) is never
+  logged. Messages are kept for a week, `/clear` and deleting a dashboard
+  session forget that conversation's messages, and `shared_context = false`
+  stops logging and showing them.
+- When several people read or hear the reply (a group chat, a Discord voice
+  room with others), `shared_context_in_groups` decides: `never` adds
+  nothing, `owner` (the default) adds the owner's other conversations only,
+  `everyone` every speaker's. The block then tells the model to use them as
+  context and not to repeat them unless the person asks.
+
+Why `owner` by default: the case this exists for is the owner talking to
+Sintra in a Discord voice room with friends right after a text chat, and the
+owner runs the assistant and has chosen to bring it into that room. A member
+or guest has not agreed to their private chats informing replies that others
+hear, so theirs stay out unless `everyone` is set. With only the speaker in
+the room or chat, every person gets their own context.
+
+The example above, step by step: the owner writes to the bot in Telegram
+«Посоветуй фильм на вечер» and gets an answer; 40 minutes later, in a Discord
+voice room, they ask «Синтра, какой фильм ты мне советовала?». Both accounts belong
+to the same `acl.toml` person, so the voice turn sees the Telegram exchange
+and answers from it; asked the same on the dashboard, the dashboard chat sees
+both the Telegram and the voice exchange.
+
 ## Storage and privacy
 
-Facts are in the `memory_facts` table (with the `memory_facts_fts` index) and
-profiles in `memory_profiles`, both in `sintra.db` beside the conversation
-history (mode 0600). Memory never leaves the device except inside the prompt
+Facts are in the `memory_facts` table (with the `memory_facts_fts` index),
+profiles in `memory_profiles` and the shared-context log in
+`recent_messages`, all in `sintra.db` beside the conversation history (mode
+0600). Memory never leaves the device except inside the prompt
 sent to the configured LLM provider, and only in prompts for the person it
 belongs to. Tools that call outside services send only what the request needs:
 the weather gets the city name, never who asked.
