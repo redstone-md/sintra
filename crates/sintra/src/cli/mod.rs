@@ -1,5 +1,6 @@
 //! Command-line interface.
 
+mod audition;
 mod auth;
 mod channels;
 mod chat;
@@ -96,7 +97,8 @@ enum Command {
         web_dir: Option<PathBuf>,
     },
     /// Run one voice turn from a WAV file through the local sintra-speech,
-    /// without Discord: transcript, addressing, fast command and a spoken reply.
+    /// without Discord: transcript, addressing, fast command and a spoken
+    /// reply. With --say, render a reply with expressive tags instead.
     VoiceTest {
         /// Path to sintra.toml; its [speech] and [voice] sections are used.
         #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
@@ -105,8 +107,12 @@ enum Command {
         #[arg(long, value_parser = parse_locale)]
         locale: Option<Locale>,
         /// Write the spoken reply to this WAV file.
-        #[arg(long)]
+        #[arg(long, alias = "out")]
         reply_out: Option<PathBuf>,
+        /// Speak this text with expressive tags, such as
+        /// "[радостно] Готово! [звук:фанфары]", as a voice room would.
+        #[arg(long, conflicts_with_all = ["reply", "wav"])]
+        say: Option<String>,
         /// Answer an agent turn with this text, spoken sentence by sentence
         /// as a voice room speaks a streamed reply.
         #[arg(long)]
@@ -116,7 +122,8 @@ enum Command {
         speed: u32,
         /// The utterance: a WAV file of any rate, for example from
         /// `sintra-speech say`.
-        wav: PathBuf,
+        #[arg(required_unless_present = "say")]
+        wav: Option<PathBuf>,
     },
 }
 
@@ -154,16 +161,21 @@ impl Cli {
                 locale,
                 reply_out,
                 reply,
+                say,
                 speed,
                 wav,
-            } => voice_test::run(voice_test::VoiceTestOptions {
-                config,
-                locale,
-                reply_out,
-                reply,
-                speed,
-                wav,
-            }),
+            } => match (say, wav) {
+                (Some(text), _) => audition::run(&config, &text, locale, reply_out),
+                (None, Some(wav)) => voice_test::run(voice_test::VoiceTestOptions {
+                    config,
+                    locale,
+                    reply_out,
+                    reply,
+                    speed,
+                    wav,
+                }),
+                (None, None) => unreachable!("clap requires a WAV file without --say"),
+            },
             Command::Serve {
                 files,
                 listen,
