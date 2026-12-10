@@ -72,6 +72,11 @@ Read at start; restart after changing it.
 | `speech_loopback` | `false` | Use a stand-in that logs voice and answers with a tone instead of `sintra-speech` at `[speech] socket` or `tcp` ([voice.md](voice.md#speech-port)) |
 | `restore` | `true` | Save each Discord voice room (channel, music queue and position, pause, volume) in `sintra.db` and bring it back after a restart or crash if people are still in the channel; `/leave` forgets it ([voice.md](voice.md#state-across-restarts)). Read at start |
 | `restore_max_age_minutes` | `360` | Saved rooms older than this are not restored, 1 to 10080. Read at start |
+| `follow_up_seconds` | `8` | After a reply, how long the conversation goes on without the name, 0 to 60; `0` turns follow-ups off ([voice.md](voice.md#conversation)). Read at start |
+| `follow_up_scope` | `"speaker"` | Who may follow up without the name: `speaker` (the person answered) or `room` (anyone listed). Read at start |
+| `chat_idle_minutes` | `3` | Quiet minutes after which chat mode ends, 1 to 60. Read at start |
+| `barge_in_scope` | `"anyone"` | Whose voice over a reply stops it: `anyone` listed or only the person `answered`. Read at start |
+| `barge_in_ms` | `300` | How long someone must talk over a reply to stop it, 100 to 2000. Read at start |
 
 ## `[speech]`
 

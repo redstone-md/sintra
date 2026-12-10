@@ -136,7 +136,8 @@ averaged to mono, resampled to 16 kHz with `rubato` (`FftFixedInOut`, 960 in,
 
 `VoiceRouter` turns a final transcript into a decision: ignore it, arm the
 speaker after a bare name («Синтра…»), run a fast command, or start an agent
-turn. Unaddressed speech is ignored unless the `open` mode is on.
+turn. Unaddressed speech is ignored unless the `open` mode is on, a
+follow-up window or chat mode is open ([Conversation](#conversation)).
 
 ### Wire format
 
@@ -220,6 +221,73 @@ token.
 | Music (yt-dlp and ffmpeg spikes, librespot) | 150-300 MB |
 | **Peak** | **about 1.0-1.4 GB** |
 
+## Conversation
+
+Each room keeps one `Conversation` (`sintra-voice`, `domain/conversation/`,
+pure state over the times it is given); `VoiceRouter::react` decides on each
+final transcript against it (`application/dialogue.rs`).
+
+| You say | Sintra |
+|---|---|
+| «Синтра» alone | Answers «Да?» / "Yes?" and takes your next phrase without the name (8 s) |
+| «Синтра, какая погода?» … «а завтра?» | Answers both: after a reply its speaker goes on without the name for `follow_up_seconds` (8 s from the end of the reply, renewed on every exchange) |
+| «Синтра, давай поболтаем» / "Sintra, let's chat" | «Давай! Теперь можно без имени.»: chat mode, every listed speaker is heard without the name |
+| «хватит болтать» / "stop chatting" | «Хорошо, больше не болтаю.»: chat mode off |
+| «пока», «хватит», «спасибо, всё», «это всё», "bye", "that's all" | Ends the follow-up window (and chat mode, announced) without a reply |
+| Anything over a reply, for `barge_in_ms` (300 ms) | Stops speaking at once, cancels the agent turn, and takes what you say as the next request without the name |
+| «стоп», «хватит», «замолчи», «тихо», "stop", "shut up" while it speaks | Stops speaking; nothing new starts and the music keeps playing |
+
+**Follow-up window.** It opens when the reply has been spoken, for the
+person answered (`follow_up_scope = "speaker"`) or anyone listed (`"room"`),
+and ends after `follow_up_seconds`, on a goodbye phrase, or when someone else
+calls Sintra by name (the window then belongs to them). Only phrases that
+began inside the window count: the start is the arrival of the final
+transcript minus the speech the engine reports and the end-of-turn silence.
+Discord gives each person their own stream and the bot never hears itself,
+so echo is not the risk; people talking to each other is. The guard is a
+heuristic: a phrase made only of filler («ага», «угу», «ну», «блин», «хм»,
+"uh", "hmm", "oh") is dropped, and while a reply is still being thought out
+or spoken, speech without the name counts only if it interrupted. «да» and
+«нет» are not filler, because a reply may end with a question.
+
+**Chat mode** lasts until «хватит болтать», a goodbye phrase,
+`chat_idle_minutes` (3) without an exchange (announced: «Что-то тихо…»), or
+everyone leaving the channel. Filler is ignored in chat mode too.
+
+**Interruptions.** Talking over a spoken reply (RMS above 1500 for
+`barge_in_ms`) stops it when `barge_in_scope = "anyone"` (the default) or
+when the speaker is the person answered (`"answered"`); the engine's own
+speech detection also stops it for the person answered. Stopping cancels the
+agent turn through its `CancellationToken`, so the model stops writing, and
+the clauses that started playing are stored in the history as the reply,
+ending in `[interrupted]`, so the model knows where it was cut off. While the
+reply is still being thought out, only its asker interrupts it (they are most
+likely finishing the sentence after a pause); their next phrase is then
+joined to the cut-off request («какая погода» … «в Москве завтра»).
+Music ducking follows the speech, so it comes back up as soon as Sintra
+stops.
+
+«стоп» is a music command when Sintra is silent, so «Синтра, стоп» while it
+speaks only silences it; say it again to stop the music. Interrupting with
+«стоп» inside the window works without the name.
+
+**Shared memory.** All voice turns of one voice channel share one history
+(`discord:<voice channel id>`); each request reaches the model as
+`[Name] text` with the speaker's Discord display name. Spoken turns add a
+second system message: short spoken replies (one to three sentences unless
+asked), no Markdown, lists, links or emoji, numbers as spoken, an optional
+short follow-up question, the speaker's language.
+
+`sintra voice-test --reply TEXT` speaks an agent reply the way a room does,
+clause by clause. On the x86 host below, «Синтра, расскажи интересный факт»
+with a four-sentence reply split into 3 clauses: final transcript 340 ms
+after the last speech, first audio 52 ms after the first clause was sent,
+all clauses synthesized after about 0.5 s. The engine already answers a
+whole reply sentence by sentence (first audio 43-54 ms in one piece), so the
+gain of streaming is the LLM's: the first sentence is spoken as soon as the
+model has written it instead of after the whole reply. Time to first audio
+is then end of speech + 0.35 s + the provider's time to the first sentence.
+
 ## Discord voice pipeline
 
 Code: `sintra-channels/src/infrastructure/discord/voice/`.
@@ -241,8 +309,9 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
    example over the 16 streams of one connection) gets no more audio; a new
    stream is asked for 30 s later. A speaker silent for 5 minutes has their
    stream closed to free an engine slot; their next packet opens a new one.
-4. `Final` transcripts go through `VoiceRouter` with the speaker's armed
-   state (wake word or bare name within 8 s). A fast command runs on the
+4. `Final` transcripts go through `VoiceRouter::react` with the speaker's
+   armed state (wake word or bare name within 8 s) and the room's
+   `Conversation`. A fast command runs on the
    room if `acl.toml` gives a plain allow for its capability with the room
    size as audience. A command from a chat, a slash command or a tool runs
    only in the voice channel the caller sits in, checked against that
@@ -252,9 +321,13 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
    through the adapter's `send` and is spoken. The reply handle
    (`voice:<guild>:<channel>:<user>`) names the channel, so a reply that
    arrives after the bot moved is dropped rather than read to another room.
-5. Replies are cut into clauses (sentence ends, at least 24 characters, no
-   Markdown), each sent as `Synthesize`; finished clauses play in order as
-   16 kHz mono raw tracks. Music is ducked to 25 % while speech plays. A
+5. An agent reply streams back through the adapter's `reply_stream`: each
+   sentence (a sentence end followed by a space, at least 24 characters, no
+   Markdown) is sent as `Synthesize` as soon as the model has written it, so
+   the first clause plays while the rest is still being generated. Text the
+   model writes before a tool call is spoken too. Finished clauses play in
+   order as 16 kHz mono raw tracks. Music is ducked to 25 % while speech
+   plays. A
    clause the engine has not finished within 20 s plus 60 ms per character
    (counted across the reply) is skipped and cancelled; so are all pending
    clauses when the engine reconnects (each connection is announced to rooms
@@ -263,9 +336,7 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
    is offline the reply goes to the person who asked by direct message,
    never to the voice channel's chat, which people outside the checked
    audience can read.
-6. Barge-in: the person being answered talking for 160 ms (RMS above 1500),
-   or the engine reporting `Activity { speaking: true }` on their stream,
-   stops the speech and cancels queued clauses.
+6. Barge-in and the rest of the conversation: [Conversation](#conversation).
 
 Music plays from the songbird queue: radio streams through `HttpRequest`,
 everything else through a lazy yt-dlp input piped into ffmpeg as raw PCM.

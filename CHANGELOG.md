@@ -7,6 +7,32 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Voice conversation: after a reply its speaker (or anyone, with
+  `voice.follow_up_scope = "room"`) goes on without the name for
+  `voice.follow_up_seconds` (8 s), renewed on every exchange and ended by
+  «пока», «спасибо, всё», "that's all" or someone else calling Sintra by name;
+  filler such as «ага», «ну», «блин» is ignored in the window.
+- Chat mode: «Синтра, давай поболтаем» / "let's chat" lets every listed
+  speaker talk without the name until «хватит болтать», `voice.chat_idle_minutes`
+  of quiet (3) or everyone leaving; it is announced on and off.
+- Interruptions: talking over a reply for `voice.barge_in_ms` (300 ms) stops
+  the speech and cancels the agent turn; anyone listed may interrupt
+  (`voice.barge_in_scope = "answered"` limits it to the person answered). What
+  was heard stays in the history marked `[interrupted]`, and the interrupting
+  phrase is the next request without the name. «стоп», «хватит», «замолчи»
+  while Sintra speaks silence it without a new turn.
+- Voice replies are streamed: each sentence is synthesized as soon as the
+  model has written it. A voice-only system prompt asks for short spoken
+  replies without Markdown, links or emoji, and voice requests carry the
+  speaker's name for rooms with several people. A bare name is answered with
+  «Да?» / "Yes?".
+- `Channel::reply_stream` and `ReplyStream` for channels that deliver a reply
+  while it is written; `Agent::run_spoken`; `record_interrupted`.
+- `sintra voice-test --reply TEXT` speaks an agent reply clause by clause and
+  reports the first audio against synthesizing it in one piece.
+- Config: `voice.follow_up_seconds`, `voice.follow_up_scope`,
+  `voice.chat_idle_minutes`, `voice.barge_in_scope`, `voice.barge_in_ms`,
+  editable in the dashboard.
 - LLM: provider kind `chatgpt` and the "ChatGPT (Codex) account" preset: a
   ChatGPT Plus or Pro plan through the Codex backend's Responses API, with
   streaming, tool calls and the usual fallback and cooldowns.

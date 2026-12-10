@@ -84,6 +84,12 @@ Built, not yet tried on a live Discord server:
   only on the voice channel you sit in, and a reply it cannot speak comes to
   you by direct message, never to the channel's chat. DAVE encryption comes
   from songbird.
+- **Conversation:** after a reply you go on without the name for a few
+  seconds; «Синтра, давай поболтаем» turns on chat mode for the room until
+  «хватит болтать». Talking over a reply stops it and cancels the answer
+  (what was heard stays in the history), «стоп» only silences it, and replies
+  are spoken sentence by sentence as the model writes them
+  ([docs/voice.md](docs/voice.md#conversation)).
 - **Music:** internet radio from radio-browser.info (a search for «джаз» and
   a station switch were tried live), YouTube, SoundCloud and links through
   yt-dlp; Spotify links play the same track from SoundCloud or YouTube.

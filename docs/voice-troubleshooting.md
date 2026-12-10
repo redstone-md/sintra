@@ -19,7 +19,7 @@ is kept at `error` unless `SINTRA_LOG` names it.
 | `listening to a voice speaker` / `ignoring a voice speaker acl.toml does not list` | INFO | The first decoded packet of a person in this room; only listed accounts (`discord:<user id>`) are streamed. |
 | `voice from an SSRC Discord never mapped to a user` | WARN | Decoded audio without the op 5 announcement; it cannot be attributed and is not recognized. |
 | `Discord announced a speaker but none of their audio was decrypted` | WARN | A speaker was announced and 10 s later nothing of theirs decrypted: the DAVE session or their decryptor is not ready (seen after a user joins mid-session). The room renews its voice connection (`voice connection renewed`), at most every 2 minutes and not again until some audio decoded after the last renewal. Announcements in the first 5 s of a connection are not watched, because Discord replays them for everyone present. |
-| `voice transcript decision=… chars=…` | INFO | A final transcript and what it led to (`Ignore`, `Listen`, `Fast`, `Agent`); the text itself only at DEBUG. |
+| `voice transcript decision=… chars=…` | INFO | A final transcript and what it led to (`Ignore`, `Listen`, `Fast`, `Agent`; conversation cues such as «стоп» over a reply or «давай поболтаем» count as `Fast`); the text itself only at DEBUG. |
 | `voice room summary` | INFO | Every 30 s when something happened: decoded packets, undecoded and unmapped packets, speakers admitted and ignored, frames sent and dropped, transcripts and decisions, the engine link (`connected`, `connecting`, `unreachable`, `loopback`) and seconds since the last transcript. |
 
 Reading the summary: no summary at all while people talk means songbird

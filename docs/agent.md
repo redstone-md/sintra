@@ -74,6 +74,17 @@ once and returns `TurnError::Cancelled`. Every change to the history happens
 between awaits, so a cancelled turn adds none of its messages. The channel
 host and the dashboard keep one token per conversation for `/stop`.
 
+`Agent::run_spoken` runs a voice turn the same way with a second system
+message for speech (short, no Markdown, links or emoji, the speaker's
+language) and an observer that receives the text as it is written. The
+channel host asks the voice channel for a `ReplyStream`
+(`Channel::reply_stream`), passes it every text delta and finishes it with
+the reply, and gives the channel the turn's token: a listener talking over the
+reply cancels the turn. The part they heard is then stored with
+`record_interrupted` as the assistant message, ending in `[interrupted]`.
+Voice requests reach the model as `[Name] text`
+([voice.md](voice.md#conversation)).
+
 Before a turn, when the estimated history (`estimate_messages`: about four
 characters per token for ASCII, two and a half for other scripts, plus four
 per message) passes `agent.summary_after_tokens`, the chain summarizes the
