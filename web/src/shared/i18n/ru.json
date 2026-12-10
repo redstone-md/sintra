@@ -10,7 +10,8 @@
     "signOut": "Выйти",
     "language": "English",
     "settings": "Настройки",
-    "chat": "Чат"
+    "chat": "Чат",
+    "schedule": "Расписание"
   },
   "auth": {
     "title": "Вход в Sintra",
@@ -116,7 +117,8 @@
       "voice": "Голос",
       "music": "Музыка",
       "channels": "Каналы",
-      "general": "Общие"
+      "general": "Общие",
+      "schedule": "Расписание"
     },
     "unsaved": "Есть несохранённые изменения",
     "saved": "Сохранено в sintra.toml",

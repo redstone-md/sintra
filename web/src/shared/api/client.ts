@@ -9,6 +9,7 @@ import {
   type DevicePoll,
   type DeviceStart,
 } from "@/shared/api/chatgpt-schema"
+import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
 import {
   configSchema,
   parseResultSchema,
@@ -125,6 +126,16 @@ export class GatewayClient {
       method: "POST",
       body: JSON.stringify({ phrase }),
     })
+  }
+
+  /** Scheduled timers, alarms, reminders and agent tasks of everyone. */
+  schedule(): Promise<Schedule> {
+    return this.request("/api/v1/schedule", scheduleSchema)
+  }
+
+  /** Cancels one scheduled job and returns it as it is now. */
+  cancelJob(id: number): Promise<Job> {
+    return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
   }
 
   private async request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {

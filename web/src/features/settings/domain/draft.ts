@@ -14,6 +14,8 @@ export const KINDS = ["openai-compatible", "anthropic", "chatgpt"] as const
 export const CHATGPT_BASE_URL = "https://chatgpt.com/backend-api/codex"
 export const MAX_VOLUME = 150
 export const MAX_RESTORE_AGE_MINUTES = 7 * 24 * 60
+export const MAX_GRACE_SECONDS = 86_400
+export const MAX_JOBS_PER_PERSON = 1000
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
 
 let nextUid = 1
@@ -60,6 +62,7 @@ export function toDraft(view: ConfigView): Draft {
     agent: { ...view.agent },
     voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
     music: { sources: [...view.music.sources] },
+    scheduler: { ...view.scheduler },
     channels: {
       telegram: { enabled: view.channels.telegram.enabled },
       discord: { enabled: view.channels.discord.enabled },

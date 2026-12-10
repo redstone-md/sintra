@@ -10,13 +10,14 @@ import { SaveBar } from "@/features/settings/save-bar"
 import { ChannelsSection } from "@/features/settings/sections/channels-section"
 import { GeneralSection } from "@/features/settings/sections/general-section"
 import { MusicSection } from "@/features/settings/sections/music-section"
+import { SchedulerSection } from "@/features/settings/sections/scheduler-section"
 import { VoiceSection } from "@/features/settings/sections/voice-section"
 import { useSettings } from "@/features/settings/use-settings"
 import type { ConfigView } from "@/shared/api/schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
 
-const TABS = ["providers", "voice", "music", "channels", "general"] as const
+const TABS = ["providers", "voice", "music", "channels", "schedule", "general"] as const
 
 export function SettingsPage() {
   const client = useClient()
@@ -50,7 +51,7 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 lg:px-6">
       <Tabs defaultValue="providers" className="gap-4">
-        {/* Five labels do not fit a phone; the row scrolls instead of spilling out. */}
+        {/* Six labels do not fit a phone; the row scrolls instead of spilling out. */}
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="w-max min-w-full sm:min-w-0">
             {TABS.map((tab) => (
@@ -83,6 +84,9 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
             onChange={(channels) => update({ channels })}
             onKeyChange={settings.setKeySource}
           />
+        </TabsContent>
+        <TabsContent value="schedule">
+          <SchedulerSection scheduler={draft.scheduler} onChange={(scheduler) => update({ scheduler })} />
         </TabsContent>
         <TabsContent value="general">
           <GeneralSection

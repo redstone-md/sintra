@@ -56,6 +56,12 @@ export const configSchema = z.object({
     restore_max_age_minutes: z.number(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
+  scheduler: z.object({
+    enabled: z.boolean(),
+    grace_seconds: z.number(),
+    max_jobs_per_person: z.number(),
+    timezone: z.string().optional(),
+  }),
   channels: z.object({
     telegram: channelConfigSchema,
     discord: channelConfigSchema,

@@ -6,17 +6,26 @@ import enConnections from "@/shared/i18n/connections.en.json"
 import en from "@/shared/i18n/en.json"
 import ruConnections from "@/shared/i18n/connections.ru.json"
 import ru from "@/shared/i18n/ru.json"
+import enSchedule from "@/shared/i18n/schedule.en.json"
+import ruSchedule from "@/shared/i18n/schedule.ru.json"
 
 const STORAGE_KEY = "sintra.lang"
 
 type Strings = typeof en
 type Connections = typeof enConnections
 type Chatgpt = typeof enChatgpt
+type Schedule = typeof enSchedule
 
-// Keys, bot tokens, channels and the ChatGPT sign-in live in their own files per
-// language to keep each file short.
-function withConnections(base: Strings, connections: Connections, chatgpt: Chatgpt) {
-  return { ...base, ...connections, ...chatgpt, settings: { ...base.settings, ...connections.settings } }
+// Keys, bot tokens, channels, the ChatGPT sign-in and the schedule live in their
+// own files per language to keep each file short.
+function withConnections(base: Strings, connections: Connections, chatgpt: Chatgpt, schedule: Schedule) {
+  return {
+    ...base,
+    ...connections,
+    ...chatgpt,
+    ...schedule,
+    settings: { ...base.settings, ...connections.settings, ...schedule.settings },
+  }
 }
 
 function initialLanguage(): "ru" | "en" {
@@ -27,8 +36,8 @@ function initialLanguage(): "ru" | "en" {
 
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: withConnections(en, enConnections, enChatgpt) },
-    ru: { translation: withConnections(ru, ruConnections, ruChatgpt) },
+    en: { translation: withConnections(en, enConnections, enChatgpt, enSchedule) },
+    ru: { translation: withConnections(ru, ruConnections, ruChatgpt, ruSchedule) },
   },
   lng: initialLanguage(),
   fallbackLng: "en",
