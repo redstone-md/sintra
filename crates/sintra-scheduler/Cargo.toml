@@ -1,6 +1,6 @@
 [package]
 name = "sintra-scheduler"
-description = "Timers, alarms, reminders and scheduled agent tasks"
+description = "Timers, alarms, reminders, scheduled agent tasks and watches"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,9 +12,11 @@ sintra-identity.workspace = true
 sintra-shared.workspace = true
 async-trait.workspace = true
 croner.workspace = true
+futures-util.workspace = true
 jiff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tracing.workspace = true

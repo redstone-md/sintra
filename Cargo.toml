@@ -112,6 +112,8 @@ url = "2.5.9"
 dom_smoothie = "0.20.0"
 dom_query = "0.30.0"
 fend-core = "1.5.9"
+# Watches: the regex a watch may extract its value with.
+regex = "1.13.2"
 # Scheduler: cron expressions evaluated in IANA zones through jiff.
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 

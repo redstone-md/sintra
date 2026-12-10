@@ -10,6 +10,7 @@ use crate::domain::scheduler::SchedulerConfig;
 use crate::domain::speech::SpeechConfig;
 use crate::domain::tools::ToolsConfig;
 use crate::domain::voice::{MusicConfig, VoiceConfig};
+use crate::domain::watch::WatchConfig;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -73,6 +74,9 @@ pub struct Config {
     /// Timers, alarms and reminders.
     #[serde(default)]
     pub scheduler: SchedulerConfig,
+    /// Watches the agent sets on web pages.
+    #[serde(default)]
+    pub watch: WatchConfig,
     /// MCP servers.
     #[serde(default)]
     pub mcp: McpConfig,
@@ -106,10 +110,11 @@ impl Config {
 
     /// Copies the settings the dashboard does not edit from `current`, so a
     /// save from the dashboard keeps them: the speech loopback, `[speech]`,
-    /// yt-dlp, the default music request, the Discord voice switches and
-    /// `[mcp]`, which has its own endpoints.
+    /// yt-dlp, the default music request, the Discord voice switches,
+    /// `[watch]` and `[mcp]`, which has its own endpoints.
     pub fn keep_file_only(&mut self, current: &Config) {
         self.mcp = current.mcp.clone();
+        self.watch = current.watch.clone();
         self.voice.speech_loopback = current.voice.speech_loopback;
         self.speech = current.speech.clone();
         self.music.ytdlp = current.music.ytdlp.clone();
@@ -139,6 +144,7 @@ impl Config {
         self.tools.validate().map_err(ConfigError::Invalid)?;
         self.memory.validate().map_err(ConfigError::Invalid)?;
         self.scheduler.validate().map_err(ConfigError::Invalid)?;
+        self.watch.validate().map_err(ConfigError::Invalid)?;
         self.mcp.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         self.voice

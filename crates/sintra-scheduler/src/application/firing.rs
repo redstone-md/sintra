@@ -7,7 +7,6 @@ use crate::domain::job::{Job, JobKind, JobState};
 use crate::domain::ports::{JobFilter, TaskPort, TaskRun};
 use crate::domain::text::{self, pick};
 use jiff::Timestamp;
-use sintra_shared::Origin;
 use std::sync::Arc;
 
 impl Scheduler {
@@ -82,27 +81,13 @@ impl SchedulerRunner {
         job
     }
 
-    /// The turn for a task: as its recipient, with roles read again from
+    /// The turn for a task: as its owner, with roles read again from
     /// `acl.toml` when they are listed there.
     fn task_run(&self, job: &Job, prompt: String) -> TaskRun {
-        let directory = &self.scheduler.directory;
-        let mut principal = job.owner.principal(job.locale);
-        if let Some(person) = directory.person(&job.owner.id) {
-            principal.roles = person.roles.clone();
-        }
-        let origin = match (&job.spot.channel, &job.spot.conversation, &job.spot.sender) {
-            (Some(channel), Some(conversation), Some(sender)) => Some(Origin {
-                channel: channel.clone(),
-                conversation: conversation.clone(),
-                sender: sender.clone(),
-                voice: job.spot.voice.clone(),
-            }),
-            _ => None,
-        };
         TaskRun {
-            principal,
+            principal: job.owner.current(&self.scheduler.directory, job.locale),
             audience: job.audience,
-            origin,
+            origin: job.spot.origin(),
             prompt,
         }
     }
