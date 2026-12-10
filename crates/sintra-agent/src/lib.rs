@@ -20,3 +20,4 @@ pub use domain::events::{AgentEvent, AgentObserver};
 pub use domain::history::{HistoryError, HistoryStore, trim_history};
 pub use domain::reply::{AgentReply, Step, StepStatus};
 pub use infrastructure::sqlite_history::SqliteHistory;
+pub use infrastructure::sqlite_state::SqliteState;

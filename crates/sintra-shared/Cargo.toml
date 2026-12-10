@@ -1,6 +1,6 @@
 [package]
 name = "sintra-shared"
-description = "Shared domain kernel of Sintra: errors, identifiers and locales."
+description = "Shared domain kernel of Sintra: errors, identifiers, locales and the runtime state port."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+async-trait.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 
