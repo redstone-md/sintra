@@ -1,5 +1,6 @@
 //! Gateway domain: the access token, response DTOs and errors.
 
+pub mod browser;
 pub mod catalog;
 pub mod chat;
 pub mod chatgpt;

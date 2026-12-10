@@ -8,8 +8,8 @@ mod memory;
 mod voices;
 
 use crate::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
-    GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
+    BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
+    Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
     StatusService, TokenAuth, VoiceService, WatchService,
 };
@@ -141,6 +141,7 @@ impl Fixture {
             memory: MemoryAdminService::new(memory, directory),
             mcp: McpService::new(store, mcp, secrets),
             skills: SkillService::new(skills, installer, active),
+            browser: BrowserAdminService::new(None),
         };
         Self {
             dir,

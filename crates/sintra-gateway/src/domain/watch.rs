@@ -25,6 +25,8 @@ pub struct WatchDto {
     pub extract: &'static str,
     /// The pointer, selector or pattern.
     pub path: Option<String>,
+    /// The browser tab it reads instead of fetching, such as `t1`.
+    pub tab: Option<String>,
     /// Names of the extra request headers.
     pub headers: Vec<String>,
     /// What the agent does on a change.
@@ -70,6 +72,7 @@ impl From<&Watch> for WatchDto {
             url: watch.source.shown_url().to_owned(),
             extract,
             path,
+            tab: watch.source.tab.clone(),
             headers: watch.source.headers.keys().cloned().collect(),
             instruction: watch.instruction.clone(),
             owner: watch.owner.id.to_string(),

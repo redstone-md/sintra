@@ -20,6 +20,7 @@ sintra-skills.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
 sintra-scheduler.workspace = true
+sintra-browser.workspace = true
 jiff.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true

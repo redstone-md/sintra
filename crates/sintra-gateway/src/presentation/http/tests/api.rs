@@ -185,3 +185,16 @@ async fn the_schedule_lists_jobs_and_refuses_unknown_ones() {
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn the_browser_page_reports_a_disabled_browser() {
+    let fixture = Fixture::new();
+    let (status, body) = fixture.call(Method::GET, "/api/v1/browser", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["enabled"], json!(false));
+    let open = json!({ "url": "https://example.org" });
+    let (status, _) = fixture
+        .call(Method::POST, "/api/v1/browser/tabs", Some(open))
+        .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+}

@@ -4,6 +4,7 @@
 use crate::extensions::Extensions;
 use crate::model_limits::ConfiguredLimits;
 use sintra_agent::{Agent, AgentOptions, ContextOptions, SqliteHistory};
+use sintra_browser::{BrowserService, BrowserSettings};
 use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::ExpressivePrompt;
@@ -13,8 +14,8 @@ use sintra_memory::{MemoryPrompt, MemoryService, SharedContext};
 use sintra_scheduler::{Scheduler, Watcher};
 use sintra_shared::StateStore;
 use sintra_tools::{
-    Everyday, ToolRegistry, register_builtin, register_everyday, register_memory,
-    register_schedule, register_voice, register_watch,
+    Everyday, PublicAddressGuard, ToolRegistry, register_browser, register_builtin,
+    register_everyday, register_memory, register_schedule, register_voice, register_watch,
 };
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -42,6 +43,9 @@ pub struct Runtime {
     /// models.dev, for the dashboard's model lists and the agent's context
     /// windows.
     pub catalog: Arc<ModelCatalog>,
+    /// The built-in browser when `[browser] enabled`; it starts Chrome on
+    /// first use.
+    pub browser: Option<Arc<BrowserService>>,
 }
 
 impl Runtime {
@@ -80,6 +84,7 @@ impl Runtime {
             Box::new(ModelsDev::new()?),
             ModelCatalog::DEFAULT_TTL,
         ));
+        let browser = browser(&store);
         Ok(Self {
             store,
             secrets,
@@ -88,6 +93,7 @@ impl Runtime {
             acl,
             extensions,
             catalog,
+            browser,
         })
     }
 
@@ -133,8 +139,11 @@ impl Runtime {
         if let Some(scheduler) = scheduler {
             register_schedule(&mut tools, scheduler);
         }
+        if let Some(browser) = &self.browser {
+            register_browser(&mut tools, browser.clone());
+        }
         if let Some(watcher) = watcher {
-            register_watch(&mut tools, watcher);
+            register_watch(&mut tools, watcher, self.browser.clone());
         }
         if remembers {
             register_memory(&mut tools, memory.clone());
@@ -191,6 +200,19 @@ impl Runtime {
             .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
         Ok(Arc::new(history))
     }
+}
+
+/// The browser service of `[browser]`, with its profile beside the
+/// configuration by default and the public-address guard of `web.fetch`.
+fn browser(store: &ConfigStore) -> Option<Arc<BrowserService>> {
+    let config = store.get().browser.clone();
+    if !config.enabled {
+        return None;
+    }
+    let dir = store.path().parent().unwrap_or(Path::new("."));
+    let settings = BrowserSettings::new(config, dir);
+    tracing::info!(profile = %settings.profile_dir.display(), "built-in browser configured");
+    Some(BrowserService::new(settings, Arc::new(PublicAddressGuard)))
 }
 
 /// The ChatGPT sign-in kept in `chatgpt-auth.json` beside the configuration.

@@ -5,8 +5,8 @@ use crate::legacy_owner::LegacyOwner;
 use crate::runtime::Runtime;
 use anyhow::Context;
 use sintra_gateway::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
-    GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
+    BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
+    Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
     StatusService, TokenAuth, VoiceService, WatchService,
 };
@@ -82,6 +82,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let board = Arc::new(ChannelStatusBoard::new());
     let scheduler = crate::scheduler::scheduler(&runtime, &history, registry.clone());
     let watcher = crate::watch::watcher(&runtime, &history)?;
+    let browser = runtime.browser.clone();
     let commands = Arc::new(
         CommandService::new(
             runtime.agent_with(
@@ -142,10 +143,12 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             runtime.extensions.installer()?,
             active_skills,
         ),
+        browser: BrowserAdminService::new(browser.clone()),
     };
     let runners = Runners {
         jobs: runner,
         watches: watch_runner,
+        browser,
     };
     tokio.block_on(serve(options, services, supervisor, runners))
 }
@@ -187,10 +190,12 @@ fn voice_control(
     None
 }
 
-/// The background loops that run beside the gateway.
+/// The background loops that run beside the gateway, and the browser to
+/// quit when it stops.
 struct Runners {
     jobs: SchedulerRunner,
     watches: WatchRunner,
+    browser: Option<Arc<sintra_browser::BrowserService>>,
 }
 
 async fn serve(
@@ -228,6 +233,9 @@ async fn serve(
     let _ = stop.send(());
     jobs.await.context("scheduler")?;
     watches.await.context("watches")?;
+    if let Some(browser) = runners.browser {
+        browser.shutdown().await;
+    }
     channels.await.context("channel supervisor")?;
     served?;
     Ok(())
