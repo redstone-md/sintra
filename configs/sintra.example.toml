@@ -71,6 +71,13 @@ end_of_turn_ms = 500
 # tts = { ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }
 # stt_threads = 1  # default from the profile: 1 on a Pi
 # tts_threads = 2
+# Bias recognition toward [voice] names (0-20, 0 off); above 6 it starts to
+# replace ordinary words with the name.
+name_boost = 5
+# `sintra serve` starts sintra-speech and restarts it if it exits. Set false
+# when it runs as its own service or on another machine ([speech] tcp).
+spawn = true
+# binary = "/opt/sintra/sintra-speech"  # default: next to sintra, else PATH
 
 [music]
 # Spotify is off by default: add "spotify" to enable it (see docs/music.md).

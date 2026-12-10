@@ -69,13 +69,13 @@ Read at start; restart after changing it.
 
 ## `[speech]`
 
-Read by `sintra-speech` (and later by `sintra` to find it). See
-[speech.md](speech.md).
+Read by `sintra-speech` and by `sintra`, which starts the engine and connects
+to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry-pi).
 
 | Key | Default | Description |
 |---|---|---|
 | `socket` | `sintra-speech.sock` | Unix socket; relative paths are beside the config. Mode 0600 |
-| `tcp` | unset | Extra TCP address such as `0.0.0.0:7410`, for a core on another machine. Unencrypted: LAN only |
+| `tcp` | unset | Extra TCP address such as `0.0.0.0:7410`, for a core on another machine. Unencrypted: LAN only. When set, `sintra` connects there and starts nothing |
 | `models_dir` | `$XDG_DATA_HOME/sintra/models`, else `~/.local/share/sintra/models` | Model directory; relative paths are beside the config |
 | `locales` | `["ru", "en"]` | Languages loaded at start; each adds one recognizer and one voice |
 | `default_locale` | `ru` | Language of a stream whose speaker's language is unknown; must be in `locales` |
@@ -84,6 +84,9 @@ Read by `sintra-speech` (and later by `sintra` to find it). See
 | `stt_threads` | from `profile` | ONNX threads per recognition stream (1-16) |
 | `tts_threads` | from `profile` | ONNX threads for synthesis (1-16) |
 | `end_of_turn_ms` | `500` | Silence that ends a turn (100-3000) |
+| `name_boost` | `5` | How strongly recognition favors `[voice] names` (0-20, `0` off). Above about 6 ordinary words start to turn into the name |
+| `spawn` | `true` | `sintra serve` and `sintra voice-test` start `sintra-speech` on `socket` and restart it with backoff (1 s up to 60 s). Ignored with `tcp`; nothing is started while another engine answers on the socket |
+| `binary` | next to `sintra`, else `sintra-speech` on PATH | Engine executable for `spawn`; relative paths are beside the config |
 
 ## `[music]`
 

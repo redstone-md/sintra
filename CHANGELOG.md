@@ -95,6 +95,8 @@ follow [Semantic Versioning](https://semver.org/).
 - Release archives contain `sintra-speech`, `libsherpa-onnx-c-api.so` and
   `libonnxruntime.so`.
 - `docs/speech.md` and ADR 0008.
+- `[speech]` keys `name_boost` (default 5), `spawn` (default true) and
+  `binary`; a dashboard save keeps the whole `[speech]` section.
 
 ### Changed
 - `sherpa-onnx` is pinned to `=1.13.8` with shared libraries instead of 2.0.3:

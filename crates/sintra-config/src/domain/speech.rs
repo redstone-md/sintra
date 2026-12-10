@@ -62,6 +62,19 @@ pub struct SpeechConfig {
     /// Silence that ends a turn, in milliseconds (100-3000).
     #[serde(default = "default_end_of_turn")]
     pub end_of_turn_ms: u32,
+    /// How strongly recognition favors the assistant's name (`[voice]
+    /// names`), 0-20; 0 turns the boost off. Small models mishear a rare
+    /// name, and addressing depends on it; above about 6 the bias starts
+    /// to replace ordinary words with the name's first syllable.
+    #[serde(default = "default_name_boost")]
+    pub name_boost: u8,
+    /// Whether `sintra serve` starts and restarts `sintra-speech` itself.
+    /// Off when the engine runs as its own service or on another machine.
+    #[serde(default = "default_spawn")]
+    pub spawn: bool,
+    /// The `sintra-speech` executable [default: next to `sintra`, else on PATH].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binary: Option<PathBuf>,
 }
 
 fn default_socket() -> PathBuf {
@@ -80,6 +93,14 @@ fn default_end_of_turn() -> u32 {
     500
 }
 
+fn default_name_boost() -> u8 {
+    5
+}
+
+fn default_spawn() -> bool {
+    true
+}
+
 impl Default for SpeechConfig {
     fn default() -> Self {
         Self {
@@ -93,6 +114,9 @@ impl Default for SpeechConfig {
             stt_threads: None,
             tts_threads: None,
             end_of_turn_ms: default_end_of_turn(),
+            name_boost: default_name_boost(),
+            spawn: default_spawn(),
+            binary: None,
         }
     }
 }
@@ -126,6 +150,9 @@ impl SpeechConfig {
         }
         if !(100..=3000).contains(&self.end_of_turn_ms) {
             return Err("speech.end_of_turn_ms must be 100-3000".into());
+        }
+        if self.name_boost > 20 {
+            return Err("speech.name_boost must be 0-20".into());
         }
         Ok(())
     }
