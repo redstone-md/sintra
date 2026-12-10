@@ -2,13 +2,25 @@
 //!
 //! A transcript from any voice channel first passes [`Addressing`] (was Sintra
 //! spoken to?), then the [`FastPath`] (a music or volume command answered in
-//! milliseconds without the LLM). Everything else goes to the agent.
+//! milliseconds without the LLM). Everything else goes to the agent; the
+//! [`VoiceRouter`] applies the listening modes on top.
+//!
+//! Audio reaches the speech engine through the [`SpeechPort`]: Discord's
+//! 48 kHz stereo is turned into 16 kHz mono 20 ms frames by a
+//! [`SpeakerPipeline`]. [`LoopbackSpeech`] stands in for the engine; the
+//! [`SocketSpeech`] client talks to `sintra-speech`.
 
 pub mod application;
 pub mod domain;
+pub mod infrastructure;
 
+pub use application::audio::{Framer, SpeakerPipeline};
 pub use application::fast_path::FastPath;
 pub use application::interpreter::{Interpretation, PhraseInterpreter};
+pub use application::router::{VoiceDecision, VoiceRouter};
 pub use domain::addressing::{Addressed, Addressing};
 pub use domain::intent::{FastIntent, VolumeChange};
+pub use domain::listen::ListenModes;
+pub use domain::speech::{SpeechPort, next_id};
 pub use domain::typed::JUNCTION;
+pub use infrastructure::speech::{LoopbackSpeech, SocketSpeech};

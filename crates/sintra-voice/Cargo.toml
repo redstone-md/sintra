@@ -10,7 +10,16 @@ repository.workspace = true
 [dependencies]
 sintra-shared.workspace = true
 sintra-media.workspace = true
+sintra-speech-protocol.workspace = true
+async-trait.workspace = true
+rubato.workspace = true
 serde.workspace = true
+tokio = { workspace = true, features = ["sync", "net", "io-util", "rt", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+tempfile.workspace = true
 
 [lints]
 workspace = true

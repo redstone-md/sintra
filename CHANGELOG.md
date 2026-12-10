@@ -7,6 +7,13 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Speech port (voice): `SpeechPort` with `LoopbackSpeech` (logs, answers
+  synthesis with a tone) and `SocketSpeech` (Unix socket client of
+  `sintra-speech` with reconnect and stream replay); length-prefixed JSON
+  framing in `sintra_speech_protocol::wire`.
+- `SpeakerPipeline`: 48 kHz stereo to 16 kHz mono 20 ms frames with `rubato`;
+  `Framer`; `VoiceRouter` applying listening modes, addressing and the fast
+  path to final transcripts.
 - Feature-parity plan against picoclaw in `docs/parity/`: a matrix of its
   features with Sintra's status and decision, and phases P1–P9.
 - Token streaming (llm): `Provider::stream` over server-sent events for

@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 sintra-shared.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

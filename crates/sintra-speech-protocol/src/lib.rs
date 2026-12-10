@@ -4,6 +4,9 @@
 //! espeak-ng phonemizer, so a native crash cannot take the agent down, and it can run
 //! on another machine in the LAN. Audio is 16 kHz mono signed 16-bit PCM in 20 ms
 //! frames. Streams are independent: one per Discord speaker or per device.
+//! [`wire`] frames the messages on the socket.
+
+pub mod wire;
 
 use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
@@ -13,6 +16,9 @@ pub const PROTOCOL_VERSION: u16 = 1;
 
 /// Sample rate of all PCM in this protocol.
 pub const SAMPLE_RATE: u32 = 16_000;
+
+/// Samples in one 20 ms frame at [`SAMPLE_RATE`].
+pub const FRAME_SAMPLES: usize = 320;
 
 /// Identifies one audio input stream, such as one Discord speaker.
 pub type StreamId = u64;

@@ -29,6 +29,34 @@ Russian Piper voices exist only in medium quality (63 MB each). Their Pi 4 RTF i
 expected to match `en_US-lessac-medium`, which has the same size; M0 measures it.
 The English default voice is chosen in M0 after checking its dataset licence.
 
+## Speech port
+
+Voice rooms talk to the speech engine through `SpeechPort` (`sintra-voice`):
+they send `CoreToSpeech` messages and subscribe to `SpeechToCore` events from
+`sintra-speech-protocol`. Every stream and synthesis id comes from
+`sintra_voice::next_id`, so rooms sharing one engine never collide.
+
+| Implementation | Use |
+|---|---|
+| `LoopbackSpeech` | No engine: logs streams and frame counts, answers each synthesis with a 200 ms tone |
+| `SocketSpeech` | Client of `sintra-speech` on a Unix socket; reconnects with backoff (0.5 s to 10 s) and reopens live streams after a reconnect |
+
+Each Discord speaker gets a `SpeakerPipeline`: 48 kHz interleaved stereo is
+averaged to mono, resampled to 16 kHz with `rubato` (`FftFixedInOut`, 960 in,
+320 out) and cut into 20 ms frames of 320 samples by a `Framer`.
+
+`VoiceRouter` turns a final transcript into a decision: ignore it, arm the
+speaker after a bare name («Синтра…»), run a fast command, or start an agent
+turn. Unaddressed speech is ignored unless the `open` mode is on.
+
+### Wire format
+
+Each message on the socket is a 4-byte little-endian body length followed by
+the JSON body (`sintra_speech_protocol::wire`). Bodies above 4 MiB are
+refused before they are read. The core opens with `Hello { version }`; the
+engine answers `Ready { version }`, and a version mismatch closes the
+connection. Audio frames sent while the socket lags are dropped, not queued.
+
 ## Wake word
 
 No ready model for "Синтра" exists. Options, in order of preference:
