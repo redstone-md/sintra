@@ -74,7 +74,10 @@ impl Handler {
     /// command as text; the host's reply edits the deferred response.
     async fn command(&self, interaction: &CommandInteraction) {
         let user = &interaction.user;
-        if user.bot || !self.sink.knows(&self.channel, &user.id.get().to_string()) {
+        let sender = user.id.get().to_string();
+        // Strangers get no answer, as with messages; Discord then tells them
+        // the application did not respond.
+        if user.bot || !self.sink.knows(&self.channel, &sender) {
             return;
         }
         if self.voice_interaction(interaction).await {
@@ -83,12 +86,6 @@ impl Handler {
         let Some(text) = commands::text(&interaction.data.name, &interaction.data.options) else {
             return;
         };
-        let sender = user.id.get().to_string();
-        // Strangers get no answer, as with messages; Discord then tells them
-        // the application did not respond.
-        if user.bot || !self.sink.knows(&self.channel, &sender) {
-            return;
-        }
         // Discord drops an interaction not acknowledged within three seconds.
         if let Err(error) = interaction.defer(&self.http).await {
             tracing::warn!(channel = %self.channel, error = %domain_error(&error), "cannot defer a command");
@@ -179,11 +176,11 @@ impl EventHandler for Handler {
         }
     }
 
-    async fn voice_state_update(&self, ctx: Context, _old: Option<VoiceState>, new: VoiceState) {
+    async fn voice_state_update(&self, ctx: Context, old: Option<VoiceState>, new: VoiceState) {
         if let Some(hub) = &self.voice
             && !self.stopped(&ctx)
         {
-            hub.on_voice_state(&new).await;
+            hub.on_voice_state(old.as_ref(), &new).await;
         }
     }
 

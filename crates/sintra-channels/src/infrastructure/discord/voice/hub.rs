@@ -1,13 +1,11 @@
 //! The voice side of the Discord adapter: rooms per guild, kept across
-//! adapter restarts, and the [`VoiceControl`] the tools and commands use.
+//! adapter restarts. Commands run through its `VoiceControl` (`control.rs`).
 
 use super::live::Live;
 use super::room::Room;
 use super::settings::VoiceSettings;
-use async_trait::async_trait;
 use serenity::all::{ChannelId, GuildId, UserId, VoiceState};
-use sintra_shared::{DomainError, Locale, Origin};
-use sintra_voice::{VoiceCommand, VoiceControl, VoiceReport};
+use sintra_shared::{DomainError, Locale};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock, Weak};
 use std::time::{Duration, Instant};
@@ -42,10 +40,6 @@ struct Inner {
     rooms: Mutex<HashMap<GuildId, Arc<Room>>>,
 }
 
-fn say(locale: Locale, en: &str, ru: &str) -> DomainError {
-    DomainError::invalid(if locale == Locale::Ru { ru } else { en })
-}
-
 impl VoiceHub {
     /// A hub with no Discord connection yet.
     pub fn new(settings: VoiceSettings) -> Self {
@@ -78,7 +72,7 @@ impl VoiceHub {
         *self.inner.live.write().unwrap_or_else(|p| p.into_inner()) = None;
     }
 
-    fn live(&self) -> Result<Live, DomainError> {
+    pub(super) fn live(&self) -> Result<Live, DomainError> {
         self.inner
             .live
             .read()
@@ -87,8 +81,18 @@ impl VoiceHub {
             .ok_or_else(|| DomainError::unavailable("Discord is not connected"))
     }
 
-    async fn room(&self, guild: GuildId) -> Option<Arc<Room>> {
+    pub(super) async fn room(&self, guild: GuildId) -> Option<Arc<Room>> {
         self.inner.rooms.lock().await.get(&guild).cloned()
+    }
+
+    /// The room when the bot is in exactly one voice channel.
+    pub(super) async fn only_room(&self) -> Option<Arc<Room>> {
+        let rooms = self.inner.rooms.lock().await;
+        if rooms.len() == 1 {
+            rooms.values().next().cloned()
+        } else {
+            None
+        }
     }
 
     /// Joins `channel`, moving from another channel of the guild if needed.
@@ -134,8 +138,27 @@ impl VoiceHub {
         Ok(())
     }
 
-    /// Follows the configured people between voice channels.
-    pub(crate) async fn on_voice_state(&self, state: &VoiceState) {
+    /// Follows the configured people between voice channels, and forgets a
+    /// room the bot was removed from (kicked or the channel deleted).
+    pub(crate) async fn on_voice_state(&self, old: Option<&VoiceState>, state: &VoiceState) {
+        if let Ok(live) = self.live()
+            && state.user_id == live.cache.current_user().id
+        {
+            if let (Some(guild), None) = (state.guild_id, state.channel_id) {
+                // Only the room this update is about: after a move the old
+                // channel's departure arrives once the new room exists.
+                let left = old.and_then(|o| o.channel_id);
+                if self
+                    .room(guild)
+                    .await
+                    .is_some_and(|r| Some(r.channel) == left)
+                {
+                    tracing::info!(guild = %guild, "removed from the voice channel");
+                    self.leave(guild).await;
+                }
+            }
+            return;
+        }
         let (Some(guild), Some(channel)) = (state.guild_id, state.channel_id) else {
             return;
         };
@@ -189,84 +212,6 @@ impl VoiceHub {
             })
             .unwrap_or(1)
             .max(1)
-    }
-
-    /// The room of the guild where `user` is in voice, else the only room.
-    async fn room_for(&self, live: &Live, user: UserId) -> Option<Arc<Room>> {
-        if let Some((guild, _)) = live.locate(user, None)
-            && let Some(room) = self.room(guild).await
-        {
-            return Some(room);
-        }
-        let rooms = self.inner.rooms.lock().await;
-        (rooms.len() == 1)
-            .then(|| rooms.values().next().cloned())
-            .flatten()
-    }
-}
-
-#[async_trait]
-impl VoiceControl for VoiceHub {
-    async fn execute(
-        &self,
-        origin: &Origin,
-        command: VoiceCommand,
-    ) -> Result<VoiceReport, DomainError> {
-        let live = self.live()?;
-        if origin.channel != live.channel {
-            return Err(DomainError::invalid(
-                "voice commands work only from Discord",
-            ));
-        }
-        let user = origin
-            .sender
-            .parse::<std::num::NonZeroU64>()
-            .map(UserId::from)
-            .map_err(|_| DomainError::invalid("not a Discord user id"))?;
-        let locale = live.locale(user);
-        let not_in_voice = || {
-            say(
-                locale,
-                "Join a voice channel first.",
-                "Сначала зайдите в голосовой канал.",
-            )
-        };
-        let not_joined = || {
-            say(
-                locale,
-                "I'm not in a voice channel.",
-                "Я не в голосовом канале.",
-            )
-        };
-        match command {
-            VoiceCommand::Join => {
-                let (guild, channel) = live.locate(user, None).ok_or_else(not_in_voice)?;
-                self.join(guild, channel).await?;
-                Ok(VoiceReport::Joined)
-            }
-            VoiceCommand::Leave => {
-                let room = self.room_for(&live, user).await.ok_or_else(not_joined)?;
-                self.leave(room.guild).await;
-                Ok(VoiceReport::Left)
-            }
-            VoiceCommand::Play(query) => {
-                let room = match self.room_for(&live, user).await {
-                    Some(room) => room,
-                    None => {
-                        let (guild, channel) = live.locate(user, None).ok_or_else(not_in_voice)?;
-                        self.join(guild, channel).await?
-                    }
-                };
-                room.execute(VoiceCommand::Play(query)).await
-            }
-            other => {
-                self.room_for(&live, user)
-                    .await
-                    .ok_or_else(not_joined)?
-                    .execute(other)
-                    .await
-            }
-        }
     }
 }
 
