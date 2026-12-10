@@ -62,6 +62,8 @@ follow [Semantic Versioning](https://semver.org/).
   synthesis queue. `serve`, `models list|download|verify` (archives from the
   k2-fsa/sherpa-onnx releases with pinned SHA-256 and a per-file manifest),
   `say`, `transcribe` (prints the real-time factor and memory) and `probe`.
+- Release archives contain `sintra-speech`, `libsherpa-onnx-c-api.so` and
+  `libonnxruntime.so`.
 - `docs/speech.md` and ADR 0008.
 
 ### Changed
