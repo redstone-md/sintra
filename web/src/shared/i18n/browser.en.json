@@ -1,0 +1,37 @@
+{
+  "nav": {
+    "browser": "Browser"
+  },
+  "browser": {
+    "title": "Browser",
+    "description": "Sintra's own Chrome: the tabs each conversation has open, and a live view to sign in or pass a human check for her.",
+    "disabled": "The built-in browser is off. Set [browser] enabled = true in sintra.toml and restart Sintra.",
+    "running": "Running",
+    "stopped": "Starts with the first tab",
+    "headless": "Headless",
+    "headed": "With a window",
+    "tabsCount": "{{count}} of {{max}} tabs",
+    "openPlaceholder": "https://example.org",
+    "open": "Open",
+    "openFailed": "Could not open the page",
+    "tabs": "Tabs",
+    "empty": "No tabs open",
+    "emptyHint": "Tabs appear when Sintra opens a page with browser.open, or when you open one above.",
+    "idle": "idle {{seconds}} s",
+    "watch": "Live view",
+    "close": "Close",
+    "closeLabel": "Close tab {{id}}",
+    "closed": "Tab closed",
+    "closeFailed": "Could not close the tab",
+    "live": "Live view",
+    "liveHint": "Click the frame to click in the page; while it has focus, keys and wheel go to the page. Pass the check or sign in, then tell Sintra to carry on.",
+    "pick": "Pick a tab to see it here.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "frameAlt": "Live view of tab {{id}}",
+    "typePlaceholder": "Text to type into the focused field",
+    "send": "Type",
+    "inputFailed": "The page did not take the input",
+    "frameFailed": "No frame from the tab"
+  }
+}

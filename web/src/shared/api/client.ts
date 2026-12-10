@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { HttpClient, noContent } from "@/shared/api/http"
+import { BrowserClient } from "@/shared/api/browser-client"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
@@ -56,6 +57,14 @@ export { ApiError } from "@/shared/api/http"
 
 /** Typed client for the Sintra gateway (`sintra serve`). */
 export class GatewayClient extends HttpClient {
+  /** `/api/v1/browser`, in its own client to keep this one short. */
+  readonly browser: BrowserClient
+
+  constructor(token: string, baseUrl = "") {
+    super(token, baseUrl)
+    this.browser = new BrowserClient(token, baseUrl)
+  }
+
   /** Gateway status; `signal` cancels the request. */
   status(signal?: AbortSignal): Promise<Status> {
     return this.request("/api/v1/status", statusSchema, { signal })
