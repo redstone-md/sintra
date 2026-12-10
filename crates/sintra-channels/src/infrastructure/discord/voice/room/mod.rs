@@ -2,12 +2,14 @@
 
 mod clauses;
 mod events;
+mod health;
 mod inputs;
 mod music;
 mod receive;
 mod speakers;
 mod tts;
 mod turns;
+mod watch;
 
 use super::live::Live;
 use super::settings::VoiceSettings;
@@ -21,6 +23,7 @@ use speakers::Speakers;
 use std::sync::{Arc, Mutex, Weak};
 use tokio::task::JoinHandle;
 use tts::Tts;
+use watch::Watch;
 
 pub(crate) use speakers::TAIL_MARGIN;
 
@@ -34,6 +37,7 @@ pub(crate) struct Room {
     mix: Mutex<Mix>,
     tts: Mutex<Tts>,
     speakers: Mutex<Speakers>,
+    watch: Mutex<Watch>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// A handle to itself for songbird event handlers.
     me: Weak<Room>,
@@ -41,16 +45,18 @@ pub(crate) struct Room {
 
 impl Room {
     /// Joins `channel` and starts listening.
+    ///
+    /// The receive handlers are registered before joining: Discord announces
+    /// each speaker's SSRC (voice gateway op 5) only once, right after the
+    /// connection comes up for people already talking, and an announcement
+    /// fired before the handlers exist is lost for the life of the room.
     pub async fn open(
         live: Live,
         settings: Arc<VoiceSettings>,
         guild: GuildId,
         channel: ChannelId,
     ) -> Result<Arc<Self>, DomainError> {
-        let call =
-            live.songbird.join(guild, channel).await.map_err(|e| {
-                DomainError::unavailable(format!("cannot join the voice channel: {e}"))
-            })?;
+        let call = live.songbird.get_or_insert(guild);
         let level = settings.volume_ceiling.min(Mix::DEFAULT_LEVEL);
         let room = Arc::new_cyclic(|me| Self {
             guild,
@@ -61,6 +67,7 @@ impl Room {
             mix: Mutex::new(Mix::new(level)),
             tts: Mutex::default(),
             speakers: Mutex::default(),
+            watch: Mutex::default(),
             tasks: Mutex::default(),
             me: me.clone(),
         });
@@ -72,12 +79,23 @@ impl Room {
                 CoreEvent::SpeakingStateUpdate,
                 CoreEvent::VoiceTick,
                 CoreEvent::ClientDisconnect,
+                CoreEvent::DriverConnect,
+                CoreEvent::DriverReconnect,
             ] {
                 call.add_global_event(Event::Core(event), receive::Receiver::new(&room));
             }
         }
+        if let Err(error) = room.live.songbird.join(guild, channel).await {
+            if let Err(gone) = room.live.songbird.remove(guild).await {
+                tracing::debug!(guild = %guild, error = %gone, "no voice connection to drop");
+            }
+            return Err(DomainError::unavailable(format!(
+                "cannot join the voice channel: {error}"
+            )));
+        }
         let events = events::spawn(Arc::downgrade(&room), room.settings.speech.subscribe());
-        room.lock_tasks().push(events);
+        let health = health::spawn(Arc::downgrade(&room));
+        room.lock_tasks().extend([events, health]);
         tracing::info!(guild = %guild, channel = %channel, "joined a voice channel");
         Ok(room)
     }
@@ -129,5 +147,9 @@ impl Room {
 
     fn speakers(&self) -> std::sync::MutexGuard<'_, Speakers> {
         self.speakers.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    fn watch(&self) -> std::sync::MutexGuard<'_, Watch> {
+        self.watch.lock().unwrap_or_else(|p| p.into_inner())
     }
 }
