@@ -12,7 +12,13 @@ const LOG_ENV: &str = "SINTRA_LOG";
 /// Targets kept at a level of their own unless `SINTRA_LOG` names them:
 /// songbird's HLS reader warns hundreds of times a second ("Could not send
 /// event: channel closed") whenever a SoundCloud track ends.
-const QUIET: &[(&str, &str)] = &[("stream_lib", "stream_lib=error")];
+/// songbird's receive task warns, with its whole state attached, for every
+/// RTCP packet it cannot decrypt, which some Discord servers send all the
+/// time without harm to audio.
+const QUIET: &[(&str, &str)] = &[
+    ("stream_lib", "stream_lib=error"),
+    ("udp_rx", "songbird::driver::tasks::udp_rx=error"),
+];
 
 /// `SINTRA_LOG` plus the [`QUIET`] targets it does not mention.
 fn log_filter() -> EnvFilter {

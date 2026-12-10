@@ -10,7 +10,7 @@ mod notice;
 mod policy;
 mod state;
 
-pub use cues::{Cue, is_filler, is_hush};
+pub use cues::{Cue, is_filler, is_hush, is_speech};
 pub use notice::ConversationNotice;
 pub use policy::{BargeInScope, ConversationPolicy, FollowUpScope};
 pub use state::Conversation;

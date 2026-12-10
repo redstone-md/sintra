@@ -30,7 +30,7 @@ pub use domain::addressing::{Addressed, Addressing};
 pub use domain::clauses::{ClauseSplitter, clauses};
 pub use domain::control::{VoiceCommand, VoiceControl};
 pub use domain::conversation::{
-    BargeInScope, Conversation, ConversationNotice, ConversationPolicy, FollowUpScope,
+    BargeInScope, Conversation, ConversationNotice, ConversationPolicy, FollowUpScope, is_speech,
 };
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;

@@ -3,7 +3,8 @@
 
 use super::Room;
 use super::stream::ReplyState;
-use sintra_voice::{Conversation, ConversationNotice, ConversationPolicy};
+use sintra_voice::domain::speech::StreamId;
+use sintra_voice::{Conversation, ConversationNotice, ConversationPolicy, is_speech};
 use std::sync::{Arc, MutexGuard};
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
@@ -11,6 +12,9 @@ use tokio_util::sync::CancellationToken;
 /// How long a request cut off before anything was said is kept, to be
 /// joined to the same person's next phrase ("какая погода… в Москве").
 const CARRY_FOR: Duration = Duration::from_secs(30);
+
+/// How long a loud stretch counts toward a one-word interruption.
+const LOUD_FOR: Duration = Duration::from_secs(3);
 
 /// A request sent for an agent turn.
 struct Asked {
@@ -34,6 +38,8 @@ pub(super) struct Talk {
     turn: Option<ActiveTurn>,
     asked: Option<Asked>,
     carry: Option<Asked>,
+    /// The last person heard loudly over the reply, and when.
+    loud: Option<(u64, Instant)>,
     turns: u64,
 }
 
@@ -44,6 +50,7 @@ impl Talk {
             turn: None,
             asked: None,
             carry: None,
+            loud: None,
             turns: 0,
         }
     }
@@ -70,6 +77,35 @@ impl Room {
         }
     }
 
+    /// Marks `user` as talking loudly over the reply.
+    pub(super) fn loud(&self, user: u64, now: Instant) {
+        self.talk().loud = Some((user, now));
+    }
+
+    /// A partial transcript during the reply: words from someone who may
+    /// interrupt stop it. Noise never gets here as words; one short word
+    /// also needs the person to have been loud just before.
+    pub(super) async fn on_partial(&self, stream: StreamId, text: &str) {
+        if self.answering().is_none() || !is_speech(text) {
+            return;
+        }
+        let Some(user) = self.speakers().by_stream(stream).map(|(user, _)| user) else {
+            return;
+        };
+        if !self.may_interrupt(user) {
+            return;
+        }
+        let words = text.split_whitespace().count();
+        let loud = self
+            .talk()
+            .loud
+            .is_some_and(|(who, at)| who == user && at.elapsed() < LOUD_FOR);
+        if words >= 2 || loud {
+            tracing::debug!(guild = %self.guild, words, loud, "barge-in: words over the reply");
+            self.interrupt(user).await;
+        }
+    }
+
     /// Stops the reply at once: speech, queued clauses and the agent turn.
     /// What `user` says next is the next request, without the name.
     pub(super) async fn interrupt(&self, user: u64) {
@@ -87,6 +123,7 @@ impl Room {
                     });
                 }
             }
+            talk.loud = None;
             talk.conversation.interrupt(user, now);
         }
         tracing::debug!(guild = %self.guild, "barge-in: the reply was interrupted");

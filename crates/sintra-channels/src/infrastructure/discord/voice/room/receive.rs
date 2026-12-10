@@ -138,8 +138,10 @@ impl Room {
             watch.counts.frames += frames;
             watch.counts.dropped += dropped;
         }
+        // Loudness alone only marks a candidate: the reply stops once the
+        // recognizer hears words from them (`on_partial`).
         if let Some(user) = barge.filter(|user| self.may_interrupt(*user)) {
-            self.interrupt(user).await;
+            self.loud(user, now);
         }
     }
 

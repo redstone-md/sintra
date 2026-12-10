@@ -234,7 +234,7 @@ final transcript against it (`application/dialogue.rs`).
 | «Синтра, давай поболтаем» / "Sintra, let's chat" | «Давай! Теперь можно без имени.»: chat mode, every listed speaker is heard without the name |
 | «хватит болтать» / "stop chatting" | «Хорошо, больше не болтаю.»: chat mode off |
 | «пока», «хватит», «спасибо, всё», «это всё», "bye", "that's all" | Ends the follow-up window (and chat mode, announced) without a reply |
-| Anything over a reply, for `barge_in_ms` (300 ms) | Stops speaking at once, cancels the agent turn, and takes what you say as the next request without the name |
+| Words over a reply (not noise; see Interruptions) | Stops speaking at once, cancels the agent turn, and takes what you say as the next request without the name |
 | «стоп», «хватит», «замолчи», «тихо», "stop", "shut up" while it speaks | Stops speaking; nothing new starts and the music keeps playing |
 
 **Follow-up window.** It opens when the reply has been spoken, for the
@@ -254,10 +254,13 @@ or spoken, speech without the name counts only if it interrupted. «да» and
 `chat_idle_minutes` (3) without an exchange (announced: «Что-то тихо…»), or
 everyone leaving the channel. Filler is ignored in chat mode too.
 
-**Interruptions.** Talking over a spoken reply (RMS above 1500 for
-`barge_in_ms`) stops it when `barge_in_scope = "anyone"` (the default) or
-when the speaker is the person answered (`"answered"`); the engine's own
-speech detection also stops it for the person answered. Stopping cancels the
+**Interruptions.** A reply stops only for words, never for a sound alone.
+The recognizer's partial transcript of someone talking over the reply must
+hold two words, or one word of three letters or more after a loud stretch
+(RMS above 1500 for `barge_in_ms`) in the last 3 s. Coughs, keyboards and
+music come out as "а", "и", "э" or nothing, so they do not count. Who may
+interrupt: anyone listed with `barge_in_scope = "anyone"` (the default), or
+only the person answered with `"answered"`. Stopping cancels the
 agent turn through its `CancellationToken`, so the model stops writing, and
 the clauses that started playing are stored in the history as the reply,
 ending in `[interrupted]`, so the model knows where it was cut off. While the

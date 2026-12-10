@@ -6,6 +6,14 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Voice: a reply is interrupted only by recognized words over it, not by
+  noise. Loudness and the engine's voice detection no longer stop it on
+  their own; a partial transcript must hold two words, or one word of three
+  letters after a loud stretch.
+- Logs: songbird's `RTCP decryption failed` warnings, printed with the whole
+  receive state for every RTCP packet, are kept at `error`.
+
 ### Added
 - Voice conversation: after a reply its speaker (or anyone, with
   `voice.follow_up_scope = "room"`) goes on without the name for

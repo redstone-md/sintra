@@ -110,10 +110,40 @@ pub fn is_hush(text: &str) -> bool {
     HUSH.contains(&normalize(text).as_str())
 }
 
+/// Whether a partial transcript holds words, not noise: one non-filler
+/// word of three letters or more, or two of two letters or more. The
+/// recognizer turns coughs, keyboards and music into "а", "и", "э", so a
+/// sound alone never interrupts a reply.
+pub fn is_speech(text: &str) -> bool {
+    let text = normalize(text);
+    let words: Vec<usize> = text
+        .split(' ')
+        .filter(|word| !word.is_empty() && !FILLER.contains(word))
+        .map(|word| word.chars().filter(|c| c.is_alphabetic()).count())
+        .filter(|letters| *letters >= 2)
+        .collect();
+    words.iter().any(|letters| *letters >= 3) || words.len() >= 2
+}
+
 /// Whether the phrase is only filler ("ага", "ну блин", "hmm"), which in a
 /// follow-up window is chatter between people, not a request.
 pub fn is_filler(text: &str) -> bool {
     normalize(text)
         .split(' ')
         .all(|word| word.is_empty() || FILLER.contains(&word))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_speech;
+
+    #[test]
+    fn noise_turned_into_sounds_is_not_speech_but_words_are() {
+        for noise in ["а", "и", "э", "ну", "а и", "хм ага", ""] {
+            assert!(!is_speech(noise), "{noise:?}");
+        }
+        for words in ["подожди", "стоп", "не то", "wait", "no no"] {
+            assert!(is_speech(words), "{words:?}");
+        }
+    }
 }

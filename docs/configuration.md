@@ -76,7 +76,7 @@ Read at start; restart after changing it.
 | `follow_up_scope` | `"speaker"` | Who may follow up without the name: `speaker` (the person answered) or `room` (anyone listed). Read at start |
 | `chat_idle_minutes` | `3` | Quiet minutes after which chat mode ends, 1 to 60. Read at start |
 | `barge_in_scope` | `"anyone"` | Whose voice over a reply stops it: `anyone` listed or only the person `answered`. Read at start |
-| `barge_in_ms` | `300` | How long someone must talk over a reply to stop it, 100 to 2000. Read at start |
+| `barge_in_ms` | `300` | How long someone must be loud over a reply before one recognized word stops it (two words always do), 100 to 2000. Read at start |
 
 ## `[speech]`
 

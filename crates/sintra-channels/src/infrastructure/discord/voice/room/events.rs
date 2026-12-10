@@ -66,18 +66,7 @@ impl Room {
                 info,
             } => self.on_final(stream, text, locale, info).await,
             SpeechToCore::Wake { stream, .. } => self.arm(stream),
-            SpeechToCore::Activity {
-                stream,
-                speaking: true,
-            } => {
-                // The engine's VAD fires on any speech, so only the person
-                // answered stops audible speech this way.
-                let speaker = self.speakers().by_stream(stream).map(|(user, _)| user);
-                if let Some(user) = speaker.filter(|u| Some(*u) == self.speaking_to()) {
-                    tracing::debug!(guild = %self.guild, "barge-in reported by the engine");
-                    self.interrupt(user).await;
-                }
-            }
+            SpeechToCore::Partial { stream, text } => self.on_partial(stream, &text).await,
             // A failed clause is finished with what it has, so the clauses
             // after it still play instead of waiting forever.
             SpeechToCore::Error {
@@ -110,7 +99,6 @@ impl Room {
             }
             SpeechToCore::Error { .. }
             | SpeechToCore::Activity { .. }
-            | SpeechToCore::Partial { .. }
             | SpeechToCore::Health { .. } => {}
             // A (re)connection: requests sent before it are lost.
             SpeechToCore::Ready { .. } => self.abandon_synthesis(false).await,
