@@ -25,6 +25,7 @@ url.workspace = true
 dom_smoothie.workspace = true
 dom_query.workspace = true
 fend-core.workspace = true
+regex.workspace = true
 uuid.workspace = true
 tokio = { workspace = true, features = ["net", "time", "sync"] }
 tracing.workspace = true

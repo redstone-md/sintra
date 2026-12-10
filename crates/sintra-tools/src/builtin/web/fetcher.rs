@@ -1,11 +1,13 @@
-//! Downloads one page for `web.fetch` behind the address guard: no proxy, a
-//! guarded resolver, redirects followed by hand and checked at every hop, a
-//! byte cap, a time limit and a content-type allowlist.
+//! Sends one request for `web.fetch`, `http.request` and watches behind the
+//! address guard: no proxy, a guarded resolver, redirects followed by hand
+//! and checked at every hop, a byte cap, a time limit and a content-type
+//! allowlist.
 
 use super::guard::{Refusal, check_url};
 use super::resolver::GuardedResolver;
 use crate::builtin::common::http::read_capped;
-use reqwest::header::{ACCEPT, CONTENT_TYPE, LOCATION};
+use reqwest::Method;
+use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderName, HeaderValue, LOCATION};
 use sintra_shared::DomainError;
 use std::time::Duration;
 use url::Url;
@@ -22,11 +24,40 @@ pub(crate) enum Kind {
     Text,
 }
 
+/// A request through the guarded client. Only GET follows redirects: a
+/// redirected POST would have to be replayed or turned into a GET, and
+/// either surprises the caller.
+#[derive(Debug, Clone)]
+pub(crate) struct Request {
+    /// GET, POST, PUT, PATCH or DELETE.
+    pub method: Method,
+    /// The first address.
+    pub url: Url,
+    /// Extra headers by name. Values may hold tokens: never logged.
+    pub headers: Vec<(String, String)>,
+    /// The body, for methods that send one.
+    pub body: Option<String>,
+}
+
+impl Request {
+    /// A plain GET of `url`.
+    pub(crate) fn get(url: Url) -> Self {
+        Self {
+            method: Method::GET,
+            url,
+            headers: Vec::new(),
+            body: None,
+        }
+    }
+}
+
 /// A downloaded page.
 #[derive(Debug)]
 pub(crate) struct Page {
     /// The address after redirects.
     pub url: Url,
+    /// The HTTP status.
+    pub status: u16,
     /// Its kind.
     pub kind: Kind,
     /// The body, decoded as UTF-8.
@@ -35,7 +66,7 @@ pub(crate) struct Page {
     pub cut: bool,
 }
 
-/// The client of `web.fetch`.
+/// The client of `web.fetch`, `http.request` and watches.
 pub(crate) struct Fetcher {
     client: reqwest::Client,
 }
@@ -59,33 +90,60 @@ impl Fetcher {
         Ok(Self { client })
     }
 
-    /// Fetches `url` within `timeout`, reading at most `max_bytes`.
+    /// GETs `url` within `timeout`, reading at most `max_bytes`; a status
+    /// other than success is an error.
     pub(crate) async fn fetch(
         &self,
         url: Url,
         max_bytes: usize,
         timeout: Duration,
     ) -> Result<Page, DomainError> {
-        tokio::time::timeout(timeout, self.follow(url, max_bytes))
+        self.fetch_request(Request::get(url), max_bytes, timeout)
+            .await
+    }
+
+    /// Sends `request` like [`Self::fetch`]: only a success is a page.
+    pub(crate) async fn fetch_request(
+        &self,
+        request: Request,
+        max_bytes: usize,
+        timeout: Duration,
+    ) -> Result<Page, DomainError> {
+        let page = self.send(request, max_bytes, timeout).await?;
+        if (200..300).contains(&page.status) {
+            Ok(page)
+        } else {
+            Err(DomainError::unavailable(format!(
+                "the page answered with HTTP status {}",
+                page.status
+            )))
+        }
+    }
+
+    /// Sends `request` and returns the answer whatever its status, so an
+    /// API's error body reaches the caller.
+    pub(crate) async fn send(
+        &self,
+        request: Request,
+        max_bytes: usize,
+        timeout: Duration,
+    ) -> Result<Page, DomainError> {
+        tokio::time::timeout(timeout, self.follow(request, max_bytes))
             .await
             .map_err(|_| DomainError::unavailable("the page took too long to load"))?
     }
 
-    async fn follow(&self, mut url: Url, max_bytes: usize) -> Result<Page, DomainError> {
+    async fn follow(&self, request: Request, max_bytes: usize) -> Result<Page, DomainError> {
+        let mut url = request.url.clone();
         check_url(&url).map_err(refused)?;
         for _ in 0..=MAX_REDIRECTS {
             let response = self
-                .client
-                .get(url.clone())
-                .header(
-                    ACCEPT,
-                    "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
-                )
+                .build(&request, &url)?
                 .send()
                 .await
                 .map_err(|e| unreachable_page(&url, &e))?;
             let status = response.status();
-            if status.is_redirection() {
+            if status.is_redirection() && request.method == Method::GET {
                 let location = response
                     .headers()
                     .get(LOCATION)
@@ -93,12 +151,6 @@ impl Fetcher {
                     .ok_or_else(|| DomainError::unavailable("a redirect without a target"))?;
                 url = next_hop(&url, location).map_err(refused)?;
                 continue;
-            }
-            if !status.is_success() {
-                return Err(DomainError::unavailable(format!(
-                    "the page answered with HTTP status {}",
-                    status.as_u16()
-                )));
             }
             let content_type = response
                 .headers()
@@ -116,12 +168,35 @@ impl Fetcher {
                 .map_err(|failure| failure.into_error("the page"))?;
             return Ok(Page {
                 url,
+                status: status.as_u16(),
                 kind,
                 body: String::from_utf8_lossy(&body).into_owned(),
                 cut,
             });
         }
         Err(DomainError::unavailable("too many redirects"))
+    }
+
+    /// The request to `url` with the caller's headers and body.
+    fn build(&self, request: &Request, url: &Url) -> Result<reqwest::RequestBuilder, DomainError> {
+        let mut builder = self
+            .client
+            .request(request.method.clone(), url.clone())
+            .header(
+                ACCEPT,
+                "text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.9,*/*;q=0.5",
+            );
+        for (name, value) in &request.headers {
+            let name = HeaderName::from_bytes(name.as_bytes())
+                .map_err(|_| DomainError::invalid(format!("{name:?} is not a header name")))?;
+            let value = HeaderValue::from_str(value)
+                .map_err(|_| DomainError::invalid(format!("the {name} header value is invalid")))?;
+            builder = builder.header(name, value);
+        }
+        if let Some(body) = &request.body {
+            builder = builder.body(body.clone());
+        }
+        Ok(builder)
     }
 }
 

@@ -11,6 +11,7 @@ mod schedule;
 mod time;
 mod voice;
 mod voice_choice;
+mod watch;
 mod weather;
 mod web;
 
@@ -22,6 +23,7 @@ pub use memory::register_memory;
 pub use schedule::register_schedule;
 pub use time::TimeNow;
 pub use voice::register_voice;
+pub use watch::{PageReader, register_watch};
 
 /// Registers every built-in tool that needs no configuration.
 pub fn register_builtin(registry: &mut ToolRegistry) {
