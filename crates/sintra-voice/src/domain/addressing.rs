@@ -1,5 +1,6 @@
 //! Decides whether an utterance was addressed to Sintra by name and strips the name.
 
+use crate::domain::name_forms::{call_forms, case_forms};
 use crate::domain::normalize::normalize;
 
 /// Spellings recognizers produce for the name in the nominative, in both languages.
@@ -9,8 +10,22 @@ const DEFAULT_NAMES: &[&str] = &["синтра", "сентра", "sintra", "cint
 /// request, so they never address Sintra at the bare end of a phrase.
 const DEFAULT_INFLECTED: &[&str] = &["синтру", "синтре", "синтры", "синтрой"];
 
-/// Calls that may precede the name: "эй, Синтра", "hey Sintra".
-const CALLS: &[&str] = &["эй", "окей", "ок", "слушай", "hey", "ok", "okay"];
+/// Calls that may precede the name: "эй, Синтра", "алё, Вася", "hey Sintra".
+const CALLS: &[&str] = &[
+    "эй",
+    "окей",
+    "ок",
+    "слушай",
+    "слышь",
+    "але",
+    "алло",
+    "алле",
+    "йо",
+    "hey",
+    "ok",
+    "okay",
+    "yo",
+];
 
 /// Punctuation that sets a name off from the rest of a typed phrase.
 const SEPARATORS: &[char] = &[',', ';', ':', '!', '?', '.', '…', '—', '–', '(', ')'];
@@ -49,16 +64,22 @@ impl Default for Addressing {
 
 impl Addressing {
     /// Creates a matcher for the given nominative name spellings, normalized.
+    /// Russian names also answer to their colloquial calls ("Вася" to
+    /// "Васян") and know their case forms ("Васю").
     pub fn new(names: Vec<String>) -> Self {
+        let given: Vec<String> = names.iter().map(|n| normalize(n)).collect();
+        let derived = given.iter().flat_map(|n| call_forms(n));
+        let inflected: Vec<String> = given.iter().flat_map(|n| case_forms(n)).collect();
         Self {
-            names: names.iter().map(|n| normalize(n)).collect(),
-            inflected: Vec::new(),
+            names: unique(given.iter().cloned().chain(derived)),
+            inflected: unique(inflected),
         }
     }
 
     /// Adds inflected forms that address only at the start or set off by punctuation.
     pub fn with_inflected(mut self, forms: Vec<String>) -> Self {
-        self.inflected = forms.iter().map(|n| normalize(n)).collect();
+        let known = std::mem::take(&mut self.inflected);
+        self.inflected = unique(known.into_iter().chain(forms.iter().map(|n| normalize(n))));
         self
     }
 
@@ -142,6 +163,17 @@ impl Addressing {
     }
 }
 
+/// The forms in first-seen order without repeats.
+fn unique(forms: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut seen = Vec::new();
+    for form in forms {
+        if !seen.contains(&form) {
+            seen.push(form);
+        }
+    }
+    seen
+}
+
 /// Shortest name that may match with one letter off; shorter names would
 /// collide with common words.
 const NEAR_MIN_CHARS: usize = 5;
@@ -195,6 +227,20 @@ mod tests {
         // How the English recognizer spells the name.
         assert_eq!(a.resolve("centra play some jazz").text, "play some jazz");
         assert_eq!(a.resolve("'s centra play some jazz").text, "play some jazz");
+    }
+
+    /// "але васян" was ignored with "вася" in the names: the colloquial form
+    /// and the call before it were both unknown.
+    #[test]
+    fn a_custom_name_answers_to_its_colloquial_forms() {
+        let a = Addressing::new(vec!["Вася".into(), "Алиса".into()]);
+        assert_eq!(
+            a.resolve_spoken("але васян включи джаз").text,
+            "включи джаз"
+        );
+        assert!(a.resolve_spoken("але васян").by_name);
+        assert!(a.resolve_spoken("алис стоп").by_name);
+        assert!(!a.resolve_spoken("включи песню про васю").by_name);
     }
 
     #[test]

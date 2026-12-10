@@ -7,6 +7,7 @@ pub mod conversation;
 pub mod expressive;
 pub mod intent;
 pub mod listen;
+pub mod name_forms;
 pub mod normalize;
 pub mod numbers;
 pub mod report;

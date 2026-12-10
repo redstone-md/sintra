@@ -155,7 +155,7 @@ Key values are read from the environment first, then from
 | Key | Default | Description |
 |---|---|---|
 | `listen` | `["wake", "addressed"]` | Active listening modes: `wake`, `addressed`, `open` |
-| `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra, cintra and centra |
+| `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra, cintra and centra. A one-word Russian name also answers to its colloquial calls (Вася: васян, вась, васек, васька; Алиса: алис) and knows its case forms (васю, васей), which name the assistant inside a phrase without calling it. Calls such as «эй», «алё», «слышь», "hey" may precede any name |
 | `volume_ceiling` | `100` | Highest volume a command can set, at most 150 |
 | `speech_loopback` | `false` | Use a stand-in that logs voice and answers with a tone instead of `sintra-speech` at `[speech] socket` or `tcp` ([voice.md](voice.md#speech-port)) |
 | `restore` | `true` | Save each Discord voice room (channel, music queue and position, pause, volume) in `sintra.db` and bring it back after a restart or crash if people are still in the channel; `/leave` forgets it ([voice.md](voice.md#state-across-restarts)). Read at start |

@@ -85,6 +85,11 @@ follow [Semantic Versioning](https://semver.org/).
   soundpad index instead of by English effect name.
 
 ### Fixed
+- Voice: a custom name answered only verbatim, so «алё, васян» was ignored
+  with «вася» in `[voice] names`. Russian names now answer to their
+  colloquial calls (васян, вась, васек, васька; алис for Алиса) and know
+  their case forms, and «алё», «алло», «слышь», «йо» and "yo" count as calls
+  before the name.
 - Model archives whose entries start with `./` (Parakeet 110M) unpack.
 - Voice: an expressive reply (a mood tag that shifts pitch) no longer
   crashes `sintra`. Clips at odd sample rates overflowed songbird's
