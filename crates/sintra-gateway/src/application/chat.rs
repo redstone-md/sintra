@@ -54,7 +54,7 @@ impl ChatService {
             .unwrap_or_else(SessionStore::new_id);
         let key = Self::key(&session);
         let started = Instant::now();
-        let ctx = self.owner(message);
+        let ctx = self.owner(&key, message);
         let skill_turn = Command::skill_turn(message);
         let message = skill_turn.as_deref().unwrap_or(message);
         let reply = match Command::parse(message) {
@@ -101,7 +101,7 @@ impl ChatService {
         Ok(reply)
     }
 
-    fn owner(&self, message: &str) -> ToolContext {
+    fn owner(&self, key: &str, message: &str) -> ToolContext {
         ToolContext {
             principal: self
                 .directory
@@ -109,6 +109,7 @@ impl ChatService {
             assurance: Assurance::Account,
             audience: 1,
             origin: None,
+            conversation: Some(key.to_owned()),
         }
     }
 

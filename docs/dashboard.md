@@ -21,7 +21,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: tools | Everyday tool groups (switch on or off, applied after a restart), the home location, web search providers in order (reorder, switch off), the SearXNG URL, and the search key names with their status (store or remove a key) |
 | Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
-| Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones. See [skills.md](skills.md) |
+| Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
 | Settings: persona | `[agent.persona]` (name, character, default tone) and `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 

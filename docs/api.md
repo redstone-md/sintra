@@ -40,6 +40,8 @@ to 64 KiB.
 | `GET /api/v1/skills` | Installed and builtin skills |
 | `POST /api/v1/skills/install` | Preview or install a skill from GitHub |
 | `DELETE /api/v1/skills/{name}` | Remove an installed skill |
+| `GET /api/v1/skills/active` | Skills switched on, by conversation |
+| `POST /api/v1/skills/active/deactivate` | Switch a skill, or all, off in one conversation |
 
 ## Status
 
@@ -95,7 +97,8 @@ to 64 KiB.
     "max_tool_rounds": 6,
     "history_messages": 40,
     "summary_after_tokens": 6000,
-    "summary_keep_messages": 10
+    "summary_keep_messages": 10,
+    "active_skills_chars": 6000
   },
   "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360, "follow_up_seconds": 8, "follow_up_scope": "speaker", "chat_idle_minutes": 3, "barge_in_scope": "anyone", "barge_in_ms": 300 },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
@@ -577,3 +580,9 @@ answers with `"installed": true`. `409` when the files changed since the
 preview, `422` for an invalid source or `SKILL.md`, `413` when it is too
 large, `502` when GitHub fails. `DELETE /api/v1/skills/{name}` answers `204`,
 or `404` unless it is a skill in the user directory.
+
+`GET /api/v1/skills/active` lists the conversations with skills switched on,
+oldest skill first: `[{ "conversation": "discord:123", "skills": ["rude"] }]`.
+`POST /api/v1/skills/active/deactivate` with `{ "conversation": "discord:123",
+"name": "rude" }` switches that skill off there, or every skill there without
+`name`, and answers with the same list ([skills.md](skills.md#active-skills)).

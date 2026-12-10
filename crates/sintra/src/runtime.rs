@@ -109,12 +109,13 @@ impl Runtime {
         let everyday = Everyday {
             config: self.store.clone(),
             secrets: self.secrets.clone(),
-            state: Some(state),
+            state: Some(state.clone()),
             memory: remembers.then(|| memory.clone()),
         };
         register_everyday(&mut tools, everyday)
             .map_err(|e| anyhow::anyhow!("cannot set up the tools: {}", e.message()))?;
-        self.extensions.register(&mut tools);
+        let skills = self.extensions.active_skills(state);
+        self.extensions.register(&mut tools, &skills);
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
         }
@@ -139,7 +140,9 @@ impl Runtime {
         let agent = Agent::new(Arc::new(tools), options)
             .with_turn_context(Arc::new(MemoryPrompt::new(memory)))
             .with_turn_context(shared);
-        Ok(self.extensions.extend(agent, gate))
+        Ok(self
+            .extensions
+            .extend(agent, gate, skills, config.active_skills_chars))
     }
 
     /// Long-term memory and the shared-context log in `history`'s

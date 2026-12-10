@@ -16,7 +16,7 @@ use crate::{
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
 use serde_json::Value;
-use sintra_agent::{Agent, AgentOptions, SessionStore};
+use sintra_agent::{Agent, AgentOptions, SessionStore, SqliteHistory};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::{ChannelDelivery, CommandService};
@@ -82,6 +82,8 @@ impl Fixture {
             skills.clone(),
             Arc::new(sintra_skills::GitHubFetcher::new(None).unwrap()),
         );
+        let db = SqliteHistory::open(&dir.path().join("sintra.db"), 4, 40).unwrap();
+        let active = Arc::new(sintra_skills::ActiveSkills::new(Arc::new(db.state())));
         let owner = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
         let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
         register_builtin(&mut tools);
@@ -137,7 +139,7 @@ impl Fixture {
             ))),
             memory: MemoryAdminService::new(memory, directory),
             mcp: McpService::new(store, mcp, secrets),
-            skills: SkillService::new(skills, installer),
+            skills: SkillService::new(skills, installer, active),
         };
         Self {
             dir,

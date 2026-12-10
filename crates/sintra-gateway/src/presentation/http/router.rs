@@ -65,6 +65,11 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/mcp/test", post(extensions::test_server))
         .route("/skills", get(extensions::skills))
         .route("/skills/install", post(extensions::install_skill))
+        .route("/skills/active", get(extensions::active_skills))
+        .route(
+            "/skills/active/deactivate",
+            post(extensions::deactivate_skill),
+        )
         .route("/skills/{name}", delete(extensions::remove_skill))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(

@@ -65,6 +65,7 @@ Read at start; restart after changing it.
 | `history_messages` | `40` | Messages kept per conversation, 4 to 500 |
 | `summary_after_tokens` | `6000` | Estimated history tokens above which older messages are summarized into one note; `0` turns summaries off, otherwise 500 to 200000 |
 | `summary_keep_messages` | `10` | Latest messages a summary keeps word for word, 2 to 100 and below `history_messages` |
+| `active_skills_chars` | `6000` | Most characters of switched-on skills' instructions added to each prompt, 500 to 50000; a longer skill is shortened with a note ([skills.md](skills.md#active-skills)) |
 
 ### `[agent.persona]`
 

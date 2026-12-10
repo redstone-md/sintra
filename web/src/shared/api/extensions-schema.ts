@@ -79,6 +79,8 @@ export const skillSchema = z.object({
   lock: z.enum(["unlocked", "verified", "modified"]),
 })
 
+export const activeSkillsSchema = z.array(z.object({ conversation: z.string(), skills: z.array(z.string()) }))
+
 export const installSchema = z.object({
   preview: z.object({
     name: z.string(),
@@ -102,3 +104,4 @@ export type McpView = z.infer<typeof mcpSchema>
 export type Probe = z.infer<typeof probeSchema>
 export type Skill = z.infer<typeof skillSchema>
 export type Install = z.infer<typeof installSchema>
+export type ActiveSkills = z.infer<typeof activeSkillsSchema>

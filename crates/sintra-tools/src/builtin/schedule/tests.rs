@@ -56,6 +56,7 @@ fn ctx() -> ToolContext {
             sender: "1".into(),
             voice: None,
         }),
+        conversation: None,
     }
 }
 

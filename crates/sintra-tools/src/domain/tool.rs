@@ -30,6 +30,11 @@ pub struct ToolContext {
     /// The chat account and conversation behind the call; `None` for the
     /// dashboard and the CLI. Voice tools use it to find the caller's room.
     pub origin: Option<Origin>,
+    /// History key of the conversation the turn belongs to, such as
+    /// `discord:123` or `dashboard:<session>`; `None` when the turn keeps no
+    /// history (scheduled tasks, a one-off CLI message). Skills switched on
+    /// for a conversation are kept under it.
+    pub conversation: Option<String>,
 }
 
 /// A tool result returned to the model.

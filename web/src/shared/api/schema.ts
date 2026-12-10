@@ -66,6 +66,7 @@ export const configSchema = z.object({
     history_messages: z.number(),
     summary_after_tokens: z.number(),
     summary_keep_messages: z.number(),
+    active_skills_chars: z.number(),
     persona: z.object({ name: z.string(), personality: z.string(), tone: z.string() }),
   }),
   voice: z.object({

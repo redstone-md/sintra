@@ -52,6 +52,7 @@ fn ctx(id: &str, locale: Locale) -> ToolContext {
         assurance: Assurance::Account,
         audience: 1,
         origin: None,
+        conversation: None,
     }
 }
 

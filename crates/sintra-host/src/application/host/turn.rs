@@ -51,6 +51,7 @@ impl ChannelHost {
                     .clone()
                     .filter(|_| event.modality == Modality::Voice),
             }),
+            conversation: Some(key.clone()),
         };
         let skill_turn = Command::skill_turn(text).filter(|_| !proactive);
         // A timer phrase is answered at once, unless a skill was asked for.

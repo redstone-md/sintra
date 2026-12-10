@@ -4,7 +4,11 @@ use sintra_agent::Agent;
 use sintra_config::{ConfigStore, SecretStore};
 use sintra_identity::ToolGate;
 use sintra_mcp::McpManager;
-use sintra_skills::{GitHubFetcher, SkillCatalog, SkillInstaller, SkillsPrompt, SkillsRead};
+use sintra_shared::StateStore;
+use sintra_skills::{
+    ActiveSkills, ActiveSkillsPrompt, GitHubFetcher, SkillCatalog, SkillInstaller,
+    SkillsDeactivate, SkillsPrompt, SkillsRead,
+};
 use sintra_tools::ToolRegistry;
 use std::sync::Arc;
 
@@ -35,15 +39,35 @@ impl Extensions {
         })
     }
 
-    /// Adds the MCP tools, `tools.search` and `skills.read` to `registry`.
-    pub fn register(&self, registry: &mut ToolRegistry) {
-        self.mcp.register(registry);
-        registry.register(Arc::new(SkillsRead::new(self.skills.clone())));
+    /// The skills switched on per conversation, kept in `state`.
+    pub fn active_skills(&self, state: Arc<dyn StateStore>) -> Arc<ActiveSkills> {
+        Arc::new(ActiveSkills::new(state))
     }
 
-    /// The agent with the skills catalog in its prompt.
-    pub fn extend(&self, agent: Agent, gate: ToolGate) -> Agent {
-        agent.with_section(Arc::new(SkillsPrompt::new(self.skills.clone(), gate)))
+    /// Adds the MCP tools, `tools.search`, `skills.read` and
+    /// `skills.deactivate` to `registry`.
+    pub fn register(&self, registry: &mut ToolRegistry, active: &Arc<ActiveSkills>) {
+        self.mcp.register(registry);
+        registry.register(Arc::new(SkillsRead::new(
+            self.skills.clone(),
+            Some(active.clone()),
+        )));
+        registry.register(Arc::new(SkillsDeactivate::new(active.clone())));
+    }
+
+    /// The agent with the skills catalog in its prompt and the active
+    /// skills' instructions, at most `max_chars`, in each turn's prompt.
+    pub fn extend(
+        &self,
+        agent: Agent,
+        gate: ToolGate,
+        active: Arc<ActiveSkills>,
+        max_chars: usize,
+    ) -> Agent {
+        let prompt = ActiveSkillsPrompt::new(active, self.skills.clone(), max_chars);
+        agent
+            .with_section(Arc::new(SkillsPrompt::new(self.skills.clone(), gate)))
+            .with_turn_context(Arc::new(prompt))
     }
 
     /// The owner's skill installer, using `GITHUB_TOKEN` when it is set.

@@ -69,6 +69,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let mcp = runtime.extensions.mcp.clone();
     let _keeper = mcp.spawn_keeper();
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
+    let active_skills = runtime.extensions.active_skills(state.clone());
     let store = runtime.store.clone();
     let engine = EngineCli::new(
         crate::cli::speech::binary(&store.get(), store.path()),
@@ -93,7 +94,8 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         )
         .with_scheduler(scheduler.clone())
         .with_memory(memory.service.clone())
-        .with_shared_context(memory.shared.clone()),
+        .with_shared_context(memory.shared.clone())
+        .with_conversation_state(active_skills.clone()),
     );
     let runner = crate::scheduler::runner(scheduler.clone(), commands.clone());
     let host = ChannelHost::new(
@@ -134,6 +136,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         skills: SkillService::new(
             runtime.extensions.skills.clone(),
             runtime.extensions.installer()?,
+            active_skills,
         ),
     };
     let runners = Runners {

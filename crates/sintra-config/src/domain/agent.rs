@@ -18,6 +18,8 @@ pub struct AgentConfig {
     pub summary_after_tokens: usize,
     /// Latest messages a summary leaves word for word.
     pub summary_keep_messages: usize,
+    /// Most characters of active skills' instructions in each prompt.
+    pub active_skills_chars: usize,
     /// `[agent.persona]`: the assistant's name, character and default tone.
     pub persona: PersonaConfig,
 }
@@ -32,6 +34,8 @@ impl AgentConfig {
     /// Allowed `summary_keep_messages`; it must also stay below
     /// `history_messages`.
     pub const SUMMARY_KEEP_MESSAGES: RangeInclusive<usize> = 2..=100;
+    /// Allowed `active_skills_chars`.
+    pub const ACTIVE_SKILLS_CHARS: RangeInclusive<usize> = 500..=50_000;
 
     /// Checks the ranges.
     pub fn validate(&self) -> Result<(), String> {
@@ -64,6 +68,11 @@ impl AgentConfig {
             self.summary_keep_messages,
             &Self::SUMMARY_KEEP_MESSAGES,
         )?;
+        check(
+            "active_skills_chars",
+            self.active_skills_chars,
+            &Self::ACTIVE_SKILLS_CHARS,
+        )?;
         if self.summary_keep_messages >= self.history_messages {
             return Err("agent.summary_keep_messages must be below agent.history_messages".into());
         }
@@ -78,6 +87,7 @@ impl Default for AgentConfig {
             history_messages: 40,
             summary_after_tokens: 6_000,
             summary_keep_messages: 10,
+            active_skills_chars: 6_000,
             persona: PersonaConfig::default(),
         }
     }

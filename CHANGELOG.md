@@ -21,8 +21,17 @@ follow [Semantic Versioning](https://semver.org/).
   `max_active`, `default_ttl_minutes`, `max_ttl_minutes`, `max_failures`).
 - `GET /api/v1/watches`, `DELETE /api/v1/watches/{id}` and a Watches section
   on the dashboard's Schedule page.
+- Active skills ([docs/skills.md](docs/skills.md#active-skills)): a skill the
+  agent loads with `skills.read` stays on in that conversation, survives
+  restarts in `sintra.db` and is added to every turn's system prompt, up to
+  `agent.active_skills_chars`, until `skills.deactivate`, `/clear` or the
+  dashboard's Skills page switches it off.
+- `GET /api/v1/skills/active` and `POST /api/v1/skills/active/deactivate`.
 
 ### Fixed
+- A persona or mode switched on with a skill was forgotten after a few
+  replies: its instructions lived only in a tool result, which history
+  trimming and summaries dropped.
 - Tool calls that a provider returns as text (DeepSeek V3.2 DSML, DeepSeek V3
   and Kimi special tokens, Hermes/Qwen `<tool_call>`) are run as tool calls
   instead of being shown or spoken; streamed text is held back while it may

@@ -17,6 +17,7 @@ pub mod infrastructure;
 pub use application::agent::{Agent, AgentOptions};
 pub use application::sessions::SessionStore;
 pub use domain::MAX_MESSAGE_CHARS;
+pub use domain::conversation_state::ConversationState;
 pub use domain::error::TurnError;
 pub use domain::events::{AgentEvent, AgentObserver};
 pub use domain::history::{HistoryError, HistoryStore, record_interrupted, trim_history};

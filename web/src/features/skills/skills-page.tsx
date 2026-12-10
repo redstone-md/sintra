@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { useClient } from "@/features/auth/session-context"
+import { ActiveSkillsCard } from "@/features/skills/active-card"
 import { InstallCard } from "@/features/skills/install-card"
 import type { Skill } from "@/shared/api/extensions-schema"
 import { useResource } from "@/shared/lib/use-resource"
@@ -31,7 +32,10 @@ export function SkillsPage() {
           {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
           {resource.state === "ready" && <SkillList skills={resource.data} onChanged={reload} />}
         </div>
-        <InstallCard onInstalled={reload} />
+        <div className="flex flex-col gap-4">
+          <ActiveSkillsCard />
+          <InstallCard onInstalled={reload} />
+        </div>
       </div>
     </Page>
   )
