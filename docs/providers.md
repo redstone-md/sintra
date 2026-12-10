@@ -1,7 +1,8 @@
 # LLM and speech providers
 
 Any OpenAI-compatible `/v1/chat/completions` endpoint can be a provider, plus
-the Anthropic Messages API. Providers form a chain in `sintra.toml`; the chain
+the Anthropic Messages API and a ChatGPT account (see
+[chatgpt.md](chatgpt.md)). Providers form a chain in `sintra.toml`; the chain
 moves to the next one after HTTP 429, a 5xx or a network error (after two
 short retries), and keeps a failing provider aside for a cooldown that grows
 with each failure in a row. See [agent.md](agent.md#llm).
@@ -27,6 +28,7 @@ model ids with `GET <base_url>/models`.
 | OpenRouter | `https://openrouter.ai/api/v1` | `:free` models, 20 RPM, 50 requests a day (1,000 after a $10 top-up) | Tool support varies per model |
 | Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/<id>/ai/v1` | 10,000 Neurons a day | Last resort |
 | Local (Ollama, llama.cpp, vLLM) | your host | — | On a machine in the LAN, not on the Pi |
+| ChatGPT (Codex) account | `https://chatgpt.com/backend-api/codex` | Included in a ChatGPT Plus or Pro plan, within its usage limits | Sign-in instead of a key: [chatgpt.md](chatgpt.md) |
 
 Not usable for free: Cerebras (30-day trial credit), Mistral (free keys get HTTP
 402), GitHub Models (retired 30 July 2026).

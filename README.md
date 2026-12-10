@@ -54,6 +54,10 @@ Works now:
   llama.cpp; on a rate limit Sintra moves to the next one and rests the failing
   one with a growing cooldown. Long conversations are folded into a summary
   instead of being cut off.
+- **ChatGPT account as a provider:** sign in with a ChatGPT Plus or Pro plan
+  (`sintra auth login chatgpt`, a device code for a headless Pi, or from the
+  dashboard) and use its Codex models without an API key
+  ([docs/chatgpt.md](docs/chatgpt.md)).
 - **Access control first:** people and their Telegram and Discord accounts are
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden
@@ -65,7 +69,7 @@ Works now:
   appear in the Telegram and Discord command menus
   ([docs/channels.md](docs/channels.md#commands)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
-  the LLM chain from 24 ready-made provider presets, models with their
+  the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
   and Discord bots with their live state, plus a phrase playground.
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
@@ -229,6 +233,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Local speech (`sintra-speech`)](docs/speech.md)
 - [Music](docs/music.md)
 - [Providers](docs/providers.md)
+- [ChatGPT account](docs/chatgpt.md)
 - [Web dashboard](docs/dashboard.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)

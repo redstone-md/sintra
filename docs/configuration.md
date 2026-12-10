@@ -42,10 +42,14 @@ Tried in order; see [providers.md](providers.md).
 |---|---|---|
 | `name` | yes | Name for logs, unique |
 | `preset` | no | Catalogue preset it was created from, such as `groq`; lets the dashboard list models |
-| `kind` | yes | `openai-compatible` or `anthropic` |
+| `kind` | yes | `openai-compatible`, `anthropic` or `chatgpt` |
 | `base_url` | yes | API base URL |
 | `model` | yes | Model id at that provider |
-| `api_key_env` | no | Name of the key; omit for keyless local servers |
+| `api_key_env` | no | Name of the key; omit for keyless local servers and `chatgpt` |
+
+A `chatgpt` provider uses the account signed in with `sintra auth login
+chatgpt`; its `base_url` must be `https://chatgpt.com/backend-api/codex`, so
+the account's tokens cannot be sent elsewhere. See [chatgpt.md](chatgpt.md).
 
 ## `[agent]`
 
