@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
 import { useClient } from "@/features/auth/session-context"
 import { JobTable } from "@/features/schedule/job-table"
+import { WatchSection } from "@/features/schedule/watch-section"
 import { useResource } from "@/shared/lib/use-resource"
 import { EmptyState } from "@/shared/ui/empty-state"
 import { LoadError } from "@/shared/ui/load-error"
@@ -13,19 +14,25 @@ import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 import { RefreshButton } from "@/shared/ui/refresh-button"
 
-/** Every scheduled job, with a cancel button on active ones. */
+/** Every scheduled job and watch, with a cancel button on active ones. */
 export function SchedulePage() {
   const { t } = useTranslation()
   const client = useClient()
   const load = useCallback(() => client.schedule(), [client])
   const [resource, reload] = useResource(load)
+  const loadWatches = useCallback(() => client.watches(), [client])
+  const [watches, reloadWatches] = useResource(loadWatches)
+  const reloadAll = () => {
+    reload()
+    reloadWatches()
+  }
 
   return (
     <Page>
       <PageHeader
         title={t("schedule.title")}
         description={t("schedule.description")}
-        actions={<RefreshButton onClick={reload} busy={resource.state === "loading"} />}
+        actions={<RefreshButton onClick={reloadAll} busy={resource.state === "loading"} />}
       />
       {resource.state === "loading" && <PageSkeleton blocks={["h-80"]} />}
       {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
@@ -51,6 +58,7 @@ export function SchedulePage() {
               </CardContent>
             </Card>
           )}
+          <WatchSection resource={watches} reload={reloadWatches} />
         </>
       )}
     </Page>

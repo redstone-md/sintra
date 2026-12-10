@@ -5,6 +5,7 @@ mod extensions;
 mod legacy_owner;
 mod runtime;
 mod scheduler;
+mod watch;
 
 use clap::Parser;
 use tracing_subscriber::EnvFilter;

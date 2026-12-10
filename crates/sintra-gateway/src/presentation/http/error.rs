@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sintra_catalog::CatalogError;
 use sintra_llm::AuthError;
-use sintra_scheduler::ScheduleError;
+use sintra_scheduler::{ScheduleError, WatchError};
 use sintra_shared::ErrorKind;
 use sintra_skills::SkillError;
 
@@ -58,6 +58,12 @@ impl From<GatewayError> for ApiError {
                 ScheduleError::NotFound => StatusCode::NOT_FOUND,
                 ScheduleError::Disabled => StatusCode::SERVICE_UNAVAILABLE,
                 ScheduleError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
+                _ => StatusCode::BAD_REQUEST,
+            },
+            GatewayError::Watch(ref watch) => match watch {
+                WatchError::NotFound => StatusCode::NOT_FOUND,
+                WatchError::Disabled => StatusCode::SERVICE_UNAVAILABLE,
+                WatchError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
                 _ => StatusCode::BAD_REQUEST,
             },
             GatewayError::NotFound(_) => StatusCode::NOT_FOUND,

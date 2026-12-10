@@ -6,6 +6,7 @@ mod queue;
 mod supervisor;
 mod timers;
 mod voice;
+mod watch;
 
 use async_trait::async_trait;
 use sintra_channels::{

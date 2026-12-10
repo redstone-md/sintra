@@ -14,4 +14,5 @@ pub mod secret;
 pub mod speech;
 pub mod tools;
 pub mod voice;
+pub mod watch;
 pub mod web_tools;

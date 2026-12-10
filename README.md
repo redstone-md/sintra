@@ -133,6 +133,10 @@ Built, not yet tried on a live Discord server:
   in the same Telegram or Discord chat, a direct message, or says it in the
   voice room after a chime. Jobs survive restarts
   ([docs/scheduler.md](docs/scheduler.md)).
+- **Watches:** "watch the chess board and tell me when I move" makes Sintra
+  poll the page or its API and speak up on its own when it changes, in the
+  same chat or voice room; with `http.request` it can make its own move
+  ([docs/watch.md](docs/watch.md)).
 
 Planned:
 
@@ -265,7 +269,7 @@ crates/
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
-├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks
+├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-memory/           # long-term facts and profiles per person
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
@@ -290,6 +294,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)
+- [Watches](docs/watch.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

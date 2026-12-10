@@ -73,6 +73,22 @@ impl From<Option<&Origin>> for Spot {
     }
 }
 
+impl Spot {
+    /// The chat the request came from, for turns that act there; `None`
+    /// for the dashboard and the CLI.
+    pub fn origin(&self) -> Option<Origin> {
+        match (&self.channel, &self.conversation, &self.sender) {
+            (Some(channel), Some(conversation), Some(sender)) => Some(Origin {
+                channel: channel.clone(),
+                conversation: conversation.clone(),
+                sender: sender.clone(),
+                voice: self.voice.clone(),
+            }),
+            _ => None,
+        }
+    }
+}
+
 /// One way to reach a person, tried in order until one works.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Route {

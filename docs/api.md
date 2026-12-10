@@ -25,6 +25,8 @@ to 64 KiB.
 | `GET /api/v1/speech/voices/{name}/preview` | A WAV of the voice saying a sample sentence |
 | `GET /api/v1/schedule` | Timers, alarms, reminders and agent tasks of everyone |
 | `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
+| `GET /api/v1/watches` | Watches the agent set, of everyone |
+| `DELETE /api/v1/watches/{id}` | Stop one watch |
 | `GET /api/v1/memory/people` | People from `acl.toml` and anyone with stored memory |
 | `GET /api/v1/memory/people/{id}` | One person's profile and facts |
 | `PUT /api/v1/memory/people/{id}/profile` | Replace a person's profile |
@@ -323,6 +325,50 @@ token acting as the owner ([scheduler.md](scheduler.md)):
 `DELETE /api/v1/schedule/{id}` cancels an active job and returns it as in the
 list. Errors: 404 for an unknown id or a job that is no longer active, 500
 when `sintra.db` cannot be written.
+
+## Watches
+
+`GET /api/v1/watches` returns every watch of every person ([watch.md](watch.md)):
+
+```json
+{
+  "enabled": true,
+  "watches": [
+    {
+      "id": 3,
+      "label": "chess board",
+      "url": "https://chess.yuki-lab.com/api/rooms/FW5UVP95UJ/state",
+      "extract": "json",
+      "path": "/match/moves",
+      "headers": ["authorization"],
+      "instruction": "we play chess, I am black; make my move and say it",
+      "owner": "alex",
+      "channel": "discord",
+      "voice": true,
+      "state": "active",
+      "every_seconds": 10,
+      "created_at": "2026-12-10T19:11:11Z",
+      "expires_at": "2026-12-10T21:11:11Z",
+      "last_check": "2026-12-10T19:14:01Z",
+      "last_change": "2026-12-10T19:13:51Z",
+      "changes": 4,
+      "failures": 0,
+      "last_error": null
+    }
+  ]
+}
+```
+
+- `enabled`: `[watch] enabled`; when `false` nothing is checked.
+- `url` has no query and `headers` only names: tokens never leave the host.
+- `extract`: `text`, `json`, `css` or `regex`, with its `path`.
+- `channel` and `voice`: where its turns run; `channel` is `null` for a watch
+  made from the dashboard or the CLI.
+- `state`: `active`, `expired`, `failed` or `cancelled`. Ended watches are
+  listed for 7 days. Times are RFC 3339 in UTC.
+
+`DELETE /api/v1/watches/{id}` stops an active watch and returns it as in the
+list; 404 for an unknown id or a watch that is no longer active.
 
 ## Memory
 

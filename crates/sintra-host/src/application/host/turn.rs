@@ -1,12 +1,12 @@
 //! One job of a conversation: a command or an agent turn, and its reply.
 
-use super::ChannelHost;
+use super::{ChannelHost, Job};
 use crate::application::commands::CommandOutput;
 use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
 use sintra_channels::{InboundEvent, Modality, OutboundMessage};
-use sintra_identity::{Assurance, Principal};
+use sintra_identity::Assurance;
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
 use std::time::Duration;
@@ -18,10 +18,15 @@ const TYPING_EVERY: Duration = Duration::from_secs(4);
 const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
 
 impl ChannelHost {
-    pub(super) async fn turn(&self, principal: Principal, event: InboundEvent) {
+    pub(super) async fn turn(&self, job: Job) {
+        let Job {
+            principal,
+            event,
+            proactive,
+        } = job;
         let text = event.text.trim();
         let length = text.chars().count();
-        if length == 0 || length > MAX_MESSAGE_CHARS {
+        if !proactive && (length == 0 || length > MAX_MESSAGE_CHARS) {
             let notice = if length == 0 {
                 Notice::Empty
             } else {
@@ -47,16 +52,18 @@ impl ChannelHost {
                     .filter(|_| event.modality == Modality::Voice),
             }),
         };
-        let skill_turn = Command::skill_turn(text);
+        let skill_turn = Command::skill_turn(text).filter(|_| !proactive);
         // A timer phrase is answered at once, unless a skill was asked for.
-        if skill_turn.is_none()
+        if !proactive
+            && skill_turn.is_none()
             && let Some(reply) = self.quick_timer(&ctx, text).await
         {
             self.reply(&event, reply).await;
             return;
         }
         let text = skill_turn.as_deref().unwrap_or(text);
-        let output = match Command::parse(text) {
+        let command = Command::parse(text).filter(|_| !proactive);
+        let output = match command {
             Some(command) if command.is_immediate() => {
                 if command == Command::Stop {
                     let dropped = self.inner.lanes.clear_waiting(&key);

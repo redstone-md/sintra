@@ -5,7 +5,7 @@ use crate::domain::target::{DeliverTo, Spot};
 use crate::domain::zone::Zone;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
-use sintra_identity::{Principal, Role};
+use sintra_identity::{Directory, Principal, Role};
 use sintra_shared::{Locale, PrincipalId};
 use std::fmt;
 
@@ -92,6 +92,18 @@ impl Owner {
             roles: self.roles.iter().cloned().map(Role::new).collect(),
             locale,
         }
+    }
+}
+
+impl Owner {
+    /// The principal a run acts as: roles read again from `acl.toml` when
+    /// the person is listed there, so a revoked grant takes effect.
+    pub fn current(&self, directory: &Directory, locale: Locale) -> Principal {
+        let mut principal = self.principal(locale);
+        if let Some(person) = directory.person(&self.id) {
+            principal.roles = person.roles.clone();
+        }
+        principal
     }
 }
 

@@ -15,7 +15,7 @@ use tokio_util::sync::CancellationToken;
 pub(crate) struct FakeStream {
     cancel: CancellationToken,
     deltas: Mutex<Vec<String>>,
-    finished: Mutex<Option<String>>,
+    pub(super) finished: Mutex<Option<String>>,
     heard: Mutex<Option<String>>,
 }
 
@@ -49,7 +49,7 @@ impl ReplyStream for FakeStream {
     }
 }
 
-fn spoken(text: &str) -> sintra_channels::InboundEvent {
+pub(super) fn spoken(text: &str) -> sintra_channels::InboundEvent {
     let mut event = message("1", "room", text);
     event.modality = Modality::Voice;
     event.voice = Some(VoiceMeta {

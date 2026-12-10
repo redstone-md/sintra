@@ -2,7 +2,9 @@
 
 Timers, alarms, reminders and scheduled agent tasks. Sintra writes the result
 in Telegram or Discord, or says it aloud in the Discord voice room. The code
-is in `crates/sintra-scheduler`; jobs are stored in `sintra.db`.
+is in `crates/sintra-scheduler`; jobs are stored in `sintra.db`. Watches,
+which poll a page and start a turn when it changes, live in the same crate
+and are described in [watch.md](watch.md).
 
 ## What people can ask
 

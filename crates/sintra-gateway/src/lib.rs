@@ -26,6 +26,7 @@ pub use application::secrets::SecretService;
 pub use application::skills::SkillService;
 pub use application::status::StatusService;
 pub use application::voices::VoiceService;
+pub use application::watch::WatchService;
 pub use domain::error::GatewayError;
 pub use domain::token::GatewayToken;
 pub use infrastructure::engine_cli::EngineCli;

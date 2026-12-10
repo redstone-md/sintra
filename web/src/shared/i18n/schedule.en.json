@@ -1,7 +1,7 @@
 {
   "schedule": {
     "title": "Scheduled jobs",
-    "description": "Timers, alarms, reminders and agent tasks of everyone Sintra serves. Active jobs come first.",
+    "description": "Timers, alarms, reminders and agent tasks of everyone Sintra serves, and the pages it watches. Active ones come first.",
     "disabled": "The scheduler is off. Turn it on in Settings → Schedule; jobs below do not fire meanwhile.",
     "empty": "Nothing is scheduled",
     "emptyHint": "Ask Sintra in a chat or by voice: “set a timer for 10 minutes” or “remind me tomorrow at 9 to call mom”.",
@@ -20,7 +20,24 @@
     "cancelFailed": "The job was not cancelled",
     "kinds": { "timer": "Timer", "alarm": "Alarm", "reminder": "Reminder", "task": "Agent task" },
     "states": { "active": "Active", "done": "Done", "missed": "Missed", "cancelled": "Cancelled" },
-    "deliver": { "here": "Same chat", "dm": "Direct message", "voice": "Voice room", "telegram": "Telegram", "discord": "Discord" }
+    "deliver": { "here": "Same chat", "dm": "Direct message", "voice": "Voice room", "telegram": "Telegram", "discord": "Discord" },
+    "watches": {
+      "title": "Watches",
+      "description": "Pages Sintra polls on its own; when the followed part changes it speaks up in the chat or voice room where it was asked.",
+      "disabled": "Watches are off ([watch] enabled = false in sintra.toml); the ones below are not checked.",
+      "empty": "Nothing is watched",
+      "emptyHint": "Ask Sintra: “watch the chess board and tell me when I move” with a link.",
+      "colWhat": "Page",
+      "colInstruction": "On change",
+      "colExpires": "Ends",
+      "every": "every {{seconds}} s",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "cancel": "Stop",
+      "cancelLabel": "Stop watching {{label}}",
+      "cancelFailed": "The watch was not stopped",
+      "states": { "active": "Watching", "expired": "Expired", "failed": "Failed", "cancelled": "Stopped" }
+    }
   },
   "settings": {
     "scheduler": {

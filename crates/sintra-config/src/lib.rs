@@ -18,6 +18,7 @@ pub use domain::secret::{SecretName, SecretSource};
 pub use domain::speech::{LocaleModels, SpeechConfig};
 pub use domain::tools::{ToolGroup, ToolsConfig, WeatherToolsConfig};
 pub use domain::voice::{BargeInScope, FollowUpScope, ListenMode, MusicConfig, VoiceConfig};
+pub use domain::watch::WatchConfig;
 pub use domain::web_tools::{SearchProvider, WebToolsConfig};
 pub use infrastructure::chatgpt_store::ChatgptAuthStore;
 pub use infrastructure::config_store::ConfigStore;

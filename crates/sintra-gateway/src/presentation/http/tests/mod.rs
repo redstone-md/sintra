@@ -11,7 +11,7 @@ use crate::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
     GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, ScheduleService, SecretService, SkillService, StatusService, TokenAuth,
-    VoiceService,
+    VoiceService, WatchService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -23,8 +23,10 @@ use sintra_host::{ChannelDelivery, CommandService};
 use sintra_identity::{Acl, AclPolicy, Directory, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{InMemoryStore, MemoryService};
-use sintra_scheduler::{MemoryJobs, Scheduler, SchedulerSettings};
-use sintra_tools::{ToolRegistry, register_builtin};
+use sintra_scheduler::{
+    MemoryJobs, MemoryWatches, Scheduler, SchedulerSettings, WatchSettings, Watcher,
+};
+use sintra_tools::{PageReader, ToolRegistry, register_builtin};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
@@ -126,6 +128,12 @@ impl Fixture {
                 ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
                 Directory::new(),
                 SchedulerSettings::default(),
+            ))),
+            watches: WatchService::new(Arc::new(Watcher::new(
+                Arc::new(MemoryWatches::default()),
+                Arc::new(PageReader::new(store.clone()).unwrap()),
+                Directory::new(),
+                WatchSettings::default(),
             ))),
             memory: MemoryAdminService::new(memory, directory),
             mcp: McpService::new(store, mcp, secrets),

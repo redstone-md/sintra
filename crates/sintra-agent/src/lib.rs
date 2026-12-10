@@ -28,3 +28,4 @@ pub use infrastructure::sqlite_jobs::SqliteJobs;
 pub use infrastructure::sqlite_memory::SqliteMemory;
 pub use infrastructure::sqlite_recent::SqliteRecent;
 pub use infrastructure::sqlite_state::SqliteState;
+pub use infrastructure::sqlite_watches::SqliteWatches;
