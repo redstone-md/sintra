@@ -119,6 +119,9 @@ impl Config {
         self.agent.validate().map_err(ConfigError::Invalid)?;
         self.speech.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
+        self.voice
+            .validate_conversation()
+            .map_err(ConfigError::Invalid)?;
         unique(self.music.sources.iter(), "music.sources")?;
         if self.music.sources.is_empty() {
             return Err(ConfigError::Invalid(

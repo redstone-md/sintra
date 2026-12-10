@@ -95,6 +95,10 @@ enum Command {
         /// Write the spoken reply to this WAV file.
         #[arg(long)]
         reply_out: Option<PathBuf>,
+        /// Answer an agent turn with this text, spoken sentence by sentence
+        /// as a voice room speaks a streamed reply.
+        #[arg(long)]
+        reply: Option<String>,
         /// Feed the audio this many times faster than real time.
         #[arg(long, default_value_t = 1)]
         speed: u32,
@@ -135,12 +139,14 @@ impl Cli {
                 config,
                 locale,
                 reply_out,
+                reply,
                 speed,
                 wav,
             } => voice_test::run(voice_test::VoiceTestOptions {
                 config,
                 locale,
                 reply_out,
+                reply,
                 speed,
                 wav,
             }),

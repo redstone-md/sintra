@@ -55,6 +55,7 @@ pub fn hub(
     Ok(Some(VoiceHub::new(VoiceSettings {
         speech,
         router: super::speech::router(config),
+        conversation: super::speech::conversation(config),
         catalog: MusicCatalog::new(SourceRouter::new(sources(config, ytdlp)?)).with_spotify(
             Arc::new(SpotifyPages::new().map_err(|e| anyhow::anyhow!(e.message().to_owned()))?),
         ),

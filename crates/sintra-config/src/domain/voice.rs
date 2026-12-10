@@ -15,6 +15,28 @@ pub enum ListenMode {
     Open,
 }
 
+/// Who may go on talking without the name after a reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FollowUpScope {
+    /// Only the person answered.
+    #[default]
+    Speaker,
+    /// Anyone listed in the room.
+    Room,
+}
+
+/// Whose voice over a spoken reply stops it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BargeInScope {
+    /// Only the person being answered.
+    Answered,
+    /// Anyone listed in the room.
+    #[default]
+    Anyone,
+}
+
 /// The `[voice]` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -40,11 +62,72 @@ pub struct VoiceConfig {
     /// State saved longer ago than this many minutes is not restored.
     #[serde(default = "default_restore_max_age")]
     pub restore_max_age_minutes: u32,
+    /// Seconds after a reply during which the conversation goes on without
+    /// the name; 0 turns follow-ups off.
+    #[serde(default = "default_follow_up")]
+    pub follow_up_seconds: u32,
+    /// Who the follow-up window is open to.
+    #[serde(default)]
+    pub follow_up_scope: FollowUpScope,
+    /// Minutes of silence after which chat mode ends.
+    #[serde(default = "default_chat_idle")]
+    pub chat_idle_minutes: u32,
+    /// Whose voice over a reply stops it.
+    #[serde(default)]
+    pub barge_in_scope: BargeInScope,
+    /// Milliseconds of talking over a reply that stop it.
+    #[serde(default = "default_barge_in_ms")]
+    pub barge_in_ms: u32,
 }
 
 impl VoiceConfig {
     /// Longest allowed [`Self::restore_max_age_minutes`]: one week.
     pub const MAX_RESTORE_AGE_MINUTES: u32 = 7 * 24 * 60;
+    /// Allowed [`Self::follow_up_seconds`].
+    pub const FOLLOW_UP_SECONDS: std::ops::RangeInclusive<u32> = 0..=60;
+    /// Allowed [`Self::chat_idle_minutes`].
+    pub const CHAT_IDLE_MINUTES: std::ops::RangeInclusive<u32> = 1..=60;
+    /// Allowed [`Self::barge_in_ms`].
+    pub const BARGE_IN_MS: std::ops::RangeInclusive<u32> = 100..=2000;
+
+    /// Checks the conversation keys.
+    pub fn validate_conversation(&self) -> Result<(), String> {
+        let checks = [
+            (
+                "follow_up_seconds",
+                self.follow_up_seconds,
+                Self::FOLLOW_UP_SECONDS,
+            ),
+            (
+                "chat_idle_minutes",
+                self.chat_idle_minutes,
+                Self::CHAT_IDLE_MINUTES,
+            ),
+            ("barge_in_ms", self.barge_in_ms, Self::BARGE_IN_MS),
+        ];
+        for (key, value, range) in checks {
+            if !range.contains(&value) {
+                return Err(format!(
+                    "voice.{key} must be {} to {}",
+                    range.start(),
+                    range.end()
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn default_follow_up() -> u32 {
+    8
+}
+
+fn default_chat_idle() -> u32 {
+    3
+}
+
+fn default_barge_in_ms() -> u32 {
+    300
 }
 
 fn default_restore() -> bool {
@@ -72,6 +155,11 @@ impl Default for VoiceConfig {
             speech_loopback: false,
             restore: default_restore(),
             restore_max_age_minutes: default_restore_max_age(),
+            follow_up_seconds: default_follow_up(),
+            follow_up_scope: FollowUpScope::default(),
+            chat_idle_minutes: default_chat_idle(),
+            barge_in_scope: BargeInScope::default(),
+            barge_in_ms: default_barge_in_ms(),
         }
     }
 }

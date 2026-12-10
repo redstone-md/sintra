@@ -161,6 +161,20 @@ impl VoiceHub {
         Ok(())
     }
 
+    /// The stream an agent reply to `target` is spoken from while it is
+    /// written; `None` when the bot is no longer in that channel.
+    pub(crate) async fn reply_stream(
+        &self,
+        target: VoiceTarget,
+        cancel: tokio_util::sync::CancellationToken,
+    ) -> Option<Arc<dyn crate::ReplyStream>> {
+        let room = self
+            .room(target.guild)
+            .await
+            .filter(|r| r.channel == target.channel)?;
+        Some(Arc::new(room.open_reply(target.user, cancel)))
+    }
+
     /// Follows the configured people between voice channels, and forgets a
     /// room the bot was removed from (kicked or the channel deleted).
     pub(crate) async fn on_voice_state(&self, old: Option<&VoiceState>, state: &VoiceState) {

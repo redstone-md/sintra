@@ -1,19 +1,26 @@
-//! What a final transcript leads to: nothing, a fast command or an agent turn.
+//! What a final transcript leads to: nothing, a fast command, an agent
+//! turn, or a step in the conversation (chat mode, stopping a reply).
 
 use super::Room;
-use super::speakers::ARMED_FOR;
+use super::speakers::{ARMED_FOR, TAIL_MARGIN};
 use super::watch::Outcome;
 use crate::domain::event::{ConversationKind, InboundEvent, Modality, VoiceMeta};
 use crate::infrastructure::discord::voice::hub::voice_handle;
 use serenity::all::UserId;
 use sintra_shared::{ConversationId, Locale};
-use sintra_voice::domain::speech::StreamId;
-use sintra_voice::{VoiceCommand, VoiceDecision};
-use std::time::Instant;
+use sintra_voice::domain::speech::{StreamId, TranscriptInfo};
+use sintra_voice::{ConversationNotice, Phrase, Reaction, VoiceCommand, VoiceDecision};
+use std::time::{Duration, Instant};
 
 impl Room {
     /// A final transcript from a speaker's stream.
-    pub(super) async fn on_final(&self, stream: StreamId, text: String, locale: Locale) {
+    pub(super) async fn on_final(
+        &self,
+        stream: StreamId,
+        text: String,
+        locale: Locale,
+        info: TranscriptInfo,
+    ) {
         let now = Instant::now();
         let (user, armed) = {
             let mut speakers = self.speakers();
@@ -27,14 +34,34 @@ impl Room {
             speaker.armed_until = None;
             (user, armed)
         };
-        let decision = self.settings.router.decide(&text, armed);
+        // The engine reports the turn after its end-of-turn silence.
+        let spoken = Duration::from_millis(info.end_ms.saturating_sub(info.start_ms));
+        let end_of_turn = self.settings.silence_tail.saturating_sub(TAIL_MARGIN);
+        let phrase = Phrase {
+            user,
+            text: &text,
+            locale,
+            started: now.checked_sub(spoken + end_of_turn).unwrap_or(now),
+            armed,
+            answering: self.answering(),
+        };
+        let reaction = {
+            let mut talk = self.talk();
+            self.settings
+                .router
+                .react(&phrase, now, &mut talk.conversation)
+        };
         // The transcript is the speaker's words: only at DEBUG.
-        tracing::debug!(user, %text, ?decision, "voice transcript decided");
-        let outcome = match &decision {
-            VoiceDecision::Ignore => Outcome::Ignore,
-            VoiceDecision::Listen => Outcome::Listen,
-            VoiceDecision::Fast(_) => Outcome::Fast,
-            VoiceDecision::Agent { .. } => Outcome::Agent,
+        tracing::debug!(user, %text, ?reaction, "voice transcript decided");
+        let outcome = match &reaction {
+            Reaction::Route(VoiceDecision::Ignore) => Outcome::Ignore,
+            Reaction::Route(VoiceDecision::Listen) => Outcome::Listen,
+            Reaction::Route(VoiceDecision::Agent { .. }) => Outcome::Agent,
+            // Handled in the room without the LLM, like a fast command.
+            Reaction::Route(VoiceDecision::Fast(_))
+            | Reaction::Hush
+            | Reaction::Notice(_)
+            | Reaction::Goodbye => Outcome::Fast,
         };
         self.watch().transcript(outcome, now);
         tracing::info!(
@@ -43,14 +70,27 @@ impl Room {
             chars = text.chars().count(),
             "voice transcript"
         );
-        match decision {
-            VoiceDecision::Ignore => {}
-            VoiceDecision::Listen => self.arm(stream),
-            VoiceDecision::Fast(intent) => self.fast(user, intent.into(), locale).await,
-            VoiceDecision::Agent { text, addressed } => {
+        match reaction {
+            Reaction::Route(VoiceDecision::Ignore) | Reaction::Goodbye => {}
+            Reaction::Route(VoiceDecision::Listen) => {
+                self.arm(stream);
+                self.notice(ConversationNotice::Listening, locale, user)
+                    .await;
+            }
+            Reaction::Route(VoiceDecision::Fast(intent)) => {
+                self.fast(user, intent.into(), locale).await;
+            }
+            Reaction::Route(VoiceDecision::Agent { text, addressed }) => {
+                let text = self.ask(user, text);
                 self.agent_turn(user, text, addressed, locale).await;
             }
+            Reaction::Hush => self.interrupt(user).await,
+            Reaction::Notice(notice) => self.notice(notice, locale, user).await,
         }
+    }
+
+    async fn notice(&self, notice: ConversationNotice, locale: Locale, user: u64) {
+        self.say(notice.text(locale), locale, Some(user)).await;
     }
 
     /// Makes the speaker's next phrase count as addressed.
@@ -82,13 +122,14 @@ impl Room {
             Ok(report) if report.worth_saying() => {
                 self.say(&report.text(locale), locale, Some(user)).await;
             }
-            Ok(_) => {}
+            // Nothing to say: the follow-up window starts now.
+            Ok(_) => self.speech_ended(),
             Err(error) => self.say(error.message(), locale, Some(user)).await,
         }
     }
 
-    /// Hands the phrase to the host for an agent turn; the reply comes back
-    /// through the adapter's `send` with the voice handle and is spoken.
+    /// Hands the phrase to the host for an agent turn; the reply streams
+    /// back through the adapter's `reply_stream` with the voice handle.
     async fn agent_turn(&self, user: u64, text: String, addressed: bool, locale: Locale) {
         let audience = self.audience();
         let event = InboundEvent {

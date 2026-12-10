@@ -12,7 +12,7 @@ pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};
 pub use domain::profile::Profile;
 pub use domain::secret::{SecretName, SecretSource};
 pub use domain::speech::{LocaleModels, SpeechConfig};
-pub use domain::voice::{ListenMode, MusicConfig, VoiceConfig};
+pub use domain::voice::{BargeInScope, FollowUpScope, ListenMode, MusicConfig, VoiceConfig};
 pub use infrastructure::chatgpt_store::ChatgptAuthStore;
 pub use infrastructure::config_store::ConfigStore;
 pub use infrastructure::secret_store::{SecretError, SecretStore};

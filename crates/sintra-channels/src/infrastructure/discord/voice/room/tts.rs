@@ -2,62 +2,19 @@
 //! ducking the music meanwhile, and barge-in.
 
 use super::Room;
-use super::clauses::clauses;
 use super::inputs;
+use super::speech_queue::Tts;
+use super::stream::ReplyState;
 use serenity::all::{CreateAllowedMentions, CreateMessage, UserId};
+use sintra_shared::DomainError;
 use sintra_shared::Locale;
+use sintra_voice::clauses;
 use sintra_voice::domain::speech::{CoreToSpeech, SynthesisId};
 use sintra_voice::next_id;
-use songbird::tracks::{Track, TrackHandle};
+use songbird::tracks::Track;
 use songbird::{Event, EventContext, EventHandler, TrackEvent};
-use std::collections::VecDeque;
-use std::sync::Weak;
-use std::time::{Duration, Instant};
-
-/// Time the engine gets for a reply before its first clause, on top of
-/// [`PER_CHAR`]: a cold model load on the Pi takes several seconds.
-const GRACE: Duration = Duration::from_secs(20);
-/// Synthesis time allowed per character. Piper on a Cortex-A72 speaks a
-/// character in well under this; the bound only matters when the engine died.
-const PER_CHAR: Duration = Duration::from_millis(60);
-
-/// One clause on its way to the speaker.
-struct Utterance {
-    id: SynthesisId,
-    pcm: Vec<i16>,
-    /// The voice's native rate, from the engine's first chunk.
-    sample_rate: u32,
-    done: bool,
-    /// When the clause is given up on if the engine has not finished it.
-    /// Clauses are synthesized in order, so each deadline includes the
-    /// time of the clauses before it.
-    deadline: Instant,
-}
-
-/// Speech state of a room.
-#[derive(Default)]
-pub(super) struct Tts {
-    pending: VecDeque<Utterance>,
-    playing: Option<TrackHandle>,
-    /// Discord user the speech answers; talking over it interrupts it.
-    answering: Option<u64>,
-}
-
-impl Tts {
-    /// Marks unfinished clauses done with the audio they have, so playback
-    /// moves on; returns their ids for cancelling. `due` limits it to
-    /// clauses past their deadline at that instant.
-    fn give_up(&mut self, due: Option<Instant>) -> Vec<SynthesisId> {
-        self.pending
-            .iter_mut()
-            .filter(|u| !u.done && due.is_none_or(|now| u.deadline <= now))
-            .map(|u| {
-                u.done = true;
-                u.id
-            })
-            .collect()
-    }
-}
+use std::sync::{Arc, Weak};
+use std::time::Instant;
 
 /// Plays the next clause when one ends.
 struct SpeechEnded(Weak<Room>);
@@ -74,15 +31,14 @@ impl EventHandler for SpeechEnded {
 }
 
 impl Room {
-    fn tts(&self) -> std::sync::MutexGuard<'_, Tts> {
+    pub(super) fn tts(&self) -> std::sync::MutexGuard<'_, Tts> {
         self.tts.lock().unwrap_or_else(|p| p.into_inner())
     }
 
     /// The user being answered while speech is queued or playing.
-    pub(super) fn answering(&self) -> Option<u64> {
+    pub(super) fn speaking_to(&self) -> Option<u64> {
         let tts = self.tts();
-        let active = tts.playing.is_some() || !tts.pending.is_empty();
-        tts.answering.filter(|_| active)
+        tts.answering.filter(|_| tts.active())
     }
 
     /// Speaks `text` in the channel. Without a speech engine the reply goes
@@ -93,33 +49,43 @@ impl Room {
         if parts.is_empty() {
             return;
         }
-        self.tts().answering = to;
-        let mut deadline = Instant::now() + GRACE;
         for part in parts {
-            let id = next_id();
-            deadline += PER_CHAR * part.chars().count() as u32;
-            self.tts().pending.push_back(Utterance {
-                id,
-                pcm: Vec::new(),
-                sample_rate: 0,
-                done: false,
-                deadline,
-            });
-            let request = CoreToSpeech::Synthesize {
-                id,
-                locale,
-                text: part,
-            };
-            if let Err(error) = self.settings.speech.send(request).await {
-                tracing::info!(guild = %self.guild, error = %error.message(), "speech unavailable; sending the reply privately");
-                let queued = self.tts().give_up(None);
-                self.cancel(queued).await;
-                self.tts().pending.retain(|u| !u.pcm.is_empty());
-                self.pump().await;
+            if self.speak_clause(&part, locale, to, None).await.is_err() {
                 self.send_privately(text, to).await;
                 return;
             }
         }
+    }
+
+    /// Queues one clause for synthesis. When the engine cannot be reached
+    /// the queue is dropped and the caller sends the text privately.
+    pub(super) async fn speak_clause(
+        &self,
+        text: &str,
+        locale: Locale,
+        to: Option<u64>,
+        reply: Option<Arc<ReplyState>>,
+    ) -> Result<(), DomainError> {
+        let id = next_id();
+        {
+            let mut tts = self.tts();
+            tts.answering = to;
+            tts.push(id, text, reply, Instant::now());
+        }
+        let request = CoreToSpeech::Synthesize {
+            id,
+            locale,
+            text: text.to_owned(),
+        };
+        let Err(error) = self.settings.speech.send(request).await else {
+            return Ok(());
+        };
+        tracing::info!(guild = %self.guild, error = %error.message(), "speech unavailable; sending the reply privately");
+        let queued = self.tts().give_up(None);
+        self.cancel(queued).await;
+        self.tts().pending.retain(|u| !u.pcm.is_empty());
+        self.pump().await;
+        Err(error)
     }
 
     /// Whether a synthesis request is one of this room's.
@@ -172,10 +138,14 @@ impl Room {
             };
             let Some(utterance) = next else {
                 self.duck(false).await;
+                self.speech_ended();
                 return;
             };
             if utterance.pcm.is_empty() || utterance.sample_rate == 0 {
                 continue;
+            }
+            if let Some(reply) = &utterance.reply {
+                reply.hear(&utterance.text);
             }
             self.duck(true).await;
             let input = inputs::speech(&utterance.pcm, utterance.sample_rate);
@@ -215,7 +185,7 @@ impl Room {
 
     /// Sends a reply that could not be spoken to the person it answers. Only
     /// they get it: they asked, and were part of the audience the ACL checked.
-    async fn send_privately(&self, text: &str, to: Option<u64>) {
+    pub(super) async fn send_privately(&self, text: &str, to: Option<u64>) {
         let Some(user) = to.and_then(std::num::NonZeroU64::new) else {
             tracing::info!(guild = %self.guild, "dropping a reply nobody can be sent privately");
             return;
@@ -233,34 +203,5 @@ impl Room {
         {
             tracing::info!(guild = %self.guild, %error, "cannot send the reply privately");
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Tts, Utterance};
-    use std::time::{Duration, Instant};
-
-    fn clause(id: u64, deadline: Instant) -> Utterance {
-        Utterance {
-            id,
-            pcm: Vec::new(),
-            sample_rate: 0,
-            done: false,
-            deadline,
-        }
-    }
-
-    /// A clause the engine never answers must not block the queue forever.
-    #[test]
-    fn stale_clauses_are_given_up_and_later_ones_kept() {
-        let now = Instant::now();
-        let mut tts = Tts::default();
-        tts.pending.push_back(clause(1, now));
-        tts.pending
-            .push_back(clause(2, now + Duration::from_secs(30)));
-        assert_eq!(tts.give_up(Some(now)), [1]);
-        assert!(tts.pending[0].done && !tts.pending[1].done);
-        assert_eq!(tts.give_up(None), [2], "after a reconnect, everything");
     }
 }

@@ -9,8 +9,9 @@ use std::time::{Duration, Instant};
 /// Silero's window and the speech padding need about this much more audio
 /// before the engine's VAD reports the turn over.
 pub(crate) const TAIL_MARGIN: Duration = Duration::from_millis(700);
-/// Ticks of loud audio that count as talking over the assistant: 160 ms.
-pub(super) const BARGE_TICKS: u32 = 8;
+/// Ticks of loud audio that count as talking over the assistant unless
+/// `[voice] barge_in_ms` says otherwise: 300 ms.
+pub(super) const BARGE_TICKS: u32 = 15;
 /// RMS above which a 20 ms packet counts as speech for barge-in.
 const LOUD_RMS: f64 = 1_500.0;
 /// How long a bare name or wake word keeps the speaker's next phrase addressed.
@@ -42,6 +43,8 @@ pub(super) struct Speaker {
     pipeline: Option<SpeakerPipeline>,
     last_voice: Option<Instant>,
     loud: u32,
+    /// Loud ticks in a row that interrupt a reply.
+    barge_ticks: u32,
     /// Silence sent after the last packet so the engine's VAD sees the end
     /// of the turn: Discord sends nothing while a person is quiet.
     tail: Duration,
@@ -59,10 +62,17 @@ impl Speaker {
             pipeline: allowed.then(SpeakerPipeline::new).and_then(Result::ok),
             last_voice: None,
             loud: 0,
+            barge_ticks: BARGE_TICKS,
             tail,
             heard: now,
             state: StreamState::Open,
         }
+    }
+
+    /// Sets how many loud ticks in a row interrupt a reply.
+    pub fn with_barge_ticks(mut self, ticks: u32) -> Self {
+        self.barge_ticks = ticks.max(1);
+        self
     }
 
     /// Feeds one packet; returns the frames to send and whether this packet
@@ -74,7 +84,7 @@ impl Speaker {
         } else {
             0
         };
-        let barge = self.loud == BARGE_TICKS;
+        let barge = self.loud == self.barge_ticks;
         let Some(pipeline) = self.pipeline.as_mut() else {
             return (Vec::new(), false);
         };

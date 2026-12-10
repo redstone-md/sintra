@@ -1,10 +1,14 @@
 //! Wiring to the local speech engine and the voice router, shared by
 //! `sintra serve` and `sintra voice-test`.
 
-use sintra_config::{Config, ListenMode};
+use sintra_config::{self as config, Config, ListenMode};
 use sintra_voice::domain::speech::Endpoint;
-use sintra_voice::{Addressing, FastPath, ListenModes, SocketSpeech, SpeechCommand, VoiceRouter};
+use sintra_voice::{
+    Addressing, BargeInScope, ConversationPolicy, FastPath, FollowUpScope, ListenModes,
+    SocketSpeech, SpeechCommand, VoiceRouter,
+};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// The executable's name, looked up beside `sintra` and then on PATH.
 const ENGINE: &str = "sintra-speech";
@@ -59,4 +63,22 @@ pub fn router(config: &Config) -> VoiceRouter {
         open: config.voice.listen.contains(&ListenMode::Open),
     };
     VoiceRouter::new(addressing, FastPath::default(), modes)
+}
+
+/// Follow-ups, chat mode and barge-in from `[voice]`.
+pub fn conversation(config: &Config) -> ConversationPolicy {
+    let voice = &config.voice;
+    ConversationPolicy {
+        follow_up: Duration::from_secs(u64::from(voice.follow_up_seconds)),
+        follow_up_scope: match voice.follow_up_scope {
+            config::FollowUpScope::Speaker => FollowUpScope::Speaker,
+            config::FollowUpScope::Room => FollowUpScope::Room,
+        },
+        chat_idle: Duration::from_secs(u64::from(voice.chat_idle_minutes) * 60),
+        barge_in_scope: match voice.barge_in_scope {
+            config::BargeInScope::Answered => BargeInScope::Answered,
+            config::BargeInScope::Anyone => BargeInScope::Anyone,
+        },
+        barge_in: Duration::from_millis(u64::from(voice.barge_in_ms)),
+    }
 }

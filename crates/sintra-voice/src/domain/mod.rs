@@ -1,7 +1,9 @@
 //! Voice domain model.
 
 pub mod addressing;
+pub mod clauses;
 pub mod control;
+pub mod conversation;
 pub mod intent;
 pub mod listen;
 pub mod normalize;

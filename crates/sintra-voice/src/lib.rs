@@ -3,7 +3,9 @@
 //! A transcript from any voice channel first passes [`Addressing`] (was Sintra
 //! spoken to?), then the [`FastPath`] (a music or volume command answered in
 //! milliseconds without the LLM). Everything else goes to the agent; the
-//! [`VoiceRouter`] applies the listening modes on top.
+//! [`VoiceRouter`] applies the listening modes on top, and
+//! [`VoiceRouter::react`] the [`Conversation`] of the room: follow-ups
+//! without the name, chat mode and interruptions.
 //!
 //! Audio reaches the speech engine through the [`SpeechPort`]: Discord's
 //! 48 kHz stereo is turned into 16 kHz mono 20 ms frames by a
@@ -18,13 +20,18 @@ pub mod domain;
 pub mod infrastructure;
 
 pub use application::audio::{Framer, SpeakerPipeline};
+pub use application::dialogue::{Phrase, Reaction};
 pub use application::fast_path::FastPath;
 pub use application::interpreter::{Interpretation, PhraseInterpreter};
 pub use application::memory::VoiceMemory;
 pub use application::router::{VoiceDecision, VoiceRouter};
 pub use application::trial::{Heard, Spoken, VoiceTrial};
 pub use domain::addressing::{Addressed, Addressing};
+pub use domain::clauses::{ClauseSplitter, clauses};
 pub use domain::control::{VoiceCommand, VoiceControl};
+pub use domain::conversation::{
+    BargeInScope, Conversation, ConversationNotice, ConversationPolicy, FollowUpScope,
+};
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;
 pub use domain::report::VoiceReport;

@@ -39,6 +39,11 @@ impl ConfigService {
                 volume_ceiling: config.voice.volume_ceiling,
                 restore: config.voice.restore,
                 restore_max_age_minutes: config.voice.restore_max_age_minutes,
+                follow_up_seconds: config.voice.follow_up_seconds,
+                follow_up_scope: config.voice.follow_up_scope,
+                chat_idle_minutes: config.voice.chat_idle_minutes,
+                barge_in_scope: config.voice.barge_in_scope,
+                barge_in_ms: config.voice.barge_in_ms,
             },
             agent: config.agent,
             music: MusicDto {

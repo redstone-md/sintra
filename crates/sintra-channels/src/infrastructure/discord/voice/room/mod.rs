@@ -1,6 +1,5 @@
 //! One voice channel the bot is in: receive, music, speech and turns.
 
-mod clauses;
 mod events;
 mod health;
 mod inputs;
@@ -10,6 +9,9 @@ mod pipe;
 mod receive;
 mod requests;
 mod speakers;
+mod speech_queue;
+mod stream;
+mod talk;
 mod tts;
 mod turns;
 mod watch;
@@ -24,9 +26,10 @@ use sintra_voice::domain::speech::CoreToSpeech;
 use sintra_voice::{VoiceCommand, VoiceReport};
 use songbird::{Call, CoreEvent, Event};
 use speakers::Speakers;
+use speech_queue::Tts;
 use std::sync::{Arc, Mutex, Weak};
+use talk::Talk;
 use tokio::task::JoinHandle;
-use tts::Tts;
 use watch::Watch;
 
 pub(crate) use requests::{Reply, Requester};
@@ -43,6 +46,8 @@ pub(crate) struct Room {
     memory: RoomMemory,
     tts: Mutex<Tts>,
     speakers: Mutex<Speakers>,
+    /// Who Sintra talks with, and the reply under way.
+    talk: Mutex<Talk>,
     /// Play requests whose search has not finished.
     requests: requests::Requests,
     watch: Mutex<Watch>,
@@ -66,6 +71,7 @@ impl Room {
     ) -> Result<Arc<Self>, DomainError> {
         let call = live.songbird.get_or_insert(guild);
         let level = settings.volume_ceiling.min(Mix::DEFAULT_LEVEL);
+        let policy = settings.conversation;
         let room = Arc::new_cyclic(|me: &Weak<Room>| {
             let (requests, player) = requests::requests(me.clone());
             Self {
@@ -78,6 +84,7 @@ impl Room {
                 memory: RoomMemory::default(),
                 tts: Mutex::default(),
                 speakers: Mutex::default(),
+                talk: Mutex::new(Talk::new(policy)),
                 requests,
                 watch: Mutex::default(),
                 tasks: Mutex::new(vec![player]),

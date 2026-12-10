@@ -1,7 +1,7 @@
 //! What the voice side needs besides the Discord connection.
 
 use sintra_media::MusicCatalog;
-use sintra_voice::{SpeechPort, VoiceMemory, VoiceRouter};
+use sintra_voice::{ConversationPolicy, SpeechPort, VoiceMemory, VoiceRouter};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,6 +11,8 @@ pub struct VoiceSettings {
     pub speech: Arc<dyn SpeechPort>,
     /// Listening modes, addressing and the fast path.
     pub router: VoiceRouter,
+    /// Follow-ups, chat mode and barge-in.
+    pub conversation: ConversationPolicy,
     /// Music sources in routing order.
     pub catalog: MusicCatalog,
     /// Highest volume a command can set, in percent.

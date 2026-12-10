@@ -225,6 +225,15 @@ impl Channel for DiscordChannel {
         Ok(())
     }
 
+    async fn reply_stream(
+        &self,
+        handle: &str,
+        cancel: tokio_util::sync::CancellationToken,
+    ) -> Option<Arc<dyn crate::ReplyStream>> {
+        let target = parse_voice_handle(handle)?;
+        self.voice.as_ref()?.reply_stream(target, cancel).await
+    }
+
     async fn typing(&self, conversation: &ConversationId) -> Result<(), DomainError> {
         channel_id(conversation)?
             .broadcast_typing(&self.http)

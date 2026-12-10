@@ -1,7 +1,9 @@
 //! The `/config` response: the configuration without secret values.
 
 use serde::Serialize;
-use sintra_config::{AgentConfig, ListenMode, Profile, ProviderKind, SecretSource};
+use sintra_config::{
+    AgentConfig, BargeInScope, FollowUpScope, ListenMode, Profile, ProviderKind, SecretSource,
+};
 use sintra_media::SourceKind;
 
 /// The configuration as the dashboard sees it.
@@ -82,6 +84,16 @@ pub struct VoiceDto {
     pub restore: bool,
     /// Saved voice state older than this many minutes is not restored.
     pub restore_max_age_minutes: u32,
+    /// Seconds after a reply when the name is not needed; 0 is off.
+    pub follow_up_seconds: u32,
+    /// Who may follow up without the name.
+    pub follow_up_scope: FollowUpScope,
+    /// Quiet minutes that end chat mode.
+    pub chat_idle_minutes: u32,
+    /// Whose voice over a reply stops it.
+    pub barge_in_scope: BargeInScope,
+    /// Milliseconds of talking over a reply that stop it.
+    pub barge_in_ms: u32,
 }
 
 /// The `[music]` section.

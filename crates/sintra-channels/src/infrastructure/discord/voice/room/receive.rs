@@ -63,13 +63,11 @@ impl EventHandler for Receiver {
 
 impl Room {
     /// One 20 ms tick: audio of listed speakers to the engine, a silence
-    /// tail for those who just stopped, and barge-in on the person being
-    /// answered.
+    /// tail for those who just stopped, and barge-in on the reply.
     async fn on_tick(&self, tick: &VoiceTick) {
         let now = Instant::now();
-        let answering = self.answering();
         let mut outgoing = Vec::new();
-        let mut barge = false;
+        let mut barge = None;
         let mut talking = Vec::new();
         for (ssrc, data) in &tick.speaking {
             let Some(pcm) = &data.decoded_voice else {
@@ -101,7 +99,9 @@ impl Room {
                 outgoing.push(self.open_message(user, stream));
             }
             let (frames, loud) = speaker.hear(pcm, now);
-            barge |= loud && answering == Some(user);
+            if loud {
+                barge = barge.or(Some(user));
+            }
             let stream = speaker.stream;
             outgoing.extend(
                 frames
@@ -138,9 +138,8 @@ impl Room {
             watch.counts.frames += frames;
             watch.counts.dropped += dropped;
         }
-        if barge {
-            tracing::debug!(guild = %self.guild, "barge-in: the speaker talked over the reply");
-            self.stop_speaking().await;
+        if let Some(user) = barge.filter(|user| self.may_interrupt(*user)) {
+            self.interrupt(user).await;
         }
     }
 
@@ -166,8 +165,11 @@ impl Room {
             tracing::info!(account = %format!("{}:{sender}", self.live.channel), "ignoring a voice speaker acl.toml does not list");
         }
         let tail = self.settings.silence_tail;
-        self.speakers()
-            .insert(user, Speaker::new(stream, allowed, tail, now));
+        let barge_ticks = self.settings.conversation.barge_ticks();
+        self.speakers().insert(
+            user,
+            Speaker::new(stream, allowed, tail, now).with_barge_ticks(barge_ticks),
+        );
     }
 
     /// The `Open` for a listed speaker's stream.

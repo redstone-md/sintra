@@ -9,7 +9,7 @@ use sintra_config::Config;
 use sintra_shared::Locale;
 use sintra_voice::application::audio::{resample, to_stereo_i16};
 use sintra_voice::{
-    FastIntent, VoiceCommand, VoiceDecision, VoiceReport, VoiceTrial, VolumeChange,
+    FastIntent, VoiceCommand, VoiceDecision, VoiceReport, VoiceTrial, VolumeChange, clauses,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -27,6 +27,7 @@ pub struct VoiceTestOptions {
     pub config: PathBuf,
     pub locale: Option<Locale>,
     pub reply_out: Option<PathBuf>,
+    pub reply: Option<String>,
     pub speed: u32,
     pub wav: PathBuf,
 }
@@ -93,6 +94,9 @@ async fn turn(options: VoiceTestOptions, config: Config, stereo: Vec<i16>) -> an
         }
         VoiceDecision::Agent { text, addressed } => {
             println!("decision: agent turn (addressed: {addressed}) with \"{text}\"");
+            if let Some(reply) = options.reply.clone() {
+                return streamed(&trial, &reply, heard.locale, options.reply_out.as_deref()).await;
+            }
             println!("the LLM is not called here; the reply repeats the request");
             Some(match heard.locale {
                 Locale::Ru => format!("Вы спросили: {text}"),
@@ -114,6 +118,41 @@ async fn turn(options: VoiceTestOptions, config: Config, stereo: Vec<i16>) -> an
     );
     if let Some(path) = options.reply_out {
         write_wav(&path, &spoken.pcm, spoken.sample_rate)?;
+        println!("reply written to {}", path.display());
+    }
+    Ok(())
+}
+
+/// Speaks `reply` clause by clause, as a voice room speaks an agent reply
+/// while the model writes it, and compares the wait for the first audio
+/// with synthesizing the reply in one piece.
+async fn streamed(
+    trial: &VoiceTrial,
+    reply: &str,
+    locale: Locale,
+    out: Option<&Path>,
+) -> anyhow::Result<()> {
+    let parts = clauses(reply);
+    let started = Instant::now();
+    let mut first_audio = None;
+    let (mut pcm, mut rate) = (Vec::new(), 0);
+    for part in &parts {
+        let spoken = trial.speak(part, locale).await?;
+        first_audio.get_or_insert(spoken.first_audio);
+        pcm.extend(spoken.pcm);
+        rate = spoken.sample_rate;
+    }
+    let all = started.elapsed();
+    let whole = trial.speak(reply, locale).await?;
+    println!(
+        "reply streamed in {} clauses: first audio after {} ms, all synthesized after {} ms; in one piece first audio after {} ms",
+        parts.len(),
+        first_audio.unwrap_or_default().as_millis(),
+        all.as_millis(),
+        whole.first_audio.as_millis()
+    );
+    if let Some(path) = out {
+        write_wav(path, &pcm, rate)?;
         println!("reply written to {}", path.display());
     }
     Ok(())

@@ -1,7 +1,7 @@
 //! Decides what a final transcript in a voice room leads to.
 
 use crate::application::fast_path::FastPath;
-use crate::domain::addressing::Addressing;
+use crate::domain::addressing::{Addressed, Addressing};
 use crate::domain::intent::FastIntent;
 use crate::domain::listen::ListenModes;
 use crate::domain::normalize::normalize;
@@ -28,9 +28,9 @@ pub enum VoiceDecision {
 
 /// Applies the listening modes, [`Addressing`] and the [`FastPath`].
 pub struct VoiceRouter {
-    addressing: Addressing,
+    pub(crate) addressing: Addressing,
     fast_path: FastPath,
-    modes: ListenModes,
+    pub(crate) modes: ListenModes,
 }
 
 impl VoiceRouter {
@@ -51,7 +51,11 @@ impl VoiceRouter {
     /// The decision for a final transcript. `armed` is true when the speaker
     /// said the wake word or the bare name just before.
     pub fn decide(&self, transcript: &str, armed: bool) -> VoiceDecision {
-        let addressed = self.addressing.resolve_spoken(transcript);
+        self.decide_addressed(self.addressing.resolve_spoken(transcript), armed)
+    }
+
+    /// [`Self::decide`] for a transcript already matched against the name.
+    pub(crate) fn decide_addressed(&self, addressed: Addressed, armed: bool) -> VoiceDecision {
         let triggered = (self.modes.addressed && addressed.by_name)
             || (self.modes.wake && armed)
             || self.modes.open;
