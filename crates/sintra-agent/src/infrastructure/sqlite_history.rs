@@ -1,6 +1,7 @@
 //! Conversation history in an SQLite file, so chats survive a restart.
 
 use super::sqlite_db::{SqliteDb, StorageError, now_millis, storage};
+use super::sqlite_memory::SqliteMemory;
 use super::sqlite_state::SqliteState;
 use crate::domain::history::{HistoryError, HistoryStore, trim_history};
 use async_trait::async_trait;
@@ -47,6 +48,11 @@ impl SqliteHistory {
     /// The runtime state store in the same file.
     pub fn state(&self) -> SqliteState {
         SqliteState::new(self.db.clone())
+    }
+
+    /// The long-term memory store in the same file.
+    pub fn memory(&self) -> SqliteMemory {
+        SqliteMemory::new(self.db.clone())
     }
 }
 

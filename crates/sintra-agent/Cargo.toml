@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 sintra-identity.workspace = true
 sintra-llm.workspace = true
+sintra-memory.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
 async-trait.workspace = true

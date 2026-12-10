@@ -5,6 +5,7 @@ mod compaction;
 mod prompt;
 pub mod sessions;
 mod tool_runner;
+mod turn_context;
 mod turn_end;
 
 #[cfg(test)]
