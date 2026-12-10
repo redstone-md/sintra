@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Added
 - Discord voice (channels): `/join`, `/leave`, following the owner
   (`voice_auto_join`) and leaving after `voice_idle_minutes` alone; per-user

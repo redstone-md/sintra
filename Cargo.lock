@@ -4494,7 +4494,7 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "sintra"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -4520,7 +4520,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-agent"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "jsonschema",
@@ -4541,7 +4541,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-catalog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "reqwest 0.13.5",
@@ -4555,7 +4555,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-channels"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "reqwest 0.12.28",
@@ -4574,7 +4574,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "sintra-media",
@@ -4586,7 +4586,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-gateway"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4614,7 +4614,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-host"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "serde",
@@ -4633,7 +4633,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-identity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "globset",
  "serde",
@@ -4644,7 +4644,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-llm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4664,7 +4664,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-media"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "reqwest 0.13.5",
@@ -4677,7 +4677,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-shared"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -4685,7 +4685,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-speech"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "bzip2 0.6.1",
@@ -4709,7 +4709,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-speech-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "serde",
@@ -4720,7 +4720,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-tools"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "jiff 1.1.1",
@@ -4736,7 +4736,7 @@ dependencies = [
 
 [[package]]
 name = "sintra-voice"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "rubato",
