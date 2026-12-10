@@ -6,6 +6,43 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Music: Spotify track, album and artist links resolve through the public
+  page metadata (or oEmbed) to "Artist - Title" and play from SoundCloud or
+  YouTube; playlists say they are unsupported. Nothing is streamed from
+  Spotify.
+- Music: play requests typed in a Discord chat and addressed to Sintra
+  («Синтра, включи джаз») run through the voice fast-path grammar without the
+  LLM, under the same `music.play` check.
+- Config: `[music] default_request`, what "play some music" plays when there
+  is nothing to repeat.
+
+### Changed
+- Music: play requests answer at once ("searching…", place in the queue);
+  the search runs in the background, two at a time per room, keeps request
+  order, is cancelled by `/stopmusic` and leaving, and ends with a notice in
+  the text channel it came from, or spoken for spoken requests. `/queue`
+  lists requests still searched.
+- Music: requests are classified as station, mix, specific track, link or
+  generic. Genre synonyms (реп, рэп, хип-хоп, rap) share a radio tag; a genre
+  with a modifier («реп классика», "90s hip hop") searches the catalogues for
+  a mix; a specific track picks the best title match of five results across
+  Cyrillic and Latin spellings; radio stations are ranked by last check,
+  bitrate and votes. Catalogue sources follow the `[music] sources` order.
+- Music: a request naming nothing («включи музыку») resumes, repeats the last
+  request or plays the default instead of searching for the word.
+- Music: a repeat of the same request, or of the same found track, by the same
+  person within 10 s is added once.
+- Agent and `music.play`: artist and track names are passed verbatim, however
+  they read.
+
+### Fixed
+- Music: yt-dlp and ffmpeg run quiet with stderr captured; a decoder failure
+  is logged once as a warning, and skips and stops no longer print broken
+  pipe errors.
+- Music: a track queued while speech ducked the music could stay at the
+  ducked volume.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

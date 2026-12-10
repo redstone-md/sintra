@@ -216,7 +216,7 @@ The adapter registers these commands next to the chat menu:
 | Command | Does |
 |---|---|
 | `/join`, `/leave` | Join your voice channel, leave it |
-| `/play <query>` | Play a genre (internet radio), artist, track or link; joins your channel if needed |
+| `/play <query>` | Play a genre (internet radio), artist, track or link (Spotify links too); joins your channel if needed |
 | `/pause`, `/resume`, `/skip`, `/stopmusic` | Transport; `/stopmusic` clears the queue (`/stop` stays "stop the answer") |
 | `/np`, `/queue` | What is playing, the queue |
 | `/volume <level>` | `40`, `+10`, `-10`, `mute`, `unmute`; capped by `voice.volume_ceiling` |
@@ -225,7 +225,11 @@ The same commands typed as messages (`/play джаз`) work in any text channel
 or direct message: Sintra finds the voice channel you sit in. They run at
 once, without the LLM, and only for accounts `acl.toml` allows the matching
 capability (`voice.join`, `music.play`, ...) with a plain allow; strangers
-get no answer. The LLM has the same actions as tools.
+get no answer. A play request in plain words addressed to Sintra («Синтра,
+включи джаз», "@Sintra play lofi") runs the same way. `/play` answers at once
+and posts a notice in the same channel when the track starts or is not found
+([music.md](music.md#requests-run-in-the-background)). The LLM has the same
+actions as tools.
 
 In the voice channel Sintra listens to each person separately. Speakers
 `acl.toml` does not list are ignored and never streamed to the speech

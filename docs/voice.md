@@ -264,8 +264,11 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
 Music plays from the songbird queue: radio streams through `HttpRequest`,
 everything else through a lazy yt-dlp input piped into ffmpeg as raw PCM.
 ffmpeg, not symphonia, handles SoundCloud's multi-frame ADTS HLS segments.
-Track metadata (`yt-dlp -j`) is fetched before the call lock is taken,
-bounded to 15 s, so a slow yt-dlp never stalls speech or voice ticks. Only
+A play command answers at once; the search, opening the stream and track
+metadata (`yt-dlp -j`, bounded to 15 s) run in a background task, and the
+title is spoken when the track is queued
+([music.md](music.md#requests-run-in-the-background)). The call lock is
+taken only to enqueue, so a slow yt-dlp never stalls speech or voice ticks. Only
 http(s) locators from yt-dlp search results are kept, so remote content
 cannot pass an option to yt-dlp. Radio candidates are opened
 in order with 6 s each until one plays, because directory entries are often

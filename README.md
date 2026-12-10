@@ -82,7 +82,8 @@ Built, not yet tried on a live Discord server:
   from songbird.
 - **Music:** internet radio from radio-browser.info (a search for «джаз» and
   a station switch were tried live), YouTube, SoundCloud and links through
-  yt-dlp.
+  yt-dlp; Spotify links play the same track from SoundCloud or YouTube.
+  Requests answer at once and play when found.
 
 Planned:
 
