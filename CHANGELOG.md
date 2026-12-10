@@ -7,6 +7,10 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Music sources (media): `RadioBrowser` (radio-browser.info mirrors with
+  failover, tag search for genres, MP3 stations), `YtDlp` for YouTube,
+  SoundCloud and links, and `MusicCatalog`, which tries the routed sources
+  in order.
 - Speech port (voice): `SpeechPort` with `LoopbackSpeech` (logs, answers
   synthesis with a tone) and `SocketSpeech` (Unix socket client of
   `sintra-speech` with reconnect and stream replay); length-prefixed JSON

@@ -50,6 +50,20 @@ The ceiling for volume commands is `voice.volume_ceiling` (default 100, at most
 | Local files | Music folder | On | Indexed into SQLite FTS5 |
 | Spotify | librespot | **Off** | See below |
 
+`MusicCatalog` asks the sources `SourceRouter` picks, in order, for up to
+three candidates and stops at the first source that has any. When every
+source fails, the first failure is reported.
+
+- `RadioBrowser` searches `/json/stations/search` on the public mirrors
+  (`de1`, `fi1`, `de2`, `nl1`), 6 s per mirror, starting from the one that
+  answered last. Genres search by tag, other text by station name, and an
+  empty request («включи радио») takes the most clicked stations. Only MP3
+  stations are listed, because songbird decodes MP3 without ffmpeg.
+- `YtDlp` runs `yt-dlp --dump-json --flat-playlist -- ytsearch3:<query>`
+  (`scsearch3:` for SoundCloud, the URL itself for links) with a 25 s limit.
+  Without the program the error says to install yt-dlp; playback runs it
+  again for the stream URL.
+
 Genre words are translated to English tags (`джаз` → `jazz`, `русский рок` →
 `russian rock`) by `GenreDictionary`.
 
