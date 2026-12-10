@@ -28,7 +28,7 @@ pub fn call_forms(name: &str) -> Vec<String> {
     };
     match last {
         'я' => CALLS_YA.iter().map(|e| format!("{stem}{e}")).collect(),
-        'а' if stem.chars().count() >= MIN_STEM + 1 => vec![stem.to_owned()],
+        'а' if stem.chars().count() > MIN_STEM => vec![stem.to_owned()],
         _ => Vec::new(),
     }
 }
