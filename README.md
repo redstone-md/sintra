@@ -149,6 +149,12 @@ Built, not yet tried on a live Discord server:
   poll the page or its API and speak up on its own when it changes, in the
   same chat or voice room; with `http.request` it can make its own move
   ([docs/watch.md](docs/watch.md)).
+- **Built-in browser:** Sintra drives a real Chrome with a persistent profile
+  to play browser games with you, use web apps and read script-heavy pages,
+  reading each page as short text with numbered buttons; a watch on her tab
+  lets her answer the other players' moves. No stealth tricks: when a site
+  shows a CAPTCHA or Cloudflare check, you pass it once in the dashboard's
+  live view ([docs/browser.md](docs/browser.md)).
 
 Planned:
 
@@ -293,6 +299,7 @@ crates/
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
+├── sintra-browser/          # built-in browser: Chrome over DevTools, tabs, snapshots, live view
 ├── sintra-memory/           # long-term facts and profiles per person
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
@@ -319,6 +326,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)
 - [Watches](docs/watch.md)
+- [Built-in browser](docs/browser.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

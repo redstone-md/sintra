@@ -7,6 +7,23 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Built-in browser ([docs/browser.md](docs/browser.md), ADR 0011): a new
+  `sintra-browser` crate drives a real Chrome or Chromium over the DevTools
+  protocol (`chromiumoxide`) with a persistent profile, headless, headed under
+  Xvfb or attached through `cdp_url`. Tools `browser.open`, `browser.snapshot`,
+  `browser.click`, `browser.type`, `browser.press`, `browser.scroll`,
+  `browser.wait`, `browser.tabs`, `browser.close` and, with `allow_eval`,
+  `browser.eval`; pages are read as compact text with numbered elements, and
+  each conversation owns its tabs. Every document request passes the
+  public-address guard unless `allowed_hosts` names the host. No stealth or
+  CAPTCHA solving: human checks are passed by the owner in the live view.
+- `[browser]` (`enabled`, `executable`, `cdp_url`, `headless`, `display`,
+  `sandbox`, `profile_dir`, `max_tabs`, `idle_close_minutes`, `allowed_hosts`,
+  `blocked_hosts`, `allow_eval`, `snapshot_max_chars`).
+- `watch.create` takes `tab`: a watch reads an open browser tab, so the agent
+  reacts to the other players' moves in a browser game.
+- `/api/v1/browser` (tabs, open, close, screenshot, input) and a Browser page
+  on the dashboard with a live view for passing checks and signing in.
 - Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself
   with `watch.create`, `watch.list` and `watch.cancel`. A watch polls a public
   address (JSON pointer, CSS selector, regex or the whole text, optional

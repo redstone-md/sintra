@@ -29,6 +29,11 @@ to 64 KiB.
 | `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
 | `GET /api/v1/watches` | Watches the agent set, of everyone |
 | `DELETE /api/v1/watches/{id}` | Stop one watch |
+| `GET /api/v1/browser` | The built-in browser: on, running, every tab |
+| `POST /api/v1/browser/tabs` | Open a page in a new dashboard tab |
+| `DELETE /api/v1/browser/tabs/{id}` | Close a tab |
+| `GET /api/v1/browser/tabs/{id}/screenshot` | A JPEG of the tab's viewport for the live view |
+| `POST /api/v1/browser/tabs/{id}/input` | Click, type, press a key or scroll in a tab |
 | `GET /api/v1/memory/people` | People from `acl.toml` and anyone with stored memory |
 | `GET /api/v1/memory/people/{id}` | One person's profile and facts |
 | `PUT /api/v1/memory/people/{id}/profile` | Replace a person's profile |
@@ -348,6 +353,7 @@ when `sintra.db` cannot be written.
       "id": 3,
       "label": "chess board",
       "url": "https://chess.yuki-lab.com/api/rooms/FW5UVP95UJ/state",
+      "tab": null,
       "extract": "json",
       "path": "/match/moves",
       "headers": ["authorization"],
@@ -372,6 +378,8 @@ when `sintra.db` cannot be written.
 - `enabled`: `[watch] enabled`; when `false` nothing is checked.
 - `url` has no query and `headers` only names: tokens never leave the host.
 - `extract`: `text`, `json`, `css` or `regex`, with its `path`.
+- `tab`: the built-in browser's tab the watch reads instead of fetching `url`,
+  or `null`.
 - `channel` and `voice`: where its turns run; `channel` is `null` for a watch
   made from the dashboard or the CLI.
 - `state`: `active`, `expired`, `failed` or `cancelled`. Ended watches are
@@ -379,6 +387,60 @@ when `sintra.db` cannot be written.
 
 `DELETE /api/v1/watches/{id}` stops an active watch and returns it as in the
 list; 404 for an unknown id or a watch that is no longer active.
+
+## Browser
+
+`GET /api/v1/browser` returns the built-in browser ([browser.md](browser.md)):
+
+```json
+{
+  "enabled": true,
+  "running": true,
+  "headless": true,
+  "max_tabs": 4,
+  "tabs": [
+    {
+      "id": "t1",
+      "owner": "discord:123456789",
+      "title": "Room ABC",
+      "url": "https://game.example/room/ABC",
+      "idle_seconds": 12
+    }
+  ]
+}
+```
+
+- `enabled`: `[browser] enabled`; when `false` the other endpoints answer 503.
+- `running`: whether Chrome runs; it starts with the first tab.
+- `headless`: `false` for a headed or an attached browser.
+- `owner`: the conversation the tab belongs to; `dashboard` for tabs opened
+  here.
+
+`POST /api/v1/browser/tabs` with `{"url": "https://…"}` opens the page in a
+new `dashboard` tab and returns the same view. The navigation policy applies:
+403 for a blocked or private address, 409 when `max_tabs` are open, 502 when
+Chrome cannot start.
+
+`DELETE /api/v1/browser/tabs/{id}` closes any tab: 204, or 404.
+
+`GET /api/v1/browser/tabs/{id}/screenshot` returns `image/jpeg` of the
+viewport with `Cache-Control: no-store`.
+
+`POST /api/v1/browser/tabs/{id}/input` sends the owner's input to the tab and
+answers 204:
+
+```json
+{"kind": "click", "x": 0.42, "y": 0.61}
+{"kind": "type", "text": "hello"}
+{"kind": "key", "key": "Enter"}
+{"kind": "scroll", "dy": 400}
+```
+
+`x` and `y` are fractions of the frame (0 to 1), so the dashboard need not
+know the viewport size. `type` inserts text into the focused field (at most
+2,000 characters); `key` takes names such as `Enter`, `Tab`, `Escape`,
+`Backspace`, `ArrowUp`; `dy` is in CSS pixels, positive down. 400 for invalid
+input, 404 for an unknown tab.
 
 ## Memory
 

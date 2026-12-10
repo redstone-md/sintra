@@ -20,12 +20,18 @@ Code: `crates/sintra-scheduler/src/watch/` (domain, use cases, runner),
 | `watch.cancel` | `watch.cancel` | act | Stops one of the caller's watches by id |
 | `http.request` | `http.request` | exfil | GET, POST, PUT, PATCH or DELETE to a public API with headers and a JSON or text body; returns the status and text answer |
 
-`watch.create` takes `url`, `label`, `instruction` and optionally one of
+`watch.create` takes `url` (or `tab`, below), `label`, `instruction` and optionally one of
 `json_pointer` (RFC 6901, e.g. `/match/moves`), `selector` (CSS) or `regex`
 (first match, or its first group), `headers` (e.g. `Authorization`),
 `interval` and `lifetime` as ISO 8601 durations (`PT15S`, `PT2H`). Without an
 extraction the page's readable text is compared. A part that is absent reads
 as empty, so a watch can wait for something to appear.
+
+With the built-in browser on, `tab` (such as `t1`) replaces `url`: the watch
+reads that open tab of the conversation as it is now, through the DevTools
+protocol, instead of fetching. The selector and regex apply to the tab's
+current HTML; without them the visible text is compared. Use it for browser
+games and pages behind a sign-in ([browser.md](browser.md#watching-a-tab)).
 
 The example `acl.toml` gives members none of these: `watch.*` and
 `http.request` are not covered by `web.*`, so only the owner (`*`) has them

@@ -10,7 +10,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage. Language and theme can be switched before signing in |
 | Overview | Four status cards (gateway version, profile and uptime; chat channels connected; LLM providers with a key; installed voices and speaking rate), the LLM fallback chain with key status, the next active scheduled jobs, the live state of each chat channel, MCP servers with their state, listening modes, volume ceiling and music sources. Voices and the schedule are optional: if either request fails the rest still shows |
 | Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
-| Schedule | Every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
+| Schedule | Every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, browser tab, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
 | Memory | People from `acl.toml` and anyone with stored memory; for the chosen person the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; override its context window; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
@@ -21,6 +21,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
 | Settings: tools | Everyday tool groups (switch on or off, applied after a restart), the home location, web search providers in order (reorder, switch off), the SearXNG URL, and the search key names with their status (store or remove a key) |
 | Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
+| Browser | The built-in browser from `/api/v1/browser`: running or not, headless or headed, tabs in use of `max_tabs`; a field to open a page in a new tab; every tab with its id, title, address, owning conversation and idle time, with Live view and Close; the live view of the chosen tab (a screenshot per second while the page is visible, pause button) where a click on the frame clicks the page, keys and the wheel go to the page while the frame has focus, and a field types longer text. A notice shows when `[browser] enabled` is off. See [browser.md](browser.md) |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
 | Settings: persona | `[agent.persona]` (name, character, default tone), `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) and the conversation context of `[agent]` (history budget, auto or fixed, share of the window, window of an unknown model, messages kept, background summary threshold, messages kept word for word, characters of switched-on skills) |
@@ -57,7 +58,7 @@ field is a plain input.
 ## Layout
 
 The sidebar groups the pages (Overview; Assistant: Chat, Memory, Schedule,
-Phrase playground; Extensions: MCP servers, Skills; System: Settings) and
+Phrase playground; Extensions: MCP servers, Skills, Browser; System: Settings) and
 collapses to icons; on a phone it opens as a sheet. The header shows
 breadcrumbs, a gateway badge (`GET /api/v1/status` every 15 seconds: online,
 connecting or unreachable), the command menu, and the theme and language
@@ -109,6 +110,7 @@ web/src/
 ├── components/     # installed shadcn/ui blocks and primitives (see manifest)
 ├── features/
 │   ├── auth/       # token sign-in and session
+│   ├── browser/    # tab list, live view and its frame polling, open form
 │   ├── channels/   # channel status polling, state badge, channel list
 │   ├── chat/       # conversation state, messages, tool steps
 │   ├── memory/     # person picker, profile form, fact table
@@ -175,6 +177,8 @@ wiring are hand-written.
 | MCP server cards and tool list | card, badge, item, switch, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | MCP server form | sheet, field, input, select, switch, textarea, button, spinner | shadcn/ui | installed earlier |
 | Skill list and install | card, item, badge, input, field, dialog, spinner, empty, skeleton | shadcn/ui | installed earlier |
+| Browser page: tab list, live view, open form | card, item, badge, button, input, alert, spinner, empty, skeleton | shadcn/ui | installed earlier |
+| Live view frame | custom | an `img` of the polled screenshot inside a focusable box | no curated remote-screen component; click, key and wheel forwarding is wiring |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |
 | Chat bubbles, Markdown, code | message (markdown, code-block) | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/message.json` |
