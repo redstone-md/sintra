@@ -4,6 +4,7 @@ mod clauses;
 mod events;
 mod inputs;
 mod music;
+mod pipe;
 mod receive;
 mod requests;
 mod speakers;
