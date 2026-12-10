@@ -100,6 +100,9 @@ follow [Semantic Versioning](https://semver.org/).
 - `sintra-speech` biases each recognizer toward the assistant's name with
   sherpa-onnx hotwords (`speech.name_boost`); Russian synthesized commands
   heard with the name went from 1 of 5 to 4 of 5.
+- Addressing accepts a word one letter off a name, with the same first
+  letter, at the start of a phrase; the fast path drops "пожалуйста" or
+  "please" right after the play verb ("включи, пожалуйста, джаз").
 
 ### Changed
 - `sherpa-onnx` is pinned to `=1.13.8` with shared libraries instead of 2.0.3:

@@ -73,7 +73,10 @@ impl Addressing {
         let text = segments.join(" ");
         let mut tokens: Vec<&str> = text.split(' ').filter(|t| !t.is_empty()).collect();
         let first_name = usize::from(tokens.first().is_some_and(|t| CALLS.contains(t)));
-        if tokens.get(first_name).is_some_and(|t| self.is_any_form(t)) {
+        if tokens
+            .get(first_name)
+            .is_some_and(|t| self.is_any_form(t) || self.is_near_name(t))
+        {
             tokens.drain(..=first_name);
             return Self::addressed(tokens.join(" "));
         }
@@ -112,6 +115,44 @@ impl Addressing {
     fn is_any_form(&self, token: &str) -> bool {
         self.names.iter().chain(&self.inflected).any(|n| n == token)
     }
+
+    /// One letter off a name of at least [`NEAR_MIN_CHARS`] letters, with
+    /// the same first letter. Small recognizers biased toward the name still
+    /// write "синтера" or "синтраф"; a looser match would take ordinary
+    /// words such as "центра", so only the start of a phrase gets this leeway.
+    fn is_near_name(&self, token: &str) -> bool {
+        token.chars().count() >= NEAR_MIN_CHARS
+            && self
+                .names
+                .iter()
+                .any(|n| n.chars().next() == token.chars().next() && one_edit_apart(n, token))
+    }
+}
+
+/// Shortest name that may match with one letter off; shorter names would
+/// collide with common words.
+const NEAR_MIN_CHARS: usize = 5;
+
+/// Whether `a` becomes `b` by one insertion, deletion or substitution.
+fn one_edit_apart(a: &str, b: &str) -> bool {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    if long.len() - short.len() > 1 {
+        return false;
+    }
+    let prefix = short.iter().zip(&long).take_while(|(x, y)| x == y).count();
+    if prefix == short.len() {
+        return true;
+    }
+    // Past the first difference the rest must match: after skipping one
+    // letter in the longer word, or one in each for a substitution.
+    let rest_short = if short.len() == long.len() {
+        prefix + 1
+    } else {
+        prefix
+    };
+    short[rest_short..] == long[prefix + 1..]
 }
 
 #[cfg(test)]
@@ -128,6 +169,16 @@ mod tests {
         assert_eq!(a.resolve("включи, Синтра, джаз").text, "включи джаз");
         assert_eq!(a.resolve("включи джаз синтра").text, "включи джаз");
         assert_eq!(a.resolve("Синтра - стоп").text, "стоп");
+    }
+
+    #[test]
+    fn a_name_one_letter_off_counts_only_at_the_start() {
+        let a = Addressing::default();
+        assert_eq!(a.resolve("синтера включи джаз").text, "включи джаз");
+        assert!(a.resolve("синтраф стоп").by_name);
+        assert!(!a.resolve("центра нет").by_name);
+        assert!(!a.resolve("синтез речи").by_name);
+        assert!(!a.resolve("включи джаз синтера").by_name);
     }
 
     #[test]

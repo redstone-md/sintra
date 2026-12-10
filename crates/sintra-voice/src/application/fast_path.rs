@@ -75,6 +75,7 @@ mod tests {
             play("хип хоп", Some(SourceKind::Radio))
         );
         assert_eq!(parse("can you play jazz please"), play("jazz", None));
+        assert_eq!(parse("play please some jazz"), parse("play some jazz"));
     }
 
     #[test]
@@ -155,6 +156,7 @@ mod tests {
         assert_eq!(parse("Синтра, пауза"), Some(FastIntent::Pause));
         assert_eq!(parse("Синтра - стоп"), Some(FastIntent::Stop));
         assert_eq!(parse("следующую песню, пожалуйста"), Some(FastIntent::Skip));
+        assert_eq!(parse("включи пожалуйста джаз"), parse("включи джаз"));
         assert_eq!(parse("what's playing"), Some(FastIntent::NowPlaying));
         assert_eq!(parse("Синтра, какая завтра погода?"), None);
     }

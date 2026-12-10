@@ -68,10 +68,13 @@ plays; synthesized audio is played at the `sample_rate` the engine reports.
 
 No ready model for "Синтра" exists. Options, in order of preference:
 
-1. **Addressed mode** (no training): the name is matched on the streaming
-   transcript. Works for both languages today. The default `listen` turns on
-   both `wake` and `addressed`, so this mode works while no wake model is
-   installed.
+1. **Addressed mode** (no training): the name is matched on the final
+   transcript. The default `listen` turns on both `wake` and `addressed`, so
+   this mode works while no wake model is installed. The recognizer is biased
+   toward the name (`speech.name_boost`), and at the start of a phrase a word
+   one letter off a name with the same first letter also counts ("синтера",
+   "синтраф"; not "центра"). Works for Russian; the English model still
+   loses a leading "Sintra" (see [speech.md](speech.md#the-assistants-name)).
 2. **sherpa-onnx keyword spotting** with the keyword "sintra" spelled in
    English tokens. No training; whether it fires reliably for Russian speakers
    is measured in M0.

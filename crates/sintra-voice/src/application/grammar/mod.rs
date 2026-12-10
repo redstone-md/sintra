@@ -157,6 +157,12 @@ impl Grammar for LexiconGrammar {
         // A play verb wins unless only volume words follow it ("включи погромче"),
         // so titles such as "louder than words" are not read as volume.
         if let Some(rest) = lx.play.iter().find_map(|verb| after_prefix(&text, verb)) {
+            // "включи, пожалуйста, джаз": politeness right after the verb.
+            let rest = lx
+                .polite
+                .iter()
+                .find_map(|p| after_prefix(rest, p))
+                .unwrap_or(rest);
             return match self.volume(rest) {
                 Some(change) => Some(FastIntent::Volume(change)),
                 None => self.play(rest),
