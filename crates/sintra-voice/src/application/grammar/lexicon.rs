@@ -13,6 +13,9 @@ pub struct Lexicon {
     pub polite_lead: &'static [&'static str],
     /// Phrases that start a play request: "включи", "put on".
     pub play: &'static [&'static str],
+    /// Quantity words right after a play verb that are not part of the query:
+    /// "play some jazz" searches for "jazz".
+    pub play_filler: &'static [&'static str],
     /// Objects of a play verb that are devices, not media: "свет", "the lights".
     /// "включи свет" goes to the agent, which may control the smart home.
     pub non_media: &'static [&'static str],

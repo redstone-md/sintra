@@ -103,6 +103,9 @@ follow [Semantic Versioning](https://semver.org/).
 - Addressing accepts a word one letter off a name, with the same first
   letter, at the start of a phrase; the fast path drops "пожалуйста" or
   "please" right after the play verb ("включи, пожалуйста, джаз").
+- "centra" is a built-in spelling of the name (the English recognizer's), a
+  leading cut-off fragment such as "'s" is skipped before the name, and "play
+  some jazz" searches for "jazz".
 
 ### Changed
 - `sherpa-onnx` is pinned to `=1.13.8` with shared libraries instead of 2.0.3:

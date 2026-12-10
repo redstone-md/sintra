@@ -3,7 +3,7 @@
 use crate::domain::normalize::normalize;
 
 /// Spellings recognizers produce for the name in the nominative, in both languages.
-const DEFAULT_NAMES: &[&str] = &["синтра", "сентра", "sintra", "cintra"];
+const DEFAULT_NAMES: &[&str] = &["синтра", "сентра", "sintra", "cintra", "centra"];
 
 /// Inflected forms: "про Синтру", "Синтре". They also occur as ordinary words in a
 /// request, so they never address Sintra at the bare end of a phrase.
@@ -72,7 +72,10 @@ impl Addressing {
             .collect();
         let text = segments.join(" ");
         let mut tokens: Vec<&str> = text.split(' ').filter(|t| !t.is_empty()).collect();
-        let first_name = usize::from(tokens.first().is_some_and(|t| CALLS.contains(t)));
+        // A leading "'s" is the tail of a word the recognizer cut off
+        // ("okay sintra" heard as "'s centra"); it never carries meaning.
+        let cut = tokens.iter().take_while(|t| t.starts_with('\'')).count();
+        let first_name = cut + usize::from(tokens.get(cut).is_some_and(|t| CALLS.contains(t)));
         if tokens
             .get(first_name)
             .is_some_and(|t| self.is_any_form(t) || self.is_near_name(t))
@@ -179,6 +182,9 @@ mod tests {
         assert!(!a.resolve("центра нет").by_name);
         assert!(!a.resolve("синтез речи").by_name);
         assert!(!a.resolve("включи джаз синтера").by_name);
+        // How the English recognizer spells the name.
+        assert_eq!(a.resolve("centra play some jazz").text, "play some jazz");
+        assert_eq!(a.resolve("'s centra play some jazz").text, "play some jazz");
     }
 
     #[test]

@@ -66,7 +66,7 @@ mod tests {
         );
         assert_eq!(
             parse("Sintra, play some lofi on the radio"),
-            play("some lofi", Some(SourceKind::Radio))
+            play("lofi", Some(SourceKind::Radio))
         );
         assert_eq!(parse("включи lofi"), play("lofi", None));
         assert_eq!(parse("включи радио"), play("", Some(SourceKind::Radio)));
@@ -75,7 +75,7 @@ mod tests {
             play("хип хоп", Some(SourceKind::Radio))
         );
         assert_eq!(parse("can you play jazz please"), play("jazz", None));
-        assert_eq!(parse("play please some jazz"), parse("play some jazz"));
+        assert_eq!(parse("play please some jazz"), play("jazz", None));
     }
 
     #[test]
@@ -115,7 +115,7 @@ mod tests {
         assert_eq!(parse("включи чайник"), None);
         assert_eq!(parse("turn on the lights"), None);
         assert_eq!(parse("turn on the tv"), None);
-        assert_eq!(parse("turn on some jazz"), play("some jazz", None));
+        assert_eq!(parse("turn on some jazz"), play("jazz", None));
     }
 
     #[test]

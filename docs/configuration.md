@@ -63,7 +63,7 @@ Read at start; restart after changing it.
 | Key | Default | Description |
 |---|---|---|
 | `listen` | `["wake", "addressed"]` | Active listening modes: `wake`, `addressed`, `open` |
-| `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra and cintra |
+| `names` | built-in spellings | Spellings of the assistant's name; when set, they replace синтра, сентра, sintra, cintra and centra |
 | `volume_ceiling` | `100` | Highest volume a command can set, at most 150 |
 | `speech_loopback` | `false` | Use a stand-in that logs voice and answers with a tone instead of `sintra-speech` at `[speech] socket` or `tcp` ([voice.md](voice.md#speech-port)) |
 

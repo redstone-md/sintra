@@ -87,7 +87,7 @@ to 64 KiB.
 - `key_source`: `env` (process environment, wins), `file` (secrets file) or
   `null` (no key found).
 - `listen`: any of `wake`, `addressed`, `open`, no repeats.
-- `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra).
+- `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra, centra).
 - `volume_ceiling`: 0 to 150.
 - `agent`: the `[agent]` section with the ranges in
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the

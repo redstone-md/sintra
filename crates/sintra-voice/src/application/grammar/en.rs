@@ -7,6 +7,7 @@ pub(super) static LEXICON: Lexicon = Lexicon {
     polite: &["please"],
     polite_lead: &["can you", "could you", "would you"],
     play: &["play", "put on", "start playing", "turn on"],
+    play_filler: &["some", "a little"],
     non_media: &[
         "the lights",
         "lights",

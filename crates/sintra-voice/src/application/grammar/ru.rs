@@ -18,6 +18,7 @@ pub(super) static LEXICON: Lexicon = Lexicon {
         "вруби",
         "врубай",
     ],
+    play_filler: &["немного"],
     non_media: &[
         "свет",
         "лампу",
