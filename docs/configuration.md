@@ -182,6 +182,21 @@ Read at start.
 | `grace_seconds` | `300` | How late, 0 to 86400, a one-shot job missed while Sintra was down may still run; later ones are reported as missed |
 | `max_jobs_per_person` | `50` | Active jobs one person may own, 1 to 1000 |
 | `timezone` | system zone | IANA zone (`Europe/Moscow`) for people without `timezone` in `acl.toml` |
+
+## `[watch]`
+
+Watches the agent sets on web pages to react when they change
+([watch.md](watch.md)). Read at start; the dashboard does not edit it.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Accept and check watches; off, `watch.create` refuses and stored watches wait |
+| `min_interval_seconds` | `10` | Shortest time between two checks, 2 to 3600; shorter requests are raised to it |
+| `default_interval_seconds` | `30` | Interval when the request names none, from `min_interval_seconds` to 86400 |
+| `max_active` | `5` | Active watches one person may have, 1 to 100 |
+| `default_ttl_minutes` | `120` | Lifetime when the request names none, 1 to `max_ttl_minutes` |
+| `max_ttl_minutes` | `720` | Longest lifetime, 1 to 10080; longer requests are cut to it |
+| `max_failures` | `5` | Failed checks in a row that stop a watch, 1 to 100 |
 ## `[mcp]`
 
 MCP servers whose tools the agent uses: transports, keys, discovery and the
@@ -371,6 +386,11 @@ Scheduler capabilities are the tool names `timer.set`, `timer.list`,
 and spoken timer phrases use the `timer.*` ones. `remind.others` lets a person
 schedule reminders and tasks for someone else, and `message.others` lets
 `message.send` write to another person or chat ([scheduler.md](scheduler.md#permissions)).
+
+Watch capabilities are `watch.create`, `watch.list` and `watch.cancel`;
+`http.request` calls an API with any method and body. None of them is
+covered by `web.*`, so the example policy leaves them to the owner
+([watch.md](watch.md#tools)).
 
 Besides tool capabilities, the rules grant `command.model`: switching a
 conversation's provider with `/model <name>` ([channels.md](channels.md#commands)).

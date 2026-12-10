@@ -6,6 +6,22 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself
+  with `watch.create`, `watch.list` and `watch.cancel`. A watch polls a public
+  address (JSON pointer, CSS selector, regex or the whole text, optional
+  headers) and, on a change, runs a turn as its creator in the conversation
+  where it was asked, spoken in a voice room after the current speech. Watches
+  expire (2 h by default), stop after repeated failed checks and survive
+  restarts in `sintra.db`.
+- `http.request`: one call to a public API with any method, headers and a
+  body, behind the `web.fetch` address guard; owner-only unless `acl.toml`
+  names it. Together with a watch it lets Sintra play an online chess game.
+- `[watch]` (`enabled`, `min_interval_seconds`, `default_interval_seconds`,
+  `max_active`, `default_ttl_minutes`, `max_ttl_minutes`, `max_failures`).
+- `GET /api/v1/watches`, `DELETE /api/v1/watches/{id}` and a Watches section
+  on the dashboard's Schedule page.
+
 ### Fixed
 - Volume: a number is always percent («громкость 3» is 3 %, no longer read
   on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the

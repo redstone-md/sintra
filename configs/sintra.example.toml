@@ -180,6 +180,17 @@ max_jobs_per_person = 50
 # IANA zone for people whose acl.toml entry sets no timezone; unset, the host's.
 # timezone = "Europe/Moscow"
 
+# Watches: pages the agent polls to speak up on its own when they change
+# (see docs/watch.md).
+[watch]
+enabled = true
+min_interval_seconds = 10        # shortest time between checks (2-3600)
+default_interval_seconds = 30
+max_active = 5                   # active watches per person (1-100)
+default_ttl_minutes = 120        # lifetime when none is asked
+max_ttl_minutes = 720            # longest lifetime (up to 10080)
+max_failures = 5                 # failed checks in a row that stop a watch
+
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to
 # Sintra there is set in acl.toml (see configs/acl.example.toml).
