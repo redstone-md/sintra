@@ -52,8 +52,15 @@ follow [Semantic Versioning](https://semver.org/).
 - `[speech]` section in `sintra.toml` (config): socket, optional TCP address,
   models directory, loaded languages, default language, STT and TTS model per
   language, thread counts and end-of-turn silence; `Profile::stt_threads`.
+- Speech protocol transport (speech-protocol): length-prefixed `postcard`
+  frames (`read_frame`, `write_frame`, 1 MiB limit) over a Unix socket (mode
+  0600, stale sockets replaced) or TCP (`Endpoint`, `EndpointListener`).
 
 ### Changed
+- Speech protocol messages: `Hello` carries the client name, `Ready` the server
+  name and loaded STT and TTS languages; new `Health`, `SetLocale` and
+  `Dropped`; `Final` carries `TranscriptInfo` (timings, rough confidence);
+  `Speech` states its `sample_rate`; `Error` names its stream or request.
 - `ChannelHost::new` and the gateway's `ChatService::new` take a shared
   `CommandService`; `ChannelRegistry::send` takes an `OutboundMessage`.
 - `POST /api/v1/chat` answers commands itself and returns 409 for a turn

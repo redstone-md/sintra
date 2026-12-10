@@ -70,6 +70,8 @@ landlock = "0.4.8"
 zeroize = { version = "1.9.2", features = ["derive"] }
 secrecy = "0.10.3"
 sherpa-onnx = "2.0.3"
+# Speech socket framing.
+postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 jiff = { version = "1.1.1", features = ["serde"] }
 
