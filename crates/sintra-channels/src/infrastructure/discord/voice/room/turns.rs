@@ -26,7 +26,9 @@ impl Room {
             speaker.armed_until = None;
             (user, armed)
         };
-        match self.settings.router.decide(&text, armed) {
+        let decision = self.settings.router.decide(&text, armed);
+        tracing::debug!(user, %text, ?decision, "voice transcript decided");
+        match decision {
             VoiceDecision::Ignore => {}
             VoiceDecision::Listen => self.arm(stream),
             VoiceDecision::Fast(intent) => self.fast(user, intent.into(), locale).await,

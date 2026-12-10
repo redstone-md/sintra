@@ -123,6 +123,7 @@ impl Room {
         let sender = user.to_string();
         let allowed = self.live.sink.knows(&self.live.channel, &sender);
         let stream = next_id();
+        tracing::debug!(user, allowed, stream, "voice speaker admitted");
         if allowed {
             outgoing.push(self.open_message(user, stream));
         } else {
