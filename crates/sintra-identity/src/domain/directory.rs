@@ -81,6 +81,11 @@ impl Directory {
         ids
     }
 
+    /// Every listed person, in file order.
+    pub fn people(&self) -> &[Person] {
+        &self.people
+    }
+
     /// The listed person with principal id `id`.
     pub fn person(&self, id: &PrincipalId) -> Option<&Person> {
         self.people.iter().find(|p| &p.id == id)

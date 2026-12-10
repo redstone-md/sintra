@@ -6,6 +6,7 @@ use crate::application::chat::ChatService;
 use crate::application::chatgpt_auth::ChatgptAuthService;
 use crate::application::config::ConfigService;
 use crate::application::mcp::McpService;
+use crate::application::memory::MemoryAdminService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
 use crate::application::schedule::ScheduleService;
@@ -43,6 +44,8 @@ pub struct GatewayServices {
     pub voices: VoiceService,
     /// `/schedule`.
     pub schedule: ScheduleService,
+    /// `/memory`.
+    pub memory: MemoryAdminService,
     /// `/mcp`.
     pub mcp: McpService,
     /// `/skills`.

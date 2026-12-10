@@ -57,6 +57,7 @@ impl ConfigService {
             },
             tools: self.tools(&config),
             scheduler: config.scheduler.clone(),
+            memory: config.memory,
         }
     }
 

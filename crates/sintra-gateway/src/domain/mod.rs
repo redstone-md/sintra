@@ -6,6 +6,7 @@ pub mod chatgpt;
 pub mod config_view;
 pub mod error;
 pub mod extensions;
+pub mod memory;
 pub mod parse;
 pub mod schedule;
 pub mod status;

@@ -5021,6 +5021,7 @@ dependencies = [
  "sintra-llm",
  "sintra-mcp",
  "sintra-media",
+ "sintra-memory",
  "sintra-scheduler",
  "sintra-shared",
  "sintra-skills",

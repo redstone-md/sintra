@@ -9,6 +9,7 @@ use serde::Serialize;
 use sintra_catalog::CatalogError;
 use sintra_llm::AuthError;
 use sintra_scheduler::ScheduleError;
+use sintra_shared::ErrorKind;
 use sintra_skills::SkillError;
 
 /// An error as the API returns it.
@@ -60,6 +61,11 @@ impl From<GatewayError> for ApiError {
                 _ => StatusCode::BAD_REQUEST,
             },
             GatewayError::NotFound(_) => StatusCode::NOT_FOUND,
+            GatewayError::Memory(ref memory) => match memory.kind() {
+                ErrorKind::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+                ErrorKind::NotFound => StatusCode::NOT_FOUND,
+                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            },
             GatewayError::Skill(ref skill) => skill_status(skill),
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR

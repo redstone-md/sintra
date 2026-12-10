@@ -51,6 +51,9 @@ pub enum GatewayError {
     /// The scheduler refused or failed.
     #[error(transparent)]
     Schedule(#[from] sintra_scheduler::ScheduleError),
+    /// The memory refused the request or its storage failed.
+    #[error("{}", .0.message())]
+    Memory(sintra_shared::DomainError),
     /// No MCP server or skill has this name.
     #[error("{0}")]
     NotFound(String),

@@ -15,6 +15,7 @@ sintra-config.workspace = true
 sintra-identity.workspace = true
 sintra-llm.workspace = true
 sintra-mcp.workspace = true
+sintra-memory.workspace = true
 sintra-skills.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true

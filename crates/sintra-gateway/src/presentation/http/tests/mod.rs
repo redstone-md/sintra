@@ -4,12 +4,14 @@ mod api;
 mod chat;
 mod chatgpt;
 mod extensions;
+mod memory;
 mod voices;
 
 use crate::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
-    GatewayServices, GatewayToken, McpService, ParseService, ProviderTestService, ScheduleService,
-    SecretService, SkillService, StatusService, TokenAuth, VoiceService,
+    GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
+    ProviderTestService, ScheduleService, SecretService, SkillService, StatusService, TokenAuth,
+    VoiceService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -20,6 +22,7 @@ use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::{ChannelDelivery, CommandService};
 use sintra_identity::{AclPolicy, Directory, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
+use sintra_memory::{InMemoryStore, MemoryService};
 use sintra_scheduler::{MemoryJobs, Scheduler, SchedulerSettings};
 use sintra_tools::{ToolRegistry, register_builtin};
 use std::sync::Arc;
@@ -110,6 +113,13 @@ impl Fixture {
                 Directory::new(),
                 SchedulerSettings::default(),
             ))),
+            memory: MemoryAdminService::new(
+                Arc::new(MemoryService::new(
+                    Arc::new(InMemoryStore::new()),
+                    store.clone(),
+                )),
+                Directory::new(),
+            ),
             mcp: McpService::new(store, mcp, secrets),
             skills: SkillService::new(skills, installer),
         };
