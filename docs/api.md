@@ -95,7 +95,7 @@ to 64 KiB.
     "summary_after_tokens": 6000,
     "summary_keep_messages": 10
   },
-  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360, "follow_up_seconds": 8, "follow_up_scope": "speaker", "chat_idle_minutes": 3, "barge_in_scope": "anyone", "barge_in_ms": 300 },
+  "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360, "follow_up_seconds": 8, "follow_up_scope": "speaker", "chat_idle_minutes": 3, "barge_in_scope": "anyone", "barge_in_ms": 300, "expressive": true, "expressive_sounds": true },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
   "scheduler": { "enabled": true, "grace_seconds": 300, "max_jobs_per_person": 50 },
   "channels": {
@@ -132,6 +132,7 @@ to 64 KiB.
 - `follow_up_seconds`: 0 to 60; `follow_up_scope`: `speaker` or `room`.
 - `chat_idle_minutes`: 1 to 60.
 - `barge_in_scope`: `answered` or `anyone`; `barge_in_ms`: 100 to 2000.
+- `expressive`, `expressive_sounds`: booleans; `sounds_dir` is kept from the file.
 - `agent`: the `[agent]` section with the ranges in
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
   defaults.

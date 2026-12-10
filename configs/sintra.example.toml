@@ -126,6 +126,12 @@ chat_idle_minutes = 3
 # or only the person "answered".
 barge_in_scope = "anyone"
 barge_in_ms = 300
+# The agent may color spoken replies with tags such as [радостно], [whisper],
+# [пауза 400] and, with expressive_sounds, [звук:смех] (docs/voice.md).
+expressive = true
+expressive_sounds = true
+# WAV files replacing sound effects by English name (laugh.wav, fanfare.wav).
+# sounds_dir = "sounds"
 
 # Local speech: sintra-speech runs VAD, recognition and synthesis on this machine
 # (see docs/speech.md). Get the models with `sintra-speech models download`.
