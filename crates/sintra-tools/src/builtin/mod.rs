@@ -1,11 +1,13 @@
 //! Tools that ship with Sintra.
 
+mod schedule;
 mod time;
 mod voice;
 
 use crate::application::registry::ToolRegistry;
 use std::sync::Arc;
 
+pub use schedule::register_schedule;
 pub use time::TimeNow;
 pub use voice::register_voice;
 

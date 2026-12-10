@@ -4,20 +4,27 @@
 use crate::domain::error::ScheduleError;
 use crate::domain::zone::Zone;
 use jiff::civil::{DateTime, Time, Weekday};
-use jiff::{SignedDuration, Timestamp};
+use jiff::{Span, SpanTotal, Timestamp, Unit};
 
-/// A duration in whole seconds, at least one second.
+/// A duration in whole seconds, at least one second. Days and weeks count
+/// as 24 hours and 7 days; months and years are refused, since their length
+/// depends on the date (a cron pattern expresses them).
 pub fn duration_seconds(text: &str) -> Result<u64, ScheduleError> {
-    let duration: SignedDuration = text.trim().parse().map_err(|_| {
+    let unreadable = || {
         ScheduleError::Invalid(format!(
-            "cannot read the duration {text:?}; use ISO 8601 such as PT10M or 1h30m"
+            "cannot read the duration {text:?}; use ISO 8601 such as PT10M, P1D or 1h30m"
         ))
-    })?;
-    match u64::try_from(duration.as_secs()) {
-        Ok(seconds) if seconds > 0 => Ok(seconds),
-        _ => Err(ScheduleError::Invalid(
+    };
+    let span: Span = text.trim().parse().map_err(|_| unreadable())?;
+    let total = span
+        .total(SpanTotal::from(Unit::Second).days_are_24_hours())
+        .map_err(|_| unreadable())?;
+    if (1.0..u64::MAX as f64).contains(&total) {
+        Ok(total as u64)
+    } else {
+        Err(ScheduleError::Invalid(
             "the duration must be positive".into(),
-        )),
+        ))
     }
 }
 
@@ -77,6 +84,10 @@ mod tests {
         assert_eq!(exact, "2026-12-11T07:00:00Z".parse().unwrap());
         assert_eq!(duration_seconds("PT5M").unwrap(), 300);
         assert_eq!(duration_seconds("1h 30m").unwrap(), 5_400);
+        assert_eq!(duration_seconds("P1W").unwrap(), 604_800);
+        assert_eq!(duration_seconds("P1W").unwrap(), 604_800);
         assert!(duration_seconds("-PT5M").is_err());
+        assert!(duration_seconds("P1M").is_err());
+        assert!(duration_seconds("P1M").is_err());
     }
 }
