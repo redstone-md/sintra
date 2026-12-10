@@ -157,10 +157,11 @@ fn accounts(directory: &Directory, to: &Recipient<'_>) -> Vec<(ChannelId, String
         .into_iter()
         .map(|a| (a.channel().clone(), a.user().to_owned()))
         .collect();
-    if out.is_empty() && to.asked_by_them {
-        if let (Some(channel), Some(user)) = (&to.spot.channel, &to.spot.sender) {
-            out.push((channel.clone(), user.clone()));
-        }
+    if out.is_empty()
+        && to.asked_by_them
+        && let (Some(channel), Some(user)) = (&to.spot.channel, &to.spot.sender)
+    {
+        out.push((channel.clone(), user.clone()));
     }
     if out.is_empty() && to.asked_by_them && to.is_owner_role {
         for name in [TELEGRAM, DISCORD] {
