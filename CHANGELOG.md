@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Volume: a number is always percent («громкость 3» is 3 %, no longer read
+  on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the
+  level and never reaches 0 % (only mute does); a level above
+  `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
+
 ### Added
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,

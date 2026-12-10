@@ -82,8 +82,13 @@ impl Mix {
             }
             other => {
                 self.muted_from = None;
+                let wanted = other.apply(self.level, u8::MAX);
                 self.level = other.apply(self.level, ceiling);
-                VoiceReport::Volume(self.level)
+                if wanted > self.level {
+                    VoiceReport::VolumeCapped(self.level)
+                } else {
+                    VoiceReport::Volume(self.level)
+                }
             }
         }
     }
@@ -247,7 +252,7 @@ mod tests {
         let mut mix = Mix::new(50);
         assert_eq!(
             mix.change(VolumeChange::Set(130), 100),
-            VoiceReport::Volume(100)
+            VoiceReport::VolumeCapped(100)
         );
         assert_eq!(mix.change(VolumeChange::Mute, 100), VoiceReport::Muted);
         assert_eq!(mix.gain(), 0.0);

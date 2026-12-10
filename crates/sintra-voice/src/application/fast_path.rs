@@ -144,8 +144,10 @@ mod tests {
         assert_eq!(parse("громкость сорок"), vol(VolumeChange::Set(40)));
         assert_eq!(
             parse("поставь громкость на семь"),
-            vol(VolumeChange::Set(70))
+            vol(VolumeChange::Set(7))
         );
+        // Read as 30 % on a 0-10 scale before, then cut to the ceiling.
+        assert_eq!(parse("синтра громкость 3"), vol(VolumeChange::Set(3)));
         assert_eq!(parse("громкость 5%"), vol(VolumeChange::Set(5)));
         assert_eq!(parse("volume 5 percent"), vol(VolumeChange::Set(5)));
         assert_eq!(parse("volume one hundred"), vol(VolumeChange::Set(100)));

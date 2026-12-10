@@ -19,7 +19,7 @@ The fast path handles these without the LLM, in Russian and English:
 | «намного громче» / "much louder" | ±25 % |
 | «громче на 20», "turn the volume down by 5" | ±20 %, −5 % |
 | «громкость сорок», "volume 40" | Set 40 % |
-| «громкость семь» | Values up to 10 use a 0-10 scale: 70 % |
+| «громкость семь», «громкость 3» | A number is always percent: 7 %, 3 % |
 | «громкость пять процентов», "volume 5%" | Set 5 % |
 | «выключи звук», «включи звук» | Mute, unmute |
 | «что играет», "what's playing" | Announce the current track |
