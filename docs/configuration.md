@@ -83,7 +83,7 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `tts` | profile defaults | Voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }` |
 | `stt_threads` | from `profile` | ONNX threads per recognition stream (1-16) |
 | `tts_threads` | from `profile` | ONNX threads for synthesis (1-16) |
-| `end_of_turn_ms` | `500` | Silence that ends a turn (100-3000) |
+| `end_of_turn_ms` | `500` | Silence that ends a turn (100-3000); Discord voice sends this plus 700 ms of silence after each speaker's last packet |
 | `name_boost` | `5` | How strongly recognition favors `[voice] names` (0-20, `0` off). Above about 6 ordinary words start to turn into the name |
 | `spawn` | `true` | `sintra serve` and `sintra voice-test` start `sintra-speech` on `socket` and restart it with backoff (1 s up to 60 s). Ignored with `tcp`; nothing is started while another engine answers on the socket |
 | `binary` | next to `sintra`, else `sintra-speech` on PATH | Engine executable for `spawn`; relative paths are beside the config |

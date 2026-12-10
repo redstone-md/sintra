@@ -84,7 +84,7 @@ impl Room {
                 addressed,
                 room_size: audience,
             }),
-            reply_handle: Some(voice_handle(self.guild, user)),
+            reply_handle: Some(voice_handle(self.guild, self.channel, user)),
         };
         self.live.sink.push(event).await;
     }

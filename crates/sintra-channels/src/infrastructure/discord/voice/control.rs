@@ -1,11 +1,12 @@
-//! [`VoiceControl`] for the hub: where a command runs for the person asking.
+//! [`VoiceControl`] for the hub: where a command runs for the person asking,
+//! and the ACL check against the audience of that very channel.
 
 use super::hub::VoiceHub;
 use super::live::Live;
 use super::room::Room;
 use async_trait::async_trait;
-use serenity::all::UserId;
-use sintra_shared::{DomainError, Locale, Origin};
+use serenity::all::{ChannelId, GuildId, UserId};
+use sintra_shared::{DomainError, ErrorKind, Locale, Origin};
 use sintra_voice::{VoiceCommand, VoiceControl, VoiceReport};
 use std::sync::Arc;
 
@@ -13,16 +14,46 @@ fn say(locale: Locale, en: &str, ru: &str) -> DomainError {
     DomainError::invalid(if locale == Locale::Ru { ru } else { en })
 }
 
+/// Whether a command from someone at `caller` may run in a room at `room`:
+/// only in the very channel they are in, never in another guild's or
+/// channel's room, whose audience the ACL check did not see.
+fn same_channel(caller: Option<(GuildId, ChannelId)>, room: (GuildId, ChannelId)) -> bool {
+    caller == Some(room)
+}
+
 impl VoiceHub {
-    /// The room of the guild where `user` is in voice, else the only room.
+    /// The room of the voice channel `user` is in, if the bot is there too.
     async fn room_for(&self, live: &Live, user: UserId) -> Option<Arc<Room>> {
-        if let Some((guild, _)) = live.locate(user, None)
-            && let Some(room) = self.room(guild).await
-        {
-            return Some(room);
-        }
-        self.only_room().await
+        let caller = live.locate(user, None);
+        let (guild, _) = caller?;
+        self.room(guild)
+            .await
+            .filter(|room| same_channel(caller, (room.guild, room.channel)))
     }
+}
+
+/// Fails unless `user` may run `command` heard by everyone in `channel`.
+fn check(
+    live: &Live,
+    user: UserId,
+    command: &VoiceCommand,
+    (guild, channel): (GuildId, ChannelId),
+    locale: Locale,
+) -> Result<(), DomainError> {
+    let audience = live.humans_in(guild, channel).len().max(1);
+    if live.permits(user, command.capability(), audience) {
+        return Ok(());
+    }
+    tracing::info!(
+        capability = command.capability(),
+        "voice command denied by acl.toml"
+    );
+    let text = if locale == Locale::Ru {
+        "Нет доступа."
+    } else {
+        "Not allowed."
+    };
+    Err(DomainError::new(ErrorKind::Forbidden, text))
 }
 
 #[async_trait]
@@ -54,14 +85,18 @@ impl VoiceControl for VoiceHub {
         let not_joined = || {
             say(
                 locale,
-                "I'm not in a voice channel.",
-                "Я не в голосовом канале.",
+                "I'm not in your voice channel.",
+                "Я не в вашем голосовом канале.",
             )
         };
+        // Every command acts on the caller's own voice channel, so its
+        // audience is what the ACL is checked against, whatever audience
+        // the text conversation the command came from had.
+        let here = live.locate(user, None).ok_or_else(not_in_voice)?;
+        check(&live, user, &command, here, locale)?;
         match command {
             VoiceCommand::Join => {
-                let (guild, channel) = live.locate(user, None).ok_or_else(not_in_voice)?;
-                self.join(guild, channel).await?;
+                self.join(here.0, here.1).await?;
                 Ok(VoiceReport::Joined)
             }
             VoiceCommand::Leave => {
@@ -72,10 +107,7 @@ impl VoiceControl for VoiceHub {
             VoiceCommand::Play(query) => {
                 let room = match self.room_for(&live, user).await {
                     Some(room) => room,
-                    None => {
-                        let (guild, channel) = live.locate(user, None).ok_or_else(not_in_voice)?;
-                        self.join(guild, channel).await?
-                    }
+                    None => self.join(here.0, here.1).await?,
                 };
                 room.execute(VoiceCommand::Play(query)).await
             }
@@ -87,5 +119,27 @@ impl VoiceControl for VoiceHub {
                     .await
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_channel;
+    use serenity::all::{ChannelId, GuildId};
+
+    #[test]
+    fn commands_run_only_in_the_callers_own_channel() {
+        let room = (GuildId::new(1), ChannelId::new(10));
+        assert!(same_channel(Some(room), room));
+        // Same guild, another channel; another guild; not in voice at all.
+        assert!(!same_channel(
+            Some((GuildId::new(1), ChannelId::new(11))),
+            room
+        ));
+        assert!(!same_channel(
+            Some((GuildId::new(2), ChannelId::new(10))),
+            room
+        ));
+        assert!(!same_channel(None, room));
     }
 }

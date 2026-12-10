@@ -76,8 +76,10 @@ Built, not yet tried on a live Discord server:
 
 - **Discord voice:** `/join` (or following the owner) brings Sintra into a
   voice channel; it streams only people `acl.toml` lists, answers out loud,
-  ducks music while it speaks and stops when you talk over it. DAVE
-  encryption comes from songbird.
+  ducks music while it speaks and stops when you talk over it. Commands act
+  only on the voice channel you sit in, and a reply it cannot speak comes to
+  you by direct message, never to the channel's chat. DAVE encryption comes
+  from songbird.
 - **Music:** internet radio from radio-browser.info (a search for «джаз» and
   a station switch were tried live), YouTube, SoundCloud and links through
   yt-dlp.

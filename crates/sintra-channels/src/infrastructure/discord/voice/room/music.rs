@@ -95,17 +95,19 @@ impl Room {
     /// Finds the query and queues the first candidate.
     pub(super) async fn play(&self, query: MusicQuery) -> Result<VoiceReport, DomainError> {
         let found = self.settings.catalog.find(&query).await?;
-        let (track, input) =
+        let (track, mut input) =
             inputs::first_playable(found, self.live.client.clone(), self.settings.ytdlp)
                 .await
                 .ok_or_else(|| DomainError::unavailable("none of the found streams plays"))?;
+        let preload = inputs::preload_time(&mut input).await;
         let gain = self.mix().gain();
+        // Not `enqueue`: it runs yt-dlp for metadata while holding the call
+        // lock, which would stall speech, ducking and voice ticks meanwhile.
         let handle = self
             .call
             .lock()
             .await
-            .enqueue(Track::new(input).volume(gain))
-            .await;
+            .enqueue_with_preload(Track::new(input).volume(gain), preload);
         let _ = handle.add_event(
             Event::Track(TrackEvent::Error),
             TrackFailed(track.title.clone()),

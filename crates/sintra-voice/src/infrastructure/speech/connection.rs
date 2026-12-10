@@ -70,13 +70,13 @@ async fn session(
     let ready = tokio::time::timeout(HANDSHAKE, read(&mut reader))
         .await
         .map_err(|_| DomainError::unavailable("no handshake from the speech engine"))??;
-    match ready {
+    match &ready {
         SpeechToCore::Ready {
             version,
             server,
             stt,
             tts,
-        } if version == PROTOCOL_VERSION => {
+        } if *version == PROTOCOL_VERSION => {
             tracing::info!(%server, ?stt, ?tts, "speech engine ready");
         }
         SpeechToCore::Ready { version, .. } => {
@@ -102,6 +102,10 @@ async fn session(
     }
     // Audio queued while disconnected is stale.
     while outbox.try_recv().is_ok() {}
+    // Subscribers see every (re)connection: synthesis requests sent to the
+    // previous engine, or dropped from the outbox just now, will never be
+    // answered, and rooms must stop waiting for them.
+    drop(shared.events.send(ready));
     shared.connected.store(true, Ordering::SeqCst);
     tracing::info!(endpoint = %shared.endpoint, "speech engine connected");
     // Reading runs in its own task: `read_exact` is not cancel-safe, so it

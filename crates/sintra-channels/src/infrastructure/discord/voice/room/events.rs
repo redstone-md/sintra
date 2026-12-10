@@ -3,30 +3,48 @@
 use super::Room;
 use sintra_voice::domain::speech::SpeechToCore;
 use std::sync::Weak;
+use std::time::{Duration, Instant};
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::RecvError;
 use tokio::task::JoinHandle;
 
+/// How often unanswered synthesis requests are checked for their deadline.
+const EXPIRY_CHECK: Duration = Duration::from_secs(1);
+
 /// Reads engine events until the room is gone. Each room sees every event
-/// and acts only on ids it allocated.
+/// and acts only on ids it allocated. The same task gives up on synthesis
+/// the engine will never answer, so a dead engine cannot leave the room's
+/// speech queue stuck and the music ducked.
 pub(super) fn spawn(
     room: Weak<Room>,
     mut events: broadcast::Receiver<SpeechToCore>,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
+        let mut expiry = tokio::time::interval(EXPIRY_CHECK);
+        expiry.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
-            let event = match events.recv().await {
-                Ok(event) => event,
-                Err(RecvError::Lagged(missed)) => {
-                    tracing::warn!(missed, "voice room fell behind the speech engine");
+            let received = tokio::select! {
+                received = events.recv() => received,
+                _ = expiry.tick() => {
+                    let Some(room) = room.upgrade() else {
+                        return;
+                    };
+                    room.abandon_synthesis(true).await;
                     continue;
                 }
-                Err(RecvError::Closed) => return,
             };
             let Some(room) = room.upgrade() else {
                 return;
             };
-            room.on_engine(event).await;
+            match received {
+                Ok(event) => room.on_engine(event).await,
+                Err(RecvError::Lagged(missed)) => {
+                    // A lost `Speech { last }` would keep its clause pending.
+                    tracing::warn!(missed, "voice room fell behind the speech engine");
+                    room.abandon_synthesis(false).await;
+                }
+                Err(RecvError::Closed) => return,
+            }
         }
     })
 }
@@ -67,12 +85,20 @@ impl Room {
                 tracing::warn!(guild = %self.guild, %message, "speech synthesis failed");
                 self.on_speech(id, Vec::new(), 0, true).await;
             }
+            // A refused or lost stream: stop sending its audio and ask for
+            // a new one later, instead of a warning for every frame.
             SpeechToCore::Error {
                 stream: Some(stream),
+                id: None,
                 message,
-                ..
-            } if self.speakers().by_stream(stream).is_some() => {
-                tracing::warn!(guild = %self.guild, %message, "speech recognition failed");
+            } => {
+                let first = self
+                    .speakers()
+                    .by_stream(stream)
+                    .is_some_and(|(_, speaker)| speaker.fail(Instant::now()));
+                if first {
+                    tracing::warn!(guild = %self.guild, %message, "speech recognition failed; retrying later");
+                }
             }
             SpeechToCore::Dropped { stream, frames } => {
                 if self.speakers().by_stream(stream).is_some() {
@@ -82,8 +108,9 @@ impl Room {
             SpeechToCore::Error { .. }
             | SpeechToCore::Activity { .. }
             | SpeechToCore::Partial { .. }
-            | SpeechToCore::Health { .. }
-            | SpeechToCore::Ready { .. } => {}
+            | SpeechToCore::Health { .. } => {}
+            // A (re)connection: requests sent before it are lost.
+            SpeechToCore::Ready { .. } => self.abandon_synthesis(false).await,
         }
     }
 }

@@ -1,5 +1,6 @@
 //! One voice channel the bot is in: receive, music, speech and turns.
 
+mod clauses;
 mod events;
 mod inputs;
 mod music;
@@ -20,6 +21,8 @@ use speakers::Speakers;
 use std::sync::{Arc, Mutex, Weak};
 use tokio::task::JoinHandle;
 use tts::Tts;
+
+pub(crate) use speakers::TAIL_MARGIN;
 
 /// A joined voice channel.
 pub(crate) struct Room {

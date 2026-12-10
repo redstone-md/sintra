@@ -128,6 +128,25 @@ follow [Semantic Versioning](https://semver.org/).
 - `POST /api/v1/chat` answers commands itself and returns 409 for a turn
   cancelled by `/stop`.
 
+### Fixed
+- Discord voice: a synthesis request the engine never answers (engine died,
+  reconnect, lost events) no longer blocks the room's speech queue and
+  leaves the music ducked; clauses have a deadline, and rooms drop pending
+  ones when `SocketSpeech` announces a new connection with its `Ready`.
+- Discord voice: a reply that cannot be spoken goes to the asker by direct
+  message instead of the voice channel's chat, which bypassed the audience
+  the ACL checked; a voice reply is dropped if the bot moved channels.
+- Discord voice: commands from chats, slash commands and tools run only in
+  the caller's own voice channel and are checked against its audience.
+- Discord voice: the silence tail follows `[speech] end_of_turn_ms` (plus
+  700 ms), so values above 1 s no longer merge consecutive phrases.
+- Discord voice: a refused or lost speech stream stops getting audio and is
+  reopened after 30 s; streams of people silent for 5 minutes are closed.
+  `sintra-speech` reports an unknown stream once instead of every frame.
+- Music: queuing a yt-dlp track no longer holds the call lock while yt-dlp
+  reads metadata; yt-dlp results whose locator is not an http(s) URL are
+  dropped, so remote content cannot inject yt-dlp options.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

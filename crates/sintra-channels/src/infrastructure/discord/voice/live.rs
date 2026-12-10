@@ -11,7 +11,7 @@ use std::sync::Arc;
 pub struct Live {
     /// Voice connections.
     pub songbird: Arc<Songbird>,
-    /// REST client, for posting text when speech is unavailable.
+    /// REST client, for direct messages when speech is unavailable.
     pub http: Arc<Http>,
     /// Gateway cache with voice states.
     pub cache: Arc<Cache>,

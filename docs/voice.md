@@ -228,24 +228,45 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
    account.
 3. Every 20 ms `VoiceTick` feeds each listed speaker's packet through their
    `SpeakerPipeline` and sends the 320-sample frames. Discord sends nothing
-   while a person is quiet, so 1.2 s of silence frames follow their last
-   packet for the engine's VAD to close the turn.
+   while a person is quiet, so silence frames follow their last packet for
+   `[speech] end_of_turn_ms` plus 700 ms (1.2 s at the default 500 ms), long
+   enough for the engine's VAD to close the turn at any allowed setting.
+   A stream the engine refuses or loses (`Error` with the stream id, for
+   example over the 16 streams of one connection) gets no more audio; a new
+   stream is asked for 30 s later. A speaker silent for 5 minutes has their
+   stream closed to free an engine slot; their next packet opens a new one.
 4. `Final` transcripts go through `VoiceRouter` with the speaker's armed
    state (wake word or bare name within 8 s). A fast command runs on the
    room if `acl.toml` gives a plain allow for its capability with the room
-   size as audience; titles and "what's playing" are spoken back. Any other
+   size as audience. A command from a chat, a slash command or a tool runs
+   only in the voice channel the caller sits in, checked against that
+   channel's audience; titles and "what's playing" are spoken back. Any other
    phrase becomes an `InboundEvent` with `Modality::Voice`, the voice channel
    as conversation and the room size as audience; its reply comes back
-   through the adapter's `send` and is spoken.
+   through the adapter's `send` and is spoken. The reply handle
+   (`voice:<guild>:<channel>:<user>`) names the channel, so a reply that
+   arrives after the bot moved is dropped rather than read to another room.
 5. Replies are cut into clauses (sentence ends, at least 24 characters, no
    Markdown), each sent as `Synthesize`; finished clauses play in order as
-   16 kHz mono raw tracks. Music is ducked to 25 % while speech plays.
+   16 kHz mono raw tracks. Music is ducked to 25 % while speech plays. A
+   clause the engine has not finished within 20 s plus 60 ms per character
+   (counted across the reply) is skipped and cancelled; so are all pending
+   clauses when the engine reconnects (each connection is announced to rooms
+   with its `Ready`) or the room falls behind the event stream, so a dead
+   engine never leaves the queue stuck or the music ducked. When the engine
+   is offline the reply goes to the person who asked by direct message,
+   never to the voice channel's chat, which people outside the checked
+   audience can read.
 6. Barge-in: the person being answered talking for 160 ms (RMS above 1500),
    or the engine reporting `Activity { speaking: true }` on their stream,
    stops the speech and cancels queued clauses.
 
 Music plays from the songbird queue: radio streams through `HttpRequest`,
-everything else through songbird's yt-dlp input. Radio candidates are opened
+everything else through songbird's yt-dlp input. Track metadata (`yt-dlp
+-j`) is fetched before the call lock is taken, bounded to 15 s, so a slow
+yt-dlp never stalls speech or voice ticks. Only http(s) locators from
+yt-dlp search results are kept, so remote content cannot pass an option to
+yt-dlp. Radio candidates are opened
 in order with 6 s each until one plays, because directory entries are often
 dead. Volume starts at 50 % (under the ceiling) and applies to every queued
 track.

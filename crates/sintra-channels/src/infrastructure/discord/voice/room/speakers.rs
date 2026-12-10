@@ -5,15 +5,33 @@ use sintra_voice::domain::speech::{FRAME_SAMPLES, StreamId};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-/// Silence sent after a speaker's last packet, so the engine's VAD sees the
-/// end of the turn: Discord sends nothing while a person is quiet.
-const TAIL: Duration = Duration::from_millis(1_200);
+/// Margin on top of the configured end-of-turn silence for the silence tail:
+/// Silero's window and the speech padding need about this much more audio
+/// before the engine's VAD reports the turn over.
+pub(crate) const TAIL_MARGIN: Duration = Duration::from_millis(700);
 /// Ticks of loud audio that count as talking over the assistant: 160 ms.
 pub(super) const BARGE_TICKS: u32 = 8;
 /// RMS above which a 20 ms packet counts as speech for barge-in.
 const LOUD_RMS: f64 = 1_500.0;
 /// How long a bare name or wake word keeps the speaker's next phrase addressed.
 pub(super) const ARMED_FOR: Duration = Duration::from_secs(8);
+/// Wait before asking the engine again for a stream it refused or lost.
+const RETRY_AFTER: Duration = Duration::from_secs(30);
+/// Silence after which a speaker's stream is closed to free an engine slot;
+/// it is opened again on their next packet.
+const IDLE_CLOSE: Duration = Duration::from_secs(5 * 60);
+
+/// Whether the engine has a stream for the speaker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StreamState {
+    Open,
+    /// Closed by the core after a long silence.
+    Closed,
+    /// Refused or lost by the engine; no audio is sent until `retry_at`.
+    Failed {
+        retry_at: Instant,
+    },
+}
 
 /// One person's audio stream.
 pub(super) struct Speaker {
@@ -24,10 +42,16 @@ pub(super) struct Speaker {
     pipeline: Option<SpeakerPipeline>,
     last_voice: Option<Instant>,
     loud: u32,
+    /// Silence sent after the last packet so the engine's VAD sees the end
+    /// of the turn: Discord sends nothing while a person is quiet.
+    tail: Duration,
+    /// The last packet, for closing the stream of someone long silent.
+    heard: Instant,
+    state: StreamState,
 }
 
 impl Speaker {
-    pub fn new(stream: StreamId, allowed: bool) -> Self {
+    pub fn new(stream: StreamId, allowed: bool, tail: Duration, now: Instant) -> Self {
         Self {
             stream,
             allowed,
@@ -35,29 +59,37 @@ impl Speaker {
             pipeline: allowed.then(SpeakerPipeline::new).and_then(Result::ok),
             last_voice: None,
             loud: 0,
+            tail,
+            heard: now,
+            state: StreamState::Open,
         }
     }
 
     /// Feeds one packet; returns the frames to send and whether this packet
     /// completed a run of loud ticks long enough to interrupt speech.
     pub fn hear(&mut self, stereo: &[i16], now: Instant) -> (Vec<Vec<i16>>, bool) {
-        let Some(pipeline) = self.pipeline.as_mut() else {
-            return (Vec::new(), false);
-        };
-        self.last_voice = Some(now);
+        self.heard = now;
         self.loud = if rms(stereo) > LOUD_RMS {
             self.loud + 1
         } else {
             0
         };
-        (pipeline.push(stereo), self.loud == BARGE_TICKS)
+        let barge = self.loud == BARGE_TICKS;
+        let Some(pipeline) = self.pipeline.as_mut() else {
+            return (Vec::new(), false);
+        };
+        if self.state != StreamState::Open {
+            return (Vec::new(), barge);
+        }
+        self.last_voice = Some(now);
+        (pipeline.push(stereo), barge)
     }
 
     /// A silent frame while the tail after the last packet lasts.
     pub fn quiet(&mut self, now: Instant) -> Option<Vec<i16>> {
         let last = self.last_voice?;
         self.loud = 0;
-        if now.duration_since(last) > TAIL {
+        if now.duration_since(last) > self.tail {
             self.last_voice = None;
             if let Some(pipeline) = self.pipeline.as_mut() {
                 pipeline.reset();
@@ -65,6 +97,56 @@ impl Speaker {
             return None;
         }
         Some(vec![0; FRAME_SAMPLES])
+    }
+
+    /// Marks the stream refused or lost by the engine. True the first time,
+    /// so the caller logs once instead of once per frame.
+    pub fn fail(&mut self, now: Instant) -> bool {
+        if self.state != StreamState::Open {
+            return false;
+        }
+        self.state = StreamState::Failed {
+            retry_at: now + RETRY_AFTER,
+        };
+        self.last_voice = None;
+        if let Some(pipeline) = self.pipeline.as_mut() {
+            pipeline.reset();
+        }
+        true
+    }
+
+    /// Whether a listed speaker needs a fresh stream before this packet:
+    /// theirs was closed for silence, or the retry wait after a failure ended.
+    pub fn wants_stream(&self, now: Instant) -> bool {
+        self.allowed
+            && match self.state {
+                StreamState::Open => false,
+                StreamState::Closed => true,
+                StreamState::Failed { retry_at } => now >= retry_at,
+            }
+    }
+
+    /// Switches to a new stream; returns the old one if the engine may still
+    /// hold it and it should be closed.
+    pub fn restream(&mut self, stream: StreamId) -> Option<StreamId> {
+        let old = std::mem::replace(&mut self.stream, stream);
+        let closed = self.state == StreamState::Closed;
+        self.state = StreamState::Open;
+        (!closed).then_some(old)
+    }
+
+    /// Closes the stream of a listed speaker silent for [`IDLE_CLOSE`];
+    /// true when the caller should tell the engine.
+    pub fn idle(&mut self, now: Instant) -> bool {
+        if !self.allowed
+            || self.state != StreamState::Open
+            || self.last_voice.is_some()
+            || now.duration_since(self.heard) < IDLE_CLOSE
+        {
+            return false;
+        }
+        self.state = StreamState::Closed;
+        true
     }
 
     pub fn armed(&self, now: Instant) -> bool {
@@ -145,13 +227,15 @@ fn rms(samples: &[i16]) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{BARGE_TICKS, Speaker};
+    use super::{BARGE_TICKS, RETRY_AFTER, Speaker};
     use std::time::{Duration, Instant};
+
+    const TAIL: Duration = Duration::from_millis(1_200);
 
     #[test]
     fn loud_ticks_trigger_barge_in_once_and_silence_has_a_tail() {
-        let mut speaker = Speaker::new(1, true);
         let now = Instant::now();
+        let mut speaker = Speaker::new(1, true, TAIL, now);
         let loud = vec![8_000i16; 1920];
         let fired: Vec<bool> = (0..BARGE_TICKS + 2)
             .map(|_| speaker.hear(&loud, now).1)
@@ -166,7 +250,38 @@ mod tests {
         );
         assert!(speaker.quiet(now + Duration::from_secs(2)).is_none());
         assert!(speaker.quiet(now + Duration::from_secs(3)).is_none());
-        let mut stranger = Speaker::new(2, false);
+        let mut stranger = Speaker::new(2, false, TAIL, now);
         assert!(stranger.hear(&loud, now).0.is_empty());
+    }
+
+    /// The tail must outlast the configured end-of-turn silence, or the
+    /// engine never sees the turn end and merges it with the next phrase.
+    #[test]
+    fn the_tail_outlasts_a_long_end_of_turn() {
+        let end_of_turn = Duration::from_millis(2_000);
+        let now = Instant::now();
+        let mut speaker = Speaker::new(1, true, end_of_turn + super::TAIL_MARGIN, now);
+        speaker.hear(&[0i16; 1920], now);
+        assert!(
+            speaker
+                .quiet(now + end_of_turn + Duration::from_millis(500))
+                .is_some()
+        );
+        assert!(speaker.quiet(now + Duration::from_secs(4)).is_none());
+    }
+
+    #[test]
+    fn a_failed_stream_goes_quiet_and_is_retried_once() {
+        let now = Instant::now();
+        let mut speaker = Speaker::new(1, true, TAIL, now);
+        assert!(speaker.fail(now));
+        assert!(!speaker.fail(now), "logged once per stream");
+        assert!(speaker.hear(&[9_000i16; 1920], now).0.is_empty());
+        assert!(speaker.quiet(now).is_none());
+        assert!(!speaker.wants_stream(now));
+        assert!(speaker.wants_stream(now + RETRY_AFTER));
+        assert_eq!(speaker.restream(5), Some(1));
+        assert_eq!(speaker.stream, 5);
+        assert!(!speaker.wants_stream(now + RETRY_AFTER));
     }
 }

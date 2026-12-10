@@ -152,6 +152,12 @@ mod tests {
         };
         write_frame(&mut writer, &ready).await.unwrap();
         assert_eq!(recv(&mut reader).await, open);
+        // Each connection is announced to subscribers with the engine's Ready.
+        let announced = tokio::time::timeout(Duration::from_secs(5), events.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(announced, ready);
         let heard = SpeechToCore::Final {
             stream: 3,
             text: "синтра стоп".into(),

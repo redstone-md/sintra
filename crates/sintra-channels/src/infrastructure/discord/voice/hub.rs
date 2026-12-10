@@ -16,16 +16,36 @@ const IDLE_CHECK: Duration = Duration::from_secs(15);
 /// Prefix of the reply handle that routes an agent reply to speech.
 const VOICE_HANDLE: &str = "voice:";
 
-/// The reply handle of a spoken turn in `guild` answering `user`.
-pub(crate) fn voice_handle(guild: GuildId, user: u64) -> String {
-    format!("{VOICE_HANDLE}{guild}:{user}")
+/// Where a spoken reply goes: the voice channel the turn was heard in and
+/// the person it answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct VoiceTarget {
+    pub guild: GuildId,
+    pub channel: ChannelId,
+    pub user: u64,
 }
 
-/// The guild and user of a voice reply handle.
-pub(crate) fn parse_voice_handle(handle: &str) -> Option<(GuildId, u64)> {
-    let (guild, user) = handle.strip_prefix(VOICE_HANDLE)?.split_once(':')?;
-    let guild = guild.parse::<std::num::NonZeroU64>().ok()?;
-    Some((GuildId::from(guild), user.parse().ok()?))
+/// The reply handle of a spoken turn in `channel` answering `user`. The
+/// channel is part of it so a reply is never read out in another channel
+/// the bot moved to during the turn, to an audience the ACL did not check.
+pub(crate) fn voice_handle(guild: GuildId, channel: ChannelId, user: u64) -> String {
+    format!("{VOICE_HANDLE}{guild}:{channel}:{user}")
+}
+
+/// The target of a voice reply handle.
+pub(crate) fn parse_voice_handle(handle: &str) -> Option<VoiceTarget> {
+    let mut parts = handle.strip_prefix(VOICE_HANDLE)?.split(':');
+    let guild = parts.next()?.parse::<std::num::NonZeroU64>().ok()?;
+    let channel = parts.next()?.parse::<std::num::NonZeroU64>().ok()?;
+    let user = parts.next()?.parse().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some(VoiceTarget {
+        guild: GuildId::from(guild),
+        channel: ChannelId::from(channel),
+        user,
+    })
 }
 
 /// Shared voice state. Cheap to clone.
@@ -85,16 +105,6 @@ impl VoiceHub {
         self.inner.rooms.lock().await.get(&guild).cloned()
     }
 
-    /// The room when the bot is in exactly one voice channel.
-    pub(super) async fn only_room(&self) -> Option<Arc<Room>> {
-        let rooms = self.inner.rooms.lock().await;
-        if rooms.len() == 1 {
-            rooms.values().next().cloned()
-        } else {
-            None
-        }
-    }
-
     /// Joins `channel`, moving from another channel of the guild if needed.
     pub(crate) async fn join(
         &self,
@@ -123,18 +133,16 @@ impl VoiceHub {
         }
     }
 
-    /// Speaks an agent reply in the guild's room.
-    pub(crate) async fn speak(
-        &self,
-        guild: GuildId,
-        user: u64,
-        text: &str,
-    ) -> Result<(), DomainError> {
+    /// Speaks an agent reply in the room it was asked in, if the bot is
+    /// still there.
+    pub(crate) async fn speak(&self, target: VoiceTarget, text: &str) -> Result<(), DomainError> {
         let room = self
-            .room(guild)
+            .room(target.guild)
             .await
+            .filter(|r| r.channel == target.channel)
             .ok_or_else(|| DomainError::unavailable("no longer in that voice channel"))?;
-        room.say(text, Locale::detect(text), Some(user)).await;
+        room.say(text, Locale::detect(text), Some(target.user))
+            .await;
         Ok(())
     }
 
@@ -217,13 +225,19 @@ impl VoiceHub {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_voice_handle, voice_handle};
-    use serenity::all::GuildId;
+    use super::{VoiceTarget, parse_voice_handle, voice_handle};
+    use serenity::all::{ChannelId, GuildId};
 
     #[test]
-    fn voice_handles_round_trip() {
-        let handle = voice_handle(GuildId::new(42), 7);
-        assert_eq!(parse_voice_handle(&handle), Some((GuildId::new(42), 7)));
+    fn voice_handles_round_trip_with_the_channel() {
+        let handle = voice_handle(GuildId::new(42), ChannelId::new(9), 7);
+        let target = VoiceTarget {
+            guild: GuildId::new(42),
+            channel: ChannelId::new(9),
+            user: 7,
+        };
+        assert_eq!(parse_voice_handle(&handle), Some(target));
+        assert_eq!(parse_voice_handle("voice:42:7"), None);
         assert_eq!(parse_voice_handle("123"), None);
     }
 }

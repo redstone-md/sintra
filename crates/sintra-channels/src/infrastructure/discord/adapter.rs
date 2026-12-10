@@ -202,11 +202,11 @@ impl Channel for DiscordChannel {
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
         // A reply to a spoken turn is spoken back in its voice channel.
-        if let (Some(hub), Some((guild, user))) = (
+        if let (Some(hub), Some(target)) = (
             &self.voice,
             message.reply_handle.as_deref().and_then(parse_voice_handle),
         ) {
-            return hub.speak(guild, user, &message.text).await;
+            return hub.speak(target, &message.text).await;
         }
         let deferred = message
             .reply_handle

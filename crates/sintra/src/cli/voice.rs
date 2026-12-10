@@ -47,6 +47,8 @@ pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Opt
         volume_ceiling: config.voice.volume_ceiling,
         idle_leave: Duration::from_secs(u64::from(discord.voice_idle_minutes) * 60),
         follow,
+        silence_tail: Duration::from_millis(u64::from(config.speech.end_of_turn_ms))
+            + VoiceSettings::TAIL_MARGIN,
         ytdlp,
     })))
 }

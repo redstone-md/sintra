@@ -3,7 +3,7 @@
 
 use super::Room;
 use super::speakers::Speaker;
-use sintra_voice::domain::speech::{CoreToSpeech, ListenOptions};
+use sintra_voice::domain::speech::{CoreToSpeech, ListenOptions, StreamId};
 use sintra_voice::next_id;
 use songbird::events::context_data::VoiceTick;
 use songbird::{Event, EventContext, EventHandler};
@@ -69,12 +69,21 @@ impl Room {
             };
             talking.push(user);
             if self.speakers().get_mut(user).is_none() {
-                self.admit(user, &mut outgoing);
+                self.admit(user, now, &mut outgoing);
             }
             let mut speakers = self.speakers();
             let Some(speaker) = speakers.get_mut(user) else {
                 continue;
             };
+            // A stream closed for silence, or refused by the engine a while
+            // ago, is asked for again under a new id.
+            if speaker.wants_stream(now) {
+                let stream = next_id();
+                if let Some(old) = speaker.restream(stream) {
+                    outgoing.push(CoreToSpeech::Close { stream: old });
+                }
+                outgoing.push(self.open_message(user, stream));
+            }
             let (frames, loud) = speaker.hear(pcm, now);
             barge |= loud && answering == Some(user);
             let stream = speaker.stream;
@@ -92,6 +101,10 @@ impl Room {
                         stream: speaker.stream,
                         pcm,
                     });
+                } else if speaker.idle(now) {
+                    outgoing.push(CoreToSpeech::Close {
+                        stream: speaker.stream,
+                    });
                 }
             }
         }
@@ -106,24 +119,31 @@ impl Room {
     }
 
     /// Starts tracking a new speaker; listed people get an engine stream.
-    fn admit(&self, user: u64, outgoing: &mut Vec<CoreToSpeech>) {
+    fn admit(&self, user: u64, now: Instant, outgoing: &mut Vec<CoreToSpeech>) {
         let sender = user.to_string();
         let allowed = self.live.sink.knows(&self.live.channel, &sender);
         let stream = next_id();
         if allowed {
-            let modes = self.settings.router.modes();
-            outgoing.push(CoreToSpeech::Open {
-                stream,
-                locale: self.live.sink.locale(&self.live.channel, &sender),
-                listen: ListenOptions {
-                    wake_word: modes.wake,
-                    transcribe: true,
-                },
-            });
+            outgoing.push(self.open_message(user, stream));
         } else {
             // Logged once per speaker and room, by account only.
             tracing::info!(account = %format!("{}:{sender}", self.live.channel), "ignoring a voice speaker acl.toml does not list");
         }
-        self.speakers().insert(user, Speaker::new(stream, allowed));
+        let tail = self.settings.silence_tail;
+        self.speakers()
+            .insert(user, Speaker::new(stream, allowed, tail, now));
+    }
+
+    /// The `Open` for a listed speaker's stream.
+    fn open_message(&self, user: u64, stream: StreamId) -> CoreToSpeech {
+        let modes = self.settings.router.modes();
+        CoreToSpeech::Open {
+            stream,
+            locale: self.live.sink.locale(&self.live.channel, &user.to_string()),
+            listen: ListenOptions {
+                wake_word: modes.wake,
+                transcribe: true,
+            },
+        }
     }
 }

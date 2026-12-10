@@ -28,6 +28,12 @@ pub(super) async fn first_playable(
     ytdlp: &'static str,
 ) -> Option<(Track, Input)> {
     for track in candidates {
+        // songbird passes the locator to yt-dlp without "--"; a leading dash
+        // would be read as an option.
+        if track.locator.starts_with('-') {
+            tracing::warn!("skipping a track whose locator looks like an option");
+            continue;
+        }
         let input = music(&track, client.clone(), ytdlp);
         if !track.live {
             return Some((track, input));
@@ -44,6 +50,24 @@ pub(super) async fn first_playable(
         }
     }
     None
+}
+
+/// Longest wait for a track's metadata, which runs `yt-dlp -j` for lazy inputs.
+const METADATA_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// When to start loading the next queued track: five seconds before this one
+/// ends, as songbird's own `enqueue` does. Fetched here, bounded, so the
+/// caller never holds the call lock across a yt-dlp run.
+pub(super) async fn preload_time(input: &mut Input) -> Option<Duration> {
+    let Input::Lazy(compose) = input else {
+        return None;
+    };
+    tokio::time::timeout(METADATA_TIMEOUT, compose.aux_metadata())
+        .await
+        .ok()?
+        .ok()?
+        .duration
+        .map(|d| d.saturating_sub(Duration::from_secs(5)))
 }
 
 /// An input for mono speech at the voice's `rate` (22 050 Hz for Piper

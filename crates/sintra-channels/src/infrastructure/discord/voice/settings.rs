@@ -19,6 +19,15 @@ pub struct VoiceSettings {
     pub idle_leave: Duration,
     /// Discord user ids whose voice channel the bot follows, usually the owner's.
     pub follow: Vec<u64>,
+    /// Silence sent after a speaker's last packet so the engine sees the
+    /// turn end: `[speech] end_of_turn_ms` plus a margin for the VAD window.
+    pub silence_tail: Duration,
     /// The yt-dlp program played tracks are resolved with.
     pub ytdlp: &'static str,
+}
+
+impl VoiceSettings {
+    /// What [`Self::silence_tail`] adds to the configured end-of-turn
+    /// silence: Silero's window and speech padding need this much more.
+    pub const TAIL_MARGIN: Duration = super::room::TAIL_MARGIN;
 }

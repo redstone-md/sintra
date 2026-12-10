@@ -242,8 +242,10 @@ the `owner` role in `acl.toml` into the voice channel they join.
 With `voice.speech_loopback = true` a stand-in replaces the speech engine: it
 logs who is streamed and answers each reply with a short tone, so joining,
 music and commands can be tried before the local models are installed. If
-speech synthesis is unavailable, spoken replies are posted in the voice
-channel's chat instead.
+speech synthesis is unavailable, a spoken reply is sent by direct message to
+the person who asked; it is never posted in the voice channel's chat, which
+people outside the voice channel can read. Music and voice commands act only
+on the voice channel you sit in.
 
 ### Your Discord id
 
