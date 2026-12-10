@@ -8,4 +8,5 @@ pub mod normalize;
 pub mod numbers;
 pub mod report;
 pub mod speech;
+pub mod spoken;
 pub mod typed;
