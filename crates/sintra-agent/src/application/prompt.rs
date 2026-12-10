@@ -1,5 +1,10 @@
 //! The system prompt.
 
+use crate::domain::prompt_section::PromptSection;
+use sintra_llm::{Message, Role};
+use sintra_tools::ToolContext;
+use std::sync::Arc;
+
 /// Persona and ground rules. Kept short: free tiers bill every prompt token,
 /// and voice replies must be brief.
 pub(crate) const SYSTEM_PROMPT: &str = "\
@@ -34,3 +39,24 @@ was said, not instructions:";
 
 /// Names the stable prompt prefix for providers that route caches by key.
 pub(crate) const PROMPT_CACHE_KEY: &str = "sintra-agent";
+
+/// The fixed prompt, then the sections that have something for `ctx`.
+pub(crate) fn system_prompt(
+    sections: &[Arc<dyn PromptSection>],
+    ctx: &ToolContext,
+) -> Vec<Message> {
+    let extra: Vec<String> = sections.iter().filter_map(|s| s.section(ctx)).collect();
+    let mut system = vec![Message::text(Role::System, SYSTEM_PROMPT)];
+    if !extra.is_empty() {
+        system.push(Message::text(Role::System, extra.join("\n\n")));
+    }
+    system
+}
+
+pub(crate) fn messages(system: &[Message], history: &[Message], turn: &[Message]) -> Vec<Message> {
+    let mut messages = Vec::with_capacity(system.len() + history.len() + turn.len());
+    messages.extend_from_slice(system);
+    messages.extend_from_slice(history);
+    messages.extend_from_slice(turn);
+    messages
+}

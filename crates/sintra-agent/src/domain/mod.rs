@@ -3,6 +3,7 @@
 pub mod error;
 pub mod events;
 pub mod history;
+pub mod prompt_section;
 pub mod reply;
 
 /// Longest message a person may send to the agent, in characters.
