@@ -4623,6 +4623,7 @@ dependencies = [
 name = "sintra-config"
 version = "0.2.0"
 dependencies = [
+ "jiff 1.1.1",
  "serde",
  "serde_json",
  "sintra-media",
@@ -4799,6 +4800,7 @@ dependencies = [
  "sintra-identity",
  "sintra-llm",
  "sintra-media",
+ "sintra-scheduler",
  "sintra-shared",
  "sintra-voice",
  "tokio",
