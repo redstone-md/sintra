@@ -142,7 +142,9 @@ export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
 | `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Ключи провайдеров, имена задаются в `sintra.toml` |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Токены ботов включённых каналов |
 
-Все параметры: [docs/configuration.md](docs/configuration.md).
+Раздел `[agent]` в `sintra.toml` задаёт лимит раундов инструментов, сколько
+сообщений хранит разговор и когда старые сворачиваются в сводку. Все параметры:
+[docs/configuration.md](docs/configuration.md).
 
 ## Структура проекта
 

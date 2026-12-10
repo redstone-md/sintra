@@ -38,6 +38,7 @@ impl ConfigService {
                 names: config.voice.names.clone(),
                 volume_ceiling: config.voice.volume_ceiling,
             },
+            agent: config.agent,
             music: MusicDto {
                 sources: config.music.sources.clone(),
             },

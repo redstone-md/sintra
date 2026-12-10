@@ -140,7 +140,9 @@ Then go to http://127.0.0.1:7400 and paste the token. See [docs/dashboard.md](do
 | `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml` |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the enabled channels |
 
-All options: [docs/configuration.md](docs/configuration.md).
+The `[agent]` section of `sintra.toml` sets the tool-round limit, how many
+messages a conversation keeps and when older ones are summarized. All options:
+[docs/configuration.md](docs/configuration.md).
 
 ## Project structure
 

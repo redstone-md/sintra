@@ -12,8 +12,6 @@ use std::sync::Arc;
 /// Conversations kept per namespace (`dashboard`, `cli`, each channel); older
 /// ones are pruned.
 const HISTORY_SESSIONS: usize = 500;
-/// Messages kept per conversation.
-const HISTORY_MESSAGES: usize = 40;
 
 /// Shared services of a running Sintra.
 pub struct Runtime {
@@ -61,17 +59,23 @@ impl Runtime {
         })
     }
 
-    /// The agent with the built-in tools behind the access policy.
+    /// The agent with the built-in tools behind the access policy, limited by
+    /// `[agent]` as configured at start.
     pub fn agent(&self) -> Agent {
         let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
         register_builtin(&mut tools);
-        Agent::new(Arc::new(tools), AgentOptions::default())
+        let options = AgentOptions {
+            max_tool_rounds: self.store.get().agent.max_tool_rounds,
+            ..AgentOptions::default()
+        };
+        Agent::new(Arc::new(tools), options)
     }
 
     /// Opens the history database, by default `sintra.db` beside the configuration.
     pub fn history(&self, db: Option<PathBuf>) -> anyhow::Result<Arc<SqliteHistory>> {
         let path = db.unwrap_or_else(|| SqliteHistory::beside(self.store.path()));
-        let history = SqliteHistory::open(&path, HISTORY_SESSIONS, HISTORY_MESSAGES)
+        let messages = self.store.get().agent.history_messages;
+        let history = SqliteHistory::open(&path, HISTORY_SESSIONS, messages)
             .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
         Ok(Arc::new(history))
     }

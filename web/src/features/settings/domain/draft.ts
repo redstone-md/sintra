@@ -54,6 +54,7 @@ export function toDraft(view: ConfigView): Draft {
         newProvider({ name: p.name, preset: p.preset, kind: p.kind, base_url: p.base_url, model: p.model, api_key_env: p.api_key_env }),
       ),
     },
+    agent: { ...view.agent },
     voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
     music: { sources: [...view.music.sources] },
     channels: {

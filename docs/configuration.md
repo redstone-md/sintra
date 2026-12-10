@@ -44,6 +44,17 @@ Tried in order; see [providers.md](providers.md).
 | `model` | yes | Model id at that provider |
 | `api_key_env` | no | Name of the key; omit for keyless local servers |
 
+## `[agent]`
+
+Read at start; restart after changing it.
+
+| Key | Default | Description |
+|---|---|---|
+| `max_tool_rounds` | `6` | Rounds of tool calls in one turn before the model must answer in text, 1 to 30 |
+| `history_messages` | `40` | Messages kept per conversation, 4 to 500 |
+| `summary_after_tokens` | `6000` | Estimated history tokens above which older messages are summarized into one note; `0` turns summaries off, otherwise 500 to 200000 |
+| `summary_keep_messages` | `10` | Latest messages a summary keeps word for word, 2 to 100 and below `history_messages` |
+
 ## `[voice]`
 
 | Key | Default | Description |
@@ -127,7 +138,7 @@ modes or sources are rejected.
 dashboard chat under `dashboard:<session>`, channel conversations under
 `<channel>:<chat id>` (`telegram:<chat id>/<topic id>` for a Telegram forum
 topic), and `sintra chat --session` under `cli:<name>`. Each
-conversation keeps its last 40 messages. The database keeps the 500 most
+conversation keeps its last `agent.history_messages` messages (40 by default). The database keeps the 500 most
 recently used conversations of each namespace (`dashboard`, `cli` and each
 channel), so channel chats never push out the dashboard's or the terminal's. A row that cannot be read is dropped with a warning. The
 file holds message text and tool results, so on Unix Sintra creates it and its

@@ -1,5 +1,6 @@
 //! The root of `sintra.toml`.
 
+use crate::domain::agent::AgentConfig;
 use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::profile::Profile;
@@ -43,6 +44,9 @@ pub struct Config {
     pub profile: Profile,
     /// LLM providers.
     pub llm: LlmConfig,
+    /// Agent loop limits and conversation memory.
+    #[serde(default)]
+    pub agent: AgentConfig,
     /// Voice behaviour.
     #[serde(default)]
     pub voice: VoiceConfig,
@@ -94,6 +98,7 @@ impl Config {
             self.llm.providers.iter().map(|p| &p.name),
             "llm provider names",
         )?;
+        self.agent.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         unique(self.music.sources.iter(), "music.sources")?;
         if self.music.sources.is_empty() {
@@ -150,6 +155,16 @@ mod tests {
             Default::default(),
             "channels ship disabled"
         );
+    }
+
+    #[test]
+    fn agent_limits_outside_their_ranges_are_rejected() {
+        let example = include_str!("../../../../configs/sintra.example.toml");
+        assert_eq!(Config::from_toml(example).unwrap().agent.max_tool_rounds, 6);
+        let too_many = example.replace("max_tool_rounds = 6", "max_tool_rounds = 31");
+        assert!(Config::from_toml(&too_many).is_err());
+        let keep_all = example.replace("summary_keep_messages = 10", "summary_keep_messages = 40");
+        assert!(Config::from_toml(&keep_all).is_err());
     }
 
     #[test]

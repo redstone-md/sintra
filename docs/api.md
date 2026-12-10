@@ -65,6 +65,12 @@ to 64 KiB.
       }
     ]
   },
+  "agent": {
+    "max_tool_rounds": 6,
+    "history_messages": 40,
+    "summary_after_tokens": 6000,
+    "summary_keep_messages": 10
+  },
   "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100 },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
   "channels": {
@@ -83,6 +89,9 @@ to 64 KiB.
 - `listen`: any of `wake`, `addressed`, `open`, no repeats.
 - `names`: empty means the built-in spellings (синтра, сентра, sintra, cintra).
 - `volume_ceiling`: 0 to 150.
+- `agent`: the `[agent]` section with the ranges in
+  [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
+  defaults.
 - `sources`: any of `radio`, `spotify`, `soundcloud`, `youtube`, `local`, `url`.
 - `channels`: which chat platforms to connect. Tokens are secrets and are not
   part of the configuration: `token_name` is the fixed name to store the token

@@ -42,6 +42,12 @@ export const configSchema = z.object({
   path: z.string(),
   profile: z.string(),
   llm: z.object({ providers: z.array(providerSchema) }),
+  agent: z.object({
+    max_tool_rounds: z.number(),
+    history_messages: z.number(),
+    summary_after_tokens: z.number(),
+    summary_keep_messages: z.number(),
+  }),
   voice: z.object({
     listen: z.array(z.string()),
     names: z.array(z.string()),

@@ -32,6 +32,18 @@ base_url = "https://api.groq.com/openai/v1"
 model = "openai/gpt-oss-120b"
 api_key_env = "GROQ_API_KEY"
 
+# Agent loop limits and conversation memory.
+[agent]
+# Rounds of tool calls in one turn before the model must answer (1-30).
+max_tool_rounds = 6
+# Messages kept per conversation (4-500).
+history_messages = 40
+# Estimated history tokens above which older messages are summarized into one
+# note; 0 turns summaries off (otherwise 500-200000).
+summary_after_tokens = 6000
+# Latest messages a summary keeps word for word (2-100, below history_messages).
+summary_keep_messages = 10
+
 [voice]
 # wake: wake word; addressed: the name at the start or end of a phrase; open: everything.
 listen = ["wake", "addressed"]

@@ -4,6 +4,7 @@
 pub mod domain;
 pub mod infrastructure;
 
+pub use domain::agent::AgentConfig;
 pub use domain::channels::{ChannelKind, ChannelToggle, ChannelsConfig};
 pub use domain::config::{Config, ConfigError};
 pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};

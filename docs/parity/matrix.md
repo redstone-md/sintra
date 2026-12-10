@@ -57,7 +57,7 @@
 
 | Feature | picoclaw | Sintra today | Decision | Milestone |
 |---|---|---|---|---|
-| Iterative tool loop | max 20 iterations, configurable | done: 6 rounds fixed, then `tool_choice: none` | make the round limit configurable | P1 |
+| Iterative tool loop | max 20 iterations, configurable | done: `agent.max_tool_rounds` (default 6, 1–30), then `tool_choice: none` | — | P1 |
 | Argument validation against JSON Schema | yes | done | — | — |
 | Transient LLM retry with backoff | yes | done: two jittered retries (`backon`) on an outage before moving on | — | P1 |
 | Emergency compaction on context overflow | yes | missing | adopt with the summarizer | P1 |

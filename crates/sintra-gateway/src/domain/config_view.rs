@@ -1,7 +1,7 @@
 //! The `/config` response: the configuration without secret values.
 
 use serde::Serialize;
-use sintra_config::{ListenMode, Profile, ProviderKind, SecretSource};
+use sintra_config::{AgentConfig, ListenMode, Profile, ProviderKind, SecretSource};
 use sintra_media::SourceKind;
 
 /// The configuration as the dashboard sees it.
@@ -13,6 +13,8 @@ pub struct ConfigDto {
     pub profile: Profile,
     /// LLM providers.
     pub llm: LlmDto,
+    /// Agent loop limits, sent back unchanged so a save keeps them.
+    pub agent: AgentConfig,
     /// Voice behaviour.
     pub voice: VoiceDto,
     /// Music sources.

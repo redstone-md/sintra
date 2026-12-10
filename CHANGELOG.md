@@ -21,6 +21,9 @@ follow [Semantic Versioning](https://semver.org/).
   OpenAI `prompt_cache_key` for `api.openai.com`.
 - Error classes `billing` and `context_overflow` in `ProviderError` and the
   provider test API.
+- `[agent]` section in `sintra.toml`: `max_tool_rounds` (default 6, 1–30),
+  `history_messages`, `summary_after_tokens` and `summary_keep_messages`;
+  `GET /api/v1/config` returns it and the dashboard sends it back on save.
 
 ## [0.1.0] - 2026-12-10
 

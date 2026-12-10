@@ -249,7 +249,8 @@ caller may use (`ToolRegistry::visible_specs`) to the chain. For each tool call
 it checks the ACL again, validates the arguments against the tool's JSON
 Schema, runs the tool and returns the output; output from untrusted sources is
 wrapped in `<untrusted>` tags. Arguments that are not a JSON object are reported
-back as an error. After six rounds of tool calls the next request forbids tool
+back as an error. After `agent.max_tool_rounds` rounds of tool calls (six by
+default, see [configuration.md](configuration.md#agent)) the next request forbids tool
 calls (`tool_choice: none`) so the model must answer; calls it makes anyway are
 dropped. An empty answer is stored as `(no reply)`, because providers reject
 empty assistant turns in history. Calls that need a confirmation are refused for now with
@@ -260,8 +261,8 @@ the owner. History between turns goes through the `HistoryStore` port.
 `SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
 updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
 busy timeout, runs every query on
-Tokio's blocking pool, keeps the last 40 messages of each conversation starting
-at a user message, and prunes all but the 500 most recently updated
+Tokio's blocking pool, keeps the last `agent.history_messages` messages of each
+conversation starting at a user message, and prunes all but the 500 most recently updated
 conversations of each key namespace (`dashboard`, `cli`, each channel). A row that fails to parse is dropped with a warning.
 `SessionStore` is the in-memory implementation used in tests.
 
