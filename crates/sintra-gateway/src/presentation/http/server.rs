@@ -9,6 +9,7 @@ use crate::application::mcp::McpService;
 use crate::application::memory::MemoryAdminService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
+use crate::application::recognition::RecognitionService;
 use crate::application::schedule::ScheduleService;
 use crate::application::secrets::SecretService;
 use crate::application::skills::SkillService;
@@ -43,6 +44,8 @@ pub struct GatewayServices {
     pub parse: ParseService,
     /// `/speech/voices`.
     pub voices: VoiceService,
+    /// `/speech/recognition`.
+    pub recognition: RecognitionService,
     /// `/schedule`.
     pub schedule: ScheduleService,
     /// `/watches`.

@@ -12,6 +12,7 @@ pub mod profile;
 pub mod scheduler;
 pub mod secret;
 pub mod speech;
+pub mod speech_cloud;
 pub mod tools;
 pub mod voice;
 pub mod watch;

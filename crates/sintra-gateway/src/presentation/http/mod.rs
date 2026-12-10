@@ -6,6 +6,7 @@ pub mod error;
 pub mod extensions;
 pub mod handlers;
 pub mod memory;
+pub mod recognition;
 pub mod router;
 pub mod server;
 pub mod voices;

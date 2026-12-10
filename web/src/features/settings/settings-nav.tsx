@@ -8,6 +8,7 @@ import {
   MessagesSquareIcon,
   MicIcon,
   MusicIcon,
+  SpeechIcon,
   UserRoundIcon,
   WrenchIcon,
 } from "lucide-react"
@@ -30,6 +31,7 @@ export type SectionId =
   | "schedule"
   | "voice"
   | "voices"
+  | "recognition"
   | "music"
   | "channels"
   | "general"
@@ -43,6 +45,7 @@ const SECTIONS: { id: SectionId; icon: LucideIcon; group: Group }[] = [
   { id: "schedule", icon: AlarmClockIcon, group: "assistant" },
   { id: "voice", icon: MicIcon, group: "speech" },
   { id: "voices", icon: AudioLinesIcon, group: "speech" },
+  { id: "recognition", icon: SpeechIcon, group: "speech" },
   { id: "music", icon: MusicIcon, group: "speech" },
   { id: "channels", icon: MessagesSquareIcon, group: "connections" },
   { id: "general", icon: CpuIcon, group: "system" },

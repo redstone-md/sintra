@@ -1,5 +1,6 @@
 //! The `[speech]` section: the local speech process `sintra-speech`.
 
+use crate::domain::speech_cloud::{FinalRecognizerKind, NvidiaSttConfig};
 use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
 use std::net::SocketAddr;
@@ -95,6 +96,13 @@ pub struct SpeechConfig {
     /// The `sintra-speech` executable [default: next to `sintra`, else on PATH].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub binary: Option<PathBuf>,
+    /// Who gives the final transcript of each utterance. `nvidia` sends the
+    /// audio of every finished utterance to NVIDIA.
+    #[serde(default)]
+    pub final_recognizer: FinalRecognizerKind,
+    /// `[speech.nvidia]`, used when `final_recognizer = "nvidia"`.
+    #[serde(default, skip_serializing_if = "NvidiaSttConfig::is_default")]
+    pub nvidia: NvidiaSttConfig,
 }
 
 fn default_socket() -> PathBuf {
@@ -144,6 +152,8 @@ impl Default for SpeechConfig {
             name_boost: default_name_boost(),
             spawn: true,
             binary: None,
+            final_recognizer: FinalRecognizerKind::Local,
+            nvidia: NvidiaSttConfig::default(),
         }
     }
 }
@@ -216,7 +226,7 @@ impl SpeechConfig {
         if self.name_boost > 20 {
             return Err("speech.name_boost must be 0-20".into());
         }
-        Ok(())
+        self.nvidia.validate()
     }
 }
 

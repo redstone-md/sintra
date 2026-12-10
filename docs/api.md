@@ -23,6 +23,8 @@ to 64 KiB.
 | `PUT /api/v1/speech/voices/settings` | Default voice per language and speaking rate |
 | `POST /api/v1/speech/voices/{name}/download` | Download a voice in the background |
 | `GET /api/v1/speech/voices/{name}/preview` | A WAV of the voice saying a sample sentence |
+| `GET /api/v1/speech/recognition` | Who gives final transcripts, and whether `NVIDIA_API_KEY` is set |
+| `PUT /api/v1/speech/recognition` | Local or NVIDIA final transcripts, language and time limit |
 | `GET /api/v1/schedule` | Timers, alarms, reminders and agent tasks of everyone |
 | `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
 | `GET /api/v1/watches` | Watches the agent set, of everyone |
@@ -526,6 +528,34 @@ seconds. 503 when the voice is not installed or the engine cannot run.
 It answers with the list. 422 when a voice does not speak the language it is
 set for or the rate is outside 50-200. The engine reads the new defaults at
 its next start; choices people made by voice are kept.
+
+## Speech recognition
+
+`GET /api/v1/speech/recognition`:
+
+```json
+{
+  "final_recognizer": "local",
+  "language": "locale",
+  "timeout_ms": 2500,
+  "endpoint": "https://grpc.nvcf.nvidia.com:443",
+  "key_name": "NVIDIA_API_KEY",
+  "key_source": null
+}
+```
+
+`key_source` is `env`, `file` or `null`; the key is stored with
+`PUT /api/v1/secrets/NVIDIA_API_KEY`. `PUT /api/v1/speech/recognition` saves
+`[speech] final_recognizer` and `[speech.nvidia] language` and `timeout_ms`:
+
+```json
+{ "final_recognizer": "nvidia", "language": "multi", "timeout_ms": 3000 }
+```
+
+It answers with the view. 422 for a time limit outside 300-15000 or any other
+field: `endpoint` and `function_id` decide where the key and the audio go, so
+they are edited in `sintra.toml` only. The engine reads the setting at its
+next start ([speech.md](speech.md#cloud-final-transcripts)).
 ## MCP
 
 `GET /api/v1/mcp` returns `promote_turns`, `search_results` and `servers`.

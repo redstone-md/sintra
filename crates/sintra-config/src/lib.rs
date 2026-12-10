@@ -16,6 +16,7 @@ pub use domain::profile::Profile;
 pub use domain::scheduler::SchedulerConfig;
 pub use domain::secret::{SecretName, SecretSource};
 pub use domain::speech::{LocaleModels, SpeechConfig};
+pub use domain::speech_cloud::{CloudLanguage, FinalRecognizerKind, NvidiaSttConfig};
 pub use domain::tools::{ToolGroup, ToolsConfig, WeatherToolsConfig};
 pub use domain::voice::{BargeInScope, FollowUpScope, ListenMode, MusicConfig, VoiceConfig};
 pub use domain::watch::WatchConfig;

@@ -21,6 +21,7 @@ pub use application::mcp::McpService;
 pub use application::memory::MemoryAdminService;
 pub use application::parse::ParseService;
 pub use application::provider_test::ProviderTestService;
+pub use application::recognition::RecognitionService;
 pub use application::schedule::ScheduleService;
 pub use application::secrets::SecretService;
 pub use application::skills::SkillService;

@@ -8,6 +8,7 @@ pub mod error;
 pub mod extensions;
 pub mod memory;
 pub mod parse;
+pub mod recognition;
 pub mod schedule;
 pub mod status;
 pub mod token;

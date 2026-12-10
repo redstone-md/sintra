@@ -21,6 +21,7 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | `SINTRA_GATEWAY_TOKEN` | — | Bearer token for `sintra serve`, at least 32 characters; required by that command |
 | `SINTRA_LOG` | unset (errors only) | Log filter, for example `info` or `sintra_llm=debug` |
 | Provider key variables | — | Named by `llm.providers[].api_key_env`, for example `NVIDIA_API_KEY`; win over the secrets file |
+| `NVIDIA_API_KEY` | — | Also the key of cloud final transcripts when `[speech] final_recognizer = "nvidia"`; read by `sintra-speech` at start ([`[speech]`](#speech)) |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
 | `BRAVE_API_KEY*`, `TAVILY_API_KEY*` | — | Web search keys named in [`[tools.web]`](#toolsweb); win over the secrets file |
 | `GITHUB_TOKEN` | — | Optional, for `sintra skills install`: higher GitHub API limits and private repositories ([skills.md](skills.md)) |
@@ -167,6 +168,20 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `name_boost` | `5` | How strongly recognition favors `[voice] names` (0-20, `0` off). Above about 6 ordinary words start to turn into the name |
 | `spawn` | `true` | `sintra serve` and `sintra voice-test` start `sintra-speech` on `socket` and restart it with backoff (1 s up to 60 s). Ignored with `tcp`; nothing is started while another engine answers on the socket |
 | `binary` | next to `sintra`, else `sintra-speech` on PATH | Engine executable for `spawn`; relative paths are beside the config |
+| `final_recognizer` | `local` | Final transcript of each utterance: `local`, or `nvidia` for NVIDIA's hosted Whisper large-v3, which **receives the audio of every finished utterance**. Partials stay local; errors and timeouts fall back to the local final. Needs `NVIDIA_API_KEY` ([speech.md](speech.md#cloud-final-transcripts), ADR 0009) |
+
+### `[speech.nvidia]`
+
+Used with `final_recognizer = "nvidia"`. The dashboard's Recognition tab edits
+`final_recognizer`, `language` and `timeout_ms`; `endpoint` and `function_id`
+decide where the key and the audio go, so they are edited in the file only.
+
+| Key | Default | Description |
+|---|---|---|
+| `language` | `locale` | `locale` sends the stream's `ru` or `en`; `multi` lets Whisper detect the language |
+| `timeout_ms` | `2500` | Wait at most this long (300-15000) before using the local final |
+| `endpoint` | `https://grpc.nvcf.nvidia.com:443` | Riva gRPC endpoint; `http://host:50051` for a self-hosted Riva or Whisper NIM in the LAN |
+| `function_id` | `b702f636-f60c-4a3d-a6f4-f3568c13bd7d` with the default endpoint, none otherwise | NVCF function id of the model, sent as the `function-id` header |
 
 ## `[music]`
 

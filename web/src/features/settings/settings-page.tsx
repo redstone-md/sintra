@@ -17,6 +17,7 @@ import { VoiceSection } from "@/features/settings/sections/voice-section"
 import { SettingsNav, type SectionId } from "@/features/settings/settings-nav"
 import { useSettings } from "@/features/settings/use-settings"
 import { VoicesSection } from "@/features/settings/voices/voices-section"
+import { RecognitionSection } from "@/features/settings/recognition/recognition-section"
 import type { ConfigView } from "@/shared/api/schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
@@ -69,6 +70,9 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
         </TabsContent>
         <TabsContent value="voices">
           <VoicesSection />
+        </TabsContent>
+        <TabsContent value="recognition">
+          <RecognitionSection />
         </TabsContent>
         <TabsContent value="music">
           <MusicSection music={draft.music} onChange={(music) => update({ music })} />

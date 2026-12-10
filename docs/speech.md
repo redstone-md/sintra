@@ -1,9 +1,11 @@
 # Local speech: `sintra-speech`
 
 `sintra-speech` runs voice activity detection, speech recognition and speech
-synthesis on the same machine as Sintra, a Raspberry Pi 4 by default. Nothing
-is sent to a cloud speech service. It is a separate process (ADR 0003) that
-`sintra` talks to over a Unix socket.
+synthesis on the same machine as Sintra, a Raspberry Pi 4 by default. By
+default nothing is sent to a cloud speech service; the final transcript of each
+utterance can opt in to NVIDIA's hosted Whisper
+([Cloud final transcripts](#cloud-final-transcripts)). It is a separate process
+(ADR 0003) that `sintra` talks to over a Unix socket.
 
 ## Quick start
 
@@ -46,8 +48,9 @@ voice and `speed` a rate; both are optional ([Voices](#voices)). `Speech` chunks
 second of mono 16-bit PCM at the voice's own rate (22050 Hz for the medium
 voices) and end with `last: true`, also after `Cancel` or an error.
 
-Text comes out in lower case without punctuation, as the grammars in
-`sintra-voice` expect.
+Text comes out in lower case without punctuation. A cloud final has case and
+punctuation; `sintra-voice` normalizes every transcript before its grammars and
+addressing read it.
 
 ### The assistant's name
 
@@ -68,6 +71,81 @@ models ship only `tokens.txt`, so a BPE vocabulary is derived from it into
 
 The English model gains nothing: it loses the first word of synthesized
 English speech whatever the bias ("Sintra, play some jazz" → "y some jas").
+
+## Cloud final transcripts
+
+`speech.final_recognizer = "nvidia"` sends the audio of each finished utterance
+to NVIDIA's hosted [Whisper large-v3](https://build.nvidia.com/openai/whisper-large-v3)
+and uses its text as the `Final`. It is off by default (ADR 0009): with it on,
+the voice of everyone Sintra hears leaves the machine.
+
+What stays local: VAD, `Activity` and every `Partial`, so barge-in and
+addressing do not wait for the network and work offline. What changes: the
+`Final`, the text the assistant answers. The streaming model's final is the
+fallback whenever the cloud fails.
+
+**Set up.**
+
+1. Sign in at [build.nvidia.com](https://build.nvidia.com) (a free NVIDIA
+   developer account), open
+   [openai/whisper-large-v3](https://build.nvidia.com/openai/whisper-large-v3)
+   and press **Get API Key**. The key starts with `nvapi-`; the same key works
+   for NVIDIA's hosted LLMs.
+2. Store it as `NVIDIA_API_KEY`: in the dashboard under *Settings →
+   Recognition*, or in the environment of `sintra-speech`, or in
+   `sintra.secrets.toml` (`NVIDIA_API_KEY = "nvapi-..."`). The environment wins.
+3. Try it before turning it on; this sends the file to NVIDIA and prints each
+   text with its round trip:
+
+   ```bash
+   sintra-speech --config sintra.toml cloud --locale ru ru.wav
+   ```
+
+4. Set `final_recognizer = "nvidia"` in `[speech]` (or choose *NVIDIA Whisper*
+   in the dashboard) and restart `sintra-speech` (`sintra serve` restarts its
+   child when `sintra` restarts). The log says `final transcripts from NVIDIA
+   Whisper` at start, or warns that the key is missing and stays local.
+
+**How a call works.** `sintra-speech` keeps the utterance's audio (with the
+pre-roll, at most 30 s) while it recognizes it locally. When the turn ends it
+sends one Riva `Recognize` call over gRPC with TLS to `grpc.nvcf.nvidia.com:443`
+with the headers `function-id: b702f636-f60c-4a3d-a6f4-f3568c13bd7d` (the
+model) and `authorization: Bearer <key>`: 16 kHz mono `LINEAR_PCM`, language
+`ru` or `en` from the stream, or `multi` with `speech.nvidia.language = "multi"`,
+automatic punctuation on. The call runs on the async runtime, so the stream
+keeps listening; one queue per stream keeps its finals in order. `decode_ms` in
+the `Final` includes the round trip.
+
+**Fallback.** The local final is used when there is no answer within
+`speech.nvidia.timeout_ms` (2500 by default), on any error, when Whisper
+returns nothing, or when it returns a subtitle credit it is known to invent
+from noise («Продолжение следует», «Субтитры сделал DimaTorzok», "Thanks for
+watching") that the local model did not hear. A breaker then skips the cloud
+for a while instead of making every turn wait for the timeout: two failures in
+a row, or one rate-limit answer, pause it for 15 s, doubling up to 10 min while
+it keeps failing; a refused key pauses it for 10 min. One success closes it.
+Utterances with an empty local final (noise) are not sent.
+
+**Limits.** NVIDIA's trial tier allows up to 40 requests a minute and 10,000 a
+day, shared by every utterance of every speaker; a busy voice channel can hit
+it, and the breaker then keeps finals local. The trial terms ask not to upload
+confidential information. NVIDIA offers the model only through gRPC (no
+OpenAI-style `/audio/transcriptions` endpoint for it) and only offline
+recognition, which is why partials stay local.
+
+**Latency.** Measured against an in-process mock server (release build), the
+client adds under 1 ms for 1-3 s utterances once the connection is open; the
+first call pays the TLS and HTTP/2 handshake. The real round trip (network to
+NVIDIA plus Whisper large-v3 inference) has not been measured yet; run
+`sintra-speech cloud --repeat 5` with a key to see it on your link.
+
+**Self-hosted Riva.** `speech.nvidia.endpoint = "http://host:50051"` points the
+same client at a Riva or Whisper NIM server in the LAN (no function id, key
+optional); `https://` uses TLS with the Mozilla root certificates.
+
+The Riva protos are vendored from
+[nvidia-riva/common](https://github.com/nvidia-riva/common) (MIT) in
+`crates/sintra-riva/proto` and compiled at build time with a bundled `protoc`.
 
 ## Languages
 

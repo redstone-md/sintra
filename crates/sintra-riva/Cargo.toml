@@ -1,0 +1,28 @@
+[package]
+name = "sintra-riva"
+description = "NVIDIA Riva ASR gRPC client: offline recognition on a Riva server or NVIDIA's hosted Whisper (build.nvidia.com)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+prost.workspace = true
+secrecy.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tonic.workspace = true
+tonic-prost.workspace = true
+tracing.workspace = true
+
+[build-dependencies]
+protoc-bin-vendored.workspace = true
+tonic-prost-build.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["time", "net", "rt-multi-thread", "macros"] }
+tonic = { workspace = true, features = ["server", "router"] }
+
+[lints]
+workspace = true

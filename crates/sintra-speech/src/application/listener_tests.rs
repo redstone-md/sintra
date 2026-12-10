@@ -136,3 +136,50 @@ fn without_transcription_only_activity_is_reported() {
     events.extend(run(&mut listener, 2, 0));
     assert_eq!(events.len(), 2);
 }
+
+/// Reports how much audio it was given.
+struct SampleCounter;
+
+#[async_trait::async_trait]
+impl crate::domain::final_recognizer::FinalRecognizer for SampleCounter {
+    fn name(&self) -> &'static str {
+        "counter"
+    }
+    async fn recognize(
+        &self,
+        pcm: &[i16],
+        _: Option<Locale>,
+    ) -> Result<String, crate::domain::final_recognizer::FinalFailure> {
+        Ok(format!("{} samples", pcm.len()))
+    }
+}
+
+#[tokio::test]
+async fn a_final_pass_receives_the_whole_utterance_and_gives_the_final() {
+    use crate::application::final_pass::FinalPass;
+    let pass = FinalPass::new(
+        Arc::new(SampleCounter),
+        sintra_config::CloudLanguage::Locale,
+        std::time::Duration::from_secs(1),
+    );
+    let (out, mut rx) = tokio::sync::mpsc::channel(4);
+    let listener = Listener::new(4, engines(), None, true).unwrap();
+    let mut listener = listener.with_final_queue(Some(pass.queue(out)));
+    let direct = tokio::task::spawn_blocking(move || {
+        run(&mut listener, 75, 0);
+        run(&mut listener, 50, 8000);
+        run(&mut listener, 1, 0)
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        direct.len(),
+        1,
+        "only the end of activity is emitted directly"
+    );
+    let Some(SpeechToCore::Final { text, stream, .. }) = rx.recv().await else {
+        panic!("expected the final from the pass");
+    };
+    // Pre-roll, speech and the frame that ended it: 2020 ms at 16 kHz.
+    assert_eq!((stream, text.as_str()), (4, "32320 samples"));
+}
