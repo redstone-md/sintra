@@ -7,7 +7,8 @@
 //! [`Agent::run_until_cancelled`] stops one on a `CancellationToken`; older history is folded into a summary note. History
 //! between turns is kept by a [`HistoryStore`]: in memory ([`SessionStore`])
 //! or in SQLite ([`SqliteHistory`]). A [`TurnContext`], such as the speaker's
-//! long-term memory, adds a per-turn block to the system prompt.
+//! long-term memory or their recent messages in other conversations, adds a
+//! per-turn block to the system prompt.
 
 pub mod application;
 pub mod domain;
@@ -25,4 +26,5 @@ pub use domain::turn_context::TurnContext;
 pub use infrastructure::sqlite_history::SqliteHistory;
 pub use infrastructure::sqlite_jobs::SqliteJobs;
 pub use infrastructure::sqlite_memory::SqliteMemory;
+pub use infrastructure::sqlite_recent::SqliteRecent;
 pub use infrastructure::sqlite_state::SqliteState;

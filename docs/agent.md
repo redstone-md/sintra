@@ -70,7 +70,8 @@ system message, computed once per turn for the asker; the skill list
 `Agent::with_turn_context` is the asynchronous counterpart: it sees the
 message and may look things up, and its block joins the same system messages
 without being saved to history. The speaker's persona settings, profile and
-remembered facts come this way ([memory.md](memory.md)).
+remembered facts come this way, and so do their latest messages from other
+conversations ([memory.md](memory.md#shared-context-across-conversations)).
 
 `Agent::run_observed` runs the same turn with streaming completions and
 reports it to an `AgentObserver` (a closure or a Tokio unbounded sender) as
@@ -109,7 +110,8 @@ overflow, the agent drops the older half of the history (the note stays) and
 retries the completion once.
 
 The dashboard user (signed in with the gateway token) and `sintra chat` act as
-the owner. History between turns goes through the `HistoryStore` port.
+the owner: the first `acl.toml` person with the `owner` role, or the
+principals `dashboard` and `cli` when there is none. History between turns goes through the `HistoryStore` port.
 `SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
 updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
 busy timeout, runs every query on

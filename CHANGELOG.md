@@ -13,6 +13,16 @@ follow [Semantic Versioning](https://semver.org/).
   `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
 
 ### Added
+- Shared context across conversations ([docs/memory.md](docs/memory.md#shared-context-across-conversations)):
+  each turn also sees the speaker's latest messages from their other
+  conversations, so a Discord voice room, Telegram and Discord chats and the
+  dashboard know what was just said in the others. Finished turns, voice
+  ones included, are logged per person in the new `recent_messages` table of
+  `sintra.db` for a week; secrets are never logged; `/clear` forgets a
+  conversation's messages. New `[memory]` keys `shared_context`,
+  `shared_context_messages`, `shared_context_hours`, `shared_context_chars`
+  and `shared_context_in_groups` (in group chats and shared voice rooms only
+  the owner's context by default), also on the dashboard's Persona tab.
 - Long-term memory per person (`sintra-memory`, [docs/memory.md](docs/memory.md)):
   short facts and a profile (home city, time zone, name to use, «ты»/«вы»,
   language, tone, reply length) in `sintra.db` with an FTS5 index. Tools
@@ -183,6 +193,11 @@ follow [Semantic Versioning](https://semver.org/).
   beside the form with a sticky save bar. Every page has the same header,
   skeletons and empty states, and actions confirm with toasts. The API is
   unchanged.
+- The dashboard chat and `sintra chat` act as the `acl.toml` owner (the
+  first person with the `owner` role) instead of the principals `dashboard`
+  and `cli`, so they share the owner's memory, notes, lists and reminders
+  with their Telegram, Discord and voice accounts. Records kept under the old
+  ids move to the owner at start; without an owner the old ids stay.
 - Speech protocol version 2: `Synthesize` carries optional `voice` and
   `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
   `sintra` and `sintra-speech` together.

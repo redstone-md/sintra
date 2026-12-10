@@ -22,6 +22,32 @@ pub struct MemoryConfig {
     /// themselves without being asked. Off: only explicit requests
     /// ("remember that...") are stored.
     pub auto_remember: bool,
+    /// Whether a turn also sees the speaker's recent messages from their
+    /// other conversations: voice rooms, text chats and the dashboard.
+    pub shared_context: bool,
+    /// Most messages from other conversations added to a turn.
+    pub shared_context_messages: usize,
+    /// How far back those messages reach, in hours; older ones are not shown.
+    pub shared_context_hours: usize,
+    /// Longest block of those messages, in characters.
+    pub shared_context_chars: usize,
+    /// Whose other conversations a group chat or a voice room with others
+    /// may see.
+    pub shared_context_in_groups: GroupSharing,
+}
+
+/// Whose recent messages from other conversations are added to a turn that
+/// several people read or hear.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GroupSharing {
+    /// Nobody's: group turns see only their own conversation.
+    Never,
+    /// Only a speaker with the `owner` role.
+    #[default]
+    Owner,
+    /// Every speaker's.
+    Everyone,
 }
 
 impl MemoryConfig {
@@ -31,6 +57,13 @@ impl MemoryConfig {
     pub const PROMPT_BUDGET: RangeInclusive<usize> = 200..=8000;
     /// Allowed `prompt_facts`.
     pub const PROMPT_FACTS: RangeInclusive<usize> = 0..=50;
+    /// Allowed `shared_context_messages`.
+    pub const SHARED_MESSAGES: RangeInclusive<usize> = 1..=40;
+    /// Allowed `shared_context_hours`: up to a week, as long as the
+    /// messages are kept.
+    pub const SHARED_HOURS: RangeInclusive<usize> = 1..=168;
+    /// Allowed `shared_context_chars`.
+    pub const SHARED_CHARS: RangeInclusive<usize> = 200..=4000;
 
     /// Checks the ranges.
     pub fn validate(&self) -> Result<(), String> {
@@ -55,7 +88,22 @@ impl MemoryConfig {
             self.prompt_budget_chars,
             Self::PROMPT_BUDGET,
         )?;
-        check("prompt_facts", self.prompt_facts, Self::PROMPT_FACTS)
+        check("prompt_facts", self.prompt_facts, Self::PROMPT_FACTS)?;
+        check(
+            "shared_context_messages",
+            self.shared_context_messages,
+            Self::SHARED_MESSAGES,
+        )?;
+        check(
+            "shared_context_hours",
+            self.shared_context_hours,
+            Self::SHARED_HOURS,
+        )?;
+        check(
+            "shared_context_chars",
+            self.shared_context_chars,
+            Self::SHARED_CHARS,
+        )
     }
 }
 
@@ -67,6 +115,11 @@ impl Default for MemoryConfig {
             prompt_budget_chars: 1200,
             prompt_facts: 8,
             auto_remember: false,
+            shared_context: true,
+            shared_context_messages: 8,
+            shared_context_hours: 12,
+            shared_context_chars: 1000,
+            shared_context_in_groups: GroupSharing::Owner,
         }
     }
 }

@@ -20,7 +20,7 @@ use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::{ChannelDelivery, CommandService};
-use sintra_identity::{AclPolicy, Directory, ToolGate};
+use sintra_identity::{Acl, AclPolicy, Directory, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{InMemoryStore, MemoryService};
 use sintra_scheduler::{MemoryJobs, Scheduler, SchedulerSettings};
@@ -84,6 +84,14 @@ impl Fixture {
         let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
         register_builtin(&mut tools);
         let agent = Agent::new(Arc::new(tools), AgentOptions::default());
+        // The dashboard acts as this owner, with the same memory.
+        let directory = Acl::from_toml("[[people]]\nid = \"alex\"\nroles = [\"owner\"]\n")
+            .unwrap()
+            .directory;
+        let memory = Arc::new(MemoryService::new(
+            Arc::new(InMemoryStore::new()),
+            store.clone(),
+        ));
         let services = GatewayServices {
             auth: TokenAuth::new(GatewayToken::new(TOKEN).unwrap()),
             status: StatusService::new(
@@ -96,12 +104,18 @@ impl Fixture {
             config: ConfigService::new(store.clone(), secrets.clone()),
             secrets: SecretService::new(secrets.clone()),
             catalog: CatalogService::new(catalog),
-            chat: ChatService::new(Arc::new(CommandService::new(
-                agent,
-                chain.clone(),
-                Arc::new(SessionStore::new(4, 40)),
-                ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
-            ))),
+            chat: ChatService::new(
+                Arc::new(
+                    CommandService::new(
+                        agent,
+                        chain.clone(),
+                        Arc::new(SessionStore::new(4, 40)),
+                        ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
+                    )
+                    .with_memory(memory.clone()),
+                ),
+                directory.clone(),
+            ),
             chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
@@ -113,13 +127,7 @@ impl Fixture {
                 Directory::new(),
                 SchedulerSettings::default(),
             ))),
-            memory: MemoryAdminService::new(
-                Arc::new(MemoryService::new(
-                    Arc::new(InMemoryStore::new()),
-                    store.clone(),
-                )),
-                Directory::new(),
-            ),
+            memory: MemoryAdminService::new(memory, directory),
             mcp: McpService::new(store, mcp, secrets),
             skills: SkillService::new(skills, installer),
         };

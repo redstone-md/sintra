@@ -155,7 +155,7 @@ days old are still used.
 
 Stored in the `runtime_state` table of `sintra.db` under the scopes
 `notes/<person>` and `lists/<person>`, where `<person>` is the principal id
-from `acl.toml` (`cli` for `sintra chat`, the owner for the dashboard). A
+from `acl.toml` (the dashboard and `sintra chat` use the owner's). A
 person only ever reads and changes their own notes and lists; the capabilities
 decide who may use the tools at all.
 

@@ -6,7 +6,7 @@ use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
-use sintra_memory::{MemoryPrompt, MemoryService};
+use sintra_memory::{MemoryPrompt, MemoryService, SharedContext};
 use sintra_scheduler::Scheduler;
 use sintra_shared::StateStore;
 use sintra_tools::{
@@ -20,6 +20,13 @@ use std::sync::Arc;
 /// Conversations kept per namespace (`dashboard`, `cli`, each channel); older
 /// ones are pruned.
 const HISTORY_SESSIONS: usize = 500;
+
+/// Long-term memory and the log behind the shared context, both in
+/// `sintra.db`.
+pub struct Memory {
+    pub service: Arc<MemoryService>,
+    pub shared: Arc<SharedContext>,
+}
 
 /// Shared services of a running Sintra.
 pub struct Runtime {
@@ -76,12 +83,8 @@ impl Runtime {
     /// The agent with the built-in, MCP and skill tools behind the access
     /// policy, limited by `[agent]` and `[tools]` as configured at start.
     /// Notes and lists are kept in `state`; `memory` holds facts and
-    /// profiles per person.
-    pub fn agent(
-        &self,
-        state: Arc<dyn StateStore>,
-        memory: Arc<MemoryService>,
-    ) -> anyhow::Result<Agent> {
+    /// profiles per person and their recent messages.
+    pub fn agent(&self, state: Arc<dyn StateStore>, memory: &Memory) -> anyhow::Result<Agent> {
         self.agent_with(None, None, state, memory)
     }
 
@@ -92,8 +95,10 @@ impl Runtime {
         voice: Option<Arc<dyn VoiceControl>>,
         scheduler: Option<Arc<Scheduler>>,
         state: Arc<dyn StateStore>,
-        memory: Arc<MemoryService>,
+        memory: &Memory,
     ) -> anyhow::Result<Agent> {
+        let shared = memory.shared.clone();
+        let memory = memory.service.clone();
         // `[memory] enabled` applies at start, like `[tools] groups`.
         let remembers = self.store.get().memory.enabled;
         let gate = ToolGate::new(self.acl.policy.clone());
@@ -127,19 +132,27 @@ impl Runtime {
         // The persona applies even with memory off; the prompt reads
         // `[memory] enabled` itself.
         let agent = Agent::new(Arc::new(tools), options)
-            .with_turn_context(Arc::new(MemoryPrompt::new(memory)));
+            .with_turn_context(Arc::new(MemoryPrompt::new(memory)))
+            .with_turn_context(shared);
         Ok(self.extensions.extend(agent, gate))
     }
 
-    /// Long-term memory in `history`'s database. A person whose profile sets
-    /// no time zone gets `people[].timezone` from `acl.toml`.
-    pub fn memory(&self, history: &SqliteHistory) -> Arc<MemoryService> {
+    /// Long-term memory and the shared-context log in `history`'s
+    /// database. A person whose profile sets no time zone gets
+    /// `people[].timezone` from `acl.toml`.
+    pub fn memory(&self, history: &SqliteHistory) -> Memory {
         let directory = self.acl.directory.clone();
         let service = MemoryService::new(Arc::new(history.memory()), self.store.clone())
             .with_timezone_fallback(Arc::new(move |person| {
                 directory.person(person).and_then(|p| p.timezone.clone())
             }));
-        Arc::new(service)
+        Memory {
+            service: Arc::new(service),
+            shared: Arc::new(SharedContext::new(
+                Arc::new(history.recent()),
+                self.store.clone(),
+            )),
+        }
     }
 
     /// Opens the history database, by default `sintra.db` beside the configuration.

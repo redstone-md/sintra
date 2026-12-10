@@ -90,6 +90,11 @@ applies after a restart; the other keys apply to the next turn.
 | `prompt_budget_chars` | `1200` | Longest notes block added to one turn, 200 to 8000 characters |
 | `prompt_facts` | `8` | Facts matching the message added to the block besides keyed and pinned ones, 0 to 50 |
 | `auto_remember` | `false` | `false`: store only what a person asks to remember. `true`: the model may also store stable facts a person states about themselves |
+| `shared_context` | `true` | Each turn also sees the speaker's latest messages from their other conversations (voice room, Telegram, Discord, dashboard); off, nothing new is logged ([memory.md](memory.md#shared-context-across-conversations)) |
+| `shared_context_messages` | `8` | Most such messages per turn, 1 to 40 |
+| `shared_context_hours` | `12` | How far back they reach, 1 to 168 hours; the log keeps a week |
+| `shared_context_chars` | `1000` | Longest block of them in one turn, 200 to 4000 characters |
+| `shared_context_in_groups` | `"owner"` | When several people read or hear the reply (a group chat, a voice room with others): `never` adds nothing, `owner` only the owner's other conversations, `everyone` every speaker's |
 
 ## `[tools]`
 

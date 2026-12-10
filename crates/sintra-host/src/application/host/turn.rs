@@ -123,16 +123,22 @@ impl ChannelHost {
             }
         };
         drop(guard);
+        let voice = spoken.is_some();
         let output = match result {
             Ok(reply) => {
                 // Saving would replace the unread conversation with this turn alone.
                 self.save(key, history, loaded).await;
+                commands
+                    .share_turn(key, ctx, voice, text, &reply.reply)
+                    .await;
                 CommandOutput::Answer(reply)
             }
             Err(TurnError::Cancelled) => {
-                if let Some(cut) = spoken.as_ref().and_then(|s| s.interrupted(&mut history)) {
-                    tracing::debug!(%key, heard_chars = cut, "keeping an interrupted reply");
+                if let Some(heard) = spoken.as_ref().and_then(|s| s.interrupted(&mut history)) {
+                    let heard_chars = heard.chars().count();
+                    tracing::debug!(%key, heard_chars, "keeping an interrupted reply");
                     self.save(key, history, loaded).await;
+                    commands.share_turn(key, ctx, voice, text, &heard).await;
                 }
                 CommandOutput::Cancelled
             }
