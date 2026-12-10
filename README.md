@@ -95,7 +95,8 @@ Works now:
   capabilities and prices from models.dev, keys, voice and music, Telegram
   and Discord bots with their live state, scheduled jobs, each person's
   memory and profile, the persona, plus a phrase
-  playground.
+  playground; light and dark themes, Russian and English, and a Ctrl+K
+  command menu.
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
   to disk.

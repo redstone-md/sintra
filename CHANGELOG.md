@@ -173,6 +173,16 @@ follow [Semantic Versioning](https://semver.org/).
   for extra system prompt text; the tool list is rebuilt every round.
 
 ### Changed
+- Dashboard redesign ([docs/dashboard.md](docs/dashboard.md)): the tweakcn
+  `vercel` theme with self-hosted Geist fonts, light, dark or system theme
+  chosen in the header; a sidebar with grouped pages that collapses to icons;
+  a header with breadcrumbs, a live gateway badge and theme and language
+  menus; a Ctrl+K command menu; a new sign-in page. The overview gets status
+  cards for the gateway, chat channels, providers and speech, the next
+  scheduled jobs and MCP server states. Settings sections are listed in groups
+  beside the form with a sticky save bar. Every page has the same header,
+  skeletons and empty states, and actions confirm with toasts. The API is
+  unchanged.
 - Speech protocol version 2: `Synthesize` carries optional `voice` and
   `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
   `sintra` and `sintra-speech` together.
