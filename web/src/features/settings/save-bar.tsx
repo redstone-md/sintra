@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { CircleAlertIcon } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -25,36 +26,44 @@ export function SaveBar({ dirty, saving, error, saved, onSave, onReset }: SaveBa
     if (saved) notifySuccess(t("toast.saved"))
   }, [saved, t])
 
-  if (!dirty && !error) return null
   return (
-    <div className="sticky bottom-4 z-10 mt-2 flex flex-col gap-2">
-      {error && (
-        <Alert variant="destructive" className="bg-card">
-          <CircleAlertIcon />
-          <AlertTitle>{t("settings.saveFailed")}</AlertTitle>
-          <AlertDescription className="font-mono text-xs break-all">{error}</AlertDescription>
-        </Alert>
-      )}
-      {dirty && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 rounded-xl border bg-popover/95 py-2 pr-2 pl-4 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-popover/80"
+    <AnimatePresence>
+      {(dirty || error) && (
+        <motion.div
+          className="sticky bottom-4 z-10 mt-2 flex flex-col gap-2"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
         >
-          <span className="flex items-center gap-2 text-sm font-medium">
-            <StatusDot tone="warning" />
-            {t("settings.unsaved")}
-          </span>
-          <div className="ml-auto flex gap-2">
-            <Button variant="ghost" size="sm" onClick={onReset} disabled={saving}>
-              {t("settings.reset")}
-            </Button>
-            <Button size="sm" onClick={onSave} disabled={saving}>
-              {saving && <Spinner />}
-              {t("settings.save")}
-            </Button>
-          </div>
-        </div>
+          {error && (
+            <Alert variant="destructive" className="bg-card">
+              <CircleAlertIcon />
+              <AlertTitle>{t("settings.saveFailed")}</AlertTitle>
+              <AlertDescription className="font-mono text-xs break-all">{error}</AlertDescription>
+            </Alert>
+          )}
+          {dirty && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-3 rounded-xl border bg-popover/95 py-2 pr-2 pl-4 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-popover/80"
+            >
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <StatusDot tone="warning" />
+                {t("settings.unsaved")}
+              </span>
+              <div className="ml-auto flex gap-2">
+                <Button variant="ghost" size="sm" onClick={onReset} disabled={saving}>
+                  {t("settings.reset")}
+                </Button>
+                <Button size="sm" onClick={onSave} disabled={saving}>
+                  {saving && <Spinner />}
+                  {t("settings.save")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </motion.div>
       )}
-    </div>
+    </AnimatePresence>
   )
 }
