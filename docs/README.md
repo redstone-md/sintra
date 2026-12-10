@@ -6,6 +6,7 @@
 |---|---|
 | [architecture.md](architecture.md) | Processes, crates, the voice turn, identity, roadmap |
 | [voice.md](voice.md) | Local speech on a Pi 4, wake word, latency and RAM budgets |
+| [speech.md](speech.md) | `sintra-speech`: models, pipeline, languages, protocol, native libraries, measurements |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |
 | [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |

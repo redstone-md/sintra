@@ -20,7 +20,8 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
 > настоящих LLM-провайдеров с инструментами и политикой доступа и хранит историю
 > чатов в SQLite; грамматики команд на русском и английском работают. Sintra
 > отвечает в Telegram и текстовых каналах Discord, люди и права заданы в
-> `acl.toml`; голос в Discord, речь и воспроизведение музыки в работе; см.
+> `acl.toml`. `sintra-speech` локально распознаёт и озвучивает русскую и
+> английскую речь; голос в Discord и воспроизведение музыки в работе; см.
 > [роадмап](docs/architecture.md#roadmap).
 
 ## Содержание
@@ -146,6 +147,18 @@ export SINTRA_GATEWAY_TOKEN=$(openssl rand -hex 32)
 
 Затем откройте http://127.0.0.1:7400 и вставьте токен. Подробнее: [docs/dashboard.md](docs/dashboard.md).
 
+Запустить локальную речь (VAD, распознавание и синтез на этой машине, без облака):
+
+```bash
+cargo build --release -p sintra-speech
+./target/release/sintra-speech models download     # закреплённые модели, около 290 МБ
+./target/release/sintra-speech say --locale ru -o hi.wav "Привет, я Синтра."
+./target/release/sintra-speech transcribe --locale ru hi.wav
+./target/release/sintra-speech serve               # Unix-сокет из [speech]
+```
+
+Подробнее: [docs/speech.md](docs/speech.md).
+
 ## Конфигурация
 
 | Переменная | По умолчанию | Описание |
@@ -178,7 +191,8 @@ crates/
 ├── sintra-config/           # схема sintra.toml и профили железа
 ├── sintra-catalog/          # пресеты провайдеров и каталог моделей models.dev
 ├── sintra-gateway/          # HTTP API и статика веб-панели
-└── sintra-speech-protocol/  # сообщения между sintra и sintra-speech
+├── sintra-speech-protocol/  # сообщения и кадры между sintra и sintra-speech
+└── sintra-speech/           # бинарник: локальные VAD, STT и TTS (sherpa-onnx), модели
 web/                         # веб-панель (React, shadcn/ui), собирается в статику
 ```
 
@@ -186,6 +200,7 @@ web/                         # веб-панель (React, shadcn/ui), соби�
 
 - [Архитектура](docs/architecture.md)
 - [Голос на Raspberry Pi](docs/voice.md)
+- [Локальная речь (`sintra-speech`)](docs/speech.md)
 - [Музыка](docs/music.md)
 - [Провайдеры](docs/providers.md)
 - [Веб-панель](docs/dashboard.md)

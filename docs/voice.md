@@ -1,7 +1,8 @@
 # Voice
 
 The reference target is a Raspberry Pi 4 Model B with 4 GB of RAM. Speech
-recognition and synthesis run on the Pi; the LLM is remote.
+recognition and synthesis run on the Pi in `sintra-speech`
+([speech.md](speech.md)); the LLM is remote. No cloud speech service is used.
 
 ## Local speech stack
 
@@ -23,11 +24,15 @@ local LLM.
 |---|---|---|
 | Russian | `ru_RU-dmitri-medium`, `ru_RU-denis-medium` | CC0 |
 | Russian | `ru_RU-irina-medium` | Unknown (optional download) |
-| Russian | `ru_RU-ruslan-medium` | CC BY-NC-SA (optional download) |
+| Russian | `ru_RU-ruslan-medium` | CC BY-NC-SA (not in the catalog) |
+| English | `en_US-ljspeech-medium` (default) | Public domain |
+| English | `en_US-amy-low` | mimic3 voices (optional download) |
 
 Russian Piper voices exist only in medium quality (63 MB each). Their Pi 4 RTF is
-expected to match `en_US-lessac-medium`, which has the same size; M0 measures it.
-The English default voice is chosen in M0 after checking its dataset licence.
+expected to match `en_US-lessac-medium`, which has the same size. The English
+default is `en_US-ljspeech-medium`, whose dataset is in the public domain;
+`lessac` was passed over for its dataset licence. Measured RTFs on an x86 host
+are in [speech.md](speech.md#measurements).
 
 ## Speech port
 
@@ -103,8 +108,10 @@ token.
 
 ## CPU on four Cortex-A72 cores
 
-- At most 2 local STT streams at once on a Pi 4 (`Profile::max_local_stt_streams`).
-  More concurrent speakers wait or go to a cloud STT if one is configured.
+- Silero VAD gates recognition: a silent speaker costs one small VAD run per
+  32 ms. At most 2 streams decode at the same moment on a Pi 4
+  (`Profile::max_local_stt_streams`); more concurrent speakers wait a few
+  frames in their queue.
 - Piper runs on 2 threads (`Profile::tts_threads`), leaving cores for STT and music.
 - Music decode, resampling and Opus encode cost a few percent of one core per
   stream (estimate). Opus sources with 20 ms frames pass through without
@@ -117,7 +124,7 @@ token.
 |---|---|
 | Raspberry Pi OS Lite 64-bit | 200-300 MB |
 | `sintra` | 80-150 MB |
-| `sintra-speech` with ru and en STT and TTS loaded | 450-650 MB |
+| `sintra-speech` with ru and en STT and TTS loaded | 340-370 MB (measured on x86) |
 | Music (yt-dlp and ffmpeg spikes, librespot) | 150-300 MB |
 | **Peak** | **about 1.0-1.4 GB** |
 

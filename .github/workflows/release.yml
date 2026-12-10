@@ -94,6 +94,9 @@ jobs:
       # Cross-compiles on x86-64: arm64 runners are not free for private repositories.
       - run: pip install cargo-zigbuild
       - run: cargo zigbuild --release --locked -p sintra --target ${{ matrix.target }}.${{ env.GLIBC }}
+      # sherpa-onnx-sys fetches the prebuilt shared libraries of its version
+      # from the k2-fsa/sherpa-onnx release and copies them next to the binary.
+      - run: cargo zigbuild --release --locked -p sintra-speech --target ${{ matrix.target }}.${{ env.GLIBC }}
       - uses: actions/download-artifact@v4
         with:
           name: web-dist
@@ -102,7 +105,10 @@ jobs:
         run: |
           name="sintra-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir -p "$name/configs"
-          cp "target/${{ matrix.target }}/release/sintra" "$name/"
+          out="target/${{ matrix.target }}/release"
+          cp "$out/sintra" "$out/sintra-speech" "$name/"
+          # sintra-speech finds these through its $ORIGIN rpath: keep them beside it.
+          cp "$out/libsherpa-onnx-c-api.so" "$out/libonnxruntime.so" "$name/"
           cp -r web-dist "$name/web"
           cp configs/sintra.example.toml "$name/configs/"
           cp configs/acl.example.toml "$name/configs/"

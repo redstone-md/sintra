@@ -111,7 +111,12 @@ Cross-compile from an x86-64 machine the way the release workflow does:
 pip install cargo-zigbuild
 rustup target add aarch64-unknown-linux-gnu
 cargo zigbuild --release -p sintra --target aarch64-unknown-linux-gnu.2.31
+cargo zigbuild --release -p sintra-speech --target aarch64-unknown-linux-gnu.2.31
 ```
+
+Copy `sintra-speech` together with `libsherpa-onnx-c-api.so` and
+`libonnxruntime.so` from `target/aarch64-unknown-linux-gnu/release/`: the
+binary loads them from its own directory ([speech.md](speech.md#native-libraries)).
 
 Building on the Pi itself works but is slow.
 

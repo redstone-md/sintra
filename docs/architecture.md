@@ -57,7 +57,8 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
 | `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |
-| `sintra-speech-protocol` | Messages between `sintra` and `sintra-speech` |
+| `sintra-speech-protocol` | Messages and socket framing between `sintra` and `sintra-speech` |
+| `sintra-speech` | Speech binary: Silero VAD, streaming zipformer STT, Piper TTS (sherpa-onnx), model downloads ([speech.md](speech.md)) |
 | `sintra` | Composition root and CLI |
 
 Dependencies point inward: adapters depend on ports, ports depend on the shared

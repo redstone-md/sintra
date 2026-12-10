@@ -1,0 +1,37 @@
+[package]
+name = "sintra-speech"
+description = "Local speech for Sintra: Silero VAD, streaming zipformer STT and Piper TTS through sherpa-onnx, served over a Unix socket."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "sintra-speech"
+path = "src/main.rs"
+
+[dependencies]
+sintra-config.workspace = true
+sintra-shared.workspace = true
+sintra-speech-protocol.workspace = true
+anyhow.workspace = true
+bzip2.workspace = true
+clap.workspace = true
+futures-util.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sherpa-onnx.workspace = true
+tar.workspace = true
+tokio = { workspace = true, features = ["sync", "signal", "fs", "io-util", "time"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
