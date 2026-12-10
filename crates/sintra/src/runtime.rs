@@ -5,7 +5,8 @@ use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
-use sintra_tools::{ToolRegistry, register_builtin, register_voice};
+use sintra_shared::StateStore;
+use sintra_tools::{Everyday, ToolRegistry, register_builtin, register_everyday, register_voice};
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -64,15 +65,27 @@ impl Runtime {
     }
 
     /// The agent with the built-in tools behind the access policy, limited by
-    /// `[agent]` as configured at start.
-    pub fn agent(&self) -> Agent {
-        self.agent_with_voice(None)
+    /// `[agent]` and `[tools]` as configured at start. Notes and lists are
+    /// kept in `state`.
+    pub fn agent(&self, state: Arc<dyn StateStore>) -> anyhow::Result<Agent> {
+        self.agent_with_voice(None, state)
     }
 
     /// The agent, with the music and voice tools when `voice` is set.
-    pub fn agent_with_voice(&self, voice: Option<Arc<dyn VoiceControl>>) -> Agent {
+    pub fn agent_with_voice(
+        &self,
+        voice: Option<Arc<dyn VoiceControl>>,
+        state: Arc<dyn StateStore>,
+    ) -> anyhow::Result<Agent> {
         let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
         register_builtin(&mut tools);
+        let everyday = Everyday {
+            config: self.store.clone(),
+            secrets: self.secrets.clone(),
+            state: Some(state),
+        };
+        register_everyday(&mut tools, everyday)
+            .map_err(|e| anyhow::anyhow!("cannot set up the tools: {}", e.message()))?;
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
         }
@@ -83,7 +96,7 @@ impl Runtime {
             summary_keep_messages: config.summary_keep_messages,
             ..AgentOptions::default()
         };
-        Agent::new(Arc::new(tools), options)
+        Ok(Agent::new(Arc::new(tools), options))
     }
 
     /// Opens the history database, by default `sintra.db` beside the configuration.

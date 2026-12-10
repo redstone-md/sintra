@@ -1,15 +1,24 @@
-//! Tools that ship with Sintra.
+//! Tools that ship with Sintra. Each group of everyday tools lives in its
+//! own module and is switched on in `[tools]`.
 
+mod calc;
+mod clock;
+mod common;
+mod everyday;
+mod notes;
 mod time;
 mod voice;
+mod weather;
+mod web;
 
 use crate::application::registry::ToolRegistry;
 use std::sync::Arc;
 
+pub use everyday::{Everyday, register_everyday};
 pub use time::TimeNow;
 pub use voice::register_voice;
 
-/// Registers every built-in tool.
+/// Registers every built-in tool that needs no configuration.
 pub fn register_builtin(registry: &mut ToolRegistry) {
     registry.register(Arc::new(TimeNow));
 }

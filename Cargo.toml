@@ -97,6 +97,13 @@ tar = { version = "0.4.46", default-features = false }
 bzip2 = "0.6.1"
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 jiff = { version = "1.1.1", features = ["serde"] }
+# Everyday tools: URL parsing for web.search and web.fetch, readable text from
+# web pages (a Readability port) and HTML queries for DuckDuckGo results, and
+# an arbitrary-precision calculator with units for `calc`.
+url = "2.5.9"
+dom_smoothie = "0.20.0"
+dom_query = "0.30.0"
+fend-core = "1.5.9"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

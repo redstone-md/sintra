@@ -56,13 +56,14 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         .enable_all()
         .build()?;
     let _entered = tokio.enter();
-    let voice = voice_hub(&runtime, Arc::new(history.state()))?;
+    let state: Arc<dyn StateStore> = Arc::new(history.state());
+    let voice = voice_hub(&runtime, state.clone())?;
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
     let registry = Arc::new(ChannelRegistry::new());
     let board = Arc::new(ChannelStatusBoard::new());
     let commands = Arc::new(CommandService::new(
-        runtime.agent_with_voice(voice_control(&voice)),
+        runtime.agent_with_voice(voice_control(&voice), state)?,
         runtime.chain.clone(),
         history,
         ToolGate::new(runtime.acl.policy.clone()),

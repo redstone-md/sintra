@@ -31,7 +31,7 @@ allow = ["*"]
 
 [[rules]]
 roles = ["member"]
-allow = ["time.*", "music.*", "voice.*"]
+allow = ["time.*", "music.*", "voice.*", "weather.*", "calc", "currency.*", "web.*", "note.*", "list.*"]
 
 [[rules]]
 roles = ["member"]

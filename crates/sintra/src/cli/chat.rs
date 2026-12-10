@@ -6,6 +6,7 @@ use sintra_identity::{Assurance, Principal, Role};
 use sintra_shared::{Locale, PrincipalId};
 use sintra_tools::ToolContext;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// Options of `sintra chat`.
 pub struct ChatOptions {
@@ -19,7 +20,9 @@ pub struct ChatOptions {
 
 pub fn run(options: ChatOptions) -> anyhow::Result<()> {
     let runtime = Runtime::load(&options.config, options.secrets, options.acl)?;
-    let agent = runtime.agent();
+    // Notes and lists live in the database even when the chat is not stored.
+    let history = runtime.history(options.db)?;
+    let agent = runtime.agent(Arc::new(history.state()))?;
     let message = options.message.as_str();
     let ctx = ToolContext {
         principal: Principal {
@@ -32,10 +35,9 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
         origin: None,
     };
     // Without --session the message stands alone and nothing is stored.
-    let stored = match options.session {
-        Some(session) => Some((runtime.history(options.db)?, format!("cli:{session}"))),
-        None => None,
-    };
+    let stored = options
+        .session
+        .map(|session| (history, format!("cli:{session}")));
     let reply = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?

@@ -1,0 +1,22 @@
+{
+  "query": "rust lang",
+  "number_of_results": 0,
+  "results": [
+    {
+      "url": "https://www.rust-lang.org/",
+      "title": "Rust Programming Language",
+      "content": "A language empowering everyone to build reliable and efficient software.",
+      "engine": "duckduckgo",
+      "score": 4.0
+    },
+    {
+      "url": "https://doc.rust-lang.org/book/",
+      "title": "The Rust   Programming\n Language - The Rust Book",
+      "content": "by Steve Klabnik and Carol Nichols.",
+      "engine": "bing"
+    },
+    { "url": "javascript:alert(1)", "title": "Bad link", "content": "" }
+  ],
+  "answers": [],
+  "suggestions": ["rust language"]
+}
