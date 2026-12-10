@@ -6,8 +6,9 @@ use sintra_scheduler::domain::when::duration_seconds;
 use sintra_scheduler::{Extract, Source, Watch, WatchError, WatchPlan};
 use std::time::Duration;
 
-/// The plan of `watch.create`.
-pub(super) fn plan(args: &Value) -> Result<WatchPlan, WatchError> {
+/// The plan of `watch.create`; `tab` is the browser tab to read and its
+/// address, when the watch follows an open tab instead of fetching.
+pub(super) fn plan(args: &Value, tab: Option<(&str, &str)>) -> Result<WatchPlan, WatchError> {
     let required = |key: &str| {
         args::optional_text(args, key)
             .ok_or_else(|| WatchError::Invalid(format!("{key} is required")))
@@ -27,7 +28,10 @@ pub(super) fn plan(args: &Value) -> Result<WatchPlan, WatchError> {
         .filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned())));
     Ok(WatchPlan {
         label: required("label")?.to_owned(),
-        source: Source::new(required("url")?, headers, extract)?,
+        source: match tab {
+            Some((tab, url)) => Source::new(url, headers, extract)?.in_tab(tab),
+            None => Source::new(required("url")?, headers, extract)?,
+        },
         instruction: required("instruction")?.to_owned(),
         interval: duration(args, "interval")?,
         lifetime: duration(args, "lifetime")?,
@@ -51,6 +55,7 @@ pub(super) fn watch_json(watch: &Watch) -> Value {
         "id": watch.id.0,
         "label": watch.label,
         "url": watch.source.shown_url(),
+        "tab": watch.source.tab,
         "headers": watch.source.headers.keys().collect::<Vec<_>>(),
         "every_seconds": watch.interval_seconds,
         "expires_at": watch.expires_at.to_string(),

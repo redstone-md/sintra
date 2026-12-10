@@ -99,7 +99,9 @@ impl fmt::Debug for HeaderValue {
     }
 }
 
-/// The request a watch repeats: a GET of `url` with `headers`.
+/// The request a watch repeats: a GET of `url` with `headers`, or a read
+/// of the open browser tab `tab`, whose address `url` was when the watch was
+/// made.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
     /// An `http` or `https` address; the reader refuses private ones.
@@ -109,6 +111,10 @@ pub struct Source {
     pub headers: BTreeMap<String, HeaderValue>,
     /// The part compared between checks.
     pub extract: Extract,
+    /// The built-in browser's tab to read instead of fetching `url`, such
+    /// as `t1`: a page that only a signed-in, scripted browser shows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab: Option<String>,
 }
 
 impl Source {
@@ -153,7 +159,25 @@ impl Source {
             url: url.to_owned(),
             headers: checked,
             extract,
+            tab: None,
         })
+    }
+
+    /// The same source read from the browser tab `tab` instead of fetched.
+    pub fn in_tab(self, tab: impl Into<String>) -> Self {
+        Self {
+            tab: Some(tab.into()),
+            ..self
+        }
+    }
+
+    /// Where the watch reads, for people and notes: the address without its
+    /// query, and the browser tab when it reads one.
+    pub fn place(&self) -> String {
+        match &self.tab {
+            Some(tab) => format!("{} (browser tab {tab})", self.shown_url()),
+            None => self.shown_url().to_owned(),
+        }
     }
 
     /// The address without its query, which may carry a token, for people

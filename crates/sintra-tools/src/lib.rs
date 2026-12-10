@@ -10,8 +10,8 @@ pub mod domain;
 
 pub use application::registry::ToolRegistry;
 pub use builtin::{
-    Everyday, PageReader, register_builtin, register_everyday, register_memory, register_schedule,
-    register_voice, register_watch,
+    Everyday, PageReader, PublicAddressGuard, register_browser, register_builtin,
+    register_everyday, register_memory, register_schedule, register_voice, register_watch,
 };
 pub use domain::source::ToolSource;
 pub use domain::tool::{Risk, Tool, ToolContext, ToolOutput};

@@ -17,7 +17,7 @@ pub(super) fn changed(watch: &Watch, before: Option<&Observed>) -> String {
          Your instruction for this watch: {instruction}\n\
          {voice}",
         head = head(watch),
-        url = watch.source.shown_url(),
+        url = watch.source.place(),
         before = shown(before),
         now = shown(watch.value.as_ref()),
         instruction = watch.instruction,
@@ -32,7 +32,7 @@ pub(super) fn stopped(watch: &Watch) -> String {
          Tell the people here in one short sentence that you no longer follow {label}.",
         head = head(watch),
         failures = watch.failures,
-        url = watch.source.shown_url(),
+        url = watch.source.place(),
         error = watch.last_error.as_deref().unwrap_or("unknown error"),
         label = watch.label,
     )
