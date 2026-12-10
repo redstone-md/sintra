@@ -19,6 +19,7 @@ import { KeyField } from "@/features/settings/keys/key-field"
 import { ChatgptAccountField } from "@/features/settings/providers/chatgpt-account"
 import { ProviderTestButton, ProviderTestResult } from "@/features/settings/providers/provider-test"
 import { useProviderTest } from "@/features/settings/providers/use-provider-test"
+import { ContextWindowField } from "@/features/settings/providers/context-window-field"
 import { ModelField } from "@/features/settings/providers/model-field"
 
 type ProviderSheetProps = {
@@ -113,6 +114,10 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
             <ModelField id="provider-model" preset={p.preset} value={p.model} onChange={(model) => set({ model })} />
             {p.preset && <FieldDescription>{t(chatgpt ? "chatgpt.modelHint" : "providers.modelHint")}</FieldDescription>}
           </Field>
+          <ContextWindowField
+            value={p.context_window}
+            onChange={(context_window) => set({ context_window })}
+          />
           <FieldSeparator />
           {chatgpt ? (
             <ChatgptAccountField />

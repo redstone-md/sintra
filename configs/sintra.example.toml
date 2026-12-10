@@ -45,13 +45,28 @@ api_key_env = "GROQ_API_KEY"
 [agent]
 # Rounds of tool calls in one turn before the model must answer (1-30).
 max_tool_rounds = 6
-# Messages kept per conversation (4-500).
+# Messages kept per conversation (4-500), an upper bound beside the token
+# budget: older ones are summarized before they would be dropped.
 history_messages = 40
-# Estimated history tokens above which older messages are summarized into one
-# note; 0 turns summaries off (otherwise 500-200000).
-summary_after_tokens = 6000
+# Estimated history tokens a turn may carry. "auto" sizes it from the context
+# window of the model about to answer (the provider's context_window, else
+# models.dev); a number (500-1000000) fixes it. Past it, older messages are
+# summarized before the turn.
+context_budget = "auto"
+# Share of the model's window, after the reserved reply, that "auto" gives to
+# the prompt, tools and history (10-90 percent).
+context_percent = 50
+# Window assumed when the model's is unknown (2048-10000000 tokens).
+default_context_window = 32768
+# After a turn, older messages are summarized in the background once the
+# history passes this share of the budget or of history_messages, so the next
+# turn need not wait (30-95 percent; 0 turns it off).
+soft_compact_percent = 75
 # Latest messages a summary keeps word for word (2-100, below history_messages).
 summary_keep_messages = 10
+# Most characters of switched-on skills' instructions in each prompt
+# (500-50000); a longer skill is shortened with a note.
+active_skills_chars = 6000
 
 [agent.persona]
 # The assistant's name, its character and the default reply tone. A person's

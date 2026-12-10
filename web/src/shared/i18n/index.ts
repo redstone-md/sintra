@@ -68,6 +68,7 @@ function withConnections(
       ...schedule.settings,
       persona: memory.settings.persona,
       memory: memory.settings.memory,
+      context: memory.settings.context,
       tabs: {
         ...base.settings.tabs,
         ...tools.settings.tabs,

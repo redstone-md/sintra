@@ -3,15 +3,17 @@
 use crate::domain::catalog::PresetsDto;
 use crate::domain::error::GatewayError;
 use sintra_catalog::{ModelCatalog, ModelList, PRESETS};
+use std::sync::Arc;
 
 /// `/catalog` use cases.
 pub struct CatalogService {
-    catalog: ModelCatalog,
+    catalog: Arc<ModelCatalog>,
 }
 
 impl CatalogService {
-    /// Creates the service over a model catalogue.
-    pub fn new(catalog: ModelCatalog) -> Self {
+    /// Creates the service over a model catalogue, shared with the agent,
+    /// which reads context windows from it.
+    pub fn new(catalog: Arc<ModelCatalog>) -> Self {
         Self { catalog }
     }
 

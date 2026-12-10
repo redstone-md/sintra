@@ -2,10 +2,10 @@
 
 use crate::domain::chatgpt::chatgpt_models;
 use crate::domain::error::CatalogError;
-use crate::domain::model::{ModelList, ProviderModels};
+use crate::domain::model::{ModelInfo, ModelList, ProviderModels, find_model};
 use crate::domain::preset::ProviderPreset;
 use sintra_config::ProviderKind;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
 
@@ -39,6 +39,8 @@ pub struct ModelCatalog {
     ttl: Duration,
     retry: Duration,
     state: Mutex<State>,
+    /// The last good copy, readable while a fetch holds `state`.
+    latest: std::sync::Mutex<Option<Arc<ProviderModels>>>,
 }
 
 impl ModelCatalog {
@@ -59,7 +61,31 @@ impl ModelCatalog {
             ttl,
             retry,
             state: Mutex::new(State::default()),
+            latest: std::sync::Mutex::new(None),
         }
+    }
+
+    /// Model `model` of preset `preset_id` from the copy already fetched,
+    /// without waiting for the network; `None` before the first fetch.
+    pub fn cached(&self, preset_id: &str, model: &str) -> Option<ModelInfo> {
+        let preset = ProviderPreset::find(preset_id)?;
+        if preset.kind == ProviderKind::Chatgpt {
+            return find_model(&chatgpt_models(), model).cloned();
+        }
+        let provider = preset.models_dev?;
+        let latest = self
+            .latest
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()?;
+        find_model(latest.get(provider)?, model).cloned()
+    }
+
+    /// Fetches the catalogue when it is due: not while a fresh copy is
+    /// cached or during the pause after a failure.
+    pub async fn refresh(&self) {
+        // A failure is logged by the fetch and retried after the pause.
+        let _ = self.snapshot().await;
     }
 
     /// Models of a preset, newest first.
@@ -99,8 +125,11 @@ impl ModelCatalog {
             let ids: Vec<&str> = crate::PRESETS.iter().filter_map(|p| p.models_dev).collect();
             match self.source.fetch(&ids).await {
                 Ok(models) => {
+                    let models = Arc::new(models);
+                    *self.latest.lock().unwrap_or_else(PoisonError::into_inner) =
+                        Some(models.clone());
                     state.snapshot = Some(Snapshot {
-                        models: Arc::new(models),
+                        models,
                         fetched_at: unix_now(),
                     });
                     state.next_fetch = Some(Instant::now() + self.ttl);
@@ -176,6 +205,9 @@ mod tests {
         assert_eq!(first.models[0].id, "new");
         let stale = catalog.models("groq").await.unwrap();
         assert_eq!(stale.models.len(), 2);
+        let cached = catalog.cached("groq", "new").unwrap();
+        assert_eq!(cached.context, Some(131_072));
+        assert!(catalog.cached("groq", "missing").is_none());
         assert_eq!(catalog.models("ollama").await.unwrap().source, "none");
         assert_eq!(catalog.models("chatgpt").await.unwrap().source, "curated");
         assert!(matches!(

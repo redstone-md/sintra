@@ -51,6 +51,7 @@ Tried in order; see [providers.md](providers.md).
 | `base_url` | yes | API base URL |
 | `model` | yes | Model id at that provider |
 | `api_key_env` | no | Name of the key; omit for keyless local servers and `chatgpt`. Bot tokens and names starting with `BRAVE_API_KEY` or `TAVILY_API_KEY` are refused |
+| `context_window` | no | The model's context window in tokens, 1024 to 10000000, when models.dev does not know it or this endpoint serves less, such as a local server started with a smaller window. Sizes the history with `agent.context_budget = "auto"` |
 
 A `chatgpt` provider uses the account signed in with `sintra auth login
 chatgpt`; its `base_url` must be `https://chatgpt.com/backend-api/codex`, so
@@ -63,9 +64,17 @@ Read at start; restart after changing it.
 | Key | Default | Description |
 |---|---|---|
 | `max_tool_rounds` | `6` | Rounds of tool calls in one turn before the model must answer in text, 1 to 30 |
-| `history_messages` | `40` | Messages kept per conversation, 4 to 500 |
-| `summary_after_tokens` | `6000` | Estimated history tokens above which older messages are summarized into one note; `0` turns summaries off, otherwise 500 to 200000 |
+| `history_messages` | `40` | Messages kept per conversation, 4 to 500; an upper bound beside the token budget, and older messages are summarized before they would be dropped |
+| `context_budget` | `"auto"` | Estimated history tokens a turn may carry. `"auto"` sizes it from the answering model's context window ([agent.md](agent.md#context-budget-and-summaries)); a number, 500 to 1000000, fixes it. Past it, older messages are summarized before the turn |
+| `context_percent` | `50` | Share of the window, after the reserved reply, that `"auto"` gives to the prompt, tools and history, 10 to 90 |
+| `default_context_window` | `32768` | Window assumed when neither the provider's `context_window` nor models.dev knows the model's, 2048 to 10000000 |
+| `soft_compact_percent` | `75` | After a turn, older messages are summarized in the background once the history passes this share of the budget or of `history_messages`; 30 to 95, `0` turns it off |
 | `summary_keep_messages` | `10` | Latest messages a summary keeps word for word, 2 to 100 and below `history_messages` |
+| `active_skills_chars` | `6000` | Most characters of switched-on skills' instructions added to each prompt, 500 to 50000; a longer skill is shortened with a note ([skills.md](skills.md#active-skills)) |
+
+`summary_after_tokens`, the fixed threshold of earlier versions, is still
+read so older files load, but it is ignored and dropped on the next save; set
+`context_budget` to a number for a fixed budget.
 
 ### `[agent.persona]`
 
@@ -319,7 +328,7 @@ modes or sources are rejected.
 dashboard chat under `dashboard:<session>`, channel conversations under
 `<channel>:<chat id>` (`telegram:<chat id>/<topic id>` for a Telegram forum
 topic), and `sintra chat --session` under `cli:<name>`. Each
-conversation keeps its last `agent.history_messages` messages (40 by default). The database keeps the 500 most
+conversation keeps its last `agent.history_messages` messages (40 by default), older ones folded into a summary note. The database keeps the 500 most
 recently used conversations of each namespace (`dashboard`, `cli` and each
 channel), so channel chats never push out the dashboard's or the terminal's. A row that cannot be read is dropped with a warning. The
 file holds message text and tool results, so on Unix Sintra creates it and its

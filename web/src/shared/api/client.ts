@@ -33,11 +33,13 @@ import {
   mcpSchema,
   probeSchema,
   skillSchema,
+  activeSkillsSchema,
   type Install,
   type McpServerConfig,
   type McpView,
   type Probe,
   type Skill,
+  type ActiveSkills,
 } from "@/shared/api/extensions-schema"
 import {
   configSchema,
@@ -64,10 +66,7 @@ export class GatewayClient extends HttpClient {
   }
 
   saveConfig(config: ConfigInput): Promise<ConfigView> {
-    return this.request("/api/v1/config", configSchema, {
-      method: "PUT",
-      body: JSON.stringify(config),
-    })
+    return this.request("/api/v1/config", configSchema, { method: "PUT", body: JSON.stringify(config) })
   }
 
   setSecret(name: string, value: string): Promise<void> {
@@ -78,9 +77,7 @@ export class GatewayClient extends HttpClient {
   }
 
   deleteSecret(name: string): Promise<void> {
-    return this.request(`/api/v1/secrets/${encodeURIComponent(name)}`, noContent, {
-      method: "DELETE",
-    })
+    return this.request(`/api/v1/secrets/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
   }
 
   async presets(): Promise<Preset[]> {
@@ -263,4 +260,16 @@ export class GatewayClient extends HttpClient {
   removeSkill(name: string): Promise<void> {
     return this.request(`/api/v1/skills/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
   }
+
+  /** Skills switched on, by conversation. */
+  activeSkills(): Promise<ActiveSkills> {
+    return this.request("/api/v1/skills/active", activeSkillsSchema)
+  }
+
+  /** Switches `name` off in `conversation`; every skill there without a name. */
+  deactivateSkill(conversation: string, name?: string): Promise<ActiveSkills> {
+    const body = JSON.stringify(name ? { conversation, name } : { conversation })
+    return this.request("/api/v1/skills/active/deactivate", activeSkillsSchema, { method: "POST", body })
+  }
+
 }

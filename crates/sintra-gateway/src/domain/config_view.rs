@@ -86,6 +86,8 @@ pub struct ProviderDto {
     pub model: String,
     /// Name of the key.
     pub api_key_env: Option<String>,
+    /// The model's context window, when set to override models.dev.
+    pub context_window: Option<usize>,
     /// Where the key was found, or `None` when it is missing or not needed.
     pub key_source: Option<SecretSource>,
 }

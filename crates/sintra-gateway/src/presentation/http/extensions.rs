@@ -1,6 +1,8 @@
 //! `/mcp` and `/skills` handlers, behind the same token as the rest of the API.
 
-use crate::domain::extensions::{InstallRequest, InstallResponse, McpDto, SkillDto};
+use crate::domain::extensions::{
+    DeactivateRequest, InstallRequest, InstallResponse, McpDto, SkillDto,
+};
 use crate::presentation::http::error::ApiError;
 use crate::presentation::http::server::GatewayServices;
 use axum::Json;
@@ -9,6 +11,7 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use sintra_config::McpServerConfig;
 use sintra_mcp::ProbeReport;
+use sintra_skills::ConversationSkills;
 use std::sync::Arc;
 
 type Services = State<Arc<GatewayServices>>;
@@ -67,4 +70,20 @@ pub async fn remove_skill(
 ) -> Result<StatusCode, ApiError> {
     services.skills.remove(&name)?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// `GET /api/v1/skills/active`.
+pub async fn active_skills(
+    State(services): Services,
+) -> Result<Json<Vec<ConversationSkills>>, ApiError> {
+    Ok(Json(services.skills.active().await?))
+}
+
+/// `POST /api/v1/skills/active/deactivate`.
+pub async fn deactivate_skill(
+    State(services): Services,
+    request: Result<Json<DeactivateRequest>, JsonRejection>,
+) -> Result<Json<Vec<ConversationSkills>>, ApiError> {
+    let Json(request) = request?;
+    Ok(Json(services.skills.deactivate(request).await?))
 }

@@ -41,7 +41,7 @@ accepts the same commands.
 |---|---|
 | `/start` | Greeting and the command list |
 | `/help` | The command list |
-| `/clear` | Forgets this conversation's history |
+| `/clear` | Forgets this conversation's history and switches off its skills |
 | `/stop` | Cancels the answer in progress and drops the messages waiting behind it; the cancelled turn adds nothing to the history |
 | `/context` | Stored messages, estimated tokens, whether older messages are summarized, and the model the next answer tries first |
 | `/btw <question>` | Answers with the conversation in view but saves neither the question nor the answer |

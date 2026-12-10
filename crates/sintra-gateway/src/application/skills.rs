@@ -1,20 +1,49 @@
-//! `/skills`: list, install from GitHub after a confirmed preview, remove.
+//! `/skills`: list, install from GitHub after a confirmed preview, remove,
+//! and the skills switched on per conversation.
 
 use crate::domain::error::GatewayError;
-use crate::domain::extensions::{InstallRequest, InstallResponse, SkillDto};
-use sintra_skills::{SkillCatalog, SkillInstaller};
+use crate::domain::extensions::{DeactivateRequest, InstallRequest, InstallResponse, SkillDto};
+use sintra_shared::DomainError;
+use sintra_skills::{ActiveSkills, ConversationSkills, SkillCatalog, SkillInstaller};
 use std::sync::Arc;
 
 /// Skill use cases for the owner.
 pub struct SkillService {
     catalog: Arc<SkillCatalog>,
     installer: SkillInstaller,
+    active: Arc<ActiveSkills>,
 }
 
 impl SkillService {
     /// Creates the service.
-    pub fn new(catalog: Arc<SkillCatalog>, installer: SkillInstaller) -> Self {
-        Self { catalog, installer }
+    pub fn new(
+        catalog: Arc<SkillCatalog>,
+        installer: SkillInstaller,
+        active: Arc<ActiveSkills>,
+    ) -> Self {
+        Self {
+            catalog,
+            installer,
+            active,
+        }
+    }
+
+    /// Every conversation with a skill on.
+    pub async fn active(&self) -> Result<Vec<ConversationSkills>, GatewayError> {
+        self.active.all().await.map_err(state_error)
+    }
+
+    /// Switches a skill, or all of them, off in one conversation, and
+    /// returns what stays on everywhere.
+    pub async fn deactivate(
+        &self,
+        request: DeactivateRequest,
+    ) -> Result<Vec<ConversationSkills>, GatewayError> {
+        self.active
+            .deactivate(&request.conversation, request.name.as_deref())
+            .await
+            .map_err(state_error)?;
+        self.active().await
     }
 
     /// Every skill, with its install source and lock state.
@@ -54,4 +83,9 @@ impl SkillService {
     pub fn remove(&self, name: &str) -> Result<(), GatewayError> {
         Ok(self.installer.remove(name)?)
     }
+}
+
+fn state_error(error: DomainError) -> GatewayError {
+    tracing::error!(%error, "active skills storage failed");
+    GatewayError::Storage("cannot read or change the active skills".into())
 }

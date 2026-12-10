@@ -31,6 +31,7 @@ impl TaskPort for AgentTasks {
             assurance: Assurance::Account,
             audience: task.audience,
             origin: task.origin,
+            conversation: None,
         };
         // A fresh history each time: a daily task must not grow a conversation.
         let mut history = Vec::new();

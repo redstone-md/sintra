@@ -2,6 +2,7 @@
 //! before the agent, for the chat channels and the dashboard alike.
 
 mod choices;
+mod history;
 mod memory;
 mod reminders;
 mod reports;
@@ -16,7 +17,7 @@ use crate::domain::chain_source::ChainSource;
 use crate::domain::command::Command;
 use crate::domain::command_reply::CommandReply;
 use crate::domain::notice::Notice;
-use sintra_agent::{Agent, AgentReply, HistoryError, HistoryStore, TurnError};
+use sintra_agent::{Agent, AgentReply, ConversationState, HistoryError, HistoryStore, TurnError};
 use sintra_identity::ToolGate;
 use sintra_llm::ProviderChain;
 use sintra_memory::{Exchange, MemoryService, SharedContext};
@@ -54,6 +55,7 @@ pub struct CommandService {
     scheduler: Option<Arc<Scheduler>>,
     memory: Option<Arc<MemoryService>>,
     shared: Option<Arc<SharedContext>>,
+    states: Vec<Arc<dyn ConversationState>>,
 }
 
 impl CommandService {
@@ -75,6 +77,7 @@ impl CommandService {
             scheduler: None,
             memory: None,
             shared: None,
+            states: Vec::new(),
         }
     }
 
@@ -93,6 +96,12 @@ impl CommandService {
     /// Adds the log that lets each person's conversations see each other.
     pub fn with_shared_context(mut self, shared: Arc<SharedContext>) -> Self {
         self.shared = Some(shared);
+        self
+    }
+
+    /// Adds state kept per conversation that `/clear` wipes with the history.
+    pub fn with_conversation_state(mut self, state: Arc<dyn ConversationState>) -> Self {
+        self.states.push(state);
         self
     }
 
@@ -118,10 +127,15 @@ impl CommandService {
         }
     }
 
-    /// Forgets conversation `key`: its history and what the speaker's other
-    /// conversations see of it.
+    /// Forgets conversation `key`: its history, a summary waiting for it,
+    /// the state kept beside it, such as its active skills, and what the
+    /// speaker's other conversations see of it.
     pub async fn forget(&self, key: &str) -> Result<(), HistoryError> {
         self.history.remove(key).await?;
+        self.agent.forget(key);
+        for state in &self.states {
+            state.forget(key).await;
+        }
         if let Some(shared) = &self.shared {
             shared.forget_place(key).await;
         }

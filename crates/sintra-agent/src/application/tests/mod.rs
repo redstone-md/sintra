@@ -1,5 +1,6 @@
 //! Agent turns against a scripted provider.
 
+mod background;
 mod context;
 mod events;
 mod turns;
@@ -94,6 +95,7 @@ fn owner() -> ToolContext {
         assurance: Assurance::Account,
         audience: 1,
         origin: None,
+        conversation: None,
     }
 }
 

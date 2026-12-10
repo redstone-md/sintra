@@ -54,7 +54,7 @@ impl ChatService {
             .unwrap_or_else(SessionStore::new_id);
         let key = Self::key(&session);
         let started = Instant::now();
-        let ctx = self.owner(message);
+        let ctx = self.owner(&key, message);
         let skill_turn = Command::skill_turn(message);
         let message = skill_turn.as_deref().unwrap_or(message);
         let reply = match Command::parse(message) {
@@ -78,8 +78,7 @@ impl ChatService {
         ctx: &ToolContext,
         message: &str,
     ) -> Result<AgentReply, GatewayError> {
-        let history_store = self.commands.history();
-        let mut history = history_store.history(key).await.map_err(storage)?;
+        let mut history = self.commands.load_history(key).await.map_err(storage)?;
         let guard = self.commands.begin_turn(key);
         let chain = self.commands.chain(key);
         let reply = self
@@ -92,7 +91,8 @@ impl ChatService {
                 TurnError::Provider(error) => llm_error(error),
             })?;
         drop(guard);
-        if let Err(error) = history_store.save(key, history).await {
+        let saved = self.commands.save_history(key, ctx, chain, history).await;
+        if let Err(error) = saved {
             tracing::error!(%error, "cannot save a dashboard chat");
         }
         self.commands
@@ -101,7 +101,7 @@ impl ChatService {
         Ok(reply)
     }
 
-    fn owner(&self, message: &str) -> ToolContext {
+    fn owner(&self, key: &str, message: &str) -> ToolContext {
         ToolContext {
             principal: self
                 .directory
@@ -109,6 +109,7 @@ impl ChatService {
             assurance: Assurance::Account,
             audience: 1,
             origin: None,
+            conversation: Some(key.to_owned()),
         }
     }
 
