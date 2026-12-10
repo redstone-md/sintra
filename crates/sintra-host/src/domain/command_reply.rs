@@ -38,6 +38,8 @@ pub enum CommandReply {
     ModelDenied,
     /// The `/status` report.
     Status(StatusReport),
+    /// `/use` came without a skill name.
+    UseUsage,
 }
 
 impl CommandReply {
@@ -102,6 +104,10 @@ impl CommandReply {
                 "Вам нельзя менять модель.",
             ),
             Self::Status(report) => status(report, ru),
+            Self::UseUsage => pick(
+                "Put a skill name and the request after the command: /use weather Paris",
+                "Напишите имя навыка и запрос после команды: /use weather Москва",
+            ),
         }
     }
 }

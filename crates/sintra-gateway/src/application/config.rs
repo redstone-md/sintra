@@ -47,7 +47,7 @@ impl ConfigService {
                 barge_in_scope: config.voice.barge_in_scope,
                 barge_in_ms: config.voice.barge_in_ms,
             },
-            agent: config.agent,
+            agent: config.agent.clone(),
             music: MusicDto {
                 sources: config.music.sources.clone(),
             },
@@ -56,21 +56,14 @@ impl ConfigService {
                 discord: self.channel(&config, ChannelKind::Discord),
             },
             tools: self.tools(&config),
+            scheduler: config.scheduler.clone(),
         }
     }
 
     /// Validates, saves and applies a new configuration.
     pub fn update(&self, mut config: Config) -> Result<ConfigDto, GatewayError> {
         config.keep_file_only(&self.store.get());
-        self.store.replace(config).map_err(|error| match error {
-            ConfigError::Invalid(_) | ConfigError::Parse(_) => {
-                GatewayError::InvalidConfig(error.to_string())
-            }
-            ConfigError::Read { .. } | ConfigError::Write { .. } => {
-                tracing::error!(%error, "cannot save the configuration");
-                GatewayError::Storage(error.to_string())
-            }
-        })?;
+        self.store.replace(config).map_err(save_error)?;
         Ok(self.view())
     }
 
@@ -106,6 +99,19 @@ impl ConfigService {
                 .api_key_env
                 .as_deref()
                 .and_then(|name| self.secrets.source(name)),
+        }
+    }
+}
+
+/// A failed save as the API reports it.
+pub(crate) fn save_error(error: ConfigError) -> GatewayError {
+    match error {
+        ConfigError::Invalid(_) | ConfigError::Parse(_) => {
+            GatewayError::InvalidConfig(error.to_string())
+        }
+        ConfigError::Read { .. } | ConfigError::Write { .. } => {
+            tracing::error!(%error, "cannot save the configuration");
+            GatewayError::Storage(error.to_string())
         }
     }
 }

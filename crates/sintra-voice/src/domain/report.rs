@@ -56,6 +56,14 @@ pub enum VoiceReport {
     Muted,
     /// Unmuted, at this level.
     Unmuted(u8),
+    /// Replies now use this speaker's voice.
+    Voice(String),
+    /// Replies are now spoken at this rate, in percent of normal.
+    Speed(u16),
+    /// Back to the configured voice and rate.
+    VoiceReset,
+    /// The voices to choose from, one line each.
+    Voices(Vec<String>),
 }
 
 impl VoiceReport {
@@ -168,6 +176,22 @@ impl VoiceReport {
                     format!("Unmuted, {level}%.")
                 }
             }
+            Self::Voice(speaker) => {
+                if ru {
+                    format!("Теперь я говорю голосом: {speaker}.")
+                } else {
+                    format!("Now speaking as {speaker}.")
+                }
+            }
+            Self::Speed(percent) => {
+                if ru {
+                    format!("Скорость речи {percent}%.")
+                } else {
+                    format!("Speaking rate {percent}%.")
+                }
+            }
+            Self::VoiceReset => pick("Back to my usual voice.", "Вернула обычный голос."),
+            Self::Voices(lines) => lines.join("\n"),
         }
     }
 
@@ -183,6 +207,10 @@ impl VoiceReport {
                 | Self::Queue { .. }
                 | Self::NotFound { .. }
                 | Self::NothingToPlay
+                | Self::Voice(_)
+                | Self::Speed(_)
+                | Self::VoiceReset
+                | Self::Voices(_)
         )
     }
 }

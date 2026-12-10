@@ -10,11 +10,12 @@ use sintra_speech_protocol::{
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// Streams `wav` as stream 1 and optionally asks for `say` to be spoken.
+/// Streams `wav` as stream 1 and optionally asks for `say` to be spoken,
+/// in the named voice if one is given.
 pub fn run(
     endpoint: Endpoint,
     locale: Option<Locale>,
-    say: Option<String>,
+    say: Option<(String, Option<String>)>,
     wav: &Path,
 ) -> anyhow::Result<()> {
     let pcm = super::bench::read_16k(wav)?;
@@ -61,7 +62,7 @@ pub fn run(
                 write_frame(&mut writer, &audio).await?;
             }
             write_frame(&mut writer, &CoreToSpeech::Close { stream: 1 }).await?;
-            if let Some(text) = say {
+            if let Some((text, voice)) = say {
                 let locale = locale.unwrap_or(Locale::detect(&text));
                 write_frame(
                     &mut writer,
@@ -69,6 +70,8 @@ pub fn run(
                         id: 1,
                         locale,
                         text,
+                        voice,
+                        speed: None,
                     },
                 )
                 .await?;

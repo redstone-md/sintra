@@ -3,6 +3,7 @@
 pub mod error;
 pub mod events;
 pub mod history;
+pub mod prompt_section;
 pub mod reply;
 pub mod turn_context;
 

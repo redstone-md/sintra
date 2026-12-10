@@ -20,6 +20,13 @@ pub enum Command {
     Model(Option<String>),
     /// Reports version, uptime, providers and whether a turn runs here.
     Status,
+    /// Lists the sender's reminders, timers and alarms, or cancels the one
+    /// with the given number.
+    Reminders(Option<String>),
+    /// Answers with a skill: `/use <skill> [request]`. With a skill name it
+    /// becomes an ordinary turn (see [`Command::skill_turn`]); without one it
+    /// explains the usage.
+    Use(String),
 }
 
 impl Command {
@@ -42,16 +49,44 @@ impl Command {
             "btw" => Self::Btw(argument.unwrap_or_default()),
             "model" => Self::Model(argument),
             "status" => Self::Status,
+            "reminders" => Self::Reminders(argument),
+            "use" => Self::Use(argument.unwrap_or_default()),
             _ => return None,
         };
         Some(command)
+    }
+
+    /// The agent turn `/use <skill> [request]` stands for: the request with
+    /// an instruction to load and follow the skill. `None` for any other
+    /// text and for `/use` without a skill name.
+    pub fn skill_turn(text: &str) -> Option<String> {
+        let Some(Self::Use(argument)) = Self::parse(text) else {
+            return None;
+        };
+        let (skill, request) = argument
+            .split_once(char::is_whitespace)
+            .map_or((argument.as_str(), ""), |(skill, rest)| {
+                (skill, rest.trim())
+            });
+        if skill.is_empty() {
+            return None;
+        }
+        let request = if request.is_empty() {
+            "Start it."
+        } else {
+            request
+        };
+        Some(format!(
+            "Use the skill \"{skill}\" for this request: call skills.read with the name \
+             \"{skill}\" first and follow it.\n\n{request}"
+        ))
     }
 
     /// Whether the command runs as soon as it arrives instead of waiting for
     /// the conversation's running turn. `/clear` and `/btw` wait: one changes
     /// the history the running turn will save, the other reads it.
     pub fn is_immediate(&self) -> bool {
-        !matches!(self, Self::Clear | Self::Btw(_))
+        !matches!(self, Self::Clear | Self::Btw(_) | Self::Use(_))
     }
 }
 
@@ -73,6 +108,13 @@ mod tests {
             Some(Command::Model(Some("groq".into())))
         );
         assert_eq!(Command::parse("/weather Paris"), None);
+        let turn = Command::skill_turn("/use weather Paris tomorrow").unwrap();
+        assert!(
+            turn.contains("skills.read") && turn.ends_with("Paris tomorrow"),
+            "{turn}"
+        );
+        assert_eq!(Command::skill_turn("/use"), None);
+        assert_eq!(Command::skill_turn("hello"), None);
         assert_eq!(Command::parse("help"), None);
         assert_eq!(Command::parse("/"), None);
         for entry in COMMAND_MENU {

@@ -52,7 +52,11 @@ impl SqliteDb {
         connection
             .pragma_update(None, "synchronous", "NORMAL")
             .map_err(storage("set synchronous"))?;
-        for schema in [SCHEMA, super::sqlite_memory_schema::SCHEMA] {
+        for schema in [
+            SCHEMA,
+            super::sqlite_jobs::SCHEMA,
+            super::sqlite_memory_schema::SCHEMA,
+        ] {
             connection
                 .execute_batch(schema)
                 .map_err(storage("create the schema"))?;

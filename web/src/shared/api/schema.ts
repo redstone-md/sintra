@@ -18,6 +18,9 @@ export const statusSchema = z.object({
   profile: z.string(),
   uptime_secs: z.number(),
   channels: z.array(channelStatusSchema),
+  mcp: z
+    .array(z.object({ name: z.string(), state: z.string(), tools: z.number(), last_error: z.string().nullable() }))
+    .default([]),
 })
 
 export const keySourceSchema = z.enum(["env", "file"]).nullable()
@@ -77,6 +80,12 @@ export const configSchema = z.object({
     barge_in_ms: z.number(),
   }),
   music: z.object({ sources: z.array(z.string()) }),
+  scheduler: z.object({
+    enabled: z.boolean(),
+    grace_seconds: z.number(),
+    max_jobs_per_person: z.number(),
+    timezone: z.string().optional(),
+  }),
   channels: z.object({
     telegram: channelConfigSchema,
     discord: channelConfigSchema,
@@ -91,6 +100,14 @@ const volumeSchema = z.union([
   z.object({ Set: z.number() }),
 ])
 
+const voiceChangeSchema = z.union([
+  z.literal("Faster"),
+  z.literal("Slower"),
+  z.literal("NormalSpeed"),
+  z.literal("Reset"),
+  z.object({ Use: z.union([z.literal("Female"), z.literal("Male"), z.object({ Named: z.string() })]) }),
+])
+
 export const fastIntentSchema = z.union([
   z.literal("Pause"),
   z.literal("Resume"),
@@ -99,6 +116,7 @@ export const fastIntentSchema = z.union([
   z.literal("NowPlaying"),
   z.object({ Play: z.object({ text: z.string(), source: z.string().nullable() }) }),
   z.object({ Volume: volumeSchema }),
+  z.object({ Voice: voiceChangeSchema }),
 ])
 
 export const parseResultSchema = z.object({
@@ -115,6 +133,7 @@ export type KeySource = z.infer<typeof keySourceSchema>
 export type ConfigView = z.infer<typeof configSchema>
 export type FastIntent = z.infer<typeof fastIntentSchema>
 export type VolumeChange = z.infer<typeof volumeSchema>
+export type VoiceChange = z.infer<typeof voiceChangeSchema>
 export type ParseResult = z.infer<typeof parseResultSchema>
 
 export type ChannelId = keyof ConfigView["channels"]

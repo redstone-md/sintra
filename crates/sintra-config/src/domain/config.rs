@@ -3,8 +3,10 @@
 use crate::domain::agent::AgentConfig;
 use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
+use crate::domain::mcp::McpConfig;
 use crate::domain::memory::MemoryConfig;
 use crate::domain::profile::Profile;
+use crate::domain::scheduler::SchedulerConfig;
 use crate::domain::speech::SpeechConfig;
 use crate::domain::tools::ToolsConfig;
 use crate::domain::voice::{MusicConfig, VoiceConfig};
@@ -68,6 +70,12 @@ pub struct Config {
     /// Long-term memory of facts and profiles per person.
     #[serde(default)]
     pub memory: MemoryConfig,
+    /// Timers, alarms and reminders.
+    #[serde(default)]
+    pub scheduler: SchedulerConfig,
+    /// MCP servers.
+    #[serde(default)]
+    pub mcp: McpConfig,
 }
 
 impl Config {
@@ -98,8 +106,10 @@ impl Config {
 
     /// Copies the settings the dashboard does not edit from `current`, so a
     /// save from the dashboard keeps them: the speech loopback, `[speech]`,
-    /// yt-dlp, the default music request and the Discord voice switches.
+    /// yt-dlp, the default music request, the Discord voice switches and
+    /// `[mcp]`, which has its own endpoints.
     pub fn keep_file_only(&mut self, current: &Config) {
+        self.mcp = current.mcp.clone();
         self.voice.speech_loopback = current.voice.speech_loopback;
         self.speech = current.speech.clone();
         self.music.ytdlp = current.music.ytdlp.clone();
@@ -128,6 +138,8 @@ impl Config {
         self.speech.validate().map_err(ConfigError::Invalid)?;
         self.tools.validate().map_err(ConfigError::Invalid)?;
         self.memory.validate().map_err(ConfigError::Invalid)?;
+        self.scheduler.validate().map_err(ConfigError::Invalid)?;
+        self.mcp.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         self.voice
             .validate_conversation()

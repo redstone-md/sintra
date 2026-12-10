@@ -5,13 +5,15 @@ use crate::runtime::Runtime;
 use anyhow::Context;
 use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_gateway::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
-    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
+    GatewayServices, GatewayToken, McpService, ParseService, ProviderTestService, ScheduleService,
+    SecretService, SkillService, StatusService, TokenAuth, VoiceService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
 };
 use sintra_identity::ToolGate;
+use sintra_scheduler::SchedulerRunner;
 use sintra_shared::StateStore;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -57,17 +59,34 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         .build()?;
     let _entered = tokio.enter();
     let state: Arc<dyn StateStore> = Arc::new(history.state());
+    let memory = runtime.memory(&history);
     let voice = voice_hub(&runtime, state.clone())?;
+    let mcp = runtime.extensions.mcp.clone();
+    let _keeper = mcp.spawn_keeper();
     let catalog = ModelCatalog::new(Box::new(ModelsDev::new()?), ModelCatalog::DEFAULT_TTL);
     let store = runtime.store.clone();
+    let engine = EngineCli::new(
+        crate::cli::speech::binary(&store.get(), store.path()),
+        store.path().to_path_buf(),
+    );
     let registry = Arc::new(ChannelRegistry::new());
     let board = Arc::new(ChannelStatusBoard::new());
-    let commands = Arc::new(CommandService::new(
-        runtime.agent_with_voice(voice_control(&voice), state)?,
-        runtime.chain.clone(),
-        history,
-        ToolGate::new(runtime.acl.policy.clone()),
-    ));
+    let scheduler = crate::scheduler::scheduler(&runtime, &history, registry.clone());
+    let commands = Arc::new(
+        CommandService::new(
+            runtime.agent_with(
+                voice_control(&voice),
+                Some(scheduler.clone()),
+                state,
+                memory.clone(),
+            )?,
+            runtime.chain.clone(),
+            history,
+            ToolGate::new(runtime.acl.policy.clone()),
+        )
+        .with_scheduler(scheduler.clone()),
+    );
+    let runner = crate::scheduler::runner(scheduler.clone(), commands.clone());
     let host = ChannelHost::new(
         commands.clone(),
         runtime.acl.directory.clone(),
@@ -88,16 +107,24 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             store.clone(),
             Instant::now(),
             board,
-        ),
+        )
+        .with_mcp(mcp.clone()),
         config: ConfigService::new(store.clone(), runtime.secrets.clone()),
         secrets: SecretService::new(runtime.secrets.clone()),
         catalog: CatalogService::new(catalog),
         chat: ChatService::new(commands),
         chatgpt: ChatgptAuthService::new(runtime.chatgpt.clone()),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
-        parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+        parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
+        voices: VoiceService::new(store.clone(), engine),
+        schedule: ScheduleService::new(scheduler),
+        mcp: McpService::new(store, mcp, runtime.secrets.clone()),
+        skills: SkillService::new(
+            runtime.extensions.skills.clone(),
+            runtime.extensions.installer()?,
+        ),
     };
-    tokio.block_on(serve(options, services, supervisor))
+    tokio.block_on(serve(options, services, supervisor, runner))
 }
 
 /// The Discord voice hub, when Discord is compiled in and its voice is on.
@@ -141,12 +168,17 @@ async fn serve(
     options: ServeOptions,
     services: GatewayServices,
     supervisor: ChannelSupervisor,
+    runner: SchedulerRunner,
 ) -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(options.listen)
         .await
         .with_context(|| format!("cannot listen on {}", options.listen))?;
     tracing::info!(listen = %options.listen, web_dir = ?options.web_dir, "gateway started");
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let (stop_jobs, jobs_stopped) = tokio::sync::oneshot::channel::<()>();
+    let jobs = tokio::spawn(runner.run(async {
+        let _ = jobs_stopped.await;
+    }));
     let channels = tokio::spawn(async move {
         supervisor
             .run(async {
@@ -158,7 +190,9 @@ async fn serve(
     let served = Gateway::new(services, options.web_dir)
         .serve(listener)
         .await;
+    let _ = stop_jobs.send(());
     let _ = stop.send(());
+    jobs.await.context("scheduler")?;
     channels.await.context("channel supervisor")?;
     served?;
     Ok(())

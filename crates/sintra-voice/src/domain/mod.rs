@@ -12,4 +12,6 @@ pub mod report;
 pub mod snapshot;
 pub mod speech;
 pub mod spoken;
+pub mod timer;
 pub mod typed;
+pub mod voice_choice;

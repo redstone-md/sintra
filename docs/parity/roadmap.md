@@ -32,9 +32,9 @@ General rules for every phase:
 - **Tools in `sintra-tools/src/builtin/`**
   - Done: `web.search` (SearXNG, Brave, Tavily, DuckDuckGo HTML) with key rotation ([tools.md](../tools.md)).
   - Done: `web.fetch` with an SSRF guard (resolve, reject private/loopback/link-local, pin the IP, byte cap) and readable-text extraction.
-  - `message.send`, ACL-checked per target conversation.
-  - `reminder.*` / `schedule.*`.
-- **Scheduler crate**
+  - `message.send`, ACL-checked per target conversation. **Done** (`message.others` for other people and chats).
+  - `reminder.*` / `schedule.*`. **Done**, with `timer.*` and `alarm.*` ([scheduler.md](../scheduler.md)).
+- **Scheduler crate** (**done**, [scheduler.md](../scheduler.md))
   - New crate `sintra-scheduler`, storing jobs in SQLite in `sintra.db`.
   - Supports one-shot, interval and cron jobs, with IANA time zones per job or per person locale.
   - Two job modes: deliver a message, or run an agent turn as the job owner's principal.
@@ -123,17 +123,17 @@ General rules for every phase:
 ## P3: Extensibility (= M2): MCP, skills, Slack, provider extras
 
 **Deliverables**
-- **New crate `sintra-mcp`**
+- **New crate `sintra-mcp`** (done; see [mcp.md](../mcp.md))
   - `rmcp` client for child-process and streamable-HTTP servers.
   - Config section `[[mcp.servers]]` (command/args/env/env_file or url/headers, `deferred`).
   - Reconnect on dropped sessions.
   - Tools registered as `mcp.<server>.<tool>`, each mapped to an ACL capability and a Risk (default Act + tainted).
-  - Large outputs stored as artifacts.
-- **Tool discovery**
+  - Large outputs stored as artifacts. Not done: outputs are truncated with a note.
+- **Tool discovery** (done)
   - Hidden tools.
   - A `tools.search` tool backed by an in-memory SQLite FTS5 (BM25) index.
   - Promotion with a TTL counted in turns.
-- **New crate `sintra-skills`**
+- **New crate `sintra-skills`** (done except ClawHub and the weather builtin; see [skills.md](../skills.md))
   - SKILL.md loader with YAML/JSON frontmatter, the same name rules as picoclaw/OpenClaw, and 3-tier lookup.
   - Catalog block in the prompt; on-demand read of the full skill.
   - `/use`.
@@ -150,16 +150,16 @@ General rules for every phase:
   - Parallel execution of Read-risk tool calls.
 - **Hooks (minimal)**: an interceptor/approval trait in `sintra-agent`. External JSON-RPC process hooks are optional.
 - **Dashboard and CLI**
-  - Dashboard: Tools, Skills/Hub and MCP pages.
-  - CLI: `sintra mcp add|list|show|test|remove`, `sintra skills list|search|install|remove`.
+  - Dashboard: Tools, Skills/Hub and MCP pages. Skills (without the hub) and MCP are done.
+  - CLI: `sintra mcp add|list|show|test|remove`, `sintra skills list|search|install|remove`. Done except `skills search`.
 
 **Libraries**
 - MCP: `rmcp`.
 - Slack: `slack-morphism` with hyper-rustls.
-- Skills: a maintained YAML parser (e.g. `serde_norway` or `saphyr`; `serde_yaml` is archived), `zip` (deflate only), `sha2`.
+- Skills: a maintained YAML parser (`yaml_serde`, the YAML organization's successor of the archived `serde_yaml`, chosen), `zip` (deflate only), `sha2`.
 
 **Pi 4 risks**
-- Stdio MCP servers run via `npx`/`uvx` are each 50–100+ MB RSS: document this and prefer HTTP MCP servers or native binaries.
+- Stdio MCP servers run via `npx`/`uvx` are each 50–100+ MB RSS (measured: about 165 MB for one `npx` server with its npm wrapper); documented in [mcp.md](../mcp.md#raspberry-pi).
 - `rmcp` adds moderate code size.
 - Skills may need `curl`, `gh` and similar on the host: `sintra status` should report missing binaries.
 

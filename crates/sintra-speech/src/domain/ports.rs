@@ -48,6 +48,7 @@ pub type ChunkSink = Box<dyn FnMut(&[f32]) -> bool + Send + 'static>;
 pub trait Synthesizer: Send + Sync {
     /// Sample rate of the produced audio.
     fn sample_rate(&self) -> u32;
-    /// Speaks `text`, passing audio to `sink` sentence by sentence.
-    fn speak(&self, text: &str, sink: ChunkSink) -> Result<(), String>;
+    /// Speaks `text` at `speed` times the normal rate, passing audio to
+    /// `sink` sentence by sentence.
+    fn speak(&self, text: &str, speed: f32, sink: ChunkSink) -> Result<(), String>;
 }

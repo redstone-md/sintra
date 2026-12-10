@@ -9,6 +9,19 @@ import {
   type DevicePoll,
   type DeviceStart,
 } from "@/shared/api/chatgpt-schema"
+import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
+import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
+import {
+  installSchema,
+  mcpSchema,
+  probeSchema,
+  skillSchema,
+  type Install,
+  type McpServerConfig,
+  type McpView,
+  type Probe,
+  type Skill,
+} from "@/shared/api/extensions-schema"
 import {
   configSchema,
   parseResultSchema,
@@ -127,10 +140,81 @@ export class GatewayClient {
     })
   }
 
-  private async request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
-    let response: Response
+  voices(): Promise<Voices> {
+    return this.request("/api/v1/speech/voices", voicesSchema)
+  }
+
+  saveVoiceSettings(settings: VoiceSettings): Promise<Voices> {
+    return this.request("/api/v1/speech/voices/settings", voicesSchema, {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    })
+  }
+
+  /** Starts a background download; progress shows in `voices()`. */
+  downloadVoice(name: string): Promise<void> {
+    return this.request(`/api/v1/speech/voices/${encodeURIComponent(name)}/download`, noContent, {
+      method: "POST",
+    })
+  }
+
+  /** The voice saying a sample sentence, as a WAV file. */
+  async previewVoice(name: string, rate: number): Promise<Blob> {
+    const path = `/api/v1/speech/voices/${encodeURIComponent(name)}/preview?rate=${rate}`
+    const response = await this.send(path, {})
+    if (!response.ok) throw await this.failure(response)
+    return response.blob()
+  }
+
+  /** Scheduled timers, alarms, reminders and agent tasks of everyone. */
+  schedule(): Promise<Schedule> {
+    return this.request("/api/v1/schedule", scheduleSchema)
+  }
+
+  /** Cancels one scheduled job and returns it as it is now. */
+  cancelJob(id: number): Promise<Job> {
+    return this.request(`/api/v1/schedule/${id}`, jobSchema, { method: "DELETE" })
+  }
+
+  mcp(): Promise<McpView> {
+    return this.request("/api/v1/mcp", mcpSchema)
+  }
+
+  /** Adds or replaces server `name`; a different `config.name` renames it. */
+  saveMcpServer(name: string, config: McpServerConfig): Promise<McpView> {
+    return this.request(`/api/v1/mcp/servers/${encodeURIComponent(name)}`, mcpSchema, {
+      method: "PUT",
+      body: JSON.stringify(config),
+    })
+  }
+
+  removeMcpServer(name: string): Promise<void> {
+    return this.request(`/api/v1/mcp/servers/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
+  }
+
+  testMcpServer(config: McpServerConfig): Promise<Probe> {
+    return this.request("/api/v1/mcp/test", probeSchema, { method: "POST", body: JSON.stringify(config) })
+  }
+
+  skills(): Promise<Skill[]> {
+    return this.request("/api/v1/skills", z.array(skillSchema))
+  }
+
+  /** Without `sha256` only previews; with the previewed hash, installs. */
+  installSkill(source: string, sha256?: string): Promise<Install> {
+    return this.request("/api/v1/skills/install", installSchema, {
+      method: "POST",
+      body: JSON.stringify(sha256 ? { source, sha256 } : { source }),
+    })
+  }
+
+  removeSkill(name: string): Promise<void> {
+    return this.request(`/api/v1/skills/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
+  }
+
+  private async send(path: string, init: RequestInit): Promise<Response> {
     try {
-      response = await fetch(this.baseUrl + path, {
+      return await fetch(this.baseUrl + path, {
         ...init,
         headers: {
           Authorization: `Bearer ${this.token}`,
@@ -140,12 +224,18 @@ export class GatewayClient {
     } catch {
       throw new ApiError(0, "network")
     }
+  }
+
+  private async failure(response: Response): Promise<ApiError> {
     const body: unknown = await response.json().catch(() => null)
-    if (!response.ok) {
-      const message =
-        body && typeof body === "object" && "error" in body ? String(body.error) : response.statusText
-      throw new ApiError(response.status, message)
-    }
+    const message = body && typeof body === "object" && "error" in body ? String(body.error) : response.statusText
+    return new ApiError(response.status, message)
+  }
+
+  private async request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
+    const response = await this.send(path, init)
+    if (!response.ok) throw await this.failure(response)
+    const body: unknown = await response.json().catch(() => null)
     const parsed = schema.safeParse(body)
     if (!parsed.success) {
       throw new ApiError(response.status, "unexpected response shape")

@@ -155,6 +155,7 @@ impl Handler {
             channel: self.channel.clone(),
             conversation: ConversationId::new(conversation.to_string()),
             sender,
+            voice: None,
         };
         Some(match hub.execute(&origin, command).await {
             Ok(report) => report.text(locale),

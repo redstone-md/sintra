@@ -1,6 +1,9 @@
 //! Models, settings and the engine ports, free of native code.
 
-pub mod catalog;
 pub mod pcm;
 pub mod ports;
 pub mod settings;
+pub mod voice_cache;
+
+/// The model catalog, shared with the core through the protocol crate.
+pub use sintra_speech_protocol::catalog;

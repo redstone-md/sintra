@@ -2,11 +2,14 @@
 //!
 //! Serves a token-protected JSON API under `/api/v1` and, optionally, the built
 //! web dashboard. The API reads and saves the configuration, stores provider
-//! keys, signs a ChatGPT account in, lists provider presets and models, and runs phrases through the voice
-//! interpreter; it never returns secret values.
+//! keys, signs a ChatGPT account in, manages MCP servers and skills, lists
+//! provider presets and models, lists and cancels scheduled jobs, runs phrases
+//! through the voice interpreter, and lists, downloads and previews the speech
+//! voices; it never returns secret values.
 
 pub mod application;
 pub mod domain;
+pub mod infrastructure;
 pub mod presentation;
 
 pub use application::auth::TokenAuth;
@@ -14,10 +17,15 @@ pub use application::catalog::CatalogService;
 pub use application::chat::ChatService;
 pub use application::chatgpt_auth::ChatgptAuthService;
 pub use application::config::ConfigService;
+pub use application::mcp::McpService;
 pub use application::parse::ParseService;
 pub use application::provider_test::ProviderTestService;
+pub use application::schedule::ScheduleService;
 pub use application::secrets::SecretService;
+pub use application::skills::SkillService;
 pub use application::status::StatusService;
+pub use application::voices::VoiceService;
 pub use domain::error::GatewayError;
 pub use domain::token::GatewayToken;
+pub use infrastructure::engine_cli::EngineCli;
 pub use presentation::http::server::{Gateway, GatewayServices};

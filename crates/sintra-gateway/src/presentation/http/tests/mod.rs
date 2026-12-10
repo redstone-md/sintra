@@ -3,10 +3,13 @@
 mod api;
 mod chat;
 mod chatgpt;
+mod extensions;
+mod voices;
 
 use crate::{
-    CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
-    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
+    GatewayServices, GatewayToken, McpService, ParseService, ProviderTestService, ScheduleService,
+    SecretService, SkillService, StatusService, TokenAuth, VoiceService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -14,9 +17,10 @@ use serde_json::Value;
 use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
-use sintra_host::CommandService;
-use sintra_identity::{AclPolicy, ToolGate};
+use sintra_host::{ChannelDelivery, CommandService};
+use sintra_identity::{AclPolicy, Directory, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
+use sintra_scheduler::{MemoryJobs, Scheduler, SchedulerSettings};
 use sintra_tools::{ToolRegistry, register_builtin};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -64,6 +68,15 @@ impl Fixture {
             store.clone(),
             ProviderFactory::new(secrets.clone(), chatgpt.clone()).unwrap(),
         ));
+        let mcp = sintra_mcp::McpManager::new(store.clone(), secrets.clone()).unwrap();
+        let skills = Arc::new(sintra_skills::SkillCatalog::new(
+            None,
+            Some(dir.path().join("skills")),
+        ));
+        let installer = sintra_skills::SkillInstaller::new(
+            skills.clone(),
+            Arc::new(sintra_skills::GitHubFetcher::new(None).unwrap()),
+        );
         let owner = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
         let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
         register_builtin(&mut tools);
@@ -75,9 +88,10 @@ impl Fixture {
                 store.clone(),
                 Instant::now(),
                 Arc::new(sintra_host::ChannelStatusBoard::new()),
-            ),
+            )
+            .with_mcp(mcp.clone()),
             config: ConfigService::new(store.clone(), secrets.clone()),
-            secrets: SecretService::new(secrets),
+            secrets: SecretService::new(secrets.clone()),
             catalog: CatalogService::new(catalog),
             chat: ChatService::new(Arc::new(CommandService::new(
                 agent,
@@ -87,7 +101,17 @@ impl Fixture {
             ))),
             chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
-            parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
+            parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
+            voices: VoiceService::new(store.clone(), EngineCli::new("/nonexistent".into(), path)),
+            schedule: ScheduleService::new(Arc::new(Scheduler::new(
+                Arc::new(MemoryJobs::default()),
+                Arc::new(ChannelDelivery::new(Arc::default())),
+                ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
+                Directory::new(),
+                SchedulerSettings::default(),
+            ))),
+            mcp: McpService::new(store, mcp, secrets),
+            skills: SkillService::new(skills, installer),
         };
         Self {
             dir,

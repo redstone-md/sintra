@@ -1,7 +1,9 @@
 //! The `sintra` binary: composition root and command-line interface.
 
 mod cli;
+mod extensions;
 mod runtime;
+mod scheduler;
 
 use clap::Parser;
 use tracing_subscriber::EnvFilter;

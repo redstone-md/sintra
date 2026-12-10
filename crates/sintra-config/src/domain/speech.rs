@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Model names per language. Unset entries fall back to the profile's defaults.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -23,6 +23,14 @@ impl LocaleModels {
         match locale {
             Locale::Ru => self.ru.as_deref(),
             Locale::En => self.en.as_deref(),
+        }
+    }
+
+    /// Sets or clears the name for a language.
+    pub fn set(&mut self, locale: Locale, name: Option<String>) {
+        match locale {
+            Locale::Ru => self.ru = name,
+            Locale::En => self.en = name,
         }
     }
 }
@@ -50,9 +58,21 @@ pub struct SpeechConfig {
     /// Recognition model per language.
     #[serde(default)]
     pub stt: LocaleModels,
-    /// Voice per language.
+    /// Default voice per language; a person's or a room's choice overrides it.
     #[serde(default)]
     pub tts: LocaleModels,
+    /// Speaking rate in percent of normal (50-200), unless a person chose
+    /// their own.
+    #[serde(default = "default_tts_rate")]
+    pub tts_rate: u16,
+    /// Bring every voice to the same loudness with its measured gain.
+    #[serde(default = "default_true")]
+    pub tts_normalize: bool,
+    /// Memory for loaded voices in MB [default: from the profile]. Voices
+    /// load on first use and the least recently used ones are unloaded to
+    /// stay within it; the default voices are loaded at start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts_memory_mb: Option<u32>,
     /// ONNX threads per recognition stream [default: from the profile].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stt_threads: Option<usize>,
@@ -70,7 +90,7 @@ pub struct SpeechConfig {
     pub name_boost: u8,
     /// Whether `sintra serve` starts and restarts `sintra-speech` itself.
     /// Off when the engine runs as its own service or on another machine.
-    #[serde(default = "default_spawn")]
+    #[serde(default = "default_true")]
     pub spawn: bool,
     /// The `sintra-speech` executable [default: next to `sintra`, else on PATH].
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -97,8 +117,12 @@ fn default_name_boost() -> u8 {
     5
 }
 
-fn default_spawn() -> bool {
+fn default_true() -> bool {
     true
+}
+
+fn default_tts_rate() -> u16 {
+    100
 }
 
 impl Default for SpeechConfig {
@@ -111,11 +135,14 @@ impl Default for SpeechConfig {
             default_locale: default_locale(),
             stt: LocaleModels::default(),
             tts: LocaleModels::default(),
+            tts_rate: default_tts_rate(),
+            tts_normalize: true,
+            tts_memory_mb: None,
             stt_threads: None,
             tts_threads: None,
             end_of_turn_ms: default_end_of_turn(),
             name_boost: default_name_boost(),
-            spawn: default_spawn(),
+            spawn: true,
             binary: None,
         }
     }
@@ -124,6 +151,35 @@ impl Default for SpeechConfig {
 impl SpeechConfig {
     /// Most ONNX threads a setting may ask for; a Pi has four cores.
     pub const MAX_THREADS: usize = 16;
+
+    /// Allowed [`Self::tts_rate`], in percent.
+    pub const TTS_RATES: std::ops::RangeInclusive<u16> = 50..=200;
+
+    /// The models directory: `models_dir` beside the configuration at
+    /// `config_path`, else `$XDG_DATA_HOME/sintra/models`, else
+    /// `~/.local/share/sintra/models`, else `models` in the working directory.
+    pub fn models_dir(&self, config_path: &Path) -> PathBuf {
+        if let Some(dir) = &self.models_dir {
+            let base = config_path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            return base.join(dir);
+        }
+        let data = std::env::var_os("XDG_DATA_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+        match data {
+            Some(dir) => dir.join("sintra/models"),
+            None => PathBuf::from("models"),
+        }
+    }
+
+    /// The default speaking rate as a factor of normal.
+    pub fn tts_speed(&self) -> f32 {
+        f32::from(self.tts_rate) / 100.0
+    }
 
     /// Checks the ranges and that the default language is loaded.
     pub fn validate(&self) -> Result<(), String> {
@@ -150,6 +206,12 @@ impl SpeechConfig {
         }
         if !(100..=3000).contains(&self.end_of_turn_ms) {
             return Err("speech.end_of_turn_ms must be 100-3000".into());
+        }
+        if !Self::TTS_RATES.contains(&self.tts_rate) {
+            return Err("speech.tts_rate must be 50-200".into());
+        }
+        if self.tts_memory_mb == Some(0) {
+            return Err("speech.tts_memory_mb must be above 0".into());
         }
         if self.name_boost > 20 {
             return Err("speech.name_boost must be 0-20".into());

@@ -1,0 +1,26 @@
+[package]
+name = "sintra-scheduler"
+description = "Timers, alarms, reminders and scheduled agent tasks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-identity.workspace = true
+sintra-shared.workspace = true
+async-trait.workspace = true
+croner.workspace = true
+jiff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+
+[lints]
+workspace = true

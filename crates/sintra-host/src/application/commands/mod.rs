@@ -2,6 +2,7 @@
 //! before the agent, for the chat channels and the dashboard alike.
 
 mod choices;
+mod reminders;
 mod reports;
 mod turns;
 
@@ -17,6 +18,7 @@ use crate::domain::notice::Notice;
 use sintra_agent::{Agent, AgentReply, HistoryStore, TurnError};
 use sintra_identity::ToolGate;
 use sintra_llm::ProviderChain;
+use sintra_scheduler::Scheduler;
 use sintra_tools::ToolContext;
 use std::sync::Arc;
 use std::time::Instant;
@@ -47,6 +49,7 @@ pub struct CommandService {
     turns: RunningTurns,
     choices: ModelChoices,
     started: Instant,
+    scheduler: Option<Arc<Scheduler>>,
 }
 
 impl CommandService {
@@ -65,7 +68,19 @@ impl CommandService {
             turns: RunningTurns::default(),
             choices: ModelChoices::default(),
             started: Instant::now(),
+            scheduler: None,
         }
+    }
+
+    /// Adds the scheduler behind `/reminders` and the timer fast path.
+    pub fn with_scheduler(mut self, scheduler: Arc<Scheduler>) -> Self {
+        self.scheduler = Some(scheduler);
+        self
+    }
+
+    /// The scheduler, when reminders are set up.
+    pub fn scheduler(&self) -> Option<&Arc<Scheduler>> {
+        self.scheduler.as_ref()
     }
 
     /// The access policy, for actions that run without a turn.
@@ -121,6 +136,11 @@ impl CommandService {
             Command::Model(None) => CommandReply::Model(self.model_choice(key)),
             Command::Model(Some(name)) => self.switch_model(key, ctx, name),
             Command::Status => CommandReply::Status(self.status(key)),
+            Command::Reminders(argument) => {
+                return CommandOutput::Reply(self.reminders(ctx, argument.as_deref()).await);
+            }
+            // `/use <skill>` runs as a turn; only the bare command gets here.
+            Command::Use(_) => CommandReply::UseUsage,
         };
         CommandOutput::Reply(reply.text(ctx.principal.locale))
     }

@@ -1,7 +1,7 @@
 //! What the voice side needs besides the Discord connection.
 
 use sintra_media::MusicCatalog;
-use sintra_voice::{ConversationPolicy, SpeechPort, VoiceMemory, VoiceRouter};
+use sintra_voice::{ConversationPolicy, SpeechPort, VoiceMemory, VoicePreferences, VoiceRouter};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -31,6 +31,8 @@ pub struct VoiceSettings {
     pub default_request: Option<String>,
     /// Where rooms are saved for a restart; `None` when `[voice] restore` is off.
     pub memory: Option<VoiceMemory>,
+    /// The voices people and rooms chose.
+    pub preferences: Arc<VoicePreferences>,
 }
 
 impl VoiceSettings {

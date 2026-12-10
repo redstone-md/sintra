@@ -104,7 +104,7 @@
 | /start /help /clear /stop /context /reload | yes | done: all but `/reload`, plus `/status` | `/reload` is not needed because the supervisor reloads automatically | P1 |
 | /btw (side question, not saved) | yes | done | — | P1 |
 | /switch model, /show, /list, /check | yes | done: `/model [name]` shows the providers or puts one first per conversation, behind the `command.model` capability | — | P1 |
-| /use <skill> | yes | missing | adopt with skills | P3 |
+| /use <skill> | yes | done: `/use <skill> [request]` in every chat and the command menus | — | P3 |
 | Native command menus | Telegram BotCommand | done: Telegram `setMyCommands` (default, `en`, `ru`), Discord global application commands with deferred replies | — | P1 |
 
 ## 8 Tools
@@ -116,14 +116,14 @@
 | Sensitive-data filtering of tool output | `[FILTERED]` | missing | adopt: an Aho-Corasick filter built from SecretStore values | P1 |
 | `web_search` (Brave, Tavily, SearXNG, DDG, …; auto fallback) | yes | done: `web.search` ([tools.md](../tools.md)) | adopt: SearXNG, Brave, Tavily, plus DuckDuckGo HTML with no key; key rotation | P1 |
 | `web_fetch` with SSRF guard and size cap | yes | done: `web.fetch` | adopt: check the resolved IP, pin the connection, size cap, readable-text extraction | P1 |
-| `message` tool (proactive send, media) | yes | missing | adopt: sends only to conversations the principal may reach under the ACL | P1 |
-| Reminders / timers / cron tool | yes | missing | adopt: high value for a voice assistant ("напомни через 10 минут") | P1 |
+| `message` tool (proactive send, media) | yes | partial: `message.send` text to here, a DM, the voice room, Telegram or Discord; other people and chats need `message.others`; no media | media with vision | P1 |
+| Reminders / timers / cron tool | yes | done: `timer.*`, `alarm.*`, `reminder.*`, `schedule.task`, plus a timer fast path without the LLM in RU and EN | — | P1 |
 | `reaction` tool | yes | missing | adopt-later | P9 |
 | fs tools (read/write/edit/append/list) | workspace sandbox | missing | adopt, owner only, confined to the workspace with `cap-std` | P6 |
 | `exec` with background sessions and PTY | regex deny list, allow_remote | missing | adopt, owner only with Account assurance plus confirmation; real sandbox (see Security) rather than regex | P6 |
 | `send_file`, `load_image` | yes | missing | adopt with vision | P6 |
 | `send_tts` | yes | missing | adopt with cloud/local TTS | P4 |
-| Hidden tools + BM25/regex tool search | yes | missing | adopt with MCP, using SQLite FTS5 in memory | P3 |
+| Hidden tools + BM25/regex tool search | yes | done: hidden and deferred MCP servers, `tools.search` over in-memory SQLite FTS5 (BM25), promotion for `mcp.promote_turns` turns | — | P3 |
 | I2C / SPI / serial | Linux only | missing | adopt-later behind a cargo feature `hardware` (the Pi has the buses); or ship as an MCP server | P9 |
 | USB hotplug notifications | udevadm | missing | skip for now: niche, and libudev complicates cross-compiling | skip |
 
@@ -131,8 +131,8 @@
 
 | Feature | picoclaw | Sintra today | Decision | Milestone |
 |---|---|---|---|---|
-| Persistent scheduler (at, every, cron expression) | jobs.json; ignores the `tz` field | missing | adopt in SQLite with correct time zones (fixes picoclaw's tz bug) | P1 |
-| Job modes: agent turn / direct message / shell command | yes | missing | adopt the first two; shell jobs come after exec in P6 | P1 / P6 |
+| Persistent scheduler (at, every, cron expression) | jobs.json; ignores the `tz` field | done: `sintra-scheduler`, jobs in `sintra.db`, IANA zone per job or person, catch-up with a grace period | — | P1 |
+| Job modes: agent turn / direct message / shell command | yes | partial: agent turn and message | shell jobs come after exec in P6 | P6 |
 | `cron` CLI | list/add/remove/enable/disable | missing | adopt | P2 |
 | Heartbeat (periodic HEARTBEAT.md turn) | default every 30 min | missing | adopt-later, off by default (one LLM call per tick) | P7 |
 
@@ -140,19 +140,19 @@
 
 | Feature | picoclaw | Sintra today | Decision | Milestone |
 |---|---|---|---|---|
-| SKILL.md format, 3-tier lookup (workspace > global > builtin), catalog in prompt | yes | planned (M2) | adopt the same format so skills from ClawHub/OpenClaw work unchanged | P3 |
-| Install from GitHub / ClawHub, search with cache | yes, malware flag from ClawHub | missing | adopt, plus a lock file with hashes (already planned); install is owner only | P3 |
+| SKILL.md format, 3-tier lookup (workspace > global > builtin), catalog in prompt | yes | done: `sintra-skills`, YAML or JSON frontmatter, `skills.read` | — | P3 |
+| Install from GitHub / ClawHub, search with cache | yes, malware flag from ClawHub | partial: GitHub (owner/repo/path, tree and blob URLs), owner only, preview and confirmation, `skills.lock` with SHA-256; no ClawHub or search | adopt ClawHub and search | P3 |
 | `find_skills` / `install_skill` agent tools | yes | missing | adopt; install needs confirmation | P3 |
-| Builtin skills (weather, summarize, skill-creator, github, tmux, agent-browser, hardware) | yes | partial: weather is a built-in tool (`weather.now`, `weather.forecast`) | adopt weather and skill-creator. Skip agent-browser (Chromium on a Pi) and Sipeed hardware | P3 |
-| Skills CLI and dashboard page | yes | missing | adopt | P3 |
+| Builtin skills (weather, summarize, skill-creator, github, tmux, agent-browser, hardware) | yes | partial: skill-creator; weather is a built-in tool (`weather.now`, `weather.forecast`) | Skip agent-browser (Chromium on a Pi) and Sipeed hardware | P3 |
+| Skills CLI and dashboard page | yes | done: `sintra skills list|install|remove`, Skills page | add `search` with ClawHub | P3 |
 
 ## 11 MCP
 
 | Feature | picoclaw | Sintra today | Decision | Milestone |
 |---|---|---|---|---|
-| MCP client (stdio, SSE, streamable HTTP), reconnect | yes | planned (`rmcp` declared, unused) | adopt; tools named `mcp.<server>.<tool>` and mapped to ACL capabilities | P3 |
-| Deferred servers + tool discovery | yes | missing | adopt | P3 |
-| `mcp` CLI (add/list/show/test/remove) and dashboard page | yes | missing | adopt | P3 |
+| MCP client (stdio, SSE, streamable HTTP), reconnect | yes | done: `sintra-mcp` over `rmcp`, stdio and streamable HTTP (no legacy SSE), backoff reconnect, `mcp.<server>.<tool>` with ACL capability and risk | — | P3 |
+| Deferred servers + tool discovery | yes | done | — | P3 |
+| `mcp` CLI (add/list/show/test/remove) and dashboard page | yes | done | — | P3 |
 | Sintra as an MCP server | not present | missing | exceed (adopt-later): expose music, voice and `say` controls to other agents and Home Assistant | P9 |
 
 ## 12 Security
@@ -230,7 +230,7 @@
 | Panic log | yes | missing | adopt-later: panic hook into the log | P2 |
 | `status`, `version` | yes | missing (`check-config` exists) | adopt | P2 |
 | `agent` REPL | readline | partial: `chat` one-shot | adopt a REPL with `rustyline` | P2 |
-| `channels`, `skills`, `mcp`, `cron`, `model` subcommands | yes | missing | adopt alongside each feature | P2 / P3 |
+| `channels`, `skills`, `mcp`, `cron`, `model` subcommands | yes | partial: `skills`, `mcp` | adopt alongside each feature | P2 / P3 |
 | systemd unit / autostart | XDG autostart only, no systemd | missing | adopt a systemd unit with `sd-notify` watchdog | P2 |
 | CI on push/PR | n/a | release workflow only, by the owner's decision | skip: checks run locally and on `v*` tags to save CI minutes | skip |
 
@@ -242,8 +242,8 @@
 | Models page (status probe, fallback editor, test) | yes | done (preset/model picker, test) | add a fallback-order editor | P3 |
 | Channels config | 16 forms, QR logins | partial: Telegram, Discord | grows with the channels | P3 / P8 |
 | Tools page | yes | missing | adopt: shows the ACL capability each tool needs | P3 |
-| Skills page + hub | yes | missing | adopt | P3 |
-| MCP servers editor | yes | missing | adopt | P3 |
+| Skills page + hub | yes | partial: Skills page with GitHub install; no hub | adopt the hub with ClawHub | P3 |
+| MCP servers editor | yes | done: MCP page with status, form, test and per-tool switches | — | P3 |
 | Raw config editor | yes | partial: `GET/PUT /config` | adopt-later UI | P2 |
 | Logs page with level switch | yes | missing | adopt: SSE/WS tail of a ring buffer | P2 |
 | Gateway start/stop process manager | yes | n/a (single process with supervisor) | skip: not needed | skip |

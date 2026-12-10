@@ -19,6 +19,19 @@ to 64 KiB.
 | `POST /api/v1/chat` | Talk to the agent: LLM chain and tools |
 | `DELETE /api/v1/chat/{session}` | Forget a chat session |
 | `POST /api/v1/providers/test` | Send a short prompt to one provider |
+| `GET /api/v1/speech/voices` | Speech voices, installed or not, and the defaults |
+| `PUT /api/v1/speech/voices/settings` | Default voice per language and speaking rate |
+| `POST /api/v1/speech/voices/{name}/download` | Download a voice in the background |
+| `GET /api/v1/speech/voices/{name}/preview` | A WAV of the voice saying a sample sentence |
+| `GET /api/v1/schedule` | Timers, alarms, reminders and agent tasks of everyone |
+| `DELETE /api/v1/schedule/{id}` | Cancel one scheduled job |
+| `GET /api/v1/mcp` | MCP servers with status, tools and secret references |
+| `PUT /api/v1/mcp/servers/{name}` | Add, replace or rename an MCP server |
+| `DELETE /api/v1/mcp/servers/{name}` | Remove an MCP server |
+| `POST /api/v1/mcp/test` | Connect to an MCP entry once and list its tools |
+| `GET /api/v1/skills` | Installed and builtin skills |
+| `POST /api/v1/skills/install` | Preview or install a skill from GitHub |
+| `DELETE /api/v1/skills/{name}` | Remove an installed skill |
 
 ## Status
 
@@ -33,6 +46,10 @@ to 64 KiB.
   "channels": [
     { "id": "telegram", "enabled": true, "state": "connected", "detail": null },
     { "id": "discord", "enabled": true, "state": "error", "detail": "this build has no discord adapter" }
+  ],
+  "mcp": [
+    { "name": "files", "transport": "stdio", "state": "connected", "hidden": false,
+      "deferred": false, "tools": 11, "last_error": null, "retry_in_secs": null }
   ]
 }
 ```
@@ -43,6 +60,7 @@ to 64 KiB.
 - `channels[].detail`: why the channel is in `error`, otherwise `null`. It
   never contains the token.
 - The list follows the configuration within five seconds of a change.
+- `mcp`: one entry per `[[mcp.servers]]` entry, as in [MCP](#mcp) `status`.
 
 ## Configuration
 
@@ -73,6 +91,7 @@ to 64 KiB.
   },
   "voice": { "listen": ["wake", "addressed"], "names": [], "volume_ceiling": 100, "restore": true, "restore_max_age_minutes": 360, "follow_up_seconds": 8, "follow_up_scope": "speaker", "chat_idle_minutes": 3, "barge_in_scope": "anyone", "barge_in_ms": 300 },
   "music": { "sources": ["radio", "soundcloud", "youtube", "local"] },
+  "scheduler": { "enabled": true, "grace_seconds": 300, "max_jobs_per_person": 50 },
   "channels": {
     "telegram": { "enabled": true, "token_name": "TELEGRAM_BOT_TOKEN", "token_source": "file" },
     "discord": { "enabled": false, "token_name": "DISCORD_BOT_TOKEN", "token_source": null }
@@ -117,6 +136,9 @@ to 64 KiB.
   configured search key name to `env`, `file` or `null`, never to a value.
   `PUT` takes `tools` without `key_sources` and may omit it to reset the
   defaults.
+- `scheduler`: the `[scheduler]` section with the ranges in
+  [configuration.md](configuration.md#scheduler); `timezone` is present only
+  when set. `PUT` may omit the section to reset the defaults.
 - `channels`: which chat platforms to connect. Tokens are secrets and are not
   part of the configuration: `token_name` is the fixed name to store the token
   under, `token_source` is `env`, `file` or `null` like `key_source`.
@@ -255,6 +277,47 @@ assurance) with the saved LLM chain and the built-in tools:
 `DELETE /api/v1/chat/{session}` returns 204, also for an unknown session; 500
 when the database cannot be written.
 
+## Schedule
+
+`GET /api/v1/schedule` returns every job of every person, the dashboard's
+token acting as the owner ([scheduler.md](scheduler.md)):
+
+```json
+{
+  "enabled": true,
+  "jobs": [
+    {
+      "id": 7,
+      "kind": "reminder",
+      "detail": "позвонить маме",
+      "owner": "alex",
+      "recipient": "alex",
+      "state": "active",
+      "next_run": "2026-12-11T09:00:00+03:00[Europe/Moscow]",
+      "last_run": null,
+      "created_at": "2026-12-10T20:15:04+03:00[Europe/Moscow]",
+      "zone": "Europe/Moscow",
+      "repeats": false,
+      "repeat": null,
+      "deliver_to": "here"
+    }
+  ]
+}
+```
+
+- `enabled`: `[scheduler] enabled`; when `false` nothing fires.
+- `kind`: `timer`, `alarm`, `reminder` or `task`.
+- `detail`: the reminder text, task prompt, timer name or alarm label, or `null`.
+- `state`: `active`, `done`, `missed` or `cancelled`. Finished jobs are listed
+  for 7 days.
+- Times are RFC 3339 in the job's zone, followed by the zone name in brackets.
+- `repeat`: the cron pattern, `every <n>s` or `null` for a one-shot job.
+- `deliver_to`: `here`, `dm`, `voice`, `telegram` or `discord`.
+
+`DELETE /api/v1/schedule/{id}` cancels an active job and returns it as in the
+list. Errors: 404 for an unknown id or a job that is no longer active, 500
+when `sintra.db` cannot be written.
+
 ## Provider test
 
 `POST /api/v1/providers/test` takes one provider as in `PUT /config`, saved or
@@ -310,3 +373,104 @@ progress:
 `signed_in` (with `account`) or `expired`. The gateway asks auth.openai.com at
 most once per interval, however often it is polled. 502 when auth.openai.com
 cannot be reached or refuses, 500 when the auth file cannot be written.
+
+## Voices
+
+The Piper voices of `sintra-speech` ([speech.md](speech.md#voices)).
+
+`GET /api/v1/speech/voices`:
+
+```json
+{
+  "models_dir": "/home/pi/.local/share/sintra/models",
+  "defaults": { "ru": "piper-ru-irina" },
+  "rate": 100,
+  "voices": [
+    {
+      "name": "piper-ru-irina", "locale": "ru", "speaker": "Irina", "region": "RU",
+      "gender": "female", "quality": "medium", "size": 67153308,
+      "licence": "MIT voice, dataset licence not stated", "commercial": false,
+      "installed": true, "default": true, "download": { "state": "idle" }
+    }
+  ]
+}
+```
+
+`defaults` holds what `[speech] tts` sets; a language without an entry uses
+the profile default, which `default: true` marks. `commercial: false` means
+the training data's licence forbids commercial use or does not say.
+`download.state` is `idle`, `running` with `progress` from 0 to 1 (1 while the
+archive is checked and unpacked), or `failed` with `error`.
+
+`POST /api/v1/speech/voices/{name}/download` returns 202 and runs
+`sintra-speech models download <name>` in the background, which refuses an
+archive whose SHA-256 differs from the pinned one. Poll the list for progress;
+a second request while one runs is ignored. 404 for a name not in the catalog.
+
+`GET /api/v1/speech/voices/{name}/preview?rate=120` returns `audio/wav`: the
+voice saying a sample sentence in its language at `rate` percent (50-200,
+default `[speech] tts_rate`). It runs `sintra-speech say` in a short-lived
+process, one preview at a time, so it works while the engine is stopped and
+never unloads a voice the engine uses; on a Pi 4 the first audio takes a few
+seconds. 503 when the voice is not installed or the engine cannot run.
+
+`PUT /api/v1/speech/voices/settings` saves `[speech] tts` and `tts_rate`:
+
+```json
+{ "defaults": { "ru": "piper-ru-irina", "en": "piper-en-kristin" }, "rate": 110 }
+```
+
+It answers with the list. 422 when a voice does not speak the language it is
+set for or the rate is outside 50-200. The engine reads the new defaults at
+its next start; choices people made by voice are kept.
+## MCP
+
+`GET /api/v1/mcp` returns `promote_turns`, `search_results` and `servers`.
+Each server has:
+
+- `config`: the `[[mcp.servers]]` entry ([mcp.md](mcp.md#configuration)).
+  Secrets appear only as `${NAME}` references, as written in the file.
+- `status`: `name`, `transport` (`stdio` or `http`), `state` (`disabled`,
+  `idle` for a deferred server not started yet, `connecting`, `connected`,
+  `error`), `hidden`, `deferred`, `tools`, `last_error` and `retry_in_secs`.
+- `tools`: `name` (`mcp.<server>.<tool>`), `original`, `description`,
+  `enabled`, `capability` and `risk`, from the last connection.
+- `secrets`: `{ "name": "DOCS_MCP_TOKEN", "source": "file" }` per reference;
+  `source` is `env`, `file` or `null` when the secret is missing.
+
+`PUT /api/v1/mcp/servers/{name}` takes one entry. `{name}` is the entry to
+replace; a different `name` in the body renames it, and a new `{name}` adds
+one. The configuration is validated and saved like `PUT /api/v1/config`, and
+the server is reconnected within five seconds. Answers with the new `GET` body;
+`422` for an invalid entry. `DELETE` answers `204`, or `404` for an unknown
+name. Store secret values with `PUT /api/v1/secrets/{name}`.
+
+`POST /api/v1/mcp/test` takes an entry, saved or not, starts it once and
+answers:
+
+```json
+{ "ok": true, "elapsed_ms": 7039, "tools": [ ... ], "error": null }
+```
+
+## Skills
+
+`GET /api/v1/skills` returns skills with `name`, `description`, `tier`
+(`workspace`, `user` or `builtin`), `source` (from `skills.lock`, or `null`)
+and `lock` (`unlocked`, `verified` or `modified`).
+
+`POST /api/v1/skills/install` with `{ "source": "owner/repo/path" }` downloads
+and validates the skill and returns a preview without installing:
+
+```json
+{
+  "preview": { "name": "pdf", "description": "...", "source": "github:owner/repo/path@main",
+               "files": 4, "bytes": 18234, "sha256": "9f2c...", "replaces": false },
+  "installed": false
+}
+```
+
+Repeating the request with `"sha256"` from the preview installs it and
+answers with `"installed": true`. `409` when the files changed since the
+preview, `422` for an invalid source or `SKILL.md`, `413` when it is too
+large, `502` when GitHub fails. `DELETE /api/v1/skills/{name}` answers `204`,
+or `404` unless it is a skill in the user directory.

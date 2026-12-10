@@ -43,6 +43,11 @@ Works now:
   for Russian and English; `sintra serve` starts and restarts it. Recognition
   is biased toward the name «Синтра», which Russian now hears in 4 of 5
   synthesized commands; English still often loses a leading "Sintra".
+- **A choice of voices:** 19 Piper voices (4 Russian, 15 English) with
+  dataset licences checked; each person picks a voice and speed by voice
+  («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
+  own, and the dashboard downloads, previews and sets the defaults
+  ([docs/voice.md](docs/voice.md#choosing-a-voice)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply
@@ -69,14 +74,21 @@ Works now:
   with short replies in Russian or English ([docs/tools.md](docs/tools.md)).
 - **Remembers conversations:** chat history of the dashboard, the channels and
   the terminal is kept in one SQLite file and survives a restart.
-- **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`
-  and `/status` are answered without the model, in Russian or English, and
+- **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`,
+  `/status` and `/reminders` are answered without the model, in Russian or English, and
   appear in the Telegram and Discord command menus
   ([docs/channels.md](docs/channels.md#commands)).
+- **MCP servers:** tools of any Model Context Protocol server over stdio or
+  streamable HTTP, under the same access rules; large tool sets stay hidden
+  until `tools.search` finds them ([docs/mcp.md](docs/mcp.md)).
+- **Skills:** `SKILL.md` skills in the Claude and OpenClaw format, listed in the
+  prompt and loaded on demand, `/use <skill>`, installed from GitHub with a
+  SHA-256 lock ([docs/skills.md](docs/skills.md)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
-  and Discord bots with their live state, plus a phrase playground.
+  and Discord bots with their live state, scheduled jobs, plus a phrase
+  playground.
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
   to disk.
@@ -103,6 +115,14 @@ Built, not yet tried on a live Discord server:
   goes back into the voice channel if people are still there and brings back
   the queue, the position of the current track and the volume; `/leave`
   forgets it ([docs/voice.md](docs/voice.md#state-across-restarts)).
+
+- **Timers, alarms and reminders:** «поставь таймер на 5 минут» or "set a
+  timer for 10 minutes" is answered at once without the LLM; «напомни завтра
+  в 9 позвонить маме», alarms on weekdays and agent tasks such as "every
+  morning at 8 tell me the weather" go through the model. Sintra writes back
+  in the same Telegram or Discord chat, a direct message, or says it in the
+  voice room after a chime. Jobs survive restarts
+  ([docs/scheduler.md](docs/scheduler.md)).
 
 Planned:
 
@@ -235,6 +255,7 @@ crates/
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-voice/            # addressing by name, fast-path command grammars
+├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
@@ -253,8 +274,11 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Providers](docs/providers.md)
 - [ChatGPT account](docs/chatgpt.md)
 - [Web dashboard](docs/dashboard.md)
+- [MCP servers](docs/mcp.md)
+- [Skills](docs/skills.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
+- [Timers, alarms and reminders](docs/scheduler.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

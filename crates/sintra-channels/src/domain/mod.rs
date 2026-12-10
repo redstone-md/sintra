@@ -3,6 +3,7 @@
 pub mod addressing;
 pub mod caps;
 pub mod channel;
+pub mod delivery;
 pub mod event;
 pub mod factory;
 pub mod menu;

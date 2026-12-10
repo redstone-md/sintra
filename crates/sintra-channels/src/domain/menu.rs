@@ -122,12 +122,33 @@ pub const COMMAND_MENU: &[MenuCommand] = &[
         }),
     },
     MenuCommand {
+        name: "reminders",
+        description: text(
+            "List reminders, timers and alarms, or cancel one",
+            "Напоминания, таймеры и будильники; отмена",
+        ),
+        argument: Some(MenuArgument {
+            name: "cancel",
+            required: false,
+            description: text("Number to cancel", "Номер, который отменить"),
+        }),
+    },
+    MenuCommand {
         name: "status",
         description: text(
             "Show the assistant's status",
             "Показать состояние ассистента",
         ),
         argument: None,
+    },
+    MenuCommand {
+        name: "use",
+        description: text("Answer with a skill", "Ответить с помощью навыка"),
+        argument: Some(MenuArgument {
+            name: "skill",
+            required: true,
+            description: text("Skill name, then the request", "Имя навыка, затем запрос"),
+        }),
     },
 ];
 

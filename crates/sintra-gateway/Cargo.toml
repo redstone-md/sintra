@@ -14,22 +14,26 @@ sintra-catalog.workspace = true
 sintra-config.workspace = true
 sintra-identity.workspace = true
 sintra-llm.workspace = true
+sintra-mcp.workspace = true
+sintra-skills.workspace = true
 sintra-shared.workspace = true
 sintra-tools.workspace = true
+sintra-scheduler.workspace = true
+jiff.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true
 axum.workspace = true
 serde.workspace = true
 subtle.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["net", "signal", "sync"] }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["net", "process", "signal", "sync", "time"] }
 tower-http.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
 rustls.workspace = true
 async-trait.workspace = true
-tempfile.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }
 tower = { workspace = true, features = ["util"] }

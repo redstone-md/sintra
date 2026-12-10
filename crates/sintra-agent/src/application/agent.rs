@@ -1,12 +1,13 @@
 //! One agent turn: completions and tool calls until the model answers.
 
 use crate::application::compaction::Compactor;
-use crate::application::prompt::{PROMPT_CACHE_KEY, SYSTEM_PROMPT, VOICE_PROMPT};
+use crate::application::prompt::{PROMPT_CACHE_KEY, messages, system_prompt};
 use crate::application::tool_runner::ToolRunner;
 use crate::application::turn_context::gather;
 use crate::application::turn_end::{executable_calls, finish};
 use crate::domain::error::TurnError;
 use crate::domain::events::{AgentEvent, AgentObserver};
+use crate::domain::prompt_section::PromptSection;
 use crate::domain::reply::{AgentReply, Step};
 use crate::domain::turn_context::TurnContext;
 use sintra_llm::{
@@ -56,6 +57,7 @@ pub struct Agent {
     compactor: Compactor,
     max_tool_rounds: usize,
     contexts: Vec<Arc<dyn TurnContext>>,
+    sections: Vec<Arc<dyn PromptSection>>,
 }
 
 impl Agent {
@@ -65,11 +67,19 @@ impl Agent {
             runner: ToolRunner::new(tools, options.max_tool_output),
             compactor: Compactor::new(options.summary_after_tokens, options.summary_keep_messages),
             max_tool_rounds: options.max_tool_rounds,
+            sections: Vec::new(),
             contexts: Vec::new(),
         }
     }
 
-    /// Adds a per-turn block to the system prompt, such as the speaker's memory.
+    /// Adds a block to the system prompt of every turn.
+    pub fn with_section(mut self, section: Arc<dyn PromptSection>) -> Self {
+        self.sections.push(section);
+        self
+    }
+
+    /// Adds a per-turn block to the system prompt that may look things up
+    /// for the message, such as the speaker's memory.
     pub fn with_turn_context(mut self, context: Arc<dyn TurnContext>) -> Self {
         self.contexts.push(context);
         self
@@ -153,16 +163,21 @@ impl Agent {
         let mut usage = self.compactor.summarize(chain, history).await;
         let mut turn = vec![Message::text(Role::User, text)];
         let mut steps = Vec::new();
-        let tools = self.runner.tools().visible_specs(ctx);
-        let personal = gather(&self.contexts, ctx, text).await;
+        let registry = self.runner.tools();
+        registry.begin_turn(ctx);
+        let mut system = system_prompt(&self.sections, ctx, style == Style::Spoken);
+        if let Some(personal) = gather(&self.contexts, ctx, text).await {
+            system.push(Message::text(Role::System, personal));
+        }
         let mut trimmed = false;
         let mut round = 0;
         while round <= self.max_tool_rounds {
             // The last round forbids tool calls, which forces a text answer.
             let last = round == self.max_tool_rounds;
+            // Asked every round: a tool search may promote tools mid-turn.
             let request = CompletionRequest {
-                messages: self.messages(history, &turn, style, personal.as_deref()),
-                tools: tools.clone(),
+                messages: messages(&system, history, &turn),
+                tools: registry.visible_specs(ctx),
                 max_tokens: 0,
                 forbid_tool_calls: last,
                 cache_key: Some(PROMPT_CACHE_KEY.to_owned()),
@@ -254,27 +269,6 @@ impl Agent {
                 chain.stream(request, &on_delta).await
             }
         }
-    }
-
-    fn messages(
-        &self,
-        history: &[Message],
-        turn: &[Message],
-        style: Style,
-        personal: Option<&str>,
-    ) -> Vec<Message> {
-        let mut messages = Vec::with_capacity(history.len() + turn.len() + 3);
-        messages.push(Message::text(Role::System, SYSTEM_PROMPT));
-        // Further system messages, so the first stays the cached prefix.
-        if style == Style::Spoken {
-            messages.push(Message::text(Role::System, VOICE_PROMPT));
-        }
-        if let Some(personal) = personal {
-            messages.push(Message::text(Role::System, personal));
-        }
-        messages.extend_from_slice(history);
-        messages.extend_from_slice(turn);
-        messages
     }
 }
 

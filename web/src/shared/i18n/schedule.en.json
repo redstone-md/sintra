@@ -1,0 +1,39 @@
+{
+  "schedule": {
+    "title": "Scheduled jobs",
+    "description": "Timers, alarms, reminders and agent tasks of everyone Sintra serves. Active jobs come first.",
+    "disabled": "The scheduler is off. Turn it on in Settings → Schedule; jobs below do not fire meanwhile.",
+    "empty": "Nothing is scheduled",
+    "emptyHint": "Ask Sintra in a chat or by voice: “set a timer for 10 minutes” or “remind me tomorrow at 9 to call mom”.",
+    "colKind": "Kind",
+    "colWhat": "What",
+    "colWho": "For",
+    "colNext": "Next run",
+    "colDeliver": "Where",
+    "colState": "State",
+    "once": "Once",
+    "repeats": "Repeats: {{rule}}",
+    "noDetail": "—",
+    "by": "by {{owner}}",
+    "cancel": "Cancel",
+    "cancelLabel": "Cancel job {{id}}",
+    "cancelFailed": "The job was not cancelled",
+    "kinds": { "timer": "Timer", "alarm": "Alarm", "reminder": "Reminder", "task": "Agent task" },
+    "states": { "active": "Active", "done": "Done", "missed": "Missed", "cancelled": "Cancelled" },
+    "deliver": { "here": "Same chat", "dm": "Direct message", "voice": "Voice room", "telegram": "Telegram", "discord": "Discord" }
+  },
+  "settings": {
+    "scheduler": {
+      "title": "Scheduler",
+      "description": "Timers, alarms, reminders and scheduled agent tasks. Changes apply after Sintra restarts.",
+      "enabled": "Run scheduled jobs",
+      "enabledHint": "When off, the timer, alarm and reminder tools refuse new jobs and nothing fires.",
+      "grace": "Grace period, seconds",
+      "graceHint": "A one-shot job that was due while Sintra was down still runs if it is at most this late; later ones are reported as missed. 0 to {{max}}.",
+      "maxJobs": "Active jobs per person",
+      "maxJobsHint": "1 to {{max}}.",
+      "timezone": "Default time zone",
+      "timezoneHint": "IANA name such as Europe/Moscow, for people without a timezone in acl.toml. Empty uses the system zone."
+    }
+  }
+}

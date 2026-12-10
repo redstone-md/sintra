@@ -8,7 +8,7 @@ use sintra_media::{
     MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, SpotifyPages, YtDlp,
 };
 use sintra_shared::{ChannelId, StateStore};
-use sintra_voice::{LoopbackSpeech, SpeechPort, VoiceMemory};
+use sintra_voice::{LoopbackSpeech, SpeechPort, VoiceMemory, VoicePreferences};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,7 +17,8 @@ use std::time::Duration;
 /// inside the Tokio runtime: the speech client connects in the background.
 /// `config_path` resolves a relative `[speech] socket`, as `sintra-speech`
 /// does, and is handed to the engine when this process starts it. Rooms are
-/// saved to `state` for a restart when `[voice] restore` is on.
+/// saved to `state` for a restart when `[voice] restore` is on; the voices
+/// people choose are saved there too.
 pub fn hub(
     config: &Config,
     config_path: &Path,
@@ -48,6 +49,10 @@ pub fn hub(
     // Leaked once per process: songbird's yt-dlp input borrows the name for 'static.
     let ytdlp: &'static str = Box::leak(config.music.ytdlp.clone().into_boxed_str());
     let max_age = Duration::from_secs(u64::from(config.voice.restore_max_age_minutes) * 60);
+    let preferences = Arc::new(VoicePreferences::new(
+        Some(state.clone()),
+        super::speech::defaults(config, config_path),
+    ));
     let memory = config
         .voice
         .restore
@@ -67,6 +72,7 @@ pub fn hub(
         ytdlp,
         default_request: config.music.default_request.clone(),
         memory,
+        preferences,
     })))
 }
 

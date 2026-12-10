@@ -9,5 +9,9 @@ pub mod builtin;
 pub mod domain;
 
 pub use application::registry::ToolRegistry;
-pub use builtin::{Everyday, register_builtin, register_everyday, register_memory, register_voice};
+pub use builtin::{
+    Everyday, register_builtin, register_everyday, register_memory, register_schedule,
+    register_voice,
+};
+pub use domain::source::ToolSource;
 pub use domain::tool::{Risk, Tool, ToolContext, ToolOutput};

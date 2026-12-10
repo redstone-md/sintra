@@ -22,7 +22,7 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
     let runtime = Runtime::load(&options.config, options.secrets, options.acl)?;
     // Notes and lists live in the database even when the chat is not stored.
     let history = runtime.history(options.db)?;
-    let agent = runtime.agent(Arc::new(history.state()))?;
+    let agent = runtime.agent(Arc::new(history.state()), runtime.memory(&history))?;
     let message = options.message.as_str();
     let ctx = ToolContext {
         principal: Principal {
@@ -46,6 +46,7 @@ pub fn run(options: ChatOptions) -> anyhow::Result<()> {
                 Some((store, key)) => store.history(key).await?,
                 None => Vec::new(),
             };
+            runtime.extensions.mcp.connect_due().await;
             let chain = runtime.chain.current();
             let reply = agent
                 .run(&chain, &ctx, &mut history, message)

@@ -11,13 +11,15 @@ import { ChannelsSection } from "@/features/settings/sections/channels-section"
 import { GeneralSection } from "@/features/settings/sections/general-section"
 import { ToolsSection } from "@/features/settings/sections/tools-section"
 import { MusicSection } from "@/features/settings/sections/music-section"
+import { SchedulerSection } from "@/features/settings/sections/scheduler-section"
 import { VoiceSection } from "@/features/settings/sections/voice-section"
 import { useSettings } from "@/features/settings/use-settings"
+import { VoicesSection } from "@/features/settings/voices/voices-section"
 import type { ConfigView } from "@/shared/api/schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
 
-const TABS = ["providers", "voice", "music", "channels", "tools", "general"] as const
+const TABS = ["providers", "voice", "voices", "music", "channels", "tools", "schedule", "general"] as const
 
 export function SettingsPage() {
   const client = useClient()
@@ -72,6 +74,9 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
         <TabsContent value="voice">
           <VoiceSection voice={draft.voice} onChange={(voice) => update({ voice })} />
         </TabsContent>
+        <TabsContent value="voices">
+          <VoicesSection />
+        </TabsContent>
         <TabsContent value="music">
           <MusicSection music={draft.music} onChange={(music) => update({ music })} />
         </TabsContent>
@@ -92,6 +97,9 @@ function SettingsEditor({ saved }: { saved: ConfigView }) {
             onChange={(tools) => update({ tools })}
             onKeyChange={settings.setKeySource}
           />
+        </TabsContent>
+        <TabsContent value="schedule">
+          <SchedulerSection scheduler={draft.scheduler} onChange={(scheduler) => update({ scheduler })} />
         </TabsContent>
         <TabsContent value="general">
           <GeneralSection

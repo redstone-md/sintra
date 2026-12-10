@@ -1,3 +1,4 @@
-//! Message types, free of I/O.
+//! Message types and the model catalog, free of I/O.
 
+pub mod catalog;
 pub mod messages;

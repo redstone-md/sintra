@@ -20,19 +20,39 @@ local LLM.
 
 ### Voices
 
-| Language | Voice | Dataset licence |
-|---|---|---|
-| Russian | `ru_RU-dmitri-medium`, `ru_RU-denis-medium` | CC0 |
-| Russian | `ru_RU-irina-medium` | Unknown (optional download) |
-| Russian | `ru_RU-ruslan-medium` | CC BY-NC-SA (not in the catalog) |
-| English | `en_US-ljspeech-medium` (default) | Public domain |
-| English | `en_US-amy-low` | mimic3 voices (optional download) |
+Two voices are the defaults: `piper-ru-dmitri` (CC0 data) and
+`piper-en-ljspeech` (public-domain data). Seventeen more Russian, American and
+British voices can be downloaded; [speech.md](speech.md#voices) lists them
+with sizes, dataset licences, loudness gains and measured RTF. `ruslan`,
+`irina`, `amy`, `lessac`, `ryan`, `jenny` and `alan` carry non-commercial or
+unstated dataset licences and are marked `!` in `sintra-speech voices list`.
+Every medium voice has the same network, so their Pi 4 RTF matches the 0.48
+published for `en_US-lessac-medium`.
 
-Russian Piper voices exist only in medium quality (63 MB each). Their Pi 4 RTF is
-expected to match `en_US-lessac-medium`, which has the same size. The English
-default is `en_US-ljspeech-medium`, whose dataset is in the public domain;
-`lessac` was passed over for its dataset licence. Measured RTFs on an x86 host
-are in [speech.md](speech.md#measurements).
+### Choosing a voice
+
+Models are not shipped. Download a voice with
+`sintra-speech models download piper-ru-irina`, or press Download in the
+dashboard's Settings, Voices tab, then pick it:
+
+| Who | How |
+|---|---|
+| Everyone, per language | `[speech] tts` or the dashboard's default per language; applies at the engine's next start |
+| One person | «смени голос на Ирину», «говори женским голосом», "switch to the male voice", `/voice irina` |
+| One voice room | Ask Sintra in the room to set the room's voice (tool `voice.set_room_voice`) |
+| Speed | «говори быстрее», «говори медленнее», «говори обычной скоростью», "speak faster", `/voice faster`; `[speech] tts_rate` is the default |
+| Back to defaults | «поставь стандартный голос», "use the default voice", `/voice reset` |
+| List | `/voice`, or ask in any words (tool `voice.list_voices`) |
+
+A named voice may be its speaker (`Ирина`, `amy`) or its catalog name; a
+gender phrase moves to the next installed voice of that gender in the
+person's language. Speed steps by 25 % within 0.5-2.0. A person's choice beats
+the room's, which beats the default, and choices are kept per language in
+`sintra.db` (scope `voice_pref`), so they survive restarts. The capabilities
+`voice.set_voice`, `voice.set_room_voice` and `voice.list_voices` go through
+the ACL like other voice commands; the example ACL grants `voice.*` to members.
+An unknown or not yet downloaded voice is refused with the download command;
+one removed later falls back to the default with a warning in the engine log.
 
 ## Running on a Raspberry Pi
 
@@ -217,7 +237,7 @@ token.
 |---|---|
 | Raspberry Pi OS Lite 64-bit | 200-300 MB |
 | `sintra` | 80-150 MB |
-| `sintra-speech` with ru and en STT and TTS loaded | 340-370 MB (measured on x86) |
+| `sintra-speech` with ru and en STT and TTS loaded | 340-380 MB (measured on x86), plus up to `tts_memory_mb` for chosen voices |
 | Music (yt-dlp and ffmpeg spikes, librespot) | 150-300 MB |
 | **Peak** | **about 1.0-1.4 GB** |
 
@@ -354,6 +374,22 @@ cannot pass an option to yt-dlp. Radio candidates are opened
 in order with 6 s each until one plays, because directory entries are often
 dead. Volume starts at 50 % (under the ceiling) and applies to every queued
 track.
+
+## Timers and spoken announcements
+
+Timer phrases spoken to Sintra («Синтра, поставь таймер на 5 минут», "Sintra,
+set a timer for 10 minutes", «сколько осталось на таймере», «отмени таймер»)
+are answered by the timer grammar in `sintra-voice/src/application/timer/`
+without the LLM, like music commands. Everything else about time, such as
+«разбуди меня в 7», goes to the agent's scheduler tools.
+
+A job asked for by voice reports in the same voice room: `ChannelHost` keeps
+the room's reply handle in `Origin::voice`, and the scheduler sends the text
+to an `announce:` handle. `VoiceHub::announce` plays a two-tone chime (880 and
+1318.5 Hz, 400 ms), ducks the music and speaks «Напоминаю: …» or «Таймер
+«паста» закончился». If the bot has left the room, nobody is in it or speech
+fails, the text goes to the person's direct messages
+([scheduler.md](scheduler.md#where-results-go)).
 
 ## State across restarts
 

@@ -1,12 +1,18 @@
 //! Wires the configuration, keys, access policy, LLM chain and agent that every
 //! command shares.
 
+use crate::extensions::Extensions;
 use sintra_agent::{Agent, AgentOptions, SqliteHistory};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
+use sintra_memory::{MemoryPrompt, MemoryService};
+use sintra_scheduler::Scheduler;
 use sintra_shared::StateStore;
-use sintra_tools::{Everyday, ToolRegistry, register_builtin, register_everyday, register_voice};
+use sintra_tools::{
+    Everyday, ToolRegistry, register_builtin, register_everyday, register_memory,
+    register_schedule, register_voice,
+};
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,6 +28,7 @@ pub struct Runtime {
     pub chain: Arc<LiveChain>,
     pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
+    pub extensions: Extensions,
 }
 
 impl Runtime {
@@ -55,39 +62,60 @@ impl Runtime {
                 Acl::owner_only()
             }
         };
+        let extensions = Extensions::load(&store, &secrets)?;
         Ok(Self {
             store,
             secrets,
             chain,
             chatgpt,
             acl,
+            extensions,
         })
     }
 
-    /// The agent with the built-in tools behind the access policy, limited by
-    /// `[agent]` and `[tools]` as configured at start. Notes and lists are
-    /// kept in `state`.
-    pub fn agent(&self, state: Arc<dyn StateStore>) -> anyhow::Result<Agent> {
-        self.agent_with_voice(None, state)
+    /// The agent with the built-in, MCP and skill tools behind the access
+    /// policy, limited by `[agent]` and `[tools]` as configured at start.
+    /// Notes and lists are kept in `state`; `memory` holds facts and
+    /// profiles per person.
+    pub fn agent(
+        &self,
+        state: Arc<dyn StateStore>,
+        memory: Arc<MemoryService>,
+    ) -> anyhow::Result<Agent> {
+        self.agent_with(None, None, state, memory)
     }
 
-    /// The agent, with the music and voice tools when `voice` is set.
-    pub fn agent_with_voice(
+    /// The agent, with the music and voice tools when `voice` is set and the
+    /// timer, reminder and message tools when `scheduler` is.
+    pub fn agent_with(
         &self,
         voice: Option<Arc<dyn VoiceControl>>,
+        scheduler: Option<Arc<Scheduler>>,
         state: Arc<dyn StateStore>,
+        memory: Arc<MemoryService>,
     ) -> anyhow::Result<Agent> {
-        let mut tools = ToolRegistry::new(ToolGate::new(self.acl.policy.clone()));
+        // `[memory] enabled` applies at start, like `[tools] groups`.
+        let remembers = self.store.get().memory.enabled;
+        let gate = ToolGate::new(self.acl.policy.clone());
+        let mut tools = ToolRegistry::new(gate.clone());
         register_builtin(&mut tools);
         let everyday = Everyday {
             config: self.store.clone(),
             secrets: self.secrets.clone(),
             state: Some(state),
+            memory: remembers.then(|| memory.clone()),
         };
         register_everyday(&mut tools, everyday)
             .map_err(|e| anyhow::anyhow!("cannot set up the tools: {}", e.message()))?;
+        self.extensions.register(&mut tools);
         if let Some(voice) = voice {
             register_voice(&mut tools, voice);
+        }
+        if let Some(scheduler) = scheduler {
+            register_schedule(&mut tools, scheduler);
+        }
+        if remembers {
+            register_memory(&mut tools, memory.clone());
         }
         let config = self.store.get().agent.clone();
         let options = AgentOptions {
@@ -96,7 +124,22 @@ impl Runtime {
             summary_keep_messages: config.summary_keep_messages,
             ..AgentOptions::default()
         };
-        Ok(Agent::new(Arc::new(tools), options))
+        // The persona applies even with memory off; the prompt reads
+        // `[memory] enabled` itself.
+        let agent = Agent::new(Arc::new(tools), options)
+            .with_turn_context(Arc::new(MemoryPrompt::new(memory)));
+        Ok(self.extensions.extend(agent, gate))
+    }
+
+    /// Long-term memory in `history`'s database. A person whose profile sets
+    /// no time zone gets `people[].timezone` from `acl.toml`.
+    pub fn memory(&self, history: &SqliteHistory) -> Arc<MemoryService> {
+        let directory = self.acl.directory.clone();
+        let service = MemoryService::new(Arc::new(history.memory()), self.store.clone())
+            .with_timezone_fallback(Arc::new(move |person| {
+                directory.person(person).and_then(|p| p.timezone.clone())
+            }));
+        Arc::new(service)
     }
 
     /// Opens the history database, by default `sintra.db` beside the configuration.

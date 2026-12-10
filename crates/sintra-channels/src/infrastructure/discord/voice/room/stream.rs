@@ -4,7 +4,7 @@
 use super::Room;
 use crate::domain::stream::ReplyStream;
 use sintra_shared::Locale;
-use sintra_voice::ClauseSplitter;
+use sintra_voice::{ClauseSplitter, VoiceStyle};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -101,6 +101,7 @@ async fn speak(
     let mut splitter = ClauseSplitter::default();
     let mut written = String::new();
     let mut locale = None;
+    let mut style = None;
     let mut unspoken = false;
     while let Some(piece) = pieces.recv().await {
         let Some(room) = room.upgrade() else {
@@ -127,7 +128,12 @@ async fn speak(
         for clause in clauses {
             let locale = *locale.get_or_insert_with(|| Locale::detect(&clause));
             if !unspoken {
-                let queued = room.speak_clause(&clause, locale, Some(user), Some(state.clone()));
+                if style.is_none() {
+                    style = Some(room.voice_style(locale, Some(user)).await);
+                }
+                let style = style.get_or_insert_with(VoiceStyle::default);
+                let queued =
+                    room.speak_clause(&clause, locale, style, Some(user), Some(state.clone()));
                 unspoken = queued.await.is_err();
             }
         }

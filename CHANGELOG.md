@@ -6,14 +6,6 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
-- Voice: a reply is interrupted only by recognized words over it, not by
-  noise. Loudness and the engine's voice detection no longer stop it on
-  their own; a partial transcript must hold two words, or one word of three
-  letters after a loud stretch.
-- Logs: songbird's `RTCP decryption failed` warnings, printed with the whole
-  receive state for every RTCP packet, are kept at `error`.
-
 ### Added
 - Voice conversation: after a reply its speaker (or anyone, with
   `voice.follow_up_scope = "room"`) goes on without the name for
@@ -57,6 +49,51 @@ follow [Semantic Versioning](https://semver.org/).
   with `BRAVE_API_KEY` or `TAVILY_API_KEY` are refused as LLM provider keys.
 - Gateway: `/api/v1/config` includes `tools` with the status of each search
   key; the dashboard has a Tools tab.
+- Voices: the catalog has 19 Piper voices (ru: dmitri, denis, irina, ruslan;
+  en-US: ljspeech, amy, amy-low, kristin, lessac, joe, john, norman, bryce,
+  ryan; en-GB: alba, cori, jenny, alan, northern-male), each SHA-256 pinned
+  with speaker, gender, quality, dataset licence (non-commercial ones flagged)
+  and a loudness gain. `sintra-speech voices list`, `say --voice --speed` and
+  `probe --voice`.
+- Voices per person and per room, kept per language in `sintra.db` (scope
+  `voice_pref`): phrases «смени голос на Ирину», «говори мужским голосом»,
+  «говори быстрее», "switch to the female voice", "speak slower", the typed
+  `/voice`, and agent tools `voice.set_voice`, `voice.set_room_voice` and
+  `voice.list_voices` behind the ACL.
+- Engine: voices load on first use into an LRU bounded by
+  `speech.tts_memory_mb` (300 MB on `pi4`); an unknown, foreign or missing
+  voice falls back to the language's default with a warning.
+- Config: `speech.tts_rate` (50-200 %), `speech.tts_normalize` and
+  `speech.tts_memory_mb`.
+- Gateway: `GET /api/v1/speech/voices`, `PUT /api/v1/speech/voices/settings`,
+  `POST /api/v1/speech/voices/{name}/download` and
+  `GET /api/v1/speech/voices/{name}/preview`; the dashboard's Settings has a
+  Voices tab with downloads, previews, default voices and a speed slider.
+- Scheduler: new crate `sintra-scheduler` with timers, alarms, reminders and
+  agent tasks, one-shot, every interval or cron, in an IANA zone per job,
+  person (`timezone` in `acl.toml`) or `[scheduler] timezone`. Jobs are kept
+  in `sintra.db` (`scheduled_jobs`); the runner sleeps until the next due job,
+  and after a restart runs one-shot jobs up to `grace_seconds` late and
+  reports older ones as missed ([docs/scheduler.md](docs/scheduler.md)).
+- Tools: `timer.set`, `timer.list`, `timer.cancel`, `alarm.set`,
+  `alarm.list`, `alarm.cancel`, `reminder.set`, `reminder.list`,
+  `reminder.cancel`, `schedule.task` and `message.send`. Results go to the
+  same chat or topic, a direct message, or the Discord voice room
+  (`deliver_to`), with direct messages as the fallback. Capabilities
+  `remind.others` and `message.others` guard other people.
+- Timer phrases in Russian and English («поставь таймер на 5 минут», «сколько
+  осталось на таймере», "set a timer for 10 minutes") are answered without
+  the LLM in chats and voice rooms.
+- Discord voice: a two-tone chime, ducked music and a spoken announcement for
+  jobs asked by voice; Discord and Telegram adapters send direct messages
+  (`user:<id>` conversations).
+- Chat command `/reminders` lists the sender's jobs; `/reminders <number>`
+  cancels one.
+- Gateway: `GET /api/v1/schedule` and `DELETE /api/v1/schedule/{id}`; the
+  config view has `scheduler`. Dashboard: a Schedule page and a Schedule tab
+  in Settings.
+- Config: `[scheduler]` with `enabled`, `grace_seconds`,
+  `max_jobs_per_person` and `timezone`.
 - LLM: provider kind `chatgpt` and the "ChatGPT (Codex) account" preset: a
   ChatGPT Plus or Pro plan through the Codex backend's Responses API, with
   streaming, tool calls and the usual fallback and cooldowns.
@@ -89,8 +126,34 @@ follow [Semantic Versioning](https://semver.org/).
   LLM, under the same `music.play` check.
 - Config: `[music] default_request`, what "play some music" plays when there
   is nothing to repeat.
+- MCP: `sintra-mcp`, an `rmcp` client for stdio and streamable HTTP servers
+  in `[[mcp.servers]]`. Tools are `mcp.<server>.<tool>` with capability
+  `mcp.<server>` and risk `act` by default (both per tool), tainted output cut
+  at `max_output_chars`; secrets as `${NAME}` in `env` and `headers`;
+  reconnect with backoff from 2 s to 5 min; per-server state in
+  `GET /api/v1/status`.
+- MCP: hidden and deferred servers stay out of the tool list; `tools.search`
+  ranks their tools with SQLite FTS5 and offers the matches for
+  `mcp.promote_turns` more turns.
+- Skills: `sintra-skills` reads `SKILL.md` from `skills/` beside the config,
+  `~/.local/share/sintra/skills` and the builtin `skill-creator`; the prompt
+  lists them and `skills.read` loads one; `/use <skill>` in every chat.
+- CLI: `sintra mcp add|list|show|test|remove` and
+  `sintra skills list|install|remove`; installs from GitHub show a preview
+  with SHA-256 and ask for confirmation (`--yes` for scripts), recorded in
+  `skills.lock`.
+- Gateway: `/api/v1/mcp`, `/api/v1/mcp/servers/{name}`, `/api/v1/mcp/test`,
+  `/api/v1/skills`, `/api/v1/skills/install` and `/api/v1/skills/{name}`;
+  the dashboard has MCP and Skills pages.
+- Tools: `ToolSource` for tools that appear at run time and `PromptSection`
+  for extra system prompt text; the tool list is rebuilt every round.
 
 ### Changed
+- Speech protocol version 2: `Synthesize` carries optional `voice` and
+  `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
+  `sintra` and `sintra-speech` together.
+- The model catalog moved to `sintra-speech-protocol` so the core and the
+  gateway read it too.
 - Music: play requests answer at once ("searching…", place in the queue);
   the search runs in the background, two at a time per room, keeps request
   order, is cancelled by `/stopmusic` and leaving, and ends with a notice in
@@ -110,6 +173,12 @@ follow [Semantic Versioning](https://semver.org/).
   they read.
 
 ### Fixed
+- Voice: a reply is interrupted only by recognized words over it, not by
+  noise. Loudness and the engine's voice detection no longer stop it on
+  their own; a partial transcript must hold two words, or one word of three
+  letters after a loud stretch.
+- Logs: songbird's `RTCP decryption failed` warnings, printed with the whole
+  receive state for every RTCP packet, are kept at `error`.
 - Discord voice: a room registers its receive handlers before joining.
   Discord announces each speaker's SSRC once per connection, right after
   it comes up, and an announcement that arrived before the handlers was

@@ -2,8 +2,9 @@
 //!
 //! A transcript from any voice channel first passes [`Addressing`] (was Sintra
 //! spoken to?), then the [`FastPath`] (a music or volume command answered in
-//! milliseconds without the LLM). Everything else goes to the agent; the
-//! [`VoiceRouter`] applies the listening modes on top, and
+//! milliseconds without the LLM). Timer phrases are read by the
+//! [`TimerGrammar`] and answered by the scheduler. Everything else goes to the
+//! agent; the [`VoiceRouter`] applies the listening modes on top, and
 //! [`VoiceRouter::react`] the [`Conversation`] of the room: follow-ups
 //! without the name, chat mode and interruptions.
 //!
@@ -11,6 +12,9 @@
 //! 48 kHz stereo is turned into 16 kHz mono 20 ms frames by a
 //! [`SpeakerPipeline`]. [`LoopbackSpeech`] stands in for the engine; the
 //! [`SocketSpeech`] client talks to `sintra-speech`.
+//!
+//! [`VoicePreferences`] keep the voice and speaking rate each person or
+//! room chose, which every spoken reply resolves into a [`VoiceStyle`].
 //!
 //! [`VoiceMemory`] saves each room as a [`VoiceSnapshot`] so a restart can
 //! rejoin it and bring its music back.
@@ -25,7 +29,9 @@ pub use application::fast_path::FastPath;
 pub use application::interpreter::{Interpretation, PhraseInterpreter};
 pub use application::memory::VoiceMemory;
 pub use application::router::{VoiceDecision, VoiceRouter};
+pub use application::timer::TimerGrammar;
 pub use application::trial::{Heard, Spoken, VoiceTrial};
+pub use application::voice_prefs::{SpeechDefaults, VoicePreferences};
 pub use domain::addressing::{Addressed, Addressing};
 pub use domain::clauses::{ClauseSplitter, clauses};
 pub use domain::control::{VoiceCommand, VoiceControl};
@@ -37,5 +43,7 @@ pub use domain::listen::ListenModes;
 pub use domain::report::VoiceReport;
 pub use domain::snapshot::{Rejoin, SavedTrack, VoiceSnapshot};
 pub use domain::speech::{SpeechLink, SpeechPort, next_id};
+pub use domain::timer::TimerIntent;
 pub use domain::typed::JUNCTION;
+pub use domain::voice_choice::{VoiceChange, VoicePreference, VoiceStyle, VoiceWish};
 pub use infrastructure::speech::{LoopbackSpeech, SocketSpeech, SpeechCommand, SpeechProcess};

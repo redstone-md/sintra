@@ -1,7 +1,9 @@
 //! Music and voice-room tools: `music.play`, `music.stop`, `music.volume`,
-//! `music.queue` and the rest, `voice.join` and `voice.leave`. They act in
+//! `music.queue` and the rest, `voice.join` and `voice.leave`, and the voice
+//! choice tools of `voice_choice.rs`. They act in
 //! the caller's Discord voice channel through a [`VoiceControl`].
 
+use super::voice_choice;
 use crate::application::registry::ToolRegistry;
 use crate::domain::tool::{Risk, Tool, ToolContext, ToolOutput};
 use async_trait::async_trait;
@@ -164,6 +166,12 @@ impl Tool for VoiceTool {
 pub fn register_voice(registry: &mut ToolRegistry, control: Arc<dyn VoiceControl>) {
     for kind in ALL {
         registry.register(Arc::new(VoiceTool {
+            kind,
+            control: control.clone(),
+        }));
+    }
+    for kind in voice_choice::Kind::ALL {
+        registry.register(Arc::new(voice_choice::VoiceChoiceTool {
             kind,
             control: control.clone(),
         }));

@@ -7,4 +7,10 @@ pub mod grammar;
 pub mod interpreter;
 pub mod memory;
 pub mod router;
+pub mod timer;
 pub mod trial;
+pub mod voice_phrases;
+pub mod voice_prefs;
+
+#[cfg(test)]
+mod test_store;

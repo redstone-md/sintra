@@ -4,8 +4,10 @@ mod auth;
 mod channels;
 mod chat;
 mod check_config;
+mod mcp;
 mod parse;
 mod serve;
+mod skills;
 mod speech;
 #[cfg(feature = "discord")]
 mod voice;
@@ -64,6 +66,16 @@ enum Command {
     Auth {
         #[command(subcommand)]
         command: auth::AuthCommand,
+    },
+    /// Manage MCP servers in [mcp].
+    Mcp {
+        #[command(subcommand)]
+        command: mcp::McpCommand,
+    },
+    /// Manage skills: SKILL.md files the assistant can follow.
+    Skills {
+        #[command(subcommand)]
+        command: skills::SkillsCommand,
     },
     /// Show how Sintra understands a phrase: addressing and fast command.
     Parse {
@@ -134,6 +146,8 @@ impl Cli {
                 message,
             }),
             Command::Auth { command } => command.run(),
+            Command::Mcp { command } => command.run(),
+            Command::Skills { command } => command.run(),
             Command::Parse { phrase } => parse::run(&phrase),
             Command::VoiceTest {
                 config,

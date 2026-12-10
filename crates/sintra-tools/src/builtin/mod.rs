@@ -7,8 +7,10 @@ mod common;
 mod everyday;
 mod memory;
 mod notes;
+mod schedule;
 mod time;
 mod voice;
+mod voice_choice;
 mod weather;
 mod web;
 
@@ -17,6 +19,7 @@ use std::sync::Arc;
 
 pub use everyday::{Everyday, register_everyday};
 pub use memory::register_memory;
+pub use schedule::register_schedule;
 pub use time::TimeNow;
 pub use voice::register_voice;
 

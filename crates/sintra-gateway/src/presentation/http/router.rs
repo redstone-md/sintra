@@ -1,7 +1,7 @@
 //! Routes, limits and static files.
 
 use crate::presentation::http::server::GatewayServices;
-use crate::presentation::http::{auth, chatgpt, handlers};
+use crate::presentation::http::{auth, chatgpt, extensions, handlers, voices};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
@@ -33,6 +33,8 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/chat", post(handlers::chat))
         .route("/chat/{session}", delete(handlers::reset_chat))
         .route("/providers/test", post(handlers::test_provider))
+        .route("/schedule", get(handlers::schedule))
+        .route("/schedule/{id}", delete(handlers::cancel_job))
         .route(
             "/auth/chatgpt",
             get(chatgpt::status).delete(chatgpt::sign_out),
@@ -41,6 +43,19 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
             "/auth/chatgpt/device",
             post(chatgpt::start_device).get(chatgpt::poll_device),
         )
+        .route("/speech/voices", get(voices::list))
+        .route("/speech/voices/settings", put(voices::update))
+        .route("/speech/voices/{name}/download", post(voices::download))
+        .route("/speech/voices/{name}/preview", get(voices::preview))
+        .route("/mcp", get(extensions::mcp))
+        .route(
+            "/mcp/servers/{name}",
+            put(extensions::save_server).delete(extensions::remove_server),
+        )
+        .route("/mcp/test", post(extensions::test_server))
+        .route("/skills", get(extensions::skills))
+        .route("/skills/install", post(extensions::install_skill))
+        .route("/skills/{name}", delete(extensions::remove_skill))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(
             services.clone(),

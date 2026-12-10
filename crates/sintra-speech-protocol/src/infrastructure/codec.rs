@@ -93,12 +93,24 @@ mod tests {
                 confidence: 0.8,
             },
         };
+        let say = CoreToSpeech::Synthesize {
+            id: 3,
+            locale: Locale::Ru,
+            text: "Привет".into(),
+            voice: Some("piper-ru-irina".into()),
+            speed: Some(1.25),
+        };
         write_frame(&mut a, &audio).await.unwrap();
+        write_frame(&mut a, &say).await.unwrap();
         write_frame(&mut a, &fin).await.unwrap();
         drop(a);
         assert_eq!(
             read_frame::<_, CoreToSpeech>(&mut b).await.unwrap(),
             Some(audio)
+        );
+        assert_eq!(
+            read_frame::<_, CoreToSpeech>(&mut b).await.unwrap(),
+            Some(say)
         );
         assert_eq!(
             read_frame::<_, SpeechToCore>(&mut b).await.unwrap(),

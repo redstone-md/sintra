@@ -11,10 +11,13 @@
 | [voice.md](voice.md) | Локальная речь на Pi 4, wake word, бюджеты задержки и памяти |
 | [voice-troubleshooting.md](voice-troubleshooting.md) | Строки журнала цепочки приёма голоса |
 | [speech.md](speech.md) | `sintra-speech`: модели, конвейер, языки, протокол, нативные библиотеки, замеры |
+| [scheduler.md](scheduler.md) | Таймеры, будильники, напоминания, задачи агента по расписанию, доставка, догон после перезапуска |
 | [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
 | [tools.md](tools.md) | Повседневные инструменты: поиск и страницы в интернете, погода, калькулятор, валюты, заметки и списки, мировое время |
 | [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |
 | [chatgpt.md](chatgpt.md) | Аккаунт ChatGPT Plus или Pro как провайдер |
+| [mcp.md](mcp.md) | MCP-серверы: транспорты, настройка, поиск инструментов, CLI, память на Pi |
+| [skills.md](skills.md) | Навыки `SKILL.md`: формат, каталоги, `/use`, установка с GitHub |
 | [dashboard.md](dashboard.md) | Веб-панель: экраны, сборка, разработка, список компонентов |
 | [api.md](api.md) | HTTP API шлюза, которым пользуется веб-панель |
 | [getting-started.md](getting-started.md) | Сборка, тесты, CLI, кросс-компиляция |
