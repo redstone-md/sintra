@@ -5,6 +5,7 @@ pub mod channels;
 pub mod chatgpt;
 pub mod config;
 pub mod context_budget;
+pub mod data_dir;
 pub mod host;
 pub mod llm;
 pub mod mcp;

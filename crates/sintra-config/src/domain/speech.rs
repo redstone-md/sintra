@@ -1,5 +1,6 @@
 //! The `[speech]` section: the local speech process `sintra-speech`.
 
+use crate::domain::data_dir::data_path;
 use crate::domain::speech_cloud::{FinalRecognizerKind, NvidiaSttConfig};
 use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
@@ -184,21 +185,7 @@ impl SpeechConfig {
     /// `config_path`, else `$XDG_DATA_HOME/sintra/models`, else
     /// `~/.local/share/sintra/models`, else `models` in the working directory.
     pub fn models_dir(&self, config_path: &Path) -> PathBuf {
-        if let Some(dir) = &self.models_dir {
-            let base = config_path
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            return base.join(dir);
-        }
-        let data = std::env::var_os("XDG_DATA_HOME")
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
-        match data {
-            Some(dir) => dir.join("sintra/models"),
-            None => PathBuf::from("models"),
-        }
+        data_path(config_path, self.models_dir.as_deref(), "models")
     }
 
     /// The default speaking rate as a factor of normal.

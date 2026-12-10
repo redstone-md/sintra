@@ -1,5 +1,6 @@
 //! Voice and music settings.
 
+use crate::domain::data_dir::data_path;
 use serde::{Deserialize, Serialize};
 use sintra_media::SourceKind;
 use std::path::{Path, PathBuf};
@@ -97,24 +98,10 @@ pub struct VoiceConfig {
 
 impl VoiceConfig {
     /// The soundpad directory: [`Self::soundpad_dir`] beside `config_path`,
-    /// else `sintra/sounds` in the user's data directory, else `sounds`
-    /// beside the configuration.
+    /// else `sintra/sounds` in the user's data directory, else `sounds` in
+    /// the working directory.
     pub fn soundpad_path(&self, config_path: &Path) -> PathBuf {
-        let base = config_path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        if let Some(dir) = &self.soundpad_dir {
-            return base.join(dir);
-        }
-        let data = std::env::var_os("XDG_DATA_HOME")
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
-        match data {
-            Some(dir) => dir.join("sintra/sounds"),
-            None => base.join("sounds"),
-        }
+        data_path(config_path, self.soundpad_dir.as_deref(), "sounds")
     }
 
     /// Allowed [`Self::soundpad_max_seconds`].
