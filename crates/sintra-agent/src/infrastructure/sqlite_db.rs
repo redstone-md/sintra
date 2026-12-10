@@ -52,9 +52,11 @@ impl SqliteDb {
         connection
             .pragma_update(None, "synchronous", "NORMAL")
             .map_err(storage("set synchronous"))?;
-        connection
-            .execute_batch(SCHEMA)
-            .map_err(storage("create the schema"))?;
+        for schema in [SCHEMA, super::sqlite_jobs::SCHEMA] {
+            connection
+                .execute_batch(schema)
+                .map_err(storage("create the schema"))?;
+        }
         for suffix in ["-wal", "-shm"] {
             let mut sidecar = path.as_os_str().to_owned();
             sidecar.push(suffix);
