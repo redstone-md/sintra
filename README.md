@@ -151,7 +151,7 @@ and Discord bot setup, groups and finding your id:
 
 In Discord, sit in a voice channel and type `/join`, then say «Синтра, включи
 джаз» or type `/play jazz`. YouTube and SoundCloud need
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) on `PATH`. Speech runs on the
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) and `ffmpeg` on `PATH`. Speech runs on the
 machine itself: `sintra serve` starts `sintra-speech` and talks to it over
 `[speech] socket`; with `voice.speech_loopback = true` a stand-in answers with
 a tone instead ([docs/voice.md](docs/voice.md)).
