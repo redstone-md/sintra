@@ -16,13 +16,12 @@ RAM, with speech recognition and synthesis on the Pi itself.
 
 </div>
 
-> **Status:** early development. The agent answers in the terminal and the web
-> dashboard through real LLM providers with tools and the access policy, and
-> keeps chat history in SQLite; the Russian and English command grammars work.
-> Sintra answers in Telegram and Discord text, with people and access in
-> `acl.toml`. `sintra-speech` recognizes and speaks Russian and English
-> locally; Discord voice and music playback are in progress;
-> see the [roadmap](docs/architecture.md#roadmap).
+> **Status:** early development. Text chat (terminal, dashboard, Telegram,
+> Discord) works with real LLM providers, tools, `acl.toml` and SQLite history.
+> Local speech works on the machine itself in Russian and English, and
+> `sintra voice-test` runs a whole voice turn without Discord. Discord voice and
+> music are built but not yet tried on a live server, and nothing has been
+> measured on a Raspberry Pi yet; see the [roadmap](docs/architecture.md#roadmap).
 
 ## Table of contents
 
@@ -37,21 +36,24 @@ RAM, with speech recognition and synthesis on the Pi itself.
 
 ## Features
 
-- **Lives in Discord voice:** `/join` (or following the owner) brings it into
-  a voice channel; it knows who is speaking by their Discord account, ignores
-  people `acl.toml` does not list, answers out loud and stops when you talk
-  over it. Voice is end-to-end encrypted (DAVE) through songbird.
-- **Music like a smart speaker:** «Синтра, включи джаз» starts a jazz station
-  from radio-browser.info; YouTube and SoundCloud play through yt-dlp;
-  "louder", «чуть тише», «громкость сорок», «следующую» work without waiting for
-  the LLM, also as `/play`, `/skip`, `/volume` in any Discord chat.
-- **Russian and English as equals:** grammars, voices and speech models for both.
-- **Runs on a Raspberry Pi 4:** local VAD, speech recognition and synthesis on
-  four Cortex-A72 cores; the LLM is any OpenAI-compatible endpoint.
+Works now:
+
+- **Local speech, no cloud:** `sintra-speech` runs voice detection (Silero),
+  streaming recognition (zipformer) and synthesis (Piper) through sherpa-onnx
+  for Russian and English; `sintra serve` starts and restarts it. Recognition
+  is biased toward the name «Синтра», which Russian now hears in 4 of 5
+  synthesized commands; English still often loses a leading "Sintra".
+- **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
+  through the Discord audio path and shows the transcript, whether Sintra was
+  addressed, the fast command and the spoken reply
+  ([docs/voice.md](docs/voice.md#running-on-a-raspberry-pi)).
+- **Fast commands without the LLM:** «Синтра, включи джаз», "louder", «чуть
+  тише», «громкость сорок», «следующую», and `/play`, `/skip`, `/volume` typed in
+  Discord, in Russian and English ([docs/music.md](docs/music.md)).
 - **Free providers in a chain:** NVIDIA NIM, Gemini, Groq, OpenRouter or your own
   llama.cpp; on a rate limit Sintra moves to the next one and rests the failing
-  one with a growing cooldown. Replies stream token by token, and long
-  conversations are folded into a summary instead of being cut off.
+  one with a growing cooldown. Long conversations are folded into a summary
+  instead of being cut off.
 - **Access control first:** people and their Telegram and Discord accounts are
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden
@@ -62,13 +64,30 @@ RAM, with speech recognition and synthesis on the Pi itself.
   and `/status` are answered without the model, in Russian or English, and
   appear in the Telegram and Discord command menus
   ([docs/channels.md](docs/channels.md#commands)).
-- **Private by default:** audio stays in RAM and is never written to disk unless
-  you ask for a recording.
-- **Extensible without Rust:** MCP servers and skills in any language.
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 24 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
   and Discord bots with their live state, plus a phrase playground.
+- **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
+  for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
+  to disk.
+
+Built, not yet tried on a live Discord server:
+
+- **Discord voice:** `/join` (or following the owner) brings Sintra into a
+  voice channel; it streams only people `acl.toml` lists, answers out loud,
+  ducks music while it speaks and stops when you talk over it. DAVE
+  encryption comes from songbird.
+- **Music:** internet radio from radio-browser.info (a search for «джаз» and
+  a station switch were tried live), YouTube, SoundCloud and links through
+  yt-dlp.
+
+Planned:
+
+- Speed and memory measured on a real Pi 4, and a better English recognizer.
+- A wake word, telling Russian from English by sound, and replies spoken while
+  the LLM is still writing.
+- Local music files, Spotify, MCP servers and skills, smart-speaker satellites.
 
 ## Quick start
 
@@ -131,9 +150,9 @@ and Discord bot setup, groups and finding your id:
 In Discord, sit in a voice channel and type `/join`, then say «Синтра, включи
 джаз» or type `/play jazz`. YouTube and SoundCloud need
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) on `PATH`. Speech runs on the
-machine itself through `sintra-speech` at `[speech] socket`; with
-`voice.speech_loopback = true` a stand-in answers with a tone instead
-([docs/voice.md](docs/voice.md)).
+machine itself: `sintra serve` starts `sintra-speech` and talks to it over
+`[speech] socket`; with `voice.speech_loopback = true` a stand-in answers with
+a tone instead ([docs/voice.md](docs/voice.md)).
 
 Open the web dashboard (Node.js is needed only to build it):
 
@@ -153,6 +172,13 @@ cargo build --release -p sintra-speech
 ./target/release/sintra-speech say --locale ru -o hi.wav "Привет, я Синтра."
 ./target/release/sintra-speech transcribe --locale ru hi.wav
 ./target/release/sintra-speech serve               # Unix socket from [speech]
+```
+
+Try a whole voice turn without Discord (`sintra` starts the engine itself):
+
+```bash
+./target/release/sintra-speech say --locale ru -o ru.wav "Синтра, включи джаз"
+./target/release/sintra voice-test --locale ru --reply-out reply.wav ru.wav
 ```
 
 See [docs/speech.md](docs/speech.md).
