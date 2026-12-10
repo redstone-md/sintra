@@ -2,8 +2,11 @@
 
 use crate::domain::caps::Caps;
 use crate::domain::event::{InboundEvent, OutboundMessage};
+use crate::domain::stream::ReplyStream;
 use async_trait::async_trait;
 use sintra_shared::{ChannelId, ConversationId, DomainError};
+use std::sync::Arc;
+use tokio_util::sync::CancellationToken;
 
 /// Where a channel pushes inbound events. Implemented by the channel host.
 #[async_trait]
@@ -53,6 +56,19 @@ pub trait Channel: Send + Sync {
 
     /// Delivers a reply, split into as many messages as the platform needs.
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError>;
+
+    /// A stream for the reply to the event that carried `handle`, when the
+    /// channel delivers that reply while it is written (a voice room speaks
+    /// it sentence by sentence). The channel may fire `cancel` to stop the
+    /// turn, for example when a listener talks over the reply. `None`, the
+    /// default, delivers the reply whole through [`send`](Self::send).
+    async fn reply_stream(
+        &self,
+        _handle: &str,
+        _cancel: CancellationToken,
+    ) -> Option<Arc<dyn ReplyStream>> {
+        None
+    }
 
     /// Shows that a reply is being prepared. The host repeats it every few
     /// seconds during a turn; adapters without such a signal keep the default.

@@ -4,6 +4,7 @@ mod commands;
 mod host;
 mod queue;
 mod supervisor;
+mod voice;
 
 use async_trait::async_trait;
 use sintra_channels::{
@@ -25,6 +26,8 @@ pub(super) struct FakeChannel {
     refused_token: Option<String>,
     /// Whether `start` never finishes, like a blackholed platform.
     stalls: bool,
+    /// Reply streams opened for voice handles (`voice…`).
+    pub(super) streams: Mutex<Vec<Arc<voice::FakeStream>>>,
 }
 
 impl FakeChannel {
@@ -35,6 +38,7 @@ impl FakeChannel {
             stopped: AtomicBool::new(false),
             refused_token: None,
             stalls: false,
+            streams: Mutex::default(),
         })
     }
 
@@ -86,6 +90,19 @@ impl Channel for FakeChannel {
         }
         self.sent.lock().unwrap().push(message);
         Ok(())
+    }
+
+    async fn reply_stream(
+        &self,
+        handle: &str,
+        cancel: tokio_util::sync::CancellationToken,
+    ) -> Option<Arc<dyn sintra_channels::ReplyStream>> {
+        if !handle.starts_with("voice") {
+            return None;
+        }
+        let stream = Arc::new(voice::FakeStream::new(cancel));
+        self.streams.lock().unwrap().push(stream.clone());
+        Some(stream)
     }
 
     async fn stop(&self) -> Result<(), DomainError> {

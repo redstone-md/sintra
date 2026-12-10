@@ -5,7 +5,7 @@ use crate::application::commands::CommandOutput;
 use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
-use sintra_channels::{InboundEvent, OutboundMessage};
+use sintra_channels::{InboundEvent, Modality, OutboundMessage};
 use sintra_identity::{Assurance, Principal};
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
@@ -51,15 +51,15 @@ impl ChannelHost {
                         tracing::info!(%key, dropped, "dropped waiting messages on /stop");
                     }
                 }
-                self.inner.commands.execute(&command, &key, &ctx).await
+                Some(self.inner.commands.execute(&command, &key, &ctx).await)
             }
             command => {
                 // Never closed, so acquiring cannot fail.
                 let slot = self.inner.turns.acquire().await;
                 let typing = self.show_typing(&event);
                 let output = match command {
-                    Some(command) => self.inner.commands.execute(&command, &key, &ctx).await,
-                    None => self.run_turn(&key, &ctx, text).await,
+                    Some(command) => Some(self.inner.commands.execute(&command, &key, &ctx).await),
+                    None => self.run_turn(&key, &ctx, &event).await,
                 };
                 typing.abort();
                 // Delivery needs no slot; a slow send must not hold up other conversations.
@@ -67,11 +67,19 @@ impl ChannelHost {
                 output
             }
         };
-        self.deliver(&event, output).await;
+        if let Some(output) = output {
+            self.deliver(&event, output).await;
+        }
     }
 
-    /// Runs the agent and saves the history. A cancelled turn says nothing.
-    async fn run_turn(&self, key: &str, ctx: &ToolContext, text: &str) -> CommandOutput {
+    /// Runs the agent and saves the history. A cancelled turn says nothing;
+    /// `None` when a voice room already got the reply as it was written.
+    async fn run_turn(
+        &self,
+        key: &str,
+        ctx: &ToolContext,
+        event: &InboundEvent,
+    ) -> Option<CommandOutput> {
         let commands = &self.inner.commands;
         let history_store = commands.history();
         let (mut history, loaded) = match history_store.history(key).await {
@@ -83,26 +91,54 @@ impl ChannelHost {
         };
         let guard = commands.begin_turn(key);
         let chain = commands.chain(key);
-        let result = commands
-            .agent()
-            .run_until_cancelled(&chain, ctx, &mut history, text, None, guard.token())
-            .await;
+        let text = event.text.trim();
+        let (result, spoken) = match event.modality {
+            Modality::Voice => {
+                let mut spoken = self.spoken(event, guard.token()).await;
+                let result = spoken
+                    .run(commands.agent(), &chain, ctx, &mut history, guard.token())
+                    .await;
+                (result, Some(spoken))
+            }
+            Modality::Text => {
+                let agent = commands.agent();
+                let token = guard.token();
+                let result = agent
+                    .run_until_cancelled(&chain, ctx, &mut history, text, None, token)
+                    .await;
+                (result, None)
+            }
+        };
         drop(guard);
-        match result {
+        let output = match result {
             Ok(reply) => {
                 // Saving would replace the unread conversation with this turn alone.
-                if !loaded {
-                    tracing::warn!(%key, "not saving: the stored history could not be read");
-                } else if let Err(error) = history_store.save(key, history).await {
-                    tracing::warn!(%key, %error, "cannot save the history");
-                }
+                self.save(key, history, loaded).await;
                 CommandOutput::Answer(reply)
             }
-            Err(TurnError::Cancelled) => CommandOutput::Cancelled,
+            Err(TurnError::Cancelled) => {
+                if let Some(cut) = spoken.as_ref().and_then(|s| s.interrupted(&mut history)) {
+                    tracing::debug!(%key, heard_chars = cut, "keeping an interrupted reply");
+                    self.save(key, history, loaded).await;
+                }
+                CommandOutput::Cancelled
+            }
             Err(TurnError::Provider(error)) => {
                 tracing::warn!(%key, kind = error.kind(), "no provider answered");
                 CommandOutput::Reply(Notice::LlmUnavailable.text(ctx.principal.locale))
             }
+        };
+        match spoken {
+            Some(spoken) => spoken.deliver(output),
+            None => Some(output),
+        }
+    }
+
+    async fn save(&self, key: &str, history: Vec<sintra_llm::Message>, loaded: bool) {
+        if !loaded {
+            tracing::warn!(%key, "not saving: the stored history could not be read");
+        } else if let Err(error) = self.inner.commands.history().save(key, history).await {
+            tracing::warn!(%key, %error, "cannot save the history");
         }
     }
 

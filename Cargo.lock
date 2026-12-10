@@ -4603,6 +4603,7 @@ dependencies = [
  "symphonia",
  "teloxide",
  "tokio",
+ "tokio-util",
  "tracing",
 ]
 

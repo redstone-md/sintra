@@ -13,6 +13,7 @@ async-trait.workspace = true
 serde.workspace = true
 sintra-voice.workspace = true
 sintra-media.workspace = true
+tokio-util.workspace = true
 reqwest-serenity = { workspace = true, optional = true }
 serenity = { workspace = true, optional = true }
 songbird = { workspace = true, optional = true }
