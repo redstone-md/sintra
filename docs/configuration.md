@@ -213,5 +213,10 @@ max_audience = 1            # deny when more people would hear the answer
 A call from an identity weaker than `min_assurance` asks the owner to confirm in
 a direct message.
 
+Besides tool capabilities, the rules grant `command.model`: switching a
+conversation's provider with `/model <name>` ([channels.md](channels.md#commands)).
+Only an allowing rule without `confirm` lets it through; the owner's `*`
+covers it. The other commands need no capability.
+
 Unknown keys, repeated person ids, malformed accounts and an account listed
 twice are rejected, and Sintra does not start.

@@ -2,20 +2,20 @@
 
 use crate::domain::chat::{ChatRequest, ChatResponse};
 use crate::domain::error::GatewayError;
-use sintra_agent::{Agent, HistoryStore, MAX_MESSAGE_CHARS, SessionStore};
+use sintra_agent::{AgentReply, MAX_MESSAGE_CHARS, SessionStore, TurnError};
+use sintra_host::{Command, CommandOutput, CommandService};
 use sintra_identity::{Assurance, Principal, Role};
-use sintra_llm::{LiveChain, ProviderError};
+use sintra_llm::ProviderError;
 use sintra_shared::{Locale, PrincipalId};
 use sintra_tools::ToolContext;
 use std::sync::Arc;
 use std::time::Instant;
 
-/// Runs agent turns as the owner, who signed in with the gateway token.
-/// Sessions are kept in `history` under `dashboard:<session>`.
+/// Runs agent turns and commands as the owner, who signed in with the gateway
+/// token. Sessions are kept under `dashboard:<session>` in the history the
+/// channels share, through the same [`CommandService`].
 pub struct ChatService {
-    agent: Agent,
-    chain: Arc<LiveChain>,
-    history: Arc<dyn HistoryStore>,
+    commands: Arc<CommandService>,
 }
 
 impl ChatService {
@@ -23,21 +23,18 @@ impl ChatService {
     pub const MAX_MESSAGE: usize = MAX_MESSAGE_CHARS;
 
     /// Creates the service.
-    pub fn new(agent: Agent, chain: Arc<LiveChain>, history: Arc<dyn HistoryStore>) -> Self {
-        Self {
-            agent,
-            chain,
-            history,
-        }
+    pub fn new(commands: Arc<CommandService>) -> Self {
+        Self { commands }
     }
 
     fn key(session: &str) -> String {
         format!("dashboard:{session}")
     }
 
-    /// One turn.
+    /// One turn, or one command such as `/context` or `/stop`.
     pub async fn send(&self, request: ChatRequest) -> Result<ChatResponse, GatewayError> {
-        let length = request.message.trim().chars().count();
+        let message = request.message.trim();
+        let length = message.chars().count();
         if length == 0 || length > Self::MAX_MESSAGE {
             return Err(GatewayError::InvalidMessage {
                 max_chars: Self::MAX_MESSAGE,
@@ -48,22 +45,16 @@ impl ChatService {
             .filter(|s| !s.is_empty() && s.len() <= 64)
             .unwrap_or_else(SessionStore::new_id);
         let key = Self::key(&session);
-        let mut history = self.history.history(&key).await.map_err(storage)?;
         let started = Instant::now();
-        let chain = self.chain.current();
-        let reply = self
-            .agent
-            .run(
-                &chain,
-                &owner(&request.message),
-                &mut history,
-                request.message.trim(),
-            )
-            .await
-            .map_err(llm_error)?;
-        if let Err(error) = self.history.save(&key, history).await {
-            tracing::error!(%error, "cannot save a dashboard chat");
-        }
+        let ctx = owner(message);
+        let reply = match Command::parse(message) {
+            Some(command) => match self.commands.execute(&command, &key, &ctx).await {
+                CommandOutput::Reply(text) => note(text),
+                CommandOutput::Answer(reply) => reply,
+                CommandOutput::Cancelled => return Err(GatewayError::Cancelled),
+            },
+            None => self.turn(&key, &ctx, message).await?,
+        };
         Ok(ChatResponse {
             session,
             reply,
@@ -71,12 +62,50 @@ impl ChatService {
         })
     }
 
+    async fn turn(
+        &self,
+        key: &str,
+        ctx: &ToolContext,
+        message: &str,
+    ) -> Result<AgentReply, GatewayError> {
+        let history_store = self.commands.history();
+        let mut history = history_store.history(key).await.map_err(storage)?;
+        let guard = self.commands.begin_turn(key);
+        let chain = self.commands.chain(key);
+        let reply = self
+            .commands
+            .agent()
+            .run_until_cancelled(&chain, ctx, &mut history, message, None, guard.token())
+            .await
+            .map_err(|error| match error {
+                TurnError::Cancelled => GatewayError::Cancelled,
+                TurnError::Provider(error) => llm_error(error),
+            })?;
+        drop(guard);
+        if let Err(error) = history_store.save(key, history).await {
+            tracing::error!(%error, "cannot save a dashboard chat");
+        }
+        Ok(reply)
+    }
+
     /// Forgets a session.
     pub async fn reset(&self, session: &str) -> Result<(), GatewayError> {
-        self.history
+        self.commands
+            .history()
             .remove(&Self::key(session))
             .await
             .map_err(storage)
+    }
+}
+
+/// A command's text as a reply without a provider, model or usage.
+fn note(text: String) -> AgentReply {
+    AgentReply {
+        reply: text,
+        provider: String::new(),
+        model: String::new(),
+        usage: None,
+        steps: Vec::new(),
     }
 }
 

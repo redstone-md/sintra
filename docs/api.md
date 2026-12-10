@@ -220,6 +220,13 @@ assurance) with the saved LLM chain and the built-in tools:
   give yet).
 - Every provider failed: 503 with the last provider error.
 - The history database cannot be read: 500.
+- A message starting with a [command](channels.md#commands) (`/help`,
+  `/clear`, `/stop`, `/context`, `/btw`, `/model`, `/status`) is answered by
+  Sintra itself: `reply` holds the answer, `provider` and `model` are empty,
+  `usage` is `null` and `steps` is empty; `/btw` returns a normal agent reply
+  that is not saved. Other `/words` go to the agent.
+- A turn cancelled by `/stop` in the same session returns 409
+  `{"error":"the turn was stopped"}` and saves nothing.
 
 `DELETE /api/v1/chat/{session}` returns 204, also for an unknown session; 500
 when the database cannot be written.

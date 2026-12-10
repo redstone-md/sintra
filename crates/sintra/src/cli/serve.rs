@@ -8,7 +8,10 @@ use sintra_gateway::{
     CatalogService, ChatService, ConfigService, Gateway, GatewayServices, GatewayToken,
     ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
 };
-use sintra_host::{ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor};
+use sintra_host::{
+    ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
+};
+use sintra_identity::ToolGate;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -51,11 +54,15 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let store = runtime.store.clone();
     let registry = Arc::new(ChannelRegistry::new());
     let board = Arc::new(ChannelStatusBoard::new());
-    let host = ChannelHost::new(
+    let commands = Arc::new(CommandService::new(
         runtime.agent(),
         runtime.chain.clone(),
+        history,
+        ToolGate::new(runtime.acl.policy.clone()),
+    ));
+    let host = ChannelHost::new(
+        commands.clone(),
         runtime.acl.directory.clone(),
-        history.clone(),
         registry.clone(),
     );
     let supervisor = ChannelSupervisor::new(
@@ -77,7 +84,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         config: ConfigService::new(store.clone(), runtime.secrets.clone()),
         secrets: SecretService::new(runtime.secrets.clone()),
         catalog: CatalogService::new(catalog),
-        chat: ChatService::new(runtime.agent(), runtime.chain.clone(), history),
+        chat: ChatService::new(commands),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
         parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
     };

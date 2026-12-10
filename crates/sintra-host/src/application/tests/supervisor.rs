@@ -1,7 +1,10 @@
 //! The supervisor against fake adapters and a temporary configuration.
 
 use super::FakeFactory;
-use crate::{ChannelHost, ChannelRegistry, ChannelState, ChannelStatusBoard, ChannelSupervisor};
+use crate::{
+    ChannelHost, ChannelRegistry, ChannelState, ChannelStatusBoard, ChannelSupervisor,
+    CommandService,
+};
 use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_channels::ChannelFactory;
 use sintra_config::{ChannelKind, ConfigStore, SecretName, SecretStore};
@@ -51,13 +54,8 @@ fn rig() -> Rig {
         AgentOptions::default(),
     );
     let history = Arc::new(SessionStore::new(1, 1));
-    let host = ChannelHost::new(
-        agent,
-        Arc::new(NoChain),
-        Directory::new(),
-        history,
-        registry.clone(),
-    );
+    let commands = CommandService::new(agent, Arc::new(NoChain), history, ToolGate::default());
+    let host = ChannelHost::new(Arc::new(commands), Directory::new(), registry.clone());
     let supervisor = ChannelSupervisor::new(
         config.clone(),
         secrets.clone(),

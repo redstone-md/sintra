@@ -36,6 +36,9 @@ pub enum GatewayError {
     /// Every LLM provider failed.
     #[error("{0}")]
     Llm(String),
+    /// `/stop` cancelled the turn.
+    #[error("the turn was stopped")]
+    Cancelled,
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {

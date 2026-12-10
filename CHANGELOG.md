@@ -42,6 +42,19 @@ follow [Semantic Versioning](https://semver.org/).
   `ru`), Discord as global application commands answered by a deferred reply
   that the host's answer edits. `InboundEvent` and `OutboundMessage` carry an
   opaque `reply_handle` for that.
+- Chat commands (host): `CommandService` answers `/start`, `/help`, `/clear`,
+  `/stop`, `/context`, `/btw`, `/model [name]` and `/status` before the
+  agent, in Russian or English by the principal's locale, for Telegram,
+  Discord and the dashboard chat; unknown `/words` reach the agent. `/stop`
+  cancels the conversation's running turn through a `CancellationToken` and
+  drops the queued messages; `/model <name>` puts a configured provider first
+  for one conversation and needs the `command.model` ACL capability.
+
+### Changed
+- `ChannelHost::new` and the gateway's `ChatService::new` take a shared
+  `CommandService`; `ChannelRegistry::send` takes an `OutboundMessage`.
+- `POST /api/v1/chat` answers commands itself and returns 409 for a turn
+  cancelled by `/stop`.
 
 ## [0.1.0] - 2026-12-10
 

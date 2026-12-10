@@ -61,7 +61,7 @@
 | Argument validation against JSON Schema | yes | done | — | — |
 | Transient LLM retry with backoff | yes | done: two jittered retries (`backon`) on an outage before moving on | — | P1 |
 | Emergency compaction on context overflow | yes | done: drops the older half of the history and retries once | — | P1 |
-| `/stop` cancels a turn | yes | missing | adopt: a cancellation token per lane | P1 |
+| `/stop` cancels a turn | yes | done: a `CancellationToken` per conversation, `Agent::run_until_cancelled`; waiting messages are dropped | — | P1 |
 | Steering (new message injected mid-turn) | queue of 10, one-at-a-time or all | missing | adopt for text. Voice barge-in is the same idea and is built in P4 | P7 |
 | Parallel turns across sessions | worker pool | done: lanes, 4 global | — | — |
 | Parallel tool calls in one round | yes | missing | adopt for Read-risk tools only | P3 |
@@ -83,7 +83,7 @@
 | Summarization at a threshold | 20 messages or 75 % of the window | done: rolling summary past `agent.summary_after_tokens` into one system note stored with the session | — | P1 |
 | Hierarchical compaction + recall tools (`short_grep`/`short_expand`) | seahorse, SQLite FTS5 | planned (FTS5) | adopt: same idea in the existing `sintra.db` | P5 |
 | Vector memory | none | planned (`sqlite-vec`, optional) | adopt-later; an advantage over picoclaw | P5 |
-| Token estimator + `/context` | yes | partial: heuristic `estimate_messages`; `/context` missing | adopt: show usage in `/context` and the dashboard | P1 |
+| Token estimator + `/context` | yes | partial: heuristic `estimate_messages` and `/context`; no usage view in the dashboard | adopt: show usage in the dashboard | P1 |
 | Layered prompt builder with cache-stable prefix | yes | partial: fixed system prompt first (cached), summary note after it | adopt: layers with persona files | P1 |
 
 ## 6 Sub-agents and multi-agent
@@ -100,12 +100,12 @@
 
 | Feature | picoclaw | Sintra today | Decision | Milestone |
 |---|---|---|---|---|
-| Command framework (handled without LLM, unknown commands pass through) | yes | missing (the voice fast path is the analogue for speech) | adopt: one registry shared by Telegram, Discord, Slack and the dashboard | P1 |
-| /start /help /clear /stop /context /reload | yes | missing (`DELETE /chat/{session}` exists in the API) | adopt; `/reload` is not needed because the supervisor reloads automatically | P1 |
-| /btw (side question, not saved) | yes | missing | adopt | P1 |
-| /switch model, /show, /list, /check | yes | missing | adopt, owner only through the ACL | P1 |
+| Command framework (handled without LLM, unknown commands pass through) | yes | done: `CommandService` in `sintra-host`, shared by Telegram, Discord and the dashboard; Slack joins with its adapter | — | P1 |
+| /start /help /clear /stop /context /reload | yes | done: all but `/reload`, plus `/status` | `/reload` is not needed because the supervisor reloads automatically | P1 |
+| /btw (side question, not saved) | yes | done | — | P1 |
+| /switch model, /show, /list, /check | yes | done: `/model [name]` shows the providers or puts one first per conversation, behind the `command.model` capability | — | P1 |
 | /use <skill> | yes | missing | adopt with skills | P3 |
-| Native command menus | Telegram BotCommand | missing | adopt: Telegram `setMyCommands` and Discord application commands | P1 |
+| Native command menus | Telegram BotCommand | done: Telegram `setMyCommands` (default, `en`, `ru`), Discord global application commands with deferred replies | — | P1 |
 
 ## 8 Tools
 

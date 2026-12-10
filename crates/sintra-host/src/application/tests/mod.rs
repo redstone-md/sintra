@@ -1,5 +1,6 @@
 //! Fakes shared by the host and supervisor tests.
 
+mod commands;
 mod host;
 mod queue;
 mod supervisor;

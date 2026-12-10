@@ -1,0 +1,142 @@
+//! One job of a conversation: a command or an agent turn, and its reply.
+
+use super::ChannelHost;
+use crate::application::commands::CommandOutput;
+use crate::domain::command::Command;
+use crate::domain::notice::Notice;
+use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
+use sintra_channels::{InboundEvent, OutboundMessage};
+use sintra_identity::{Assurance, Principal};
+use sintra_tools::ToolContext;
+use std::time::Duration;
+
+/// How often the typing indicator is renewed; platforms drop it after about five seconds.
+const TYPING_EVERY: Duration = Duration::from_secs(4);
+/// Longest wait for one reply to be delivered, so a stalled send cannot
+/// hold its conversation's lane.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
+
+impl ChannelHost {
+    pub(super) async fn turn(&self, principal: Principal, event: InboundEvent) {
+        let text = event.text.trim();
+        let length = text.chars().count();
+        if length == 0 || length > MAX_MESSAGE_CHARS {
+            let notice = if length == 0 {
+                Notice::Empty
+            } else {
+                Notice::TooLong {
+                    max_chars: MAX_MESSAGE_CHARS,
+                }
+            };
+            self.reply(&event, notice.text(principal.locale)).await;
+            return;
+        }
+        let key = Self::history_key(&event.channel, &event.conversation);
+        let ctx = ToolContext {
+            principal,
+            assurance: Assurance::Account,
+            audience: event.audience(),
+        };
+        let output = match Command::parse(text) {
+            Some(command) if command.is_immediate() => {
+                if command == Command::Stop {
+                    let dropped = self.inner.lanes.clear_waiting(&key);
+                    if dropped > 0 {
+                        tracing::info!(%key, dropped, "dropped waiting messages on /stop");
+                    }
+                }
+                self.inner.commands.execute(&command, &key, &ctx).await
+            }
+            command => {
+                // Never closed, so acquiring cannot fail.
+                let slot = self.inner.turns.acquire().await;
+                let typing = self.show_typing(&event);
+                let output = match command {
+                    Some(command) => self.inner.commands.execute(&command, &key, &ctx).await,
+                    None => self.run_turn(&key, &ctx, text).await,
+                };
+                typing.abort();
+                // Delivery needs no slot; a slow send must not hold up other conversations.
+                drop(slot);
+                output
+            }
+        };
+        self.deliver(&event, output).await;
+    }
+
+    /// Runs the agent and saves the history. A cancelled turn says nothing.
+    async fn run_turn(&self, key: &str, ctx: &ToolContext, text: &str) -> CommandOutput {
+        let commands = &self.inner.commands;
+        let history_store = commands.history();
+        let (mut history, loaded) = match history_store.history(key).await {
+            Ok(history) => (history, true),
+            Err(error) => {
+                tracing::warn!(%key, %error, "starting without history");
+                (Vec::new(), false)
+            }
+        };
+        let guard = commands.begin_turn(key);
+        let chain = commands.chain(key);
+        let result = commands
+            .agent()
+            .run_until_cancelled(&chain, ctx, &mut history, text, None, guard.token())
+            .await;
+        drop(guard);
+        match result {
+            Ok(reply) => {
+                // Saving would replace the unread conversation with this turn alone.
+                if !loaded {
+                    tracing::warn!(%key, "not saving: the stored history could not be read");
+                } else if let Err(error) = history_store.save(key, history).await {
+                    tracing::warn!(%key, %error, "cannot save the history");
+                }
+                CommandOutput::Answer(reply)
+            }
+            Err(TurnError::Cancelled) => CommandOutput::Cancelled,
+            Err(TurnError::Provider(error)) => {
+                tracing::warn!(%key, kind = error.kind(), "no provider answered");
+                CommandOutput::Reply(Notice::LlmUnavailable.text(ctx.principal.locale))
+            }
+        }
+    }
+
+    async fn deliver(&self, event: &InboundEvent, output: CommandOutput) {
+        let text = match output {
+            CommandOutput::Reply(text) => text,
+            CommandOutput::Answer(reply) => reply.reply,
+            CommandOutput::Cancelled => return,
+        };
+        if !text.trim().is_empty() {
+            self.reply(event, text).await;
+        }
+    }
+
+    fn show_typing(&self, event: &InboundEvent) -> tokio::task::JoinHandle<()> {
+        let channel = self.inner.channels.get(&event.channel);
+        let conversation = event.conversation.clone();
+        tokio::spawn(async move {
+            let Some(channel) = channel else { return };
+            loop {
+                if let Err(error) = channel.typing(&conversation).await {
+                    tracing::debug!(%error, "typing indicator failed");
+                    return;
+                }
+                tokio::time::sleep(TYPING_EVERY).await;
+            }
+        })
+    }
+
+    pub(super) async fn reply(&self, event: &InboundEvent, text: String) {
+        let send = self
+            .inner
+            .channels
+            .send(&event.channel, OutboundMessage::reply(event, text));
+        match tokio::time::timeout(REPLY_TIMEOUT, send).await {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                tracing::warn!(channel = %event.channel, %error, "cannot deliver a reply");
+            }
+            Err(_) => tracing::warn!(channel = %event.channel, "delivering a reply timed out"),
+        }
+    }
+}

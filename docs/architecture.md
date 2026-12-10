@@ -51,7 +51,7 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-agent` | Agent loop over the chain and the tool registry, `HistoryStore` port with in-memory and SQLite history |
 | `sintra-tools` | `Tool` port, risk levels, ACL-aware `ToolRegistry`, built-in tools (`time.now`) |
 | `sintra-channels` | `Channel` and `ChannelFactory` ports, capability flags, inbound and outbound events, reply splitting, group addressing (`GroupAddressing`), the native command menu (`COMMAND_MENU`); the Telegram and Discord adapters and their member-count cache in `infrastructure/`, behind the `telegram` and `discord` features |
-| `sintra-host` | `ChannelHost` (channel message to agent turn to reply), `ChannelSupervisor`, channel status |
+| `sintra-host` | `ChannelHost` (channel message to agent turn to reply), `CommandService` (slash commands, per-conversation cancellation and model choice, shared with the dashboard), `ChannelSupervisor`, channel status |
 | `sintra-media` | `MusicQuery`, `MusicSource` port, `SourceRouter`, genre dictionary |
 | `sintra-voice` | Addressing by name, fast-path grammars for music and volume |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
@@ -109,6 +109,17 @@ slash command is deferred and its interaction token stays in the adapter; the
 event carries only an opaque `reply_handle`, which the host copies into the
 reply so the adapter edits the deferred response. Platform setup is in
 [channels.md](channels.md).
+
+`ChannelHost` parses each message with `Command::parse` before the agent.
+`/stop`, `/help`, `/start`, `/context`, `/model` and `/status` run at once,
+outside the conversation's queue, so `/stop` reaches the turn it is about;
+`/clear` and `/btw` queue like messages. `CommandService` holds what the
+commands change: a `CancellationToken` per running conversation (a
+`TurnGuard` registers it for the turn's lifetime) and the provider each
+conversation chose with `/model`, applied with `ProviderChain::preferring`.
+The gateway's `ChatService` shares the same instance, so dashboard sessions
+get the same commands. Switching the model checks the ACL capability
+`command.model`; replies are localized by the principal's locale.
 
 Adapters are built by a `ChannelFactory` per platform; the binary registers one
 for each adapter compiled in, and an enabled channel without one reports an

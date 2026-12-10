@@ -1,7 +1,7 @@
 //! Channel turns against a scripted provider and a fake channel.
 
 use super::{FakeChannel, message};
-use crate::{ChainSource, ChannelHost, ChannelRegistry};
+use crate::{ChainSource, ChannelHost, ChannelRegistry, CommandService};
 use sintra_agent::{Agent, AgentOptions, HistoryError, HistoryStore, SessionStore};
 use sintra_identity::{Acl, ToolGate};
 use sintra_llm::{Completion, CompletionRequest, Message, Provider, ProviderChain, ProviderError};
@@ -9,7 +9,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-/// Answers after a short delay with the number of messages it was sent, or fails.
+/// Answers after a short delay with the number of messages it was sent, or
+/// fails. A last message containing `wait` takes ten seconds, long enough to
+/// be stopped.
 struct Scripted {
     fail: bool,
 }
@@ -21,12 +23,34 @@ impl Provider for Scripted {
     }
 
     async fn complete(&self, request: &CompletionRequest) -> Result<Completion, ProviderError> {
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        let slow = request
+            .messages
+            .last()
+            .is_some_and(|m| m.content.contains("wait"));
+        let delay = if slow { 10_000 } else { 20 };
+        tokio::time::sleep(Duration::from_millis(delay)).await;
         if self.fail {
             return Err(ProviderError::RateLimited);
         }
         Ok(Completion {
             text: format!("seen {}", request.messages.len()),
+            ..Completion::default()
+        })
+    }
+}
+
+/// A second provider that answers with its name.
+struct Named(&'static str);
+
+#[async_trait::async_trait]
+impl Provider for Named {
+    fn name(&self) -> &str {
+        self.0
+    }
+
+    async fn complete(&self, _request: &CompletionRequest) -> Result<Completion, ProviderError> {
+        Ok(Completion {
+            text: format!("from {}", self.0),
             ..Completion::default()
         })
     }
@@ -41,6 +65,7 @@ impl ChainSource for Fixed {
 }
 
 pub(super) const ACL: &str = "[[people]]\nid = \"alex\"\nroles = [\"owner\"]\naccounts = [\"telegram:1\"]\n\
+                   [[people]]\nid = \"masha\"\nroles = [\"member\"]\nlocale = \"ru\"\naccounts = [\"telegram:3\"]\n\
                    [[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
 
 pub(super) struct Setup {
@@ -65,19 +90,24 @@ pub(super) fn setup_with(
     history: Arc<dyn HistoryStore>,
 ) -> (ChannelHost, Arc<FakeChannel>) {
     let acl = Acl::from_toml(acl).unwrap();
-    let tools = sintra_tools::ToolRegistry::new(ToolGate::new(acl.policy));
+    let tools = sintra_tools::ToolRegistry::new(ToolGate::new(acl.policy.clone()));
     let agent = Agent::new(Arc::new(tools), AgentOptions::default());
-    let chain = ProviderChain::new(vec![Arc::new(Scripted { fail }) as Arc<dyn Provider>]);
+    let mut providers = vec![Arc::new(Scripted { fail }) as Arc<dyn Provider>];
+    // A fallback would hide the failure the failing setup is for.
+    if !fail {
+        providers.push(Arc::new(Named("groq")));
+    }
+    let chain = ProviderChain::new(providers);
     let channels = Arc::new(ChannelRegistry::new());
     let channel = FakeChannel::new("telegram");
     channels.insert(channel.clone());
-    let host = ChannelHost::new(
+    let commands = CommandService::new(
         agent,
         Arc::new(Fixed(Arc::new(chain))),
-        acl.directory,
         history,
-        channels,
+        ToolGate::new(acl.policy),
     );
+    let host = ChannelHost::new(Arc::new(commands), acl.directory, channels);
     (host, channel)
 }
 

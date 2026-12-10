@@ -13,6 +13,7 @@ use serde_json::Value;
 use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ConfigStore, SecretStore};
+use sintra_host::CommandService;
 use sintra_identity::{AclPolicy, ToolGate};
 use sintra_llm::{LiveChain, ProviderFactory};
 use sintra_tools::{ToolRegistry, register_builtin};
@@ -73,7 +74,12 @@ impl Fixture {
             config: ConfigService::new(store.clone(), secrets.clone()),
             secrets: SecretService::new(secrets),
             catalog: CatalogService::new(catalog),
-            chat: ChatService::new(agent, chain.clone(), Arc::new(SessionStore::new(4, 40))),
+            chat: ChatService::new(Arc::new(CommandService::new(
+                agent,
+                chain.clone(),
+                Arc::new(SessionStore::new(4, 40)),
+                ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
+            ))),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
         };

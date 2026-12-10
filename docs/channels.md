@@ -27,6 +27,34 @@ The adapters are cargo features of the `sintra` binary, on by default. Build
 without one with `cargo build -p sintra --no-default-features`; an enabled
 channel without its adapter then reports `error` in `/api/v1/status`.
 
+## Commands
+
+Messages that start with one of these commands are answered by Sintra itself,
+before the language model, in the person's language (`locale` in `acl.toml`,
+otherwise the language of the message). Any other `/word` goes to the model
+as ordinary text. Commands follow the same rules as messages: accounts
+`acl.toml` does not list are ignored, rate limits apply, and in groups the bot
+must be addressed (Telegram's `/help@your_bot` counts). The dashboard chat
+accepts the same commands.
+
+| Command | What it does |
+|---|---|
+| `/start` | Greeting and the command list |
+| `/help` | The command list |
+| `/clear` | Forgets this conversation's history |
+| `/stop` | Cancels the answer in progress and drops the messages waiting behind it; the cancelled turn adds nothing to the history |
+| `/context` | Stored messages, estimated tokens, whether older messages are summarized, and the model the next answer tries first |
+| `/btw <question>` | Answers with the conversation in view but saves neither the question nor the answer |
+| `/model` | The conversation's model and the configured providers |
+| `/model <name>` | Puts the named provider from `[[llm.providers]]` first for this conversation; the others stay as fallbacks. Needs the `command.model` capability in `acl.toml` |
+| `/status` | Version, uptime, model, how many providers are not cooling down, and whether an answer is in progress here |
+
+`/stop`, `/help`, `/start`, `/context`, `/model` and `/status` run as soon as
+they arrive; `/clear` and `/btw` wait for the conversation's running turn like
+any message. A `/model` choice lives in memory: a restart, or removing the
+provider from the configuration, returns the conversation to the configured
+order. Choosing the configured first provider clears the choice.
+
 ## Telegram
 
 The adapter (feature `telegram`) uses long polling, so Sintra needs no public

@@ -23,7 +23,8 @@ accounts = ["telegram:555000111"]
 # roles = ["guest"]
 
 # Ordered rules: the first rule whose roles and capability globs match decides;
-# no match means deny.
+# no match means deny. Capabilities are tool names and `command.model`, which
+# lets `/model <name>` switch a conversation's provider; `*` covers both.
 [[rules]]
 roles = ["owner"]
 allow = ["*"]

@@ -54,6 +54,10 @@ RAM, with speech recognition and synthesis on the Pi itself.
   from the model.
 - **Remembers conversations:** chat history of the dashboard, the channels and
   the terminal is kept in one SQLite file and survives a restart.
+- **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`
+  and `/status` are answered without the model, in Russian or English, and
+  appear in the Telegram and Discord command menus
+  ([docs/channels.md](docs/channels.md#commands)).
 - **Private by default:** audio stays in RAM and is never written to disk unless
   you ask for a recording.
 - **Extensible without Rust:** MCP servers and skills in any language.

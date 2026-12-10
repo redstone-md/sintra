@@ -1,0 +1,147 @@
+//! The command registry: answers `/help`, `/clear`, `/stop` and the rest
+//! before the agent, for the chat channels and the dashboard alike.
+
+mod choices;
+mod reports;
+mod turns;
+
+pub use turns::TurnGuard;
+
+use choices::ModelChoices;
+use turns::RunningTurns;
+
+use crate::domain::chain_source::ChainSource;
+use crate::domain::command::Command;
+use crate::domain::command_reply::CommandReply;
+use crate::domain::notice::Notice;
+use sintra_agent::{Agent, AgentReply, HistoryStore, TurnError};
+use sintra_identity::ToolGate;
+use sintra_llm::ProviderChain;
+use sintra_tools::ToolContext;
+use std::sync::Arc;
+use std::time::Instant;
+
+/// ACL capability that lets a principal switch a conversation's model.
+pub const MODEL_CAPABILITY: &str = "command.model";
+
+/// What a command produced.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CommandOutput {
+    /// A text to send back.
+    Reply(String),
+    /// An agent answer, from `/btw`.
+    Answer(AgentReply),
+    /// `/stop` cancelled the `/btw` itself; nothing to send.
+    Cancelled,
+}
+
+/// Runs commands and keeps the per-conversation state they change: the
+/// running turn's cancellation token and the preferred provider. Turns of the
+/// channel host and the dashboard take their chain and token from here, so
+/// `/model` and `/stop` reach them.
+pub struct CommandService {
+    agent: Agent,
+    chains: Arc<dyn ChainSource>,
+    history: Arc<dyn HistoryStore>,
+    gate: ToolGate,
+    turns: RunningTurns,
+    choices: ModelChoices,
+    started: Instant,
+}
+
+impl CommandService {
+    /// Creates the registry. `gate` checks [`MODEL_CAPABILITY`].
+    pub fn new(
+        agent: Agent,
+        chains: Arc<dyn ChainSource>,
+        history: Arc<dyn HistoryStore>,
+        gate: ToolGate,
+    ) -> Self {
+        Self {
+            agent,
+            chains,
+            history,
+            gate,
+            turns: RunningTurns::default(),
+            choices: ModelChoices::default(),
+            started: Instant::now(),
+        }
+    }
+
+    /// The agent that runs turns and `/btw`.
+    pub fn agent(&self) -> &Agent {
+        &self.agent
+    }
+
+    /// Where conversations are kept.
+    pub fn history(&self) -> &Arc<dyn HistoryStore> {
+        &self.history
+    }
+
+    /// Registers a turn of conversation `key`, so `/stop` can cancel it.
+    pub fn begin_turn(&self, key: &str) -> TurnGuard<'_> {
+        self.turns.begin(key)
+    }
+
+    /// The chain for a turn of `key`: the configured order, with the provider
+    /// chosen by `/model` first while it is still configured.
+    pub fn chain(&self, key: &str) -> Arc<ProviderChain> {
+        let base = self.chains.current();
+        self.choices
+            .get(key)
+            .and_then(|name| base.preferring(&name))
+            .map_or(base, Arc::new)
+    }
+
+    /// Runs `command` for conversation `key` on behalf of `ctx.principal`.
+    pub async fn execute(&self, command: &Command, key: &str, ctx: &ToolContext) -> CommandOutput {
+        let reply = match command {
+            Command::Start => CommandReply::Start,
+            Command::Help => CommandReply::Help,
+            Command::Clear => match self.history.remove(key).await {
+                Ok(()) => CommandReply::Cleared,
+                Err(error) => {
+                    tracing::warn!(%key, %error, "cannot clear the history");
+                    CommandReply::StorageFailed
+                }
+            },
+            Command::Stop if self.turns.cancel(key) => CommandReply::Stopped,
+            Command::Stop => CommandReply::NothingToStop,
+            Command::Context => match self.context(key).await {
+                Some(report) => CommandReply::Context(report),
+                None => CommandReply::StorageFailed,
+            },
+            Command::Btw(question) if question.is_empty() => CommandReply::BtwUsage,
+            Command::Btw(question) => return self.btw(key, ctx, question).await,
+            Command::Model(None) => CommandReply::Model(self.model_choice(key)),
+            Command::Model(Some(name)) => self.switch_model(key, ctx, name),
+            Command::Status => CommandReply::Status(self.status(key)),
+        };
+        CommandOutput::Reply(reply.text(ctx.principal.locale))
+    }
+
+    /// Answers `question` with the conversation in view and saves nothing.
+    async fn btw(&self, key: &str, ctx: &ToolContext, question: &str) -> CommandOutput {
+        let mut history = match self.history.history(key).await {
+            Ok(history) => history,
+            Err(error) => {
+                tracing::warn!(%key, %error, "answering /btw without history");
+                Vec::new()
+            }
+        };
+        let guard = self.begin_turn(key);
+        let chain = self.chain(key);
+        let result = self
+            .agent
+            .run_until_cancelled(&chain, ctx, &mut history, question, None, guard.token())
+            .await;
+        match result {
+            Ok(reply) => CommandOutput::Answer(reply),
+            Err(TurnError::Cancelled) => CommandOutput::Cancelled,
+            Err(TurnError::Provider(error)) => {
+                tracing::warn!(kind = error.kind(), "no provider answered /btw");
+                CommandOutput::Reply(Notice::LlmUnavailable.text(ctx.principal.locale))
+            }
+        }
+    }
+}

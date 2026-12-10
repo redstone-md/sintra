@@ -72,6 +72,14 @@ impl<T> ConversationLanes<T> {
         job
     }
 
+    /// Drops the jobs waiting in the lane of `key` and returns how many there
+    /// were; the running one is left to its runner.
+    pub(crate) fn clear_waiting(&self, key: &str) -> usize {
+        self.lock()
+            .get_mut(key)
+            .map_or(0, |lane| std::mem::take(&mut lane.waiting).len())
+    }
+
     /// Drops the lane of `key` with its waiting jobs, after its runner died.
     pub(crate) fn abandon(&self, key: &str) {
         self.lock().remove(key);

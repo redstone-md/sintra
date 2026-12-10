@@ -1,5 +1,6 @@
 //! Host use cases.
 
+pub mod commands;
 pub mod host;
 mod lanes;
 mod rates;

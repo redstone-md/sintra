@@ -66,6 +66,16 @@ async fn a_chat_turn_runs_a_tool_and_keeps_the_session() {
     let (status, again) = fixture.call(Method::POST, "/api/v1/chat", Some(next)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(again["session"], body["session"]);
+    let context = json!({ "session": body["session"], "message": "/context" });
+    let (status, report) = fixture
+        .call(Method::POST, "/api/v1/chat", Some(context))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        report["reply"].as_str().unwrap().contains("messages: 6"),
+        "{report}"
+    );
+    assert_eq!(report["provider"], "", "answered without the model");
     let empty = Some(json!({ "message": "  " }));
     assert_eq!(
         fixture.call(Method::POST, "/api/v1/chat", empty).await.0,
