@@ -55,6 +55,11 @@ impl VoicePreferences {
         format!("room:{channel}:{room}")
     }
 
+    /// The configured speaking rate, for a reply nobody chose a speed for.
+    pub fn default_speed(&self) -> f32 {
+        self.defaults.speed
+    }
+
     /// What to ask the engine for when answering `person` in `room`.
     pub async fn style(&self, locale: Locale, person: &str, room: &str) -> VoiceStyle {
         let saved = self.saved().await.read().await;

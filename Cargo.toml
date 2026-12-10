@@ -72,8 +72,12 @@ deunicode = "1.6.2"
 html-escape = "0.3.1"
 # Same major as songbird's resampler, so one copy is compiled.
 rubato = "0.16.2"
-# WAV files for `sintra voice-test`.
+# WAV files for `sintra voice-test` and user sound effects.
 hound = "3.5.1"
+# Filters for the synthesized sound effects of expressive speech.
+biquad = "0.6.0"
+# Seeded noise for the synthesized sound effects.
+fastrand = "2.5.0"
 # Codecs songbird decodes: MP3 radio, AAC/M4A and WebM/Opus from yt-dlp,
 # and raw PCM for synthesized speech.
 symphonia = { version = "0.5.5", default-features = false, features = ["mp3", "aac", "isomp4", "mkv", "pcm"] }

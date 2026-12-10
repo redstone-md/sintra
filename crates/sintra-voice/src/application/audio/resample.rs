@@ -49,10 +49,15 @@ pub fn to_f32(pcm: &[i16]) -> Vec<f32> {
 pub fn to_stereo_i16(mono: &[f32]) -> Vec<i16> {
     mono.iter()
         .flat_map(|s| {
-            let v = (s * 32_768.0).round().clamp(-32_768.0, 32_767.0) as i16;
+            let v = to_i16(*s);
             [v, v]
         })
         .collect()
+}
+
+/// One float sample in `-1.0..=1.0` as 16-bit PCM.
+pub fn to_i16(sample: f32) -> i16 {
+    (sample * 32_768.0).round().clamp(-32_768.0, 32_767.0) as i16
 }
 
 #[cfg(test)]

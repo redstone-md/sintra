@@ -4,6 +4,7 @@ pub mod addressing;
 pub mod clauses;
 pub mod control;
 pub mod conversation;
+pub mod expressive;
 pub mod intent;
 pub mod listen;
 pub mod normalize;

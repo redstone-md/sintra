@@ -1,5 +1,6 @@
 //! Who speaks a reply: a person's or a room's chosen voice and speed.
 
+use super::expressive::Prosody;
 use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
 use sintra_speech_protocol::catalog;
@@ -98,6 +99,18 @@ impl VoiceStyle {
                 .flatten()
                 .find_map(|p| p.voices.get(&locale).cloned()),
             speed: layers.iter().flatten().find_map(|p| p.speed),
+        }
+    }
+
+    /// This style at the pace `prosody` asks for; `default_speed` stands in
+    /// for a speed nobody chose.
+    pub fn expressed(&self, prosody: &Prosody, default_speed: f32) -> Self {
+        if prosody.speed == 1.0 && prosody.pitch == 0.0 {
+            return self.clone();
+        }
+        Self {
+            voice: self.voice.clone(),
+            speed: Some(prosody.engine_speed(self.speed.unwrap_or(default_speed))),
         }
     }
 }

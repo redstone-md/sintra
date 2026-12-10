@@ -16,6 +16,11 @@
 //! [`VoicePreferences`] keep the voice and speaking rate each person or
 //! room chose, which every spoken reply resolves into a [`VoiceStyle`].
 //!
+//! Spoken replies may carry expressive tags (`[радостно]`, `[whisper]`,
+//! `[sound:laugh]`): the [`Markup`] reader turns them into [`Cue`]s, which
+//! [`shape`] and the [`SoundBank`] make audible; [`strip_markup`] removes
+//! them from text meant for a screen.
+//!
 //! [`VoiceMemory`] saves each room as a [`VoiceSnapshot`] so a restart can
 //! rejoin it and bring its music back.
 
@@ -25,6 +30,7 @@ pub mod infrastructure;
 
 pub use application::audio::{Framer, SpeakerPipeline};
 pub use application::dialogue::{Phrase, Reaction};
+pub use application::expressive::{Audition, Clip, SoundBank, shape};
 pub use application::fast_path::FastPath;
 pub use application::interpreter::{Interpretation, PhraseInterpreter};
 pub use application::memory::VoiceMemory;
@@ -37,6 +43,9 @@ pub use domain::clauses::{ClauseSplitter, clauses};
 pub use domain::control::{VoiceCommand, VoiceControl};
 pub use domain::conversation::{
     BargeInScope, Conversation, ConversationNotice, ConversationPolicy, FollowUpScope, is_speech,
+};
+pub use domain::expressive::{
+    Cue, Markup, Prosody, Sound, guide as expressive_guide, strip as strip_markup,
 };
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;
