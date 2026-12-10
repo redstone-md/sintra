@@ -72,6 +72,7 @@ pub(crate) fn to_event(
         text,
         modality: Modality::Text,
         voice: None,
+        reply_handle: None,
     })
 }
 

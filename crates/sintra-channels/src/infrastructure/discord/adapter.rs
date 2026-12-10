@@ -4,6 +4,7 @@ use super::connection::Connection;
 use super::error::domain_error;
 use super::handler::Handler;
 use super::mapping::BotIdentity;
+use super::pending::PendingInteractions;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::caps::Caps;
 use crate::domain::channel::{Channel, InboundSink};
@@ -11,8 +12,10 @@ use crate::domain::event::OutboundMessage;
 use crate::domain::split::{DISCORD_MAX_CHARS, split_message};
 use async_trait::async_trait;
 use serenity::all::{
-    ClientBuilder, CreateAllowedMentions, CreateMessage, GatewayIntents, Http, HttpBuilder,
+    ClientBuilder, CreateAllowedMentions, CreateInteractionResponseFollowup, CreateMessage,
+    EditInteractionResponse, GatewayIntents, Http, HttpBuilder,
 };
+use serenity::builder::Builder;
 use sintra_shared::{ChannelId, ConversationId, DomainError};
 use std::num::NonZeroU64;
 use std::sync::atomic::AtomicBool;
@@ -40,6 +43,7 @@ pub struct DiscordChannel {
     addressing: GroupAddressing,
     connection: Mutex<Option<Connection>>,
     failure: Arc<Mutex<Option<String>>>,
+    pending: Arc<PendingInteractions>,
 }
 
 impl DiscordChannel {
@@ -57,7 +61,33 @@ impl DiscordChannel {
             addressing,
             connection: Mutex::new(None),
             failure: Arc::new(Mutex::new(None)),
+            pending: Arc::default(),
         })
+    }
+
+    /// Completes a deferred command: the first part replaces Discord's
+    /// "thinking" note, the rest follow as follow-up messages.
+    async fn answer_interaction(&self, token: &str, text: &str) -> Result<(), DomainError> {
+        for (index, part) in split_message(text, DISCORD_MAX_CHARS)
+            .into_iter()
+            .enumerate()
+        {
+            let sent = if index == 0 {
+                EditInteractionResponse::new()
+                    .content(part)
+                    .allowed_mentions(CreateAllowedMentions::new())
+                    .execute(&self.http, token)
+                    .await
+            } else {
+                CreateInteractionResponseFollowup::new()
+                    .content(part)
+                    .allowed_mentions(CreateAllowedMentions::new())
+                    .execute(&self.http, (None, token))
+                    .await
+            };
+            sent.map_err(|e| domain_error(&e))?;
+        }
+        Ok(())
     }
 
     fn replace_connection(&self, next: Option<Connection>) -> Option<Connection> {
@@ -112,6 +142,8 @@ impl Channel for DiscordChannel {
                 counts: Default::default(),
                 ready: Mutex::new(Some(ready)),
                 stopping: stopping.clone(),
+                pending: self.pending.clone(),
+                registered: AtomicBool::new(false),
             };
             ClientBuilder::new_with_http(gateway_http, intents())
                 .event_handler(handler)
@@ -141,6 +173,13 @@ impl Channel for DiscordChannel {
     }
 
     async fn send(&self, message: OutboundMessage) -> Result<(), DomainError> {
+        let deferred = message
+            .reply_handle
+            .as_deref()
+            .and_then(|id| self.pending.take(id));
+        if let Some(token) = deferred {
+            return self.answer_interaction(&token, &message.text).await;
+        }
         let channel = channel_id(&message.conversation)?;
         for part in split_message(&message.text, DISCORD_MAX_CHARS) {
             channel

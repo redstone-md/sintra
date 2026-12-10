@@ -132,5 +132,6 @@ pub(super) fn message(sender: &str, conversation: &str, text: &str) -> InboundEv
         text: text.to_owned(),
         modality: Modality::Text,
         voice: None,
+        reply_handle: None,
     }
 }

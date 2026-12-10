@@ -52,6 +52,12 @@ address or open port, only outbound HTTPS to `api.telegram.org`.
    `telegram` as `connected`. A wrong token shows `error` with
    "Telegram rejected TELEGRAM_BOT_TOKEN"; the token itself is never logged.
 
+On connect the adapter sets the bot's command menu with `setMyCommands`, in
+English for every client language and in Russian for Russian clients (see
+[Commands](#commands)). If Telegram refuses, the log shows a warning and typed
+commands still work. In groups Telegram sends `/help@your_bot`; the mention is
+removed like any other.
+
 ### Your Telegram id
 
 `acl.toml` lists people by numeric user id, not by username, because a
@@ -123,7 +129,8 @@ messages; voice is planned separately ([voice.md](voice.md)).
    asks for it to read message text, and without it Discord refuses the
    connection; the channel then reports `error` with "enable the Message
    Content intent".
-3. Invite the bot: on **OAuth2**, URL Generator, tick the scope `bot` and the
+3. Invite the bot: on **OAuth2**, URL Generator, tick the scopes `bot` and
+   `applications.commands` and the
    permissions **Send Messages** and **Read Message History** (add **Send
    Messages in Threads** to be answered in threads), open the generated URL and
    pick your server. The bot needs to see the channel too, so check
@@ -144,6 +151,14 @@ messages; voice is planned separately ([voice.md](voice.md)).
    `discord bot authorized` and `discord gateway ready`, and `/api/v1/status`
    and the dashboard show `discord` as `connected`. A wrong token shows `error` with
    "Discord rejected DISCORD_BOT_TOKEN"; the token itself is never logged.
+
+When the gateway is ready, the adapter replaces the application's global
+slash commands with the [command](#commands) menu, with Russian descriptions
+for Russian clients (`/start` is left out). A picked command is acknowledged
+at once (Discord shows "thinking"), passed to Sintra as `/<name> <argument>`,
+and the answer replaces the "thinking" note; a long answer continues in
+follow-up messages. Slash commands from accounts `acl.toml` does not list get
+no answer, so Discord shows them that the application did not respond.
 
 ### Your Discord id
 

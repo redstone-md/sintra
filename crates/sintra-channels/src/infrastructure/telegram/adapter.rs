@@ -2,6 +2,7 @@
 
 use super::error::domain_error;
 use super::mapping::{BotIdentity, target};
+use super::menu;
 use super::poller::Poller;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::caps::Caps;
@@ -96,6 +97,7 @@ impl Channel for TelegramChannel {
     async fn start(&self, sink: Arc<dyn InboundSink>) -> Result<(), DomainError> {
         let me = self.bot.get_me().await.map_err(|e| domain_error(&e))?;
         tracing::info!(channel = %self.id, bot = %me.username(), "telegram bot authorized");
+        menu::register(&self.bot, &self.id).await;
         *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
         let poller = Poller {
             channel: self.id.clone(),

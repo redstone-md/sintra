@@ -1,13 +1,17 @@
 //! Gateway event handler: forwards messages meant for the assistant to the sink.
 
+use super::commands;
 use super::error::domain_error;
 use super::mapping::{BotIdentity, to_event};
+use super::pending::PendingInteractions;
 use crate::domain::addressing::GroupAddressing;
 use crate::domain::channel::InboundSink;
-use crate::domain::event::ConversationKind;
+use crate::domain::event::{ConversationKind, InboundEvent, Modality};
 use crate::infrastructure::members::MemberCounts;
-use serenity::all::{Context, EventHandler, GuildId, Http, Message, Ready};
-use sintra_shared::ChannelId;
+use serenity::all::{
+    Command, CommandInteraction, Context, EventHandler, GuildId, Http, Interaction, Message, Ready,
+};
+use sintra_shared::{ChannelId, ConversationId};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::oneshot;
@@ -25,6 +29,10 @@ pub(crate) struct Handler {
     /// Set when the connection is closed. serenity can still start a shard
     /// after that, so the handler closes it and forwards nothing.
     pub stopping: Arc<AtomicBool>,
+    /// Tokens of deferred command interactions, shared with the adapter's `send`.
+    pub pending: Arc<PendingInteractions>,
+    /// Set once the application commands are registered; `READY` repeats on reconnects.
+    pub registered: AtomicBool,
 }
 
 impl Handler {
@@ -55,6 +63,66 @@ impl Handler {
         }
     }
 
+    /// Defers a command interaction from a listed sender and pushes the
+    /// command as text; the host's reply edits the deferred response.
+    async fn command(&self, interaction: &CommandInteraction) {
+        let user = &interaction.user;
+        let Some(text) = commands::text(&interaction.data.name, &interaction.data.options) else {
+            return;
+        };
+        let sender = user.id.get().to_string();
+        // Strangers get no answer, as with messages; Discord then tells them
+        // the application did not respond.
+        if user.bot || !self.sink.knows(&self.channel, &sender) {
+            return;
+        }
+        // Discord drops an interaction not acknowledged within three seconds.
+        if let Err(error) = interaction.defer(&self.http).await {
+            tracing::warn!(channel = %self.channel, error = %domain_error(&error), "cannot defer a command");
+            return;
+        }
+        let handle = interaction.id.to_string();
+        self.pending
+            .insert(handle.clone(), interaction.token.clone());
+        let kind = match interaction.guild_id {
+            None => ConversationKind::Direct,
+            Some(guild) => ConversationKind::Group {
+                members: self.counts.people(guild, || self.people(guild)).await,
+            },
+        };
+        let sender_name = interaction
+            .member
+            .as_ref()
+            .and_then(|member| member.nick.clone())
+            .unwrap_or_else(|| user.display_name().to_owned());
+        let event = InboundEvent {
+            channel: self.channel.clone(),
+            conversation: ConversationId::new(interaction.channel_id.get().to_string()),
+            kind,
+            sender,
+            sender_name,
+            text,
+            modality: Modality::Text,
+            voice: None,
+            reply_handle: Some(handle),
+        };
+        if !self.stopping.load(Ordering::SeqCst) {
+            self.sink.push(event).await;
+        }
+    }
+
+    /// Replaces the bot's global commands with the menu, once per adapter.
+    async fn register(&self) {
+        if self.registered.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        if let Err(error) = Command::set_global_commands(&self.http, commands::definitions()).await
+        {
+            // Typed commands still work; only the menu is missing.
+            tracing::warn!(channel = %self.channel, error = %domain_error(&error), "cannot register discord commands");
+        }
+    }
+
     /// People in `guild` besides the bot, or `None` when Discord did not say.
     async fn people(&self, guild: GuildId) -> Option<usize> {
         match self.http.get_guild_with_counts(guild).await {
@@ -78,10 +146,21 @@ impl EventHandler for Handler {
             return;
         }
         tracing::info!(channel = %self.channel, bot = %ready.user.name, "discord gateway ready");
+        // Editing a deferred response is addressed by the application id.
+        self.http.set_application_id(ready.application.id);
         let signal = self.ready.lock().unwrap_or_else(|p| p.into_inner()).take();
         if let Some(signal) = signal {
             // `start` may have given up waiting already; then nobody listens.
             let _ = signal.send(());
+        }
+        self.register().await;
+    }
+
+    async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
+        if let Interaction::Command(command) = interaction
+            && !self.stopped(&ctx)
+        {
+            self.command(&command).await;
         }
     }
 

@@ -56,6 +56,10 @@ pub struct InboundEvent {
     pub modality: Modality,
     /// Set for voice input.
     pub voice: Option<VoiceMeta>,
+    /// An opaque handle the adapter attached, such as a deferred Discord
+    /// interaction; copy it into the reply so the adapter completes it.
+    #[serde(default)]
+    pub reply_handle: Option<String>,
 }
 
 impl InboundEvent {
@@ -80,6 +84,20 @@ pub struct OutboundMessage {
     pub conversation: ConversationId,
     /// Reply text; voice channels speak it.
     pub text: String,
+    /// The [`InboundEvent::reply_handle`] this answers, if any.
+    #[serde(default)]
+    pub reply_handle: Option<String>,
+}
+
+impl OutboundMessage {
+    /// The reply to `event`, carrying its reply handle.
+    pub fn reply(event: &InboundEvent, text: String) -> Self {
+        Self {
+            conversation: event.conversation.clone(),
+            text,
+            reply_handle: event.reply_handle.clone(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -98,6 +116,7 @@ mod tests {
             text: "hi".into(),
             modality: Modality::Text,
             voice: None,
+            reply_handle: None,
         };
         assert_eq!(event(ConversationKind::Direct).audience(), 1);
         assert_eq!(

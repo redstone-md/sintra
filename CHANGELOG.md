@@ -37,6 +37,11 @@ follow [Semantic Versioning](https://semver.org/).
   touching the history.
 - `ProviderChain::preferring` builds the chain with one provider moved to the
   front over the same cooldowns; `ProviderChain::providers` lists them.
+- Native command menus (channels): `COMMAND_MENU` with English and Russian
+  descriptions; Telegram registers it with `setMyCommands` (default, `en`,
+  `ru`), Discord as global application commands answered by a deferred reply
+  that the host's answer edits. `InboundEvent` and `OutboundMessage` carry an
+  opaque `reply_handle` for that.
 
 ## [0.1.0] - 2026-12-10
 

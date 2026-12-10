@@ -7,7 +7,7 @@ use crate::domain::chain_source::ChainSource;
 use crate::domain::notice::Notice;
 use async_trait::async_trait;
 use sintra_agent::{Agent, HistoryStore, MAX_MESSAGE_CHARS};
-use sintra_channels::{InboundEvent, InboundSink};
+use sintra_channels::{InboundEvent, InboundSink, OutboundMessage};
 use sintra_identity::{Assurance, Directory, Principal};
 use sintra_shared::{ChannelId, ConversationId, Locale};
 use sintra_tools::ToolContext;
@@ -203,7 +203,7 @@ impl ChannelHost {
         let send = self
             .inner
             .channels
-            .send(&event.channel, event.conversation.clone(), text);
+            .send(&event.channel, OutboundMessage::reply(event, text));
         match tokio::time::timeout(REPLY_TIMEOUT, send).await {
             Ok(Ok(())) => {}
             Ok(Err(error)) => {

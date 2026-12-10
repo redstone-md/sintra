@@ -42,6 +42,8 @@ async fn a_closed_connection_forwards_nothing() {
         counts: Default::default(),
         ready: Mutex::new(None),
         stopping: Arc::new(AtomicBool::new(false)),
+        pending: Default::default(),
+        registered: AtomicBool::new(false),
     };
     handler.forward(&direct_message()).await;
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);

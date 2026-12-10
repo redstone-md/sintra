@@ -5,6 +5,7 @@ mod error;
 mod factory;
 mod mapping;
 mod members;
+mod menu;
 mod offset;
 mod poller;
 

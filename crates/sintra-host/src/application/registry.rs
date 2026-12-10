@@ -1,7 +1,7 @@
 //! The adapters that are running now, by channel id.
 
 use sintra_channels::{Channel, OutboundMessage};
-use sintra_shared::{ChannelId, ConversationId, DomainError};
+use sintra_shared::{ChannelId, DomainError};
 use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 
@@ -39,16 +39,11 @@ impl ChannelRegistry {
     }
 
     /// Sends a reply through a running channel.
-    pub async fn send(
-        &self,
-        id: &ChannelId,
-        conversation: ConversationId,
-        text: String,
-    ) -> Result<(), DomainError> {
+    pub async fn send(&self, id: &ChannelId, message: OutboundMessage) -> Result<(), DomainError> {
         let channel = self
             .get(id)
             .ok_or_else(|| DomainError::unavailable(format!("channel {id} is not running")))?;
-        channel.send(OutboundMessage { conversation, text }).await
+        channel.send(message).await
     }
 
     fn write(&self) -> std::sync::RwLockWriteGuard<'_, HashMap<ChannelId, Arc<dyn Channel>>> {
