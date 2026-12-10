@@ -13,6 +13,7 @@
 | [speech.md](speech.md) | `sintra-speech`: модели, конвейер, языки, протокол, нативные библиотеки, замеры |
 | [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
 | [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |
+| [chatgpt.md](chatgpt.md) | Аккаунт ChatGPT Plus или Pro как провайдер |
 | [dashboard.md](dashboard.md) | Веб-панель: экраны, сборка, разработка, список компонентов |
 | [api.md](api.md) | HTTP API шлюза, которым пользуется веб-панель |
 | [getting-started.md](getting-started.md) | Сборка, тесты, CLI, кросс-компиляция |

@@ -123,6 +123,7 @@ wiring are hand-written.
 | Channel state badge | badge, spinner | shadcn/ui | installed earlier |
 | Channel list (Overview) | card, item | shadcn/ui | installed earlier |
 | Chain rows | item, empty | shadcn/ui | installed earlier |
+| ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |
 | Chat bubbles, Markdown, code | message (markdown, code-block) | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/message.json` |

@@ -14,8 +14,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { KINDS, type DraftProvider, type KeySources } from "@/features/settings/domain/draft"
+import { CHATGPT_BASE_URL, KINDS, type DraftProvider, type KeySources } from "@/features/settings/domain/draft"
 import { KeyField } from "@/features/settings/keys/key-field"
+import { ChatgptAccountField } from "@/features/settings/providers/chatgpt-account"
 import { ProviderTestButton, ProviderTestResult } from "@/features/settings/providers/provider-test"
 import { useProviderTest } from "@/features/settings/providers/use-provider-test"
 import { ModelField } from "@/features/settings/providers/model-field"
@@ -50,6 +51,7 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
   const urlValid = /^https?:\/\/\S+$/.test(p.base_url.trim())
   const complete = p.name.trim() && p.model.trim() && urlValid && !nameTaken
   const env = p.api_key_env?.trim() ?? ""
+  const chatgpt = p.kind === "chatgpt"
   const { test, run } = useProviderTest()
 
   return (
@@ -76,7 +78,13 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
           </Field>
           <Field>
             <FieldLabel htmlFor="provider-kind">{t("providers.kind")}</FieldLabel>
-            <Select value={p.kind} onValueChange={(kind) => set({ kind })}>
+            <Select
+              value={p.kind}
+              onValueChange={(kind) =>
+                // A ChatGPT account has one fixed endpoint and no key.
+                set(kind === "chatgpt" ? { kind, base_url: CHATGPT_BASE_URL, api_key_env: null } : { kind })
+              }
+            >
               <SelectTrigger id="provider-kind" className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -95,6 +103,7 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
               id="provider-url"
               value={p.base_url}
               className="font-mono text-xs"
+              readOnly={chatgpt}
               placeholder="https://api.example.com/v1"
               onChange={(e) => set({ base_url: e.target.value })}
             />
@@ -102,21 +111,15 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
           <Field>
             <FieldLabel htmlFor="provider-model">{t("providers.model")}</FieldLabel>
             <ModelField id="provider-model" preset={p.preset} value={p.model} onChange={(model) => set({ model })} />
-            {p.preset && <FieldDescription>{t("providers.modelHint")}</FieldDescription>}
+            {p.preset && <FieldDescription>{t(chatgpt ? "chatgpt.modelHint" : "providers.modelHint")}</FieldDescription>}
           </Field>
           <FieldSeparator />
-          <Field>
-            <FieldLabel htmlFor="provider-env">{t("providers.keyEnv")}</FieldLabel>
-            <Input
-              id="provider-env"
-              value={p.api_key_env ?? ""}
-              className="font-mono text-xs"
-              placeholder="GROQ_API_KEY"
-              onChange={(e) => set({ api_key_env: e.target.value.toUpperCase() })}
-            />
-            <FieldDescription>{t("providers.keyEnvHint")}</FieldDescription>
-          </Field>
-          {env && <KeyField env={env} source={keySources[env] ?? null} onStored={onKeyChange} />}
+          {chatgpt ? (
+            <ChatgptAccountField />
+          ) : (
+            <KeyNameField value={p.api_key_env ?? ""} onChange={(api_key_env) => set({ api_key_env })} />
+          )}
+          {!chatgpt && env && <KeyField env={env} source={keySources[env] ?? null} onStored={onKeyChange} />}
         </FieldGroup>
       </div>
       <SheetFooter className="flex-row flex-wrap items-center justify-end border-t">
@@ -136,5 +139,22 @@ function ProviderForm({ initial, isNew, takenNames, keySources, onApply, onClose
         </Button>
       </SheetFooter>
     </form>
+  )
+}
+
+function KeyNameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <Field>
+      <FieldLabel htmlFor="provider-env">{t("providers.keyEnv")}</FieldLabel>
+      <Input
+        id="provider-env"
+        value={value}
+        className="font-mono text-xs"
+        placeholder="GROQ_API_KEY"
+        onChange={(e) => onChange(e.target.value.toUpperCase())}
+      />
+      <FieldDescription>{t("providers.keyEnvHint")}</FieldDescription>
+    </Field>
   )
 }

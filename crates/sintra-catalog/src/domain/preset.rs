@@ -40,6 +40,7 @@ impl ProviderPreset {
 #[cfg(test)]
 mod tests {
     use super::PRESETS;
+    use sintra_config::ProviderKind;
     use std::collections::HashSet;
 
     #[test]
@@ -48,7 +49,8 @@ mod tests {
         for preset in PRESETS {
             assert!(ids.insert(preset.id), "duplicate {}", preset.id);
             assert!(preset.base_url.starts_with("http"), "{}", preset.id);
-            assert_eq!(preset.local, preset.api_key_env.is_none(), "{}", preset.id);
+            let keyless = preset.local || preset.kind == ProviderKind::Chatgpt;
+            assert_eq!(keyless, preset.api_key_env.is_none(), "{}", preset.id);
         }
     }
 }

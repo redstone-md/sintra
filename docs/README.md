@@ -11,6 +11,7 @@
 | [speech.md](speech.md) | `sintra-speech`: models, pipeline, languages, protocol, native libraries, measurements |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |
+| [chatgpt.md](chatgpt.md) | A ChatGPT Plus or Pro account as a provider |
 | [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |
 | [api.md](api.md) | Gateway HTTP API used by the dashboard |
 | [getting-started.md](getting-started.md) | Build, test, try the CLI, cross-compile |

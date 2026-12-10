@@ -32,6 +32,15 @@ base_url = "https://api.groq.com/openai/v1"
 model = "openai/gpt-oss-120b"
 api_key_env = "GROQ_API_KEY"
 
+# A ChatGPT Plus or Pro plan instead of a key: run `sintra auth login chatgpt`
+# first (see docs/chatgpt.md), then uncomment.
+# [[llm.providers]]
+# name = "chatgpt"
+# preset = "chatgpt"
+# kind = "chatgpt"
+# base_url = "https://chatgpt.com/backend-api/codex"
+# model = "gpt-6.2-sol"
+
 # Agent loop limits and conversation memory.
 [agent]
 # Rounds of tool calls in one turn before the model must answer (1-30).

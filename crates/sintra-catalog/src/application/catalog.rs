@@ -1,8 +1,10 @@
 //! Models per preset, fetched on demand and cached.
 
+use crate::domain::chatgpt::chatgpt_models;
 use crate::domain::error::CatalogError;
 use crate::domain::model::{ModelList, ProviderModels};
 use crate::domain::preset::ProviderPreset;
+use sintra_config::ProviderKind;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
@@ -64,6 +66,13 @@ impl ModelCatalog {
     pub async fn models(&self, preset_id: &str) -> Result<ModelList, CatalogError> {
         let preset = ProviderPreset::find(preset_id)
             .ok_or_else(|| CatalogError::UnknownPreset(preset_id.to_owned()))?;
+        if preset.kind == ProviderKind::Chatgpt {
+            return Ok(ModelList {
+                source: "curated",
+                fetched_at: None,
+                models: chatgpt_models(),
+            });
+        }
         let Some(provider) = preset.models_dev else {
             return Ok(ModelList {
                 source: "none",
@@ -168,6 +177,7 @@ mod tests {
         let stale = catalog.models("groq").await.unwrap();
         assert_eq!(stale.models.len(), 2);
         assert_eq!(catalog.models("ollama").await.unwrap().source, "none");
+        assert_eq!(catalog.models("chatgpt").await.unwrap().source, "curated");
         assert!(matches!(
             catalog.models("nope").await,
             Err(CatalogError::UnknownPreset(_))

@@ -2,6 +2,7 @@
 
 pub mod catalog;
 pub mod chat;
+pub mod chatgpt;
 pub mod config_view;
 pub mod error;
 pub mod parse;

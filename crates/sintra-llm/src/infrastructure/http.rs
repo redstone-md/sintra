@@ -20,6 +20,20 @@ pub(crate) struct Reply {
     pub(crate) usage: Option<Usage>,
 }
 
+impl Reply {
+    /// The completion as `provider` reports it; `model` stands in when the
+    /// reply names none.
+    pub(crate) fn into_completion(self, provider: &str, model: &str) -> Completion {
+        Completion {
+            text: self.text,
+            tool_calls: self.tool_calls,
+            provider: provider.to_owned(),
+            model: self.model.unwrap_or_else(|| model.to_owned()),
+            usage: self.usage,
+        }
+    }
+}
+
 /// A provider from `sintra.toml`, speaking its configured protocol.
 pub struct HttpProvider {
     config: ProviderConfig,
@@ -35,7 +49,7 @@ impl HttpProvider {
 
     /// Upper bound on a whole streamed answer, replacing the client's shorter
     /// timeout, which is meant for answers that arrive in one piece.
-    const STREAM_TIMEOUT: Duration = Duration::from_secs(600);
+    pub(crate) const STREAM_TIMEOUT: Duration = Duration::from_secs(600);
 
     /// Creates the provider; the key is looked up on every request.
     pub fn new(config: ProviderConfig, keys: Arc<dyn KeyLookup>, client: reqwest::Client) -> Self {
@@ -73,7 +87,8 @@ impl HttpProvider {
     fn body(&self, request: &CompletionRequest, streamed: bool) -> Value {
         let model = &self.config.model;
         let mut body = match self.config.kind {
-            ProviderKind::OpenaiCompatible => {
+            // Never sent: `send` refuses this kind.
+            ProviderKind::OpenaiCompatible | ProviderKind::Chatgpt => {
                 openai::body(model, request, self.accepts_prompt_cache_key())
             }
             ProviderKind::Anthropic => anthropic::body(model, request),
@@ -88,10 +103,15 @@ impl HttpProvider {
     }
 
     async fn send(&self, body: &Value, streamed: bool) -> Result<reqwest::Response, ProviderError> {
+        if self.config.kind == ProviderKind::Chatgpt {
+            return Err(ProviderError::Misconfigured(
+                "a ChatGPT account is served by ChatgptProvider".into(),
+            ));
+        }
         let key = self.key()?;
         let base = self.config.base_url.trim_end_matches('/');
         let builder = match self.config.kind {
-            ProviderKind::OpenaiCompatible => {
+            ProviderKind::OpenaiCompatible | ProviderKind::Chatgpt => {
                 let builder = self.client.post(format!("{base}/chat/completions"));
                 match key {
                     Some(key) => builder.bearer_auth(key),
@@ -134,7 +154,7 @@ impl HttpProvider {
         let json: Value = serde_json::from_str(&text)
             .map_err(|e| ProviderError::Unavailable(format!("invalid JSON: {e}")))?;
         match self.config.kind {
-            ProviderKind::OpenaiCompatible => openai::parse(&json),
+            ProviderKind::OpenaiCompatible | ProviderKind::Chatgpt => openai::parse(&json),
             ProviderKind::Anthropic => anthropic::parse(&json),
         }
     }
@@ -147,7 +167,9 @@ impl HttpProvider {
         let mut state = StreamState::new(on_delta);
         let kind = self.config.kind;
         let marker = stream::drive(response, self.idle_timeout, |event, data| match kind {
-            ProviderKind::OpenaiCompatible => openai_stream::apply(&mut state, data),
+            ProviderKind::OpenaiCompatible | ProviderKind::Chatgpt => {
+                openai_stream::apply(&mut state, data)
+            }
             ProviderKind::Anthropic => anthropic_stream::apply(&mut state, event, data),
         })
         .await?;
@@ -155,13 +177,7 @@ impl HttpProvider {
     }
 
     fn completion(&self, reply: Reply) -> Completion {
-        Completion {
-            text: reply.text,
-            tool_calls: reply.tool_calls,
-            provider: self.config.name.clone(),
-            model: reply.model.unwrap_or_else(|| self.config.model.clone()),
-            usage: reply.usage,
-        }
+        reply.into_completion(&self.config.name, &self.config.model)
     }
 }
 

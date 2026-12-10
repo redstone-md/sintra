@@ -2,7 +2,7 @@
 //!
 //! Serves a token-protected JSON API under `/api/v1` and, optionally, the built
 //! web dashboard. The API reads and saves the configuration, stores provider
-//! keys, lists provider presets and models, and runs phrases through the voice
+//! keys, signs a ChatGPT account in, lists provider presets and models, and runs phrases through the voice
 //! interpreter; it never returns secret values.
 
 pub mod application;
@@ -12,6 +12,7 @@ pub mod presentation;
 pub use application::auth::TokenAuth;
 pub use application::catalog::CatalogService;
 pub use application::chat::ChatService;
+pub use application::chatgpt_auth::ChatgptAuthService;
 pub use application::config::ConfigService;
 pub use application::parse::ParseService;
 pub use application::provider_test::ProviderTestService;

@@ -1,0 +1,21 @@
+{
+  "chatgpt": {
+    "label": "ChatGPT account",
+    "badge": "account",
+    "signedIn": "Signed in",
+    "signedOut": "Not signed in",
+    "signIn": "Sign in with ChatGPT",
+    "signOut": "Sign out",
+    "restart": "Get a new code",
+    "hint": "Uses your ChatGPT Plus or Pro plan through the Codex backend instead of an API key. Usage counts against the plan's limits.",
+    "accountHint": "Tokens stay on the Sintra machine and refresh automatically.",
+    "noEmail": "account without email",
+    "codeTitle": "Confirm the sign-in",
+    "step1": "Open this page on any device and sign in:",
+    "step2": "Enter this code:",
+    "codeWarning": "Continue only if you started this sign-in here.",
+    "waiting": "Waiting for confirmation…",
+    "expired": "The code expired. Get a new one.",
+    "modelHint": "Models the Codex backend offers ChatGPT plans. Sintra needs tool calling."
+  }
+}

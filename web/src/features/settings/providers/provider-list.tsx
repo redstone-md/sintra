@@ -131,10 +131,14 @@ function ProviderRow({ provider, index, last, keySources, onMove, onEdit, onRemo
         <ItemTitle className="flex-wrap">
           {provider.name}
           {provider.preset && <Badge variant="secondary">{provider.preset}</Badge>}
-          <KeyStatus
-            keyless={!provider.api_key_env}
-            source={provider.api_key_env ? (keySources[provider.api_key_env] ?? null) : null}
-          />
+          {provider.kind === "chatgpt" ? (
+            <Badge variant="outline">{t("chatgpt.badge")}</Badge>
+          ) : (
+            <KeyStatus
+              keyless={!provider.api_key_env}
+              source={provider.api_key_env ? (keySources[provider.api_key_env] ?? null) : null}
+            />
+          )}
         </ItemTitle>
         <ItemDescription className="truncate font-mono text-xs">
           {provider.model} · {hostOf(provider.base_url)}

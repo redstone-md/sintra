@@ -1,5 +1,6 @@
 //! Command-line interface.
 
+mod auth;
 mod channels;
 mod chat;
 mod check_config;
@@ -58,6 +59,11 @@ enum Command {
         session: Option<String>,
         /// The message, for example "Который час?".
         message: String,
+    },
+    /// Sign in to accounts used as LLM providers, such as ChatGPT.
+    Auth {
+        #[command(subcommand)]
+        command: auth::AuthCommand,
     },
     /// Show how Sintra understands a phrase: addressing and fast command.
     Parse {
@@ -123,6 +129,7 @@ impl Cli {
                 session,
                 message,
             }),
+            Command::Auth { command } => command.run(),
             Command::Parse { phrase } => parse::run(&phrase),
             Command::VoiceTest {
                 config,

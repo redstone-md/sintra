@@ -7,6 +7,16 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- LLM: provider kind `chatgpt` and the "ChatGPT (Codex) account" preset: a
+  ChatGPT Plus or Pro plan through the Codex backend's Responses API, with
+  streaming, tool calls and the usual fallback and cooldowns.
+- CLI: `sintra auth login chatgpt` (device code by default, `--browser` for
+  the localhost:1455 callback or a pasted redirect), `sintra auth status`,
+  `sintra auth logout chatgpt` and `sintra auth import-codex`.
+- Gateway: `/api/v1/auth/chatgpt` and `/api/v1/auth/chatgpt/device`; the
+  dashboard's provider editor signs the account in with a device code.
+- Tokens live in `chatgpt-auth.json` (mode 0600) beside `sintra.toml` and are
+  refreshed before expiry and after HTTP 401, once for concurrent turns.
 - Discord voice rooms survive a restart or crash: the channel, music queue,
   current track position, pause and volume are saved in `sintra.db`
   (`runtime_state` table, `StateStore` port) and restored when Discord is

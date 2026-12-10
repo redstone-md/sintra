@@ -2,20 +2,21 @@
 
 mod api;
 mod chat;
+mod chatgpt;
 
 use crate::{
-    CatalogService, ChatService, ConfigService, Gateway, GatewayServices, GatewayToken,
-    ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
+    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
 use serde_json::Value;
 use sintra_agent::{Agent, AgentOptions, SessionStore};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
-use sintra_config::{ConfigStore, SecretStore};
+use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::CommandService;
 use sintra_identity::{AclPolicy, ToolGate};
-use sintra_llm::{LiveChain, ProviderFactory};
+use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_tools::{ToolRegistry, register_builtin};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -36,7 +37,7 @@ impl ModelSource for Offline {
 
 /// A gateway over a copy of the example config in a temporary directory.
 pub(super) struct Fixture {
-    _dir: TempDir,
+    pub(super) dir: TempDir,
     gateway: Gateway,
 }
 
@@ -55,9 +56,13 @@ impl Fixture {
         let store = Arc::new(ConfigStore::load(&path).unwrap());
         let secrets = Arc::new(SecretStore::load(&SecretStore::beside(&path)).unwrap());
         let catalog = ModelCatalog::new(Box::new(Offline), Duration::ZERO);
+        let chatgpt = Arc::new(ChatgptSession::new(
+            ChatgptAuthStore::beside(&path),
+            ChatgptOAuth::new().unwrap(),
+        ));
         let chain = Arc::new(LiveChain::new(
             store.clone(),
-            ProviderFactory::new(secrets.clone()).unwrap(),
+            ProviderFactory::new(secrets.clone(), chatgpt.clone()).unwrap(),
         ));
         let owner = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
         let mut tools = ToolRegistry::new(ToolGate::new(AclPolicy::from_toml(owner).unwrap()));
@@ -80,11 +85,12 @@ impl Fixture {
                 Arc::new(SessionStore::new(4, 40)),
                 ToolGate::new(AclPolicy::from_toml(owner).unwrap()),
             ))),
+            chatgpt: ChatgptAuthService::new(chatgpt),
             provider_test: ProviderTestService::new(chain),
             parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
         };
         Self {
-            _dir: dir,
+            dir,
             gateway: Gateway::new(services, None),
         }
     }
@@ -114,4 +120,19 @@ impl Fixture {
             serde_json::from_slice(&bytes).unwrap_or(Value::Null),
         )
     }
+}
+
+/// The view without fields the PUT body does not take.
+pub(super) fn as_input(mut view: Value) -> Value {
+    let object = view.as_object_mut().unwrap();
+    object.remove("path");
+    for provider in object["llm"]["providers"].as_array_mut().unwrap() {
+        provider.as_object_mut().unwrap().remove("key_source");
+    }
+    for channel in object["channels"].as_object_mut().unwrap().values_mut() {
+        let channel = channel.as_object_mut().unwrap();
+        channel.remove("token_name");
+        channel.remove("token_source");
+    }
+    view
 }

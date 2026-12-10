@@ -255,3 +255,35 @@ not, looks its key up like the chain does, and asks for a one-word reply:
 balance or exhausted paid quota), `context_overflow` (the prompt does not fit
 the model) or `rejected` (400, 422). The status is 200 either way; 422 only when the provider object itself
 is invalid.
+
+## ChatGPT sign-in
+
+Signs the account of a `chatgpt` provider in with a device code (see
+[chatgpt.md](chatgpt.md)). Tokens and the account id are never returned.
+
+`GET /api/v1/auth/chatgpt`:
+
+```json
+{ "account": { "email": "me@example.com", "plan": "plus", "expires_at": 1797000000 }, "pending": false }
+```
+
+`account` is `null` when nobody is signed in; `pending` is true while a device
+sign-in waits for the user. `DELETE /api/v1/auth/chatgpt` signs out and returns
+204.
+
+`POST /api/v1/auth/chatgpt/device` starts a device sign-in, replacing one in
+progress:
+
+```json
+{
+  "verification_url": "https://auth.openai.com/codex/device",
+  "user_code": "ABCD-1234",
+  "interval_secs": 5,
+  "expires_in_secs": 900
+}
+```
+
+`GET /api/v1/auth/chatgpt/device` reports `state`: `idle`, `pending`,
+`signed_in` (with `account`) or `expired`. The gateway asks auth.openai.com at
+most once per interval, however often it is polled. 502 when auth.openai.com
+cannot be reached or refuses, 500 when the auth file cannot be written.

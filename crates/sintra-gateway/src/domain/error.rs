@@ -39,6 +39,9 @@ pub enum GatewayError {
     /// `/stop` cancelled the turn.
     #[error("the turn was stopped")]
     Cancelled,
+    /// Signing in to ChatGPT failed.
+    #[error(transparent)]
+    ChatgptAuth(#[from] sintra_llm::AuthError),
     /// The phrase is longer than allowed.
     #[error("phrase is longer than {max_chars} characters")]
     PhraseTooLong {
