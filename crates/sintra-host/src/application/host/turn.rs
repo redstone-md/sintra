@@ -43,6 +43,8 @@ impl ChannelHost {
                 sender: event.sender.clone(),
             }),
         };
+        let skill_turn = Command::skill_turn(text);
+        let text = skill_turn.as_deref().unwrap_or(text);
         let output = match Command::parse(text) {
             Some(command) if command.is_immediate() => {
                 if command == Command::Stop {

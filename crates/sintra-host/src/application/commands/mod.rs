@@ -121,6 +121,8 @@ impl CommandService {
             Command::Model(None) => CommandReply::Model(self.model_choice(key)),
             Command::Model(Some(name)) => self.switch_model(key, ctx, name),
             Command::Status => CommandReply::Status(self.status(key)),
+            // `/use <skill>` runs as a turn; only the bare command gets here.
+            Command::Use(_) => CommandReply::UseUsage,
         };
         CommandOutput::Reply(reply.text(ctx.principal.locale))
     }

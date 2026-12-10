@@ -129,6 +129,15 @@ pub const COMMAND_MENU: &[MenuCommand] = &[
         ),
         argument: None,
     },
+    MenuCommand {
+        name: "use",
+        description: text("Answer with a skill", "Ответить с помощью навыка"),
+        argument: Some(MenuArgument {
+            name: "skill",
+            required: true,
+            description: text("Skill name, then the request", "Имя навыка, затем запрос"),
+        }),
+    },
 ];
 
 #[cfg(test)]

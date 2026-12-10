@@ -47,6 +47,8 @@ impl ChatService {
         let key = Self::key(&session);
         let started = Instant::now();
         let ctx = owner(message);
+        let skill_turn = Command::skill_turn(message);
+        let message = skill_turn.as_deref().unwrap_or(message);
         let reply = match Command::parse(message) {
             Some(command) => match self.commands.execute(&command, &key, &ctx).await {
                 CommandOutput::Reply(text) => note(text),
