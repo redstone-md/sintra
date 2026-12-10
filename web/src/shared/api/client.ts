@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { HttpClient, noContent } from "@/shared/api/http"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
@@ -9,6 +10,11 @@ import {
   type DevicePoll,
   type DeviceStart,
 } from "@/shared/api/chatgpt-schema"
+import {
+  recognitionSchema,
+  type Recognition,
+  type RecognitionSettings,
+} from "@/shared/api/recognition-schema"
 import { voicesSchema, type VoiceSettings, type Voices } from "@/shared/api/voices-schema"
 import { jobSchema, scheduleSchema, type Job, type Schedule } from "@/shared/api/schedule-schema"
 import {
@@ -43,34 +49,10 @@ import {
   type Status,
 } from "@/shared/api/schema"
 
-// 204 responses carry no body; `request` reads it as null.
-const noContent = z.null().transform((): void => undefined)
-
-/** Raised for any failed gateway call; `status` is 0 for network errors. */
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.name = "ApiError"
-    this.status = status
-  }
-
-  get unauthorized(): boolean {
-    return this.status === 401
-  }
-}
+export { ApiError } from "@/shared/api/http"
 
 /** Typed client for the Sintra gateway (`sintra serve`). */
-export class GatewayClient {
-  private readonly token: string
-  private readonly baseUrl: string
-
-  constructor(token: string, baseUrl = "") {
-    this.token = token
-    this.baseUrl = baseUrl
-  }
-
+export class GatewayClient extends HttpClient {
   /** Gateway status; `signal` cancels the request. */
   status(signal?: AbortSignal): Promise<Status> {
     return this.request("/api/v1/status", statusSchema, { signal })
@@ -156,6 +138,17 @@ export class GatewayClient {
 
   saveVoiceSettings(settings: VoiceSettings): Promise<Voices> {
     return this.request("/api/v1/speech/voices/settings", voicesSchema, {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    })
+  }
+
+  recognition(): Promise<Recognition> {
+    return this.request("/api/v1/speech/recognition", recognitionSchema)
+  }
+
+  saveRecognition(settings: RecognitionSettings): Promise<Recognition> {
+    return this.request("/api/v1/speech/recognition", recognitionSchema, {
       method: "PUT",
       body: JSON.stringify(settings),
     })
@@ -258,36 +251,5 @@ export class GatewayClient {
 
   removeSkill(name: string): Promise<void> {
     return this.request(`/api/v1/skills/${encodeURIComponent(name)}`, noContent, { method: "DELETE" })
-  }
-
-  private async send(path: string, init: RequestInit): Promise<Response> {
-    try {
-      return await fetch(this.baseUrl + path, {
-        ...init,
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          "Content-Type": "application/json",
-        },
-      })
-    } catch {
-      throw new ApiError(0, "network")
-    }
-  }
-
-  private async failure(response: Response): Promise<ApiError> {
-    const body: unknown = await response.json().catch(() => null)
-    const message = body && typeof body === "object" && "error" in body ? String(body.error) : response.statusText
-    return new ApiError(response.status, message)
-  }
-
-  private async request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
-    const response = await this.send(path, init)
-    if (!response.ok) throw await this.failure(response)
-    const body: unknown = await response.json().catch(() => null)
-    const parsed = schema.safeParse(body)
-    if (!parsed.success) {
-      throw new ApiError(response.status, "unexpected response shape")
-    }
-    return parsed.data
   }
 }
