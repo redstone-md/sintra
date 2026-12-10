@@ -3,8 +3,10 @@
 use serde::Serialize;
 use sintra_config::{
     AgentConfig, BargeInScope, FollowUpScope, ListenMode, Profile, ProviderKind, SecretSource,
+    ToolsConfig,
 };
 use sintra_media::SourceKind;
+use std::collections::BTreeMap;
 
 /// The configuration as the dashboard sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -23,6 +25,19 @@ pub struct ConfigDto {
     pub music: MusicDto,
     /// Chat channels; their tokens are secrets and only their source is included.
     pub channels: ChannelsDto,
+    /// Built-in tool groups and their settings.
+    pub tools: ToolsDto,
+}
+
+/// The `[tools]` section with where each search key was found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ToolsDto {
+    /// The section as configured.
+    #[serde(flatten)]
+    pub config: ToolsConfig,
+    /// Every configured search key name and where its value was found, or
+    /// `None` when it is missing. Values are never included.
+    pub key_sources: BTreeMap<String, Option<SecretSource>>,
 }
 
 /// The `[channels]` section with where each bot token was found.

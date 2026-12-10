@@ -1,0 +1,20 @@
+{
+  "type": "search",
+  "query": { "original": "weather api" },
+  "web": {
+    "type": "search",
+    "results": [
+      {
+        "title": "Weather API - OpenWeatherMap",
+        "url": "https://openweathermap.org/api",
+        "description": "Simple, fast and free weather API from OpenWeather.",
+        "age": "2 days ago"
+      },
+      {
+        "title": "Open-Meteo Docs",
+        "url": "https://open-meteo.com/en/docs",
+        "description": "Free weather API for non-commercial use with no API key."
+      }
+    ]
+  }
+}

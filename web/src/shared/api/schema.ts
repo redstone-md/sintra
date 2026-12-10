@@ -38,6 +38,22 @@ export const channelConfigSchema = z.object({
   token_source: keySourceSchema,
 })
 
+export const toolsSchema = z.object({
+  groups: z.array(z.string()),
+  web: z.object({
+    search_providers: z.array(z.string()),
+    searxng_url: z.string().nullish(),
+    brave_keys: z.array(z.string()),
+    tavily_keys: z.array(z.string()),
+    max_results: z.number(),
+    fetch_max_bytes: z.number(),
+    fetch_max_chars: z.number(),
+    timeout_secs: z.number(),
+  }),
+  weather: z.object({ default_location: z.string().nullish() }),
+  key_sources: z.record(z.string(), keySourceSchema),
+})
+
 export const configSchema = z.object({
   path: z.string(),
   profile: z.string(),
@@ -65,6 +81,7 @@ export const configSchema = z.object({
     telegram: channelConfigSchema,
     discord: channelConfigSchema,
   }),
+  tools: toolsSchema,
 })
 
 const volumeSchema = z.union([
@@ -101,11 +118,14 @@ export type VolumeChange = z.infer<typeof volumeSchema>
 export type ParseResult = z.infer<typeof parseResultSchema>
 
 export type ChannelId = keyof ConfigView["channels"]
+export type ToolsView = ConfigView["tools"]
 
 /** Body of `PUT /api/v1/config`: the view without `path` and the key and token sources. */
 export type ProviderInput = Omit<Provider, "key_source">
 export type ChannelInput = { enabled: boolean }
-export type ConfigInput = Omit<ConfigView, "path" | "llm" | "channels"> & {
+export type ToolsInput = Omit<ToolsView, "key_sources">
+export type ConfigInput = Omit<ConfigView, "path" | "llm" | "channels" | "tools"> & {
   llm: { providers: ProviderInput[] }
   channels: Record<ChannelId, ChannelInput>
+  tools: ToolsInput
 }

@@ -1,6 +1,7 @@
-//! Names and origins of provider keys and channel tokens.
+//! Names and origins of provider keys, channel tokens and search keys.
 
 use crate::domain::channels::ChannelKind;
+use crate::domain::web_tools::SearchProvider;
 use serde::Serialize;
 
 /// Where a key was found. The process environment wins over the secrets file.
@@ -36,11 +37,17 @@ impl SecretName {
         Self::parse(name).is_some() && !name.starts_with("SINTRA_")
     }
 
-    /// Whether a provider may use this name as its key. Sintra's own variables
-    /// and the channel bot tokens are refused: whoever edits a provider
-    /// chooses where its key is sent.
+    /// Whether a provider may use this name as its key. Sintra's own variables,
+    /// the channel bot tokens and the web search keys are refused: whoever
+    /// edits a provider chooses where its key is sent.
     pub fn is_provider_key(name: &str) -> bool {
-        Self::is_storable(name) && !ChannelKind::ALL.iter().any(|k| k.token_name() == name)
+        let search_key = SearchProvider::ALL
+            .into_iter()
+            .filter_map(SearchProvider::key_prefix)
+            .any(|prefix| name.starts_with(prefix));
+        Self::is_storable(name)
+            && !search_key
+            && !ChannelKind::ALL.iter().any(|k| k.token_name() == name)
     }
 
     /// The name as written.
@@ -58,6 +65,7 @@ mod tests {
         assert!(SecretName::parse("GROQ_API_KEY").is_some());
         assert!(!SecretName::is_provider_key("SINTRA_GATEWAY_TOKEN"));
         assert!(!SecretName::is_provider_key("TELEGRAM_BOT_TOKEN"));
+        assert!(!SecretName::is_provider_key("BRAVE_API_KEY_2"));
         assert!(SecretName::is_storable("DISCORD_BOT_TOKEN"));
         for bad in [
             "", "G", "groq_key", "1KEY", "KEY-NAME", "KEY NAME", "../KEY",

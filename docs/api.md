@@ -76,6 +76,20 @@ to 64 KiB.
   "channels": {
     "telegram": { "enabled": true, "token_name": "TELEGRAM_BOT_TOKEN", "token_source": "file" },
     "discord": { "enabled": false, "token_name": "DISCORD_BOT_TOKEN", "token_source": null }
+  },
+  "tools": {
+    "groups": ["web", "weather", "calc", "notes", "clock"],
+    "web": {
+      "search_providers": ["searxng", "brave", "tavily", "duckduckgo"],
+      "brave_keys": ["BRAVE_API_KEY"],
+      "tavily_keys": ["TAVILY_API_KEY"],
+      "max_results": 5,
+      "fetch_max_bytes": 2000000,
+      "fetch_max_chars": 4000,
+      "timeout_secs": 15
+    },
+    "weather": { "default_location": "Moscow" },
+    "key_sources": { "BRAVE_API_KEY": "file", "TAVILY_API_KEY": null }
   }
 }
 ```
@@ -97,12 +111,18 @@ to 64 KiB.
   [configuration.md](configuration.md#agent); `PUT` may omit it to reset the
   defaults.
 - `sources`: any of `radio`, `spotify`, `soundcloud`, `youtube`, `local`, `url`.
+- `tools`: the `[tools]` section with the ranges in
+  [configuration.md](configuration.md#tools); `searxng_url` and
+  `default_location` are present only when set. `key_sources` maps every
+  configured search key name to `env`, `file` or `null`, never to a value.
+  `PUT` takes `tools` without `key_sources` and may omit it to reset the
+  defaults.
 - `channels`: which chat platforms to connect. Tokens are secrets and are not
   part of the configuration: `token_name` is the fixed name to store the token
   under, `token_source` is `env`, `file` or `null` like `key_source`.
 
 `PUT /api/v1/config` takes the same object without `path`, `key_source`,
-`token_name` and `token_source`, and
+`token_name`, `token_source` and `tools.key_sources`, and
 `preset`, `api_key_env` may be omitted. Unknown keys are rejected. On success it
 writes `sintra.toml` atomically (comments in the file are not kept) and returns
 the new view; the phrase playground uses the new names at once. Errors: 422

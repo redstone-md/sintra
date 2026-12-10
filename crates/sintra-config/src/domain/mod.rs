@@ -8,4 +8,6 @@ pub mod llm;
 pub mod profile;
 pub mod secret;
 pub mod speech;
+pub mod tools;
 pub mod voice;
+pub mod web_tools;

@@ -13,10 +13,19 @@ sintra-identity.workspace = true
 sintra-llm.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true
+sintra-config.workspace = true
 async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 jiff.workspace = true
+reqwest.workspace = true
+url.workspace = true
+dom_smoothie.workspace = true
+dom_query.workspace = true
+fend-core.workspace = true
+uuid.workspace = true
+tokio = { workspace = true, features = ["net", "time", "sync"] }
+tracing.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt"] }

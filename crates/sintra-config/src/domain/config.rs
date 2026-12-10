@@ -5,6 +5,7 @@ use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::profile::Profile;
 use crate::domain::speech::SpeechConfig;
+use crate::domain::tools::ToolsConfig;
 use crate::domain::voice::{MusicConfig, VoiceConfig};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -60,6 +61,9 @@ pub struct Config {
     /// The local speech process.
     #[serde(default)]
     pub speech: SpeechConfig,
+    /// Built-in tool groups and their settings.
+    #[serde(default)]
+    pub tools: ToolsConfig,
 }
 
 impl Config {
@@ -118,6 +122,7 @@ impl Config {
         )?;
         self.agent.validate().map_err(ConfigError::Invalid)?;
         self.speech.validate().map_err(ConfigError::Invalid)?;
+        self.tools.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         self.voice
             .validate_conversation()

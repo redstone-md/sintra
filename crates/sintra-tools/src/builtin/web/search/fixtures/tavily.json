@@ -1,0 +1,19 @@
+{
+  "query": "столица России",
+  "answer": null,
+  "results": [
+    {
+      "title": "Москва — Википедия",
+      "url": "https://ru.wikipedia.org/wiki/Москва",
+      "content": "Москва — столица и крупнейший по численности населения город России.",
+      "score": 0.98
+    },
+    {
+      "title": "Moscow - Britannica",
+      "url": "https://www.britannica.com/place/Moscow",
+      "content": "Moscow, city, capital of Russia.",
+      "score": 0.91
+    }
+  ],
+  "response_time": 1.2
+}
