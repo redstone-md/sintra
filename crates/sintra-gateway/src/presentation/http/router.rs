@@ -1,7 +1,7 @@
 //! Routes, limits and static files.
 
 use crate::presentation::http::server::GatewayServices;
-use crate::presentation::http::{auth, chatgpt, extensions, handlers, memory, voices};
+use crate::presentation::http::{auth, chatgpt, extensions, handlers, memory, recognition, voices};
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
@@ -55,6 +55,10 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/speech/voices/settings", put(voices::update))
         .route("/speech/voices/{name}/download", post(voices::download))
         .route("/speech/voices/{name}/preview", get(voices::preview))
+        .route(
+            "/speech/recognition",
+            get(recognition::view).put(recognition::update),
+        )
         .route("/mcp", get(extensions::mcp))
         .route(
             "/mcp/servers/{name}",

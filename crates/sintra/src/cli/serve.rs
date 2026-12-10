@@ -7,8 +7,8 @@ use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_gateway::{
     CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli, Gateway,
     GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
-    ProviderTestService, ScheduleService, SecretService, SkillService, StatusService, TokenAuth,
-    VoiceService,
+    ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
+    StatusService, TokenAuth, VoiceService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
@@ -119,6 +119,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         provider_test: ProviderTestService::new(runtime.chain.clone()),
         parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),
         voices: VoiceService::new(store.clone(), engine),
+        recognition: RecognitionService::new(store.clone(), runtime.secrets.clone()),
         schedule: ScheduleService::new(scheduler),
         memory: MemoryAdminService::new(memory, runtime.acl.directory.clone()),
         mcp: McpService::new(store, mcp, runtime.secrets.clone()),

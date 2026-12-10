@@ -9,6 +9,7 @@ pub mod mcp;
 pub mod memory;
 pub mod parse;
 pub mod provider_test;
+pub mod recognition;
 pub mod schedule;
 pub mod secrets;
 pub mod skills;
