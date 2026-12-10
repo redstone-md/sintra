@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { useClient } from "@/features/auth/session-context"
 import type { Install } from "@/shared/api/extensions-schema"
+import { notifySuccess } from "@/shared/lib/notify"
 
 /** Install from GitHub in two steps: a preview, then a confirmed install of exactly those files. */
 export function InstallCard({ onInstalled }: { onInstalled: () => void }) {
@@ -38,6 +39,7 @@ export function InstallCard({ onInstalled }: { onInstalled: () => void }) {
         setPreview(null)
         setSource("")
         setDone(result.preview.name)
+        notifySuccess(t("toast.skillInstalled", { name: result.preview.name }))
         onInstalled()
       } else {
         setPreview(result.preview)
