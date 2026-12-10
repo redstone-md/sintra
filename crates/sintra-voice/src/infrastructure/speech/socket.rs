@@ -1,6 +1,7 @@
 //! Client of the `sintra-speech` process over its Unix socket or TCP.
 
 use super::connection::{self, Shared};
+use super::process::SpeechProcess;
 use crate::domain::speech::{CoreToSpeech, EVENT_BUFFER, SpeechPort, SpeechToCore};
 use async_trait::async_trait;
 use sintra_shared::DomainError;
@@ -19,6 +20,8 @@ pub struct SocketSpeech {
     shared: Arc<Shared>,
     outbox: mpsc::Sender<CoreToSpeech>,
     task: JoinHandle<()>,
+    /// The engine child this client keeps alive, when the core started it.
+    _process: Option<SpeechProcess>,
 }
 
 impl SocketSpeech {
@@ -37,7 +40,14 @@ impl SocketSpeech {
             shared,
             outbox,
             task,
+            _process: None,
         }
+    }
+
+    /// Ties a supervised engine to this client: both live and die together.
+    pub fn supervising(mut self, process: SpeechProcess) -> Self {
+        self._process = Some(process);
+        self
     }
 
     /// Whether the engine answered the handshake and the socket is up.

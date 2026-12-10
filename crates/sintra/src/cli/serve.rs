@@ -100,12 +100,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
 /// The Discord voice hub, when Discord is compiled in and its voice is on.
 #[cfg(feature = "discord")]
 fn voice_hub(runtime: &Runtime) -> anyhow::Result<Option<channels::VoiceHub>> {
-    let dir = runtime
-        .store
-        .path()
-        .parent()
-        .unwrap_or(std::path::Path::new("."));
-    crate::cli::voice::hub(&runtime.store.get(), dir, &runtime.acl)
+    crate::cli::voice::hub(&runtime.store.get(), runtime.store.path(), &runtime.acl)
 }
 
 #[cfg(not(feature = "discord"))]

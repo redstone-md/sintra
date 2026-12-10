@@ -5,10 +5,13 @@ mod chat;
 mod check_config;
 mod parse;
 mod serve;
+mod speech;
 #[cfg(feature = "discord")]
 mod voice;
+mod voice_test;
 
 use clap::{Args, Parser, Subcommand};
+use sintra_shared::Locale;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
@@ -74,6 +77,33 @@ enum Command {
         #[arg(long)]
         web_dir: Option<PathBuf>,
     },
+    /// Run one voice turn from a WAV file through the local sintra-speech,
+    /// without Discord: transcript, addressing, fast command and a spoken reply.
+    VoiceTest {
+        /// Path to sintra.toml; its [speech] and [voice] sections are used.
+        #[arg(long, short, env = "SINTRA_CONFIG", default_value = "sintra.toml")]
+        config: PathBuf,
+        /// Recognizer language [default: speech.default_locale].
+        #[arg(long, value_parser = parse_locale)]
+        locale: Option<Locale>,
+        /// Write the spoken reply to this WAV file.
+        #[arg(long)]
+        reply_out: Option<PathBuf>,
+        /// Feed the audio this many times faster than real time.
+        #[arg(long, default_value_t = 1)]
+        speed: u32,
+        /// The utterance: a WAV file of any rate, for example from
+        /// `sintra-speech say`.
+        wav: PathBuf,
+    },
+}
+
+fn parse_locale(text: &str) -> Result<Locale, String> {
+    match text {
+        "ru" => Ok(Locale::Ru),
+        "en" => Ok(Locale::En),
+        _ => Err("expected ru or en".into()),
+    }
 }
 
 impl Cli {
@@ -94,6 +124,19 @@ impl Cli {
                 message,
             }),
             Command::Parse { phrase } => parse::run(&phrase),
+            Command::VoiceTest {
+                config,
+                locale,
+                reply_out,
+                speed,
+                wav,
+            } => voice_test::run(voice_test::VoiceTestOptions {
+                config,
+                locale,
+                reply_out,
+                speed,
+                wav,
+            }),
             Command::Serve {
                 files,
                 listen,

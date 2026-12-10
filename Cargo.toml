@@ -60,6 +60,8 @@ serenity = { version = "0.12.5", default-features = false, features = ["client",
 songbird = { version = "0.6.1", features = ["receive", "builtin-queue"] }
 # Same major as songbird's resampler, so one copy is compiled.
 rubato = "0.16.2"
+# WAV files for `sintra voice-test`.
+hound = "3.5.1"
 # Codecs songbird decodes: MP3 radio, AAC/M4A and WebM/Opus from yt-dlp,
 # and raw PCM for synthesized speech.
 symphonia = { version = "0.5.5", default-features = false, features = ["mp3", "aac", "isomp4", "mkv", "pcm"] }

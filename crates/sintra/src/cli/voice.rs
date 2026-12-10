@@ -2,22 +2,20 @@
 //! `[channels.discord]` and `acl.toml`.
 
 use sintra_channels::discord::{VoiceHub, VoiceSettings};
-use sintra_config::{Config, ListenMode};
+use sintra_config::Config;
 use sintra_identity::Acl;
 use sintra_media::{MusicCatalog, MusicSource, RadioBrowser, SourceKind, SourceRouter, YtDlp};
 use sintra_shared::ChannelId;
-use sintra_voice::domain::speech::Endpoint;
-use sintra_voice::{
-    Addressing, FastPath, ListenModes, LoopbackSpeech, SocketSpeech, SpeechPort, VoiceRouter,
-};
+use sintra_voice::{LoopbackSpeech, SpeechPort};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 /// The hub, or `None` when `[channels.discord] voice = false`. Must run
 /// inside the Tokio runtime: the speech client connects in the background.
-/// `config_dir` resolves a relative `[speech] socket`, as `sintra-speech` does.
-pub fn hub(config: &Config, config_dir: &Path, acl: &Acl) -> anyhow::Result<Option<VoiceHub>> {
+/// `config_path` resolves a relative `[speech] socket`, as `sintra-speech`
+/// does, and is handed to the engine when this process starts it.
+pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Option<VoiceHub>> {
     let discord = &config.channels.discord;
     if !discord.voice {
         return Ok(None);
@@ -26,22 +24,10 @@ pub fn hub(config: &Config, config_dir: &Path, acl: &Acl) -> anyhow::Result<Opti
         tracing::info!("voice.speech_loopback: speech is a stand-in that only logs");
         Arc::new(LoopbackSpeech::default())
     } else {
-        let endpoint = match config.speech.tcp {
-            Some(addr) => Endpoint::Tcp(addr),
-            None => Endpoint::Unix(config_dir.join(&config.speech.socket)),
-        };
-        tracing::info!(%endpoint, "speech engine");
-        Arc::new(SocketSpeech::connect(endpoint))
-    };
-    let addressing = if config.voice.names.is_empty() {
-        Addressing::default()
-    } else {
-        Addressing::new(config.voice.names.clone())
-    };
-    let modes = ListenModes {
-        wake: config.voice.listen.contains(&ListenMode::Wake),
-        addressed: config.voice.listen.contains(&ListenMode::Addressed),
-        open: config.voice.listen.contains(&ListenMode::Open),
+        // The engine holds about 350 MB of models, so it is started only
+        // when Discord is on at start; otherwise the client just waits.
+        let start = discord.enabled;
+        Arc::new(super::speech::engine(config, config_path, start))
     };
     let follow = if discord.voice_auto_join {
         acl.directory
@@ -56,7 +42,7 @@ pub fn hub(config: &Config, config_dir: &Path, acl: &Acl) -> anyhow::Result<Opti
     let ytdlp: &'static str = Box::leak(config.music.ytdlp.clone().into_boxed_str());
     Ok(Some(VoiceHub::new(VoiceSettings {
         speech,
-        router: VoiceRouter::new(addressing, FastPath::default(), modes),
+        router: super::speech::router(config),
         catalog: MusicCatalog::new(SourceRouter::new(sources(config, ytdlp)?)),
         volume_ceiling: config.voice.volume_ceiling,
         idle_leave: Duration::from_secs(u64::from(discord.voice_idle_minutes) * 60),

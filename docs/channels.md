@@ -192,9 +192,26 @@ no answer, so Discord shows them that the application did not respond.
 
 ### Voice
 
-With voice on, the adapter also asks for the `GUILDS` and
-`GUILD_VOICE_STATES` intents (not privileged) and registers these commands
-next to the chat menu:
+Setup on top of the steps above:
+
+1. Intents: with voice on, the adapter also asks for `GUILDS` and
+   `GUILD_VOICE_STATES`. Neither is privileged, so there is nothing to switch
+   on in the portal; only Message Content stays required.
+2. Permissions: the bot needs **View Channels**, **Connect** and **Speak** in
+   the voice channel. An invite URL with the chat and voice permissions
+   (View Channels, Send Messages, Read Message History, Connect, Speak):
+   `https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot+applications.commands&permissions=3214336`.
+   For a bot already in the server, give its role Connect and Speak in the
+   channel's permissions.
+3. Speech: download the models once with `sintra-speech models download`
+   and check them with `sintra voice-test` ([voice.md](voice.md#running-on-a-raspberry-pi)).
+   `sintra serve` then starts `sintra-speech` itself; the log shows
+   `sintra-speech started` and `speech engine ready`. Without models, set
+   `voice.speech_loopback = true` to try joining and music first.
+4. Music from YouTube, SoundCloud and links needs `yt-dlp` on PATH (or
+   `music.ytdlp`); internet radio needs nothing.
+
+The adapter registers these commands next to the chat menu:
 
 | Command | Does |
 |---|---|

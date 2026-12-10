@@ -95,6 +95,15 @@ follow [Semantic Versioning](https://semver.org/).
 - Release archives contain `sintra-speech`, `libsherpa-onnx-c-api.so` and
   `libonnxruntime.so`.
 - `docs/speech.md` and ADR 0008.
+- `sintra serve` starts `sintra-speech` when Discord with voice is on and
+  restarts it with backoff from 1 s to 60 s (`SpeechProcess`,
+  `SocketSpeech::supervising`); nothing is started while another engine
+  answers on the socket or when `[speech] tcp` points elsewhere.
+- `sintra voice-test <wav>`: one voice turn without Discord. The recording is
+  fed as 48 kHz stereo Discord packets through the `SpeakerPipeline` to the
+  local engine; the transcript, addressing, fast command and timings are
+  printed and the reply is synthesized locally (`--reply-out`). Backed by
+  `VoiceTrial` and `resample` in `sintra-voice`; WAV files through `hound`.
 - `[speech]` keys `name_boost` (default 5), `spawn` (default true) and
   `binary`; a dashboard save keeps the whole `[speech]` section.
 - `sintra-speech` biases each recognizer toward the assistant's name with

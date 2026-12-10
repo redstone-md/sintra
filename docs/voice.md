@@ -34,6 +34,85 @@ default is `en_US-ljspeech-medium`, whose dataset is in the public domain;
 `lessac` was passed over for its dataset licence. Measured RTFs on an x86 host
 are in [speech.md](speech.md#measurements).
 
+## Running on a Raspberry Pi
+
+Everything below runs on the Pi; nothing leaves it except the LLM request.
+
+1. Unpack the aarch64 release archive into one directory, for example
+   `/opt/sintra`: `sintra`, `sintra-speech`, `libsherpa-onnx-c-api.so` and
+   `libonnxruntime.so` belong together (the engine finds the libraries in its
+   own directory, and `sintra` finds the engine there). It needs glibc 2.30
+   or newer: Raspberry Pi OS 11 or 12, 64-bit. Cross-compiled sizes:
+   `sintra` 25 MB, `sintra-speech` 5.5 MB, the two libraries 39 MB.
+2. Download the models once (287 MB download, 230 MB on disk, SHA-256
+   checked):
+
+   ```sh
+   sintra-speech -c sintra.toml models download
+   sintra-speech -c sintra.toml models verify
+   ```
+
+   | Model | Use | Size on disk |
+   |---|---|---|
+   | `silero-vad` | Voice activity | 0.6 MB |
+   | `zipformer-ru-small` | Russian recognition (int8) | 28 MB |
+   | `zipformer-en-20m` | English recognition (int8) | 42 MB |
+   | `piper-ru-dmitri` | Russian voice | 79 MB |
+   | `piper-en-ljspeech` | English voice | 80 MB |
+
+3. Check the whole voice path without Discord. `sintra voice-test` starts
+   `sintra-speech` (or uses one already serving the socket), feeds a WAV file
+   as Discord would deliver it (48 kHz stereo in 20 ms packets, in real
+   time, through the same `SpeakerPipeline`), prints the transcript, the
+   addressing and the fast command, and synthesizes the reply locally:
+
+   ```sh
+   sintra-speech -c sintra.toml say --locale ru -o ru.wav "Синтра, включи джаз"
+   sintra voice-test -c sintra.toml --locale ru --reply-out reply.wav ru.wav
+   ```
+
+   ```text
+   engine ready after 3.5 s
+   audio: 1.11 s, fed as 20 ms Discord packets at 1x
+   transcript [Ru]: синтра включи джаз
+   timing: speech 0-1560 ms, decode 34 ms, 2 partials, final 517 ms after the last frame, confidence 1.00
+   decision: fast path Play(MusicQuery { text: "джаз", source: None })
+   reply: "Включаю: джаз": 1.07 s at 22050 Hz, first audio after 108 ms, done after 108 ms (RTF 0.102)
+   ```
+
+   Nothing is played and the LLM is not called: a fast command speaks the
+   report it would give in a voice room (a voice room keeps quiet after
+   transport commands such as pause), and an agent turn is answered by
+   repeating the request. `--speed 4` feeds the audio four times faster.
+4. Run `sintra serve`. With Discord and its voice on, it starts
+   `sintra-speech` on `[speech] socket` and restarts it with backoff if it
+   exits (`[speech] spawn`). To run the engine as its own systemd unit, set
+   `spawn = false`; to run it on another machine, set `[speech] tcp` on both.
+
+Measured on an x86 Xeon at 2.3 GHz (4 cores), debug build of `sintra`,
+release libraries of sherpa-onnx. The Pi has not been measured yet; a
+Cortex-A72 is several times slower per core, so expect higher numbers.
+
+| Utterance (voice) | Transcript | Decision | Final after last speech | Reply, first audio |
+|---|---|---|---|---|
+| «Синтра, включи джаз» (dmitri) | синтра включи джаз | play «джаз» | 517 ms | 108 ms |
+| «Синтра, какая завтра погода?» (dmitri) | синтра какая завтра погода | agent turn | 563 ms | 151 ms |
+| «Синтра, поставь на паузу.» (dmitri) | синтра поставь на паузу | pause | 402 ms | 67 ms |
+| «Синтра, сделай погромче.» (dmitri) | тем то сделай погромче | ignored: name missed | 381 ms | — |
+| "Okay Sintra, play some jazz." (amy-low) | 's centra play some jass | play "jass" | 436 ms | 86 ms |
+| "Sintra, play some jazz." (ljspeech) | y some jas | ignored: name missed | 561 ms | — |
+
+"Final after last speech" includes the 500 ms `end_of_turn_ms`; the decode
+itself takes 0-35 ms. The models load in 3.3 s; the engine holds 293-369 MB
+with both languages loaded and synthesizes at an RTF of 0.07-0.15 on 2
+threads (short replies cost relatively more). Recognition runs at an RTF of 0.05-0.06 per stream on one thread
+([speech.md](speech.md#measurements)).
+
+The English recognizer drops about the first half second of synthesized
+speech, so a leading "Sintra" is often lost; the name later in the phrase
+("Okay Sintra, ...") is heard as "centra", which counts as the name. Russian
+hears the name in 4 of 5 synthesized commands.
+
 ## Speech port
 
 Voice rooms talk to the speech engine through `SpeechPort` (`sintra-voice`):
@@ -44,7 +123,12 @@ they send `CoreToSpeech` messages and subscribe to `SpeechToCore` events from
 | Implementation | Use |
 |---|---|
 | `LoopbackSpeech` | No engine: logs streams and frame counts, answers each synthesis with a 200 ms tone |
-| `SocketSpeech` | Client of `sintra-speech` at `[speech] socket` (relative to the config directory) or `[speech] tcp`; reconnects with backoff (0.5 s to 10 s) and reopens live streams after a reconnect |
+| `SocketSpeech` | Client of `sintra-speech` at `[speech] socket` (relative to the config directory) or `[speech] tcp`; reconnects with backoff (0.5 s to 10 s) and reopens live streams after a reconnect. `supervising(SpeechProcess)` ties a started engine to it |
+| `SpeechProcess` | Runs `sintra-speech --config <sintra.toml> serve --socket <socket>`, restarts it with backoff from 1 s to 60 s, starts nothing while another engine answers on the socket, and kills it when dropped |
+
+`VoiceTrial` (`sintra voice-test`) drives one turn through any `SpeechPort`:
+WAV audio as Discord packets through the `SpeakerPipeline`, the final
+transcript through the `VoiceRouter`, and the reply through `Synthesize`.
 
 Each Discord speaker gets a `SpeakerPipeline`: 48 kHz interleaved stereo is
 averaged to mono, resampled to 16 kHz with `rubato` (`FftFixedInOut`, 960 in,
