@@ -4,6 +4,7 @@ pub mod agent;
 pub mod channels;
 pub mod chatgpt;
 pub mod config;
+pub mod host;
 pub mod llm;
 pub mod mcp;
 pub mod memory;
