@@ -24,6 +24,7 @@ sintra-gateway = { path = "crates/sintra-gateway" }
 sintra-catalog = { path = "crates/sintra-catalog" }
 sintra-agent = { path = "crates/sintra-agent" }
 sintra-host = { path = "crates/sintra-host" }
+sintra-scheduler = { path = "crates/sintra-scheduler" }
 
 # Used now
 anyhow = "1.0.105"
@@ -97,6 +98,8 @@ tar = { version = "0.4.46", default-features = false }
 bzip2 = "0.6.1"
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 jiff = { version = "1.1.1", features = ["serde"] }
+# Scheduler: cron expressions evaluated in IANA zones through jiff.
+croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
