@@ -27,7 +27,7 @@ pub enum Remembered {
 
 /// The memory use cases over a store.
 pub struct MemoryService {
-    store: Arc<dyn MemoryStore>,
+    pub(crate) store: Arc<dyn MemoryStore>,
     settings: Arc<dyn MemorySettings>,
     timezones: Option<TimezoneFallback>,
 }

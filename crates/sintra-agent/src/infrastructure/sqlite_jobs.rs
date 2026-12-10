@@ -82,14 +82,17 @@ impl JobStore for SqliteJobs {
         self.db
             .run(move |db| {
                 db.execute(
-                    "UPDATE scheduled_jobs SET active = ?2, next_run = ?3, job = ?4, updated_at = ?5
+                    "UPDATE scheduled_jobs SET active = ?2, next_run = ?3, job = ?4, updated_at = ?5,
+                     owner = ?6, recipient = ?7
                      WHERE id = ?1",
                     params![
                         job.id.0,
                         job.is_active(),
                         job.next_run.map(Timestamp::as_millisecond),
                         encode(&job)?,
-                        now_millis()
+                        now_millis(),
+                        job.owner.id.as_str(),
+                        job.recipient.as_str()
                     ],
                 )
                 .map(drop)

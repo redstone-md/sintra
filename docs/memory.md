@@ -16,7 +16,18 @@ lives in `crates/sintra-memory` (domain and use cases), `crates/sintra-agent`
 Memory belongs to a principal: the person id from `acl.toml` (`alex`), so one
 person shares it across Telegram, Discord and voice, or the guest id
 `guest:<channel>:<user>` of an account `acl.toml` does not list. The dashboard
-chat acts as `dashboard`, `sintra chat` as `cli`.
+chat and `sintra chat` act as the owner: the first `acl.toml` person with the
+`owner` role, so what the owner tells the dashboard is known in their voice
+room and their Telegram chat, and the other way round. Without such a person
+they fall back to the principals `dashboard` and `cli`.
+
+Earlier versions kept the dashboard's and the CLI's records under `dashboard`
+and `cli`. At every start, `sintra serve` and `sintra chat` move them to the
+owner: facts (a fact whose key or wording the owner already has is dropped),
+profile fields the owner has not set, notes, lists (a list whose name the
+owner already uses stays where it was) and scheduled jobs. Once moved nothing
+is left, so later starts change nothing; an id that a listed person uses is
+left alone.
 
 Every tool call and every prompt block uses the principal of the message being
 answered. In a group chat or a Discord voice room several people share one

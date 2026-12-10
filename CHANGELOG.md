@@ -173,6 +173,11 @@ follow [Semantic Versioning](https://semver.org/).
   for extra system prompt text; the tool list is rebuilt every round.
 
 ### Changed
+- The dashboard chat and `sintra chat` act as the `acl.toml` owner (the
+  first person with the `owner` role) instead of the principals `dashboard`
+  and `cli`, so they share the owner's memory, notes, lists and reminders
+  with their Telegram, Discord and voice accounts. Records kept under the old
+  ids move to the owner at start; without an owner the old ids stay.
 - Speech protocol version 2: `Synthesize` carries optional `voice` and
   `speed`. Version 1 cores and engines are refused at `Hello`; upgrade
   `sintra` and `sintra-speech` together.

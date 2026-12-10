@@ -109,7 +109,8 @@ overflow, the agent drops the older half of the history (the note stays) and
 retries the completion once.
 
 The dashboard user (signed in with the gateway token) and `sintra chat` act as
-the owner. History between turns goes through the `HistoryStore` port.
+the owner: the first `acl.toml` person with the `owner` role, or the
+principals `dashboard` and `cli` when there is none. History between turns goes through the `HistoryStore` port.
 `SqliteHistory` keeps one row per conversation (`sessions(key, messages JSON,
 updated_at)`) in `sintra.db` (mode 0600 with its WAL files) with WAL and a
 busy timeout, runs every query on

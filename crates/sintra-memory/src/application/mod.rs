@@ -1,5 +1,6 @@
 //! Memory use cases.
 
+pub mod merge;
 pub mod prompt;
 pub mod render;
 pub mod service;

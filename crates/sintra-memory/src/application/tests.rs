@@ -168,3 +168,37 @@ async fn the_prompt_holds_only_the_speakers_notes_within_the_budget() {
     assert!(notes.chars().count() <= 200, "{notes}");
     assert!(notes.contains("fact_0"));
 }
+
+#[tokio::test]
+async fn the_owners_placeholder_memory_moves_to_them_once() {
+    let memory = service(MemoryConfig::default());
+    let dashboard = PrincipalId::new("dashboard");
+    for (who, text, key) in [
+        (&alex(), "Birthday on 12 May", Some("birthday")),
+        (&dashboard, "Birthday on 1 June", Some("birthday")),
+        (&dashboard, "Allergic to nuts", None),
+    ] {
+        memory
+            .remember(who, text, key, FactSource::Explicit)
+            .await
+            .unwrap();
+    }
+    memory
+        .set_profile(&dashboard, ProfileField::HomeCity, Some("Kazan"))
+        .await
+        .unwrap();
+    assert_eq!(memory.adopt(&dashboard, &alex()).await.unwrap(), 1);
+    assert_eq!(memory.adopt(&dashboard, &alex()).await.unwrap(), 0);
+    let texts: Vec<String> = memory
+        .list(&alex())
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|f| f.text)
+        .collect();
+    assert_eq!(texts, ["Birthday on 12 May", "Allergic to nuts"]);
+    assert!(memory.list(&dashboard).await.unwrap().is_empty());
+    let profile = memory.profile(&alex()).await.unwrap();
+    assert_eq!(profile.home_city.as_deref(), Some("Kazan"));
+    assert!(memory.profile(&dashboard).await.unwrap().is_empty());
+}

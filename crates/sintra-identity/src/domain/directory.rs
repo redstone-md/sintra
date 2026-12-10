@@ -1,7 +1,7 @@
 //! Who is behind a platform account: the `[[people]]` and `[guests]` of `acl.toml`.
 
 use crate::domain::account::Account;
-use crate::domain::principal::{Principal, Role};
+use crate::domain::principal::{OWNER_ROLE, Principal, Role};
 use sintra_shared::{ChannelId, Locale, PrincipalId};
 use std::collections::HashMap;
 
@@ -101,6 +101,33 @@ impl Directory {
             .collect();
         accounts.sort_by(|a, b| (a.channel(), a.user()).cmp(&(b.channel(), b.user())));
         accounts
+    }
+
+    /// The first listed person with the `owner` role, if any.
+    pub fn owner(&self) -> Option<&Person> {
+        self.people
+            .iter()
+            .find(|p| p.roles.iter().any(|r| r.as_str() == OWNER_ROLE))
+    }
+
+    /// The principal of the dashboard and `sintra chat`, which only the
+    /// owner reaches: the owner of `acl.toml`, so their memory and context
+    /// are the same as on their channel accounts, or `fallback` with the
+    /// `owner` role when no person has it. `message_locale` is used when the
+    /// owner sets no locale.
+    pub fn owner_principal(&self, fallback: &str, message_locale: Locale) -> Principal {
+        match self.owner() {
+            Some(person) => Principal {
+                id: person.id.clone(),
+                roles: person.roles.clone(),
+                locale: person.locale.unwrap_or(message_locale),
+            },
+            None => Principal {
+                id: PrincipalId::new(fallback),
+                roles: vec![Role::new(OWNER_ROLE)],
+                locale: message_locale,
+            },
+        }
     }
 
     /// The principal behind `sender` on `channel`: a listed person, a guest

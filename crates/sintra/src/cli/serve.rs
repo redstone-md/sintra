@@ -1,6 +1,7 @@
 //! `sintra serve`: the HTTP gateway for the web dashboard and the chat channels.
 
 use crate::cli::channels;
+use crate::legacy_owner::LegacyOwner;
 use crate::runtime::Runtime;
 use anyhow::Context;
 use sintra_catalog::{ModelCatalog, ModelsDev};
@@ -61,6 +62,9 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let _entered = tokio.enter();
     let state: Arc<dyn StateStore> = Arc::new(history.state());
     let memory = runtime.memory(&history);
+    if let Some(legacy) = LegacyOwner::new(&runtime.acl.directory) {
+        tokio.block_on(legacy.adopt(&history, &memory));
+    }
     let voice = voice_hub(&runtime, state.clone())?;
     let mcp = runtime.extensions.mcp.clone();
     let _keeper = mcp.spawn_keeper();
@@ -114,7 +118,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         config: ConfigService::new(store.clone(), runtime.secrets.clone()),
         secrets: SecretService::new(runtime.secrets.clone()),
         catalog: CatalogService::new(catalog),
-        chat: ChatService::new(commands),
+        chat: ChatService::new(commands, runtime.acl.directory.clone()),
         chatgpt: ChatgptAuthService::new(runtime.chatgpt.clone()),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
         parse: ParseService::new(store.clone(), ParseService::DEFAULT_MAX_CHARS),

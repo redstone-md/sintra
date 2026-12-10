@@ -2,6 +2,7 @@
 
 mod cli;
 mod extensions;
+mod legacy_owner;
 mod runtime;
 mod scheduler;
 
