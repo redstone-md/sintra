@@ -75,8 +75,10 @@ impl SpeakerPipeline {
 /// Averages the two channels of interleaved stereo into mono in `-1.0..=1.0`.
 pub fn downmix(stereo: &[i16]) -> impl Iterator<Item = f32> + '_ {
     stereo
-        .chunks_exact(2)
-        .map(|pair| (f32::from(pair[0]) + f32::from(pair[1])) / (2.0 * 32_768.0))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[l, r]| (f32::from(*l) + f32::from(*r)) / (2.0 * 32_768.0))
 }
 
 fn to_i16(sample: f32) -> i16 {
