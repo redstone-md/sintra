@@ -114,8 +114,8 @@
 | Tool result model (for LLM / for user / silent / error, media refs) | yes | partial: `tainted` flag, `<untrusted>` wrapping, truncation | adopt `for_user`, `silent` and media refs | P1 |
 | Per-tool enable flags + per-agent allowlist | yes | done and stronger: ACL capability globs × role × assurance × audience | — | — |
 | Sensitive-data filtering of tool output | `[FILTERED]` | missing | adopt: an Aho-Corasick filter built from SecretStore values | P1 |
-| `web_search` (Brave, Tavily, SearXNG, DDG, …; auto fallback) | yes | missing | adopt: SearXNG, Brave, Tavily, plus DuckDuckGo HTML with no key; key rotation | P1 |
-| `web_fetch` with SSRF guard and size cap | yes | missing | adopt: check the resolved IP, pin the connection, size cap, readable-text extraction | P1 |
+| `web_search` (Brave, Tavily, SearXNG, DDG, …; auto fallback) | yes | done: `web.search` ([tools.md](../tools.md)) | adopt: SearXNG, Brave, Tavily, plus DuckDuckGo HTML with no key; key rotation | P1 |
+| `web_fetch` with SSRF guard and size cap | yes | done: `web.fetch` | adopt: check the resolved IP, pin the connection, size cap, readable-text extraction | P1 |
 | `message` tool (proactive send, media) | yes | missing | adopt: sends only to conversations the principal may reach under the ACL | P1 |
 | Reminders / timers / cron tool | yes | missing | adopt: high value for a voice assistant ("напомни через 10 минут") | P1 |
 | `reaction` tool | yes | missing | adopt-later | P9 |
@@ -143,7 +143,7 @@
 | SKILL.md format, 3-tier lookup (workspace > global > builtin), catalog in prompt | yes | planned (M2) | adopt the same format so skills from ClawHub/OpenClaw work unchanged | P3 |
 | Install from GitHub / ClawHub, search with cache | yes, malware flag from ClawHub | missing | adopt, plus a lock file with hashes (already planned); install is owner only | P3 |
 | `find_skills` / `install_skill` agent tools | yes | missing | adopt; install needs confirmation | P3 |
-| Builtin skills (weather, summarize, skill-creator, github, tmux, agent-browser, hardware) | yes | missing | adopt weather and skill-creator. Skip agent-browser (Chromium on a Pi) and Sipeed hardware | P3 |
+| Builtin skills (weather, summarize, skill-creator, github, tmux, agent-browser, hardware) | yes | partial: weather is a built-in tool (`weather.now`, `weather.forecast`) | adopt weather and skill-creator. Skip agent-browser (Chromium on a Pi) and Sipeed hardware | P3 |
 | Skills CLI and dashboard page | yes | missing | adopt | P3 |
 
 ## 11 MCP
@@ -165,7 +165,7 @@
 | Workspace sandbox for file tools | Go `os.Root` | n/a until P6 | adopt with `cap-std` | P6 |
 | Child-process isolation | bwrap on Linux | missing | adopt: bwrap when installed, otherwise Landlock (kernel ≥ 5.13; Pi OS kernels have it) plus rlimits; apply to exec, MCP stdio servers and hooks | P6 |
 | Exec deny regexes | ~45 patterns | missing | adopt only as defence in depth; the sandbox and confirmations are the real control | P6 |
-| SSRF guard | yes | missing | adopt with `web_fetch` | P1 |
+| SSRF guard | yes | done: `web.fetch` address guard | adopt with `web_fetch` | P1 |
 | Dashboard auth | password, bcrypt, cookie, login rate limit, CIDR allowlist | partial: bearer token ≥ 32 chars, constant-time compare | adopt-later: password login with argon2 and a rate limit; CIDR allowlist | P2 |
 | Masking secrets in logs | Telegram token in 3rd-party logs | unknown | adopt: a `tracing` layer that redacts SecretStore values | P2 |
 

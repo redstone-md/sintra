@@ -22,6 +22,7 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | `SINTRA_LOG` | unset (errors only) | Log filter, for example `info` or `sintra_llm=debug` |
 | Provider key variables | — | Named by `llm.providers[].api_key_env`, for example `NVIDIA_API_KEY`; win over the secrets file |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
+| `BRAVE_API_KEY*`, `TAVILY_API_KEY*` | — | Web search keys named in [`[tools.web]`](#toolsweb); win over the secrets file |
 
 ## `profile`
 
@@ -45,7 +46,7 @@ Tried in order; see [providers.md](providers.md).
 | `kind` | yes | `openai-compatible`, `anthropic` or `chatgpt` |
 | `base_url` | yes | API base URL |
 | `model` | yes | Model id at that provider |
-| `api_key_env` | no | Name of the key; omit for keyless local servers and `chatgpt` |
+| `api_key_env` | no | Name of the key; omit for keyless local servers and `chatgpt`. Bot tokens and names starting with `BRAVE_API_KEY` or `TAVILY_API_KEY` are refused |
 
 A `chatgpt` provider uses the account signed in with `sintra auth login
 chatgpt`; its `base_url` must be `https://chatgpt.com/backend-api/codex`, so
@@ -61,6 +62,38 @@ Read at start; restart after changing it.
 | `history_messages` | `40` | Messages kept per conversation, 4 to 500 |
 | `summary_after_tokens` | `6000` | Estimated history tokens above which older messages are summarized into one note; `0` turns summaries off, otherwise 500 to 200000 |
 | `summary_keep_messages` | `10` | Latest messages a summary keeps word for word, 2 to 100 and below `history_messages` |
+
+## `[tools]`
+
+The everyday tools: web search and pages, weather, calculator and currencies,
+notes and lists, world clock ([tools.md](tools.md)). A change of `groups`
+applies after a restart; the other settings apply to the next call.
+
+| Key | Default | Description |
+|---|---|---|
+| `groups` | `["web", "weather", "calc", "notes", "clock"]` | Tool groups the agent gets, no repeats; `[]` leaves only `time.now` |
+
+### `[tools.web]`
+
+| Key | Default | Description |
+|---|---|---|
+| `search_providers` | `["searxng", "brave", "tavily", "duckduckgo"]` | Search providers in the order they are tried, no repeats; one that is not set up, fails or finds nothing hands over to the next |
+| `searxng_url` | unset | Base URL of a SearXNG instance with the JSON format enabled; `searxng` is skipped without it |
+| `brave_keys` | `["BRAVE_API_KEY"]` | Names of the Brave Search keys, each starting with `BRAVE_API_KEY`, at most 8; used in turn |
+| `tavily_keys` | `["TAVILY_API_KEY"]` | Names of the Tavily keys, each starting with `TAVILY_API_KEY`, at most 8; used in turn |
+| `max_results` | `5` | Results per search, 1 to 10 |
+| `fetch_max_bytes` | `2000000` | Largest page `web.fetch` downloads, 16384 to 10000000 bytes; a longer page is cut |
+| `fetch_max_chars` | `4000` | Characters of page text handed to the model, 500 to 50000 |
+| `timeout_secs` | `15` | Seconds one search or fetch may take, 1 to 60 |
+
+Key values are read from the environment first, then from
+`sintra.secrets.toml`; a provider whose keys are all unset is skipped.
+
+### `[tools.weather]`
+
+| Key | Default | Description |
+|---|---|---|
+| `default_location` | unset | Place used when a weather question names none, such as `Moscow` or `Paris, France`, up to 100 characters; also "here" for `time.world` |
 
 ## `[voice]`
 

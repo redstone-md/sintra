@@ -15,6 +15,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
 | Settings: music | Enabled sources; Spotify shows a policy warning |
 | Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
+| Settings: tools | Everyday tool groups (switch on or off, applied after a restart), the home location, web search providers in order (reorder, switch off), the SearXNG URL, and the search key names with their status (store or remove a key) |
 | Settings: general | Hardware profile and the path of `sintra.toml` |
 
 On a narrow screen the row of settings tabs scrolls sideways. All settings
@@ -86,7 +87,7 @@ web/src/
 │       ├── domain/     # the config draft and list helpers
 │       ├── keys/       # write-only key and bot token field, key status badge
 │       ├── providers/  # chain list, preset picker, provider sheet, model picker, provider test
-│       └── sections/   # voice, music, channels and general tabs
+│       └── sections/   # voice, music, channels, tools and general tabs
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract
     ├── i18n/       # en.json, ru.json; keys, tokens and channels in connections.<lang>.json
@@ -123,6 +124,8 @@ wiring are hand-written.
 | Channel state badge | badge, spinner | shadcn/ui | installed earlier |
 | Channel list (Overview) | card, item | shadcn/ui | installed earlier |
 | Chain rows | item, empty | shadcn/ui | installed earlier |
+| Tools tab: groups, location, search providers | card, field, input, switch, item, button | shadcn/ui | installed earlier |
+| Search key fields | input-group, button, badge (the provider key field, reused) | shadcn/ui | installed earlier |
 | ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
 | Chat layout and scrolling | chat-container | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/chat-container.json` |

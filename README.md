@@ -62,6 +62,11 @@ Works now:
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden
   from the model.
+- **Everyday helpers:** web search (SearXNG, Brave, Tavily or DuckDuckGo
+  without a key) and reading pages behind a private-network guard, weather
+  from Open-Meteo, a calculator with units, currency rates, personal notes
+  and lists («добавь молоко в список покупок») and the time in other cities,
+  with short replies in Russian or English ([docs/tools.md](docs/tools.md)).
 - **Remembers conversations:** chat history of the dashboard, the channels and
   the terminal is kept in one SQLite file and survives a restart.
 - **Chat commands:** `/help`, `/clear`, `/stop`, `/context`, `/btw`, `/model`
@@ -204,6 +209,7 @@ See [docs/speech.md](docs/speech.md).
 | `SINTRA_DB` | `sintra.db` beside the config | Chat history |
 | `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` | — | Provider keys, named in `sintra.toml` |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the enabled channels |
+| `BRAVE_API_KEY`, `TAVILY_API_KEY` | — | Optional web search keys |
 
 The `[agent]` section of `sintra.toml` sets the tool-round limit, how many
 messages a conversation keeps and when older ones are summarized. All options:
@@ -218,7 +224,7 @@ crates/
 ├── sintra-identity/         # principals, roles, acl.toml, tool gate
 ├── sintra-agent/            # agent loop, chat history in memory and SQLite
 ├── sintra-llm/              # providers over HTTP and the fallback chain
-├── sintra-tools/            # tool port and ACL-aware registry
+├── sintra-tools/            # tool port, ACL-aware registry, built-in tools
 ├── sintra-channels/         # channel port for Discord, Telegram, Slack, devices
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
@@ -237,6 +243,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Voice on a Raspberry Pi](docs/voice.md)
 - [Local speech (`sintra-speech`)](docs/speech.md)
 - [Music](docs/music.md)
+- [Everyday tools](docs/tools.md)
 - [Providers](docs/providers.md)
 - [ChatGPT account](docs/chatgpt.md)
 - [Web dashboard](docs/dashboard.md)

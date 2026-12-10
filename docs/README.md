@@ -10,6 +10,7 @@
 | [voice-troubleshooting.md](voice-troubleshooting.md) | Log lines of the voice receive chain |
 | [speech.md](speech.md) | `sintra-speech`: models, pipeline, languages, protocol, native libraries, measurements |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
+| [tools.md](tools.md) | Everyday tools: web search and pages, weather, calculator, currencies, notes and lists, world clock |
 | [providers.md](providers.md) | Free LLM and speech providers |
 | [chatgpt.md](chatgpt.md) | A ChatGPT Plus or Pro account as a provider |
 | [dashboard.md](dashboard.md) | Web dashboard: screens, build, development, component manifest |

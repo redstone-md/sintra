@@ -30,8 +30,8 @@ General rules for every phase:
   - Discord application commands.
   - `/stop` uses a `CancellationToken` per lane.
 - **Tools in `sintra-tools/src/builtin/`**
-  - `web.search` (SearXNG, Brave, Tavily, DuckDuckGo HTML) with key rotation.
-  - `web.fetch` with an SSRF guard (resolve, reject private/loopback/link-local, pin the IP, byte cap) and readable-text extraction.
+  - Done: `web.search` (SearXNG, Brave, Tavily, DuckDuckGo HTML) with key rotation ([tools.md](../tools.md)).
+  - Done: `web.fetch` with an SSRF guard (resolve, reject private/loopback/link-local, pin the IP, byte cap) and readable-text extraction.
   - `message.send`, ACL-checked per target conversation.
   - `reminder.*` / `schedule.*`.
 - **Scheduler crate**
@@ -140,7 +140,7 @@ General rules for every phase:
   - Installers for GitHub (owner/repo/path, tree/blob URLs) and ClawHub (search, metadata, zip download, refuse malware-flagged skills).
   - `skills.lock` with SHA-256.
   - Install is owner only and needs confirmation.
-  - Builtins: weather, skill-creator.
+  - Builtins: skill-creator (weather is done as built-in tools, see [tools.md](../tools.md)).
 - **Slack**: Socket Mode adapter in `sintra-channels/infrastructure/slack` (cargo feature `slack`); threads, files, slash command.
 - **Provider extras**
   - Multiple keys per provider.

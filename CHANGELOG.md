@@ -7,6 +7,22 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Tools: `web.search` (SearXNG, Brave, Tavily, DuckDuckGo HTML; providers in
+  order, rotating keys) and `web.fetch` (readable text through dom_smoothie,
+  behind an address guard: private, loopback, link-local, CGNAT, multicast
+  and reserved IPv4 and IPv6 ranges refused, the checked addresses pinned for
+  the connection, every redirect re-checked, byte cap, time limit, text
+  content types only).
+- Tools: `weather.now` and `weather.forecast` through Open-Meteo, `calc`
+  with units (fend), `currency.convert` (ECB rates through Frankfurter,
+  open.er-api.com for the rest, cached six hours), `time.world` by place
+  name, and `note.*` / `list.*` kept per person in `sintra.db`. Replies are
+  short and in the asker's language. See `docs/tools.md`.
+- Config: `[tools]` with `groups`, `[tools.web]` (provider order, SearXNG URL,
+  key names, limits) and `[tools.weather] default_location`; names starting
+  with `BRAVE_API_KEY` or `TAVILY_API_KEY` are refused as LLM provider keys.
+- Gateway: `/api/v1/config` includes `tools` with the status of each search
+  key; the dashboard has a Tools tab.
 - LLM: provider kind `chatgpt` and the "ChatGPT (Codex) account" preset: a
   ChatGPT Plus or Pro plan through the Codex backend's Responses API, with
   streaming, tool calls and the usual fallback and cooldowns.

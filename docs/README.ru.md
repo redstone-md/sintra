@@ -12,6 +12,7 @@
 | [voice-troubleshooting.md](voice-troubleshooting.md) | Строки журнала цепочки приёма голоса |
 | [speech.md](speech.md) | `sintra-speech`: модели, конвейер, языки, протокол, нативные библиотеки, замеры |
 | [music.md](music.md) | Музыкальные команды, источники, оговорки про Spotify |
+| [tools.md](tools.md) | Повседневные инструменты: поиск и страницы в интернете, погода, калькулятор, валюты, заметки и списки, мировое время |
 | [providers.md](providers.md) | Бесплатные провайдеры LLM и речи |
 | [chatgpt.md](chatgpt.md) | Аккаунт ChatGPT Plus или Pro как провайдер |
 | [dashboard.md](dashboard.md) | Веб-панель: экраны, сборка, разработка, список компонентов |
