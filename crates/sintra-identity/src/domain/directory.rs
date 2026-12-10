@@ -18,6 +18,9 @@ pub struct Person {
     pub roles: Vec<Role>,
     /// Preferred reply language; `None` follows each message.
     pub locale: Option<Locale>,
+    /// IANA time zone for reminders and alarms, such as `Europe/Moscow`;
+    /// `None` uses `[scheduler] timezone`.
+    pub timezone: Option<String>,
 }
 
 /// Maps channel accounts to principals.
@@ -76,6 +79,23 @@ impl Directory {
             .collect();
         ids.sort();
         ids
+    }
+
+    /// The listed person with principal id `id`.
+    pub fn person(&self, id: &PrincipalId) -> Option<&Person> {
+        self.people.iter().find(|p| &p.id == id)
+    }
+
+    /// The accounts of the person `id`, ordered by channel then user id.
+    pub fn accounts_of(&self, id: &PrincipalId) -> Vec<Account> {
+        let mut accounts: Vec<Account> = self
+            .accounts
+            .iter()
+            .filter(|&(_, &i)| &self.people[i].id == id)
+            .map(|(account, _)| account.clone())
+            .collect();
+        accounts.sort_by(|a, b| (a.channel(), a.user()).cmp(&(b.channel(), b.user())));
+        accounts
     }
 
     /// The principal behind `sender` on `channel`: a listed person, a guest

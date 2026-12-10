@@ -5,7 +5,7 @@ use crate::application::commands::CommandOutput;
 use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
-use sintra_channels::{InboundEvent, OutboundMessage};
+use sintra_channels::{InboundEvent, Modality, OutboundMessage};
 use sintra_identity::{Assurance, Principal};
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
@@ -41,6 +41,10 @@ impl ChannelHost {
                 channel: event.channel.clone(),
                 conversation: event.conversation.clone(),
                 sender: event.sender.clone(),
+                voice: event
+                    .reply_handle
+                    .clone()
+                    .filter(|_| event.modality == Modality::Voice),
             }),
         };
         let output = match Command::parse(text) {

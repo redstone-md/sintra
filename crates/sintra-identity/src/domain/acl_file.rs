@@ -25,6 +25,7 @@ pub(crate) struct RawPerson {
     #[serde(default)]
     pub roles: Vec<String>,
     pub locale: Option<Locale>,
+    pub timezone: Option<String>,
     #[serde(default)]
     pub accounts: Vec<String>,
 }
