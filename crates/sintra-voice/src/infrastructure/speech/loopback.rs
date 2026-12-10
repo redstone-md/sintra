@@ -89,6 +89,10 @@ impl SpeechPort for LoopbackSpeech {
     fn subscribe(&self) -> broadcast::Receiver<SpeechToCore> {
         self.events.subscribe()
     }
+
+    fn link(&self) -> crate::domain::speech::SpeechLink {
+        crate::domain::speech::SpeechLink::Loopback
+    }
 }
 
 #[cfg(test)]

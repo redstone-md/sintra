@@ -6,6 +6,7 @@ use super::speakers::Speaker;
 use sintra_voice::domain::speech::{CoreToSpeech, ListenOptions, StreamId};
 use sintra_voice::next_id;
 use songbird::events::context_data::VoiceTick;
+use songbird::model::SpeakingState;
 use songbird::{Event, EventContext, EventHandler};
 use std::sync::{Arc, Weak};
 use std::time::Instant;
@@ -34,8 +35,16 @@ impl EventHandler for Receiver {
                 if let Some(user) = speaking.user_id {
                     room.speakers().map(speaking.ssrc, user.0);
                 }
+                if speaking.speaking.contains(SpeakingState::MICROPHONE) {
+                    room.watch().announced(speaking.ssrc, Instant::now());
+                }
             }
             EventContext::VoiceTick(tick) => room.on_tick(tick).await,
+            // Discord replays announcements on every connection, for people
+            // talking or not; those are not watched for missing audio.
+            EventContext::DriverConnect(_) | EventContext::DriverReconnect(_) => {
+                room.watch().connected(Instant::now());
+            }
             EventContext::ClientDisconnect(gone) => {
                 let stream = room.speakers().remove(gone.user_id.0);
                 if let Some(stream) = stream {
@@ -63,8 +72,15 @@ impl Room {
         let mut barge = false;
         let mut talking = Vec::new();
         for (ssrc, data) in &tick.speaking {
-            let (Some(user), Some(pcm)) = (self.speakers().user_of(*ssrc), &data.decoded_voice)
-            else {
+            let Some(pcm) = &data.decoded_voice else {
+                self.watch().counts.undecoded += 1;
+                continue;
+            };
+            self.watch().decoded(*ssrc);
+            let Some(user) = self.speakers().user_of(*ssrc) else {
+                if self.watch().unmapped(*ssrc) {
+                    tracing::warn!(guild = %self.guild, ssrc, "voice from an SSRC Discord never mapped to a user; it is not recognized");
+                }
                 continue;
             };
             talking.push(user);
@@ -108,9 +124,19 @@ impl Room {
                 }
             }
         }
+        let (mut frames, mut dropped) = (0, 0);
         for message in outgoing {
+            let audio = matches!(message, CoreToSpeech::Audio { .. });
             // Audio is dropped while the engine is away; nothing to retry.
-            let _ = self.settings.speech.send(message).await;
+            let sent = self.settings.speech.send(message).await.is_ok();
+            if audio {
+                *if sent { &mut frames } else { &mut dropped } += 1;
+            }
+        }
+        if frames + dropped > 0 {
+            let mut watch = self.watch();
+            watch.counts.frames += frames;
+            watch.counts.dropped += dropped;
         }
         if barge {
             tracing::debug!(guild = %self.guild, "barge-in: the speaker talked over the reply");
@@ -124,7 +150,16 @@ impl Room {
         let allowed = self.live.sink.knows(&self.live.channel, &sender);
         let stream = next_id();
         tracing::debug!(user, allowed, stream, "voice speaker admitted");
+        {
+            let mut watch = self.watch();
+            *if allowed {
+                &mut watch.counts.admitted
+            } else {
+                &mut watch.counts.ignored
+            } += 1;
+        }
         if allowed {
+            tracing::info!(account = %format!("{}:{sender}", self.live.channel), "listening to a voice speaker");
             outgoing.push(self.open_message(user, stream));
         } else {
             // Logged once per speaker and room, by account only.

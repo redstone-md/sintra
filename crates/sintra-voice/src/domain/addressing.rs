@@ -115,7 +115,17 @@ impl Addressing {
         self.is_any_form(name)
     }
 
-    fn is_any_form(&self, token: &str) -> bool {
+    /// Whether `token` is a nominative spelling of the name.
+    pub(super) fn is_name(&self, token: &str) -> bool {
+        self.names.iter().any(|n| n == token)
+    }
+
+    /// The nominative spellings of the name, normalized.
+    pub(super) fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    pub(super) fn is_any_form(&self, token: &str) -> bool {
         self.names.iter().chain(&self.inflected).any(|n| n == token)
     }
 

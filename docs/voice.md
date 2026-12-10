@@ -159,6 +159,11 @@ No ready model for "Синтра" exists. Options, in order of preference:
    one letter off a name with the same first letter also counts ("синтера",
    "синтраф"; not "центра"). Works for Russian; the English model still
    loses a leading "Sintra" (see [speech.md](speech.md#the-assistants-name)).
+   Spoken transcripts also split a name glued to the next word («синтратест»
+   is «синтра тест»; not diminutives such as «синтрашка», case endings or
+   "central"), and a standalone nominative name in the middle of a run-on
+   phrase addresses what follows its last occurrence («… не ставить синтра
+   тест» asks «тест»). A trailing name still addresses the words before it.
 2. **sherpa-onnx keyword spotting** with the keyword "sintra" spelled in
    English tokens. No training; whether it fires reliably for Russian speakers
    is measured in M0.
@@ -313,3 +318,10 @@ saved or restored. Changes to both keys apply at the next start.
   channels are exempt from DAVE.
 - Discord delivers each speaker as a separate stream, and the bot's own output is
   not in it, so no echo cancellation is needed.
+- Discord announces each speaker's SSRC (op 5) once per connection, so a
+  room registers its receive handlers before joining.
+
+## Troubleshooting voice receive
+
+What each log line of the receive chain means, and how to turn on more:
+[voice-troubleshooting.md](voice-troubleshooting.md).

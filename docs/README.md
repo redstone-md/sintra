@@ -7,6 +7,7 @@
 | [architecture.md](architecture.md) | Processes, crates, the voice turn, identity, roadmap |
 | [agent.md](agent.md) | LLM providers, fallback, the agent loop |
 | [voice.md](voice.md) | Local speech on a Pi 4, wake word, latency and RAM budgets |
+| [voice-troubleshooting.md](voice-troubleshooting.md) | Log lines of the voice receive chain |
 | [speech.md](speech.md) | `sintra-speech`: models, pipeline, languages, protocol, native libraries, measurements |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [providers.md](providers.md) | Free LLM and speech providers |

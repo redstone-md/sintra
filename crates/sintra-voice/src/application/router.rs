@@ -49,7 +49,7 @@ impl VoiceRouter {
     /// The decision for a final transcript. `armed` is true when the speaker
     /// said the wake word or the bare name just before.
     pub fn decide(&self, transcript: &str, armed: bool) -> VoiceDecision {
-        let addressed = self.addressing.resolve(transcript);
+        let addressed = self.addressing.resolve_spoken(transcript);
         let triggered = (self.modes.addressed && addressed.by_name)
             || (self.modes.wake && armed)
             || self.modes.open;
@@ -103,6 +103,13 @@ mod tests {
             }
         );
         assert_eq!(r.decide("синтра", false), VoiceDecision::Listen);
+        // Production transcripts: a glued name and a name in a run-on phrase.
+        let test = VoiceDecision::Agent {
+            text: "тест".into(),
+            addressed: true,
+        };
+        assert_eq!(r.decide("синтратест", false), test);
+        assert_eq!(r.decide("не ставить синтра тест", false), test);
     }
 
     #[test]

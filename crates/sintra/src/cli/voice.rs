@@ -30,10 +30,9 @@ pub fn hub(
         tracing::info!("voice.speech_loopback: speech is a stand-in that only logs");
         Arc::new(LoopbackSpeech::default())
     } else {
-        // The engine holds about 350 MB of models, so it is started only
-        // when Discord is on at start; otherwise the client just waits.
-        let start = discord.enabled;
-        Arc::new(super::speech::engine(config, config_path, start))
+        // The engine holds about 350 MB of models, so it is started when
+        // the Discord adapter comes online, not here.
+        Arc::new(super::speech::engine(config, config_path))
     };
     let follow = if discord.voice_auto_join {
         acl.directory
