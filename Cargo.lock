@@ -2717,6 +2717,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "libyaml-rs"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e126dda6f34391ab7b444f9922055facc83c07a910da3eb16f1e4d9c45dc777"
+
+[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4852,6 +4858,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "sintra-skills"
+version = "0.2.0"
+dependencies = [
+ "async-trait",
+ "jiff 1.1.1",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "sintra-agent",
+ "sintra-identity",
+ "sintra-llm",
+ "sintra-shared",
+ "sintra-tools",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "toml",
+ "tracing",
+ "yaml_serde",
+]
+
+[[package]]
 name = "sintra-speech"
 version = "0.2.0"
 dependencies = [
@@ -6757,6 +6786,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "388c44dc09d76f1536602ead6d325eb532f5c122f17782bd57fb47baeeb767e2"
 dependencies = [
  "lzma-sys",
+]
+
+[[package]]
+name = "yaml_serde"
+version = "0.10.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "33b729a08a9a6be689bbad3e2bf8015926db54b6622cc89c3a5f7dc174b9e918"
+dependencies = [
+ "indexmap 2.14.2",
+ "itoa",
+ "libyaml-rs",
+ "ryu",
+ "serde",
 ]
 
 [[package]]

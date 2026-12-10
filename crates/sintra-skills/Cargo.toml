@@ -1,0 +1,32 @@
+[package]
+name = "sintra-skills"
+description = "Skills of Sintra: SKILL.md files from the workspace, the user's data directory and builtins, a prompt catalog, skills.read and a GitHub installer with a lock file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-agent.workspace = true
+sintra-identity.workspace = true
+sintra-llm.workspace = true
+sintra-shared.workspace = true
+sintra-tools.workspace = true
+async-trait.workspace = true
+jiff.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+yaml_serde.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true
