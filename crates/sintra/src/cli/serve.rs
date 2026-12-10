@@ -101,7 +101,8 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             store.clone(),
             Instant::now(),
             board,
-        ),
+        )
+        .with_mcp(mcp.clone()),
         config: ConfigService::new(store.clone(), runtime.secrets.clone()),
         secrets: SecretService::new(runtime.secrets.clone()),
         catalog: CatalogService::new(catalog),
