@@ -1,25 +1,10 @@
 //! Status, config, secrets, catalogue and parsing.
 
-use super::Fixture;
+use super::{Fixture, as_input};
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
-use serde_json::{Value, json};
+use serde_json::json;
 use tower::ServiceExt;
-
-/// The view without fields the PUT body does not take.
-fn as_input(mut view: Value) -> Value {
-    let object = view.as_object_mut().unwrap();
-    object.remove("path");
-    for provider in object["llm"]["providers"].as_array_mut().unwrap() {
-        provider.as_object_mut().unwrap().remove("key_source");
-    }
-    for channel in object["channels"].as_object_mut().unwrap().values_mut() {
-        let channel = channel.as_object_mut().unwrap();
-        channel.remove("token_name");
-        channel.remove("token_source");
-    }
-    view
-}
 
 #[tokio::test]
 async fn api_without_token_is_unauthorized() {

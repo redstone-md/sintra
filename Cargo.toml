@@ -40,6 +40,10 @@ toml = "1.2.3"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
+# ChatGPT sign-in: PKCE and token requests, and reading ID token claims.
+oauth2 = { version = "5.0.0", default-features = false }
+base64 = "0.22.1"
+
 # HTTP gateway
 subtle = "2.6.1"
 tempfile = "3.27.0"

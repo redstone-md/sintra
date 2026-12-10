@@ -22,7 +22,7 @@ axum.workspace = true
 serde.workspace = true
 subtle.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["net", "signal"] }
+tokio = { workspace = true, features = ["net", "signal", "sync"] }
 tower-http.workspace = true
 tracing.workspace = true
 

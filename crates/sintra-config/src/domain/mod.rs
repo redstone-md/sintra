@@ -2,6 +2,7 @@
 
 pub mod agent;
 pub mod channels;
+pub mod chatgpt;
 pub mod config;
 pub mod llm;
 pub mod profile;

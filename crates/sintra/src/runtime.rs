@@ -2,9 +2,9 @@
 //! command shares.
 
 use sintra_agent::{Agent, AgentOptions, SqliteHistory};
-use sintra_config::{ConfigStore, SecretStore};
+use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_identity::{Acl, ToolGate};
-use sintra_llm::{LiveChain, ProviderFactory};
+use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_tools::{ToolRegistry, register_builtin, register_voice};
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -19,6 +19,7 @@ pub struct Runtime {
     pub store: Arc<ConfigStore>,
     pub secrets: Arc<SecretStore>,
     pub chain: Arc<LiveChain>,
+    pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
 }
 
@@ -35,7 +36,8 @@ impl Runtime {
         let store = Arc::new(ConfigStore::load(config)?);
         let secrets_path = secrets.unwrap_or_else(|| SecretStore::beside(config));
         let secrets = Arc::new(SecretStore::load(&secrets_path)?);
-        let factory = ProviderFactory::new(secrets.clone())
+        let chatgpt = chatgpt_session(config)?;
+        let factory = ProviderFactory::new(secrets.clone(), chatgpt.clone())
             .map_err(|e| anyhow::anyhow!("cannot create the HTTP client: {e:?}"))?;
         let chain = Arc::new(LiveChain::new(store.clone(), factory));
         let acl_path = acl.unwrap_or_else(|| Acl::beside(config));
@@ -56,6 +58,7 @@ impl Runtime {
             store,
             secrets,
             chain,
+            chatgpt,
             acl,
         })
     }
@@ -91,6 +94,16 @@ impl Runtime {
             .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
         Ok(Arc::new(history))
     }
+}
+
+/// The ChatGPT sign-in kept in `chatgpt-auth.json` beside the configuration.
+pub fn chatgpt_session(config: &Path) -> anyhow::Result<Arc<ChatgptSession>> {
+    install_tls_provider()?;
+    let oauth = ChatgptOAuth::new().map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(Arc::new(ChatgptSession::new(
+        ChatgptAuthStore::beside(config),
+        oauth,
+    )))
 }
 
 /// reqwest is built without a crypto provider so aws-lc-rs stays out of the

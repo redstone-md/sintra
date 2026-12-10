@@ -48,7 +48,8 @@ pub type ProviderModels = HashMap<String, Vec<ModelInfo>>;
 /// The answer for one preset.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ModelList {
-    /// `models.dev`, or `none` when the preset has no catalogue entry.
+    /// `models.dev`, `curated` for a list shipped with Sintra, or `none` when
+    /// the preset has no catalogue entry.
     pub source: &'static str,
     /// When the catalogue was fetched, in Unix seconds; `null` with no source.
     pub fetched_at: Option<u64>,

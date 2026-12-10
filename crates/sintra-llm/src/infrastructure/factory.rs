@@ -4,8 +4,10 @@ use crate::application::chain::ProviderChain;
 use crate::application::cooldown::Cooldowns;
 use crate::domain::error::ProviderError;
 use crate::domain::provider::{KeyLookup, Provider};
+use crate::infrastructure::chatgpt::provider::ChatgptProvider;
+use crate::infrastructure::chatgpt::session::ChatgptSession;
 use crate::infrastructure::http::HttpProvider;
-use sintra_config::{Config, ConfigStore, ProviderConfig, SecretName, SecretStore};
+use sintra_config::{Config, ConfigStore, ProviderConfig, ProviderKind, SecretName, SecretStore};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -18,18 +20,22 @@ impl KeyLookup for SecretStore {
     }
 }
 
-/// Shares one HTTP client, one key store and one cooldown map between
-/// providers and the chains built from them.
+/// Shares one HTTP client, one key store, the ChatGPT sign-in and one
+/// cooldown map between providers and the chains built from them.
 #[derive(Clone)]
 pub struct ProviderFactory {
     client: reqwest::Client,
     keys: Arc<dyn KeyLookup>,
+    chatgpt: Arc<ChatgptSession>,
     cooldowns: Arc<Cooldowns>,
 }
 
 impl ProviderFactory {
     /// Creates the factory. A rustls crypto provider must be installed first.
-    pub fn new(keys: Arc<dyn KeyLookup>) -> Result<Self, ProviderError> {
+    pub fn new(
+        keys: Arc<dyn KeyLookup>,
+        chatgpt: Arc<ChatgptSession>,
+    ) -> Result<Self, ProviderError> {
         // Reasoning models can think for a minute before the first token.
         let client = reqwest::Client::builder()
             .user_agent(concat!("sintra/", env!("CARGO_PKG_VERSION")))
@@ -40,17 +46,28 @@ impl ProviderFactory {
         Ok(Self {
             client,
             keys,
+            chatgpt,
             cooldowns: Arc::new(Cooldowns::new()),
         })
     }
 
     /// One provider.
     pub fn provider(&self, config: &ProviderConfig) -> Arc<dyn Provider> {
-        Arc::new(HttpProvider::new(
-            config.clone(),
-            self.keys.clone(),
-            self.client.clone(),
-        ))
+        match config.kind {
+            ProviderKind::Chatgpt => Arc::new(ChatgptProvider::new(
+                config.clone(),
+                self.chatgpt.clone(),
+                self.client.clone(),
+            )),
+            ProviderKind::OpenaiCompatible | ProviderKind::Anthropic => Arc::new(
+                HttpProvider::new(config.clone(), self.keys.clone(), self.client.clone()),
+            ),
+        }
+    }
+
+    /// The ChatGPT sign-in the `chatgpt` providers use.
+    pub fn chatgpt(&self) -> &Arc<ChatgptSession> {
+        &self.chatgpt
     }
 
     /// The chain in config order, over the factory's cooldowns.

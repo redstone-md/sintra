@@ -12,6 +12,15 @@ pub enum ProviderKind {
     OpenaiCompatible,
     /// Anthropic Messages API.
     Anthropic,
+    /// A ChatGPT Plus or Pro subscription through the Codex backend (Responses
+    /// API). Signed in with `sintra auth login chatgpt`, not with a key.
+    Chatgpt,
+}
+
+impl ProviderKind {
+    /// The only base URL a [`ProviderKind::Chatgpt`] provider may use: the
+    /// account's tokens must never go anywhere else.
+    pub const CHATGPT_BASE_URL: &str = "https://chatgpt.com/backend-api/codex";
 }
 
 /// One provider in the fallback chain.
@@ -66,12 +75,30 @@ impl ProviderConfig {
                 "{label}: api_key_env is empty; remove it for keyless endpoints"
             ));
         }
+        if self.kind == ProviderKind::Chatgpt {
+            return self.validate_chatgpt(label);
+        }
         if let Some(name) = &self.api_key_env
             && !SecretName::is_provider_key(name)
         {
             return Err(format!(
                 "{label}: api_key_env must be a variable name like GROQ_API_KEY, \
                  not SINTRA_* or a channel bot token"
+            ));
+        }
+        Ok(())
+    }
+
+    fn validate_chatgpt(&self, label: &str) -> Result<(), String> {
+        if self.api_key_env.is_some() {
+            return Err(format!(
+                "{label}: a chatgpt provider uses the signed-in account; remove api_key_env"
+            ));
+        }
+        if self.base_url.trim_end_matches('/') != ProviderKind::CHATGPT_BASE_URL {
+            return Err(format!(
+                "{label}: a chatgpt provider must use base_url {}",
+                ProviderKind::CHATGPT_BASE_URL
             ));
         }
         Ok(())

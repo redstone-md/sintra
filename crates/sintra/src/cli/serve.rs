@@ -5,8 +5,8 @@ use crate::runtime::Runtime;
 use anyhow::Context;
 use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_gateway::{
-    CatalogService, ChatService, ConfigService, Gateway, GatewayServices, GatewayToken,
-    ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
+    CatalogService, ChatService, ChatgptAuthService, ConfigService, Gateway, GatewayServices,
+    GatewayToken, ParseService, ProviderTestService, SecretService, StatusService, TokenAuth,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
@@ -91,6 +91,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         secrets: SecretService::new(runtime.secrets.clone()),
         catalog: CatalogService::new(catalog),
         chat: ChatService::new(commands),
+        chatgpt: ChatgptAuthService::new(runtime.chatgpt.clone()),
         provider_test: ProviderTestService::new(runtime.chain.clone()),
         parse: ParseService::new(store, ParseService::DEFAULT_MAX_CHARS),
     };

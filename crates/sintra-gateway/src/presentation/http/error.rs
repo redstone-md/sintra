@@ -7,6 +7,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sintra_catalog::CatalogError;
+use sintra_llm::AuthError;
 
 /// An error as the API returns it.
 #[derive(Debug)]
@@ -43,6 +44,12 @@ impl From<GatewayError> for ApiError {
             GatewayError::Cancelled => StatusCode::CONFLICT,
             GatewayError::Catalog(CatalogError::UnknownPreset(_)) => StatusCode::NOT_FOUND,
             GatewayError::Catalog(CatalogError::Unavailable(_)) => StatusCode::BAD_GATEWAY,
+            GatewayError::ChatgptAuth(ref auth) => match auth {
+                AuthError::Network(_) | AuthError::Refused(_) => StatusCode::BAD_GATEWAY,
+                AuthError::CodeExpired => StatusCode::GONE,
+                AuthError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
+                _ => StatusCode::CONFLICT,
+            },
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }

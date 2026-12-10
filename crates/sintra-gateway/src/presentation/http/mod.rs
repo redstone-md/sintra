@@ -1,6 +1,7 @@
 //! The axum HTTP server.
 
 pub mod auth;
+pub mod chatgpt;
 pub mod error;
 pub mod handlers;
 pub mod router;

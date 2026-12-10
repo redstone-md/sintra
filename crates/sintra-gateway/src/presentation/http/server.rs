@@ -3,6 +3,7 @@
 use crate::application::auth::TokenAuth;
 use crate::application::catalog::CatalogService;
 use crate::application::chat::ChatService;
+use crate::application::chatgpt_auth::ChatgptAuthService;
 use crate::application::config::ConfigService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
@@ -28,6 +29,8 @@ pub struct GatewayServices {
     pub catalog: CatalogService,
     /// `/chat`.
     pub chat: ChatService,
+    /// `/auth/chatgpt`.
+    pub chatgpt: ChatgptAuthService,
     /// `/providers/test`.
     pub provider_test: ProviderTestService,
     /// `/parse`.

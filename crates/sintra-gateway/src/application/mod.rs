@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod catalog;
 pub mod chat;
+pub mod chatgpt_auth;
 pub mod config;
 pub mod parse;
 pub mod provider_test;
