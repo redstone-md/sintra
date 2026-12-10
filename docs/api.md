@@ -138,7 +138,7 @@ to 64 KiB.
 }
 ```
 
-- `profile`: `pi4`, `pi5` or `desktop`.
+- `profile`: `pi4`, `pi5`, `desktop`, `server` or `auto` (as configured; the engine resolves `auto` when it starts).
 - `kind`: `openai-compatible` or `anthropic`.
 - `preset`: the catalogue preset the provider was created from, or `null`.
 - `api_key_env`: name of the key, or `null` for keyless endpoints.

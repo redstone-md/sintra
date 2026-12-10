@@ -43,11 +43,18 @@ Works now:
   for Russian and English; `sintra serve` starts and restarts it. Recognition
   is biased toward the name «Синтра», which Russian now hears in 4 of 5
   synthesized commands; English still often loses a leading "Sintra".
+- **Hardware profiles up to a server:** `pi4`, `pi5`, `desktop`, `server` or
+  `auto`. `desktop` and `server` decode each finished utterance again with
+  GigaAM v3 or Parakeet TDT, which hears the name in 29 of 32 Russian and 59
+  of 64 English test commands at 1.5% and 5.3% WER; `server` also runs 16
+  speakers at once and speaks with Supertonic 3 voices at 44.1 kHz
+  ([docs/getting-started.md](docs/getting-started.md#running-on-a-server)).
 - **Optional cloud finals:** with `[speech] final_recognizer = "nvidia"` and a
   free `NVIDIA_API_KEY`, the final text of each utterance comes from NVIDIA's
   hosted Whisper large-v3, falling back to the local text on any error. Off by
   default: when on, utterance audio leaves the machine.
-- **A choice of voices:** 19 Piper voices (4 Russian, 15 English) with
+- **A choice of voices:** 19 Piper `medium` voices (4 Russian, 15 English),
+  5 Piper `high` and 20 Supertonic voices (10 Russian, 10 English) with
   dataset licences checked; each person picks a voice and speed by voice
   («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
   own, and the dashboard downloads, previews and sets the defaults
@@ -156,7 +163,7 @@ Built, not yet tried on a live Discord server:
 
 Planned:
 
-- Speed and memory measured on a real Pi 4, and a better English recognizer.
+- Speed and memory measured on a real Pi 4.
 - A wake word, telling Russian from English by sound, and replies spoken while
   the LLM is still writing.
 - Local music files, Spotify, MCP servers and skills, smart-speaker satellites.
@@ -240,7 +247,7 @@ Run local speech (VAD, recognition and synthesis on this machine, no cloud):
 
 ```bash
 cargo build --release -p sintra-speech
-./target/release/sintra-speech models download     # pinned models, about 290 MB
+./target/release/sintra-speech models download     # pinned models, about 290 MB (1.1 GB for profile = "server")
 ./target/release/sintra-speech say --locale ru -o hi.wav "Привет, я Синтра."
 ./target/release/sintra-speech transcribe --locale ru hi.wav
 ./target/release/sintra-speech serve               # Unix socket from [speech]

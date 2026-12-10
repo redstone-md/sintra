@@ -35,7 +35,8 @@ fn bank(locales: &[Locale]) -> VoiceBank {
     let defaults: HashMap<_, _> = locales
         .iter()
         .map(|&l| {
-            let name = catalog::default_for(catalog::ModelKind::Tts, l);
+            let name =
+                catalog::default_for(catalog::ModelKind::Tts, l, sintra_config::Profile::Pi4);
             (l, catalog::find(name).unwrap())
         })
         .collect();

@@ -14,7 +14,7 @@ export const voiceSchema = z.object({
   speaker: z.string(),
   region: z.string(),
   gender: z.enum(["female", "male"]),
-  quality: z.enum(["low", "medium"]),
+  quality: z.enum(["low", "medium", "high"]),
   size: z.number(),
   licence: z.string(),
   commercial: z.boolean(),

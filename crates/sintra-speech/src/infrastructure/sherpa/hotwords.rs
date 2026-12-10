@@ -2,10 +2,11 @@
 //!
 //! The small zipformers rarely saw "Синтра" or "Sintra" in training and hear
 //! "тинтера" or drop the word, so addressing by name fails. sherpa-onnx
-//! boosts hotwords during beam search; it needs the phrases and a BPE
-//! vocabulary to split them into model tokens. The models ship only
-//! `tokens.txt`, so the vocabulary is derived from it: token ids follow the
-//! BPE merge order, which the negated id reproduces as a score.
+//! boosts hotwords during beam search; it needs the phrases split into model
+//! tokens. Character vocabularies (GigaAM) split them letter by letter. BPE
+//! models ship only `tokens.txt`, so their vocabulary is derived from it:
+//! token ids follow the BPE merge order, which the negated id reproduces as
+//! a score.
 
 use sintra_shared::Locale;
 use std::path::{Path, PathBuf};
@@ -13,8 +14,10 @@ use std::path::{Path, PathBuf};
 /// Files a recognizer needs for hotword boosting.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hotwords {
-    /// BPE vocabulary, one `piece<TAB>score` per line.
-    pub vocab: PathBuf,
+    /// sherpa-onnx modeling unit: `bpe` or `cjkchar` (any single characters).
+    pub unit: &'static str,
+    /// BPE vocabulary, one `piece<TAB>score` per line; `None` for characters.
+    pub vocab: Option<PathBuf>,
     /// Phrases, one per line.
     pub phrases: PathBuf,
 }
@@ -30,42 +33,66 @@ pub fn prepare(
     key: &str,
 ) -> std::io::Result<Option<Hotwords>> {
     let table = std::fs::read_to_string(tokens)?;
-    // The English model writes upper case, the Russian one lower case.
-    let upper = table
+    let pieces: Vec<&str> = table
         .lines()
         .filter_map(|l| l.split_whitespace().next())
-        .any(|t| t.chars().any(|c| c.is_ascii_uppercase()));
+        .filter(|t| !t.starts_with('<'))
+        .collect();
+    let upper = pieces.iter().any(|t| t.chars().any(char::is_uppercase));
+    let lower = pieces.iter().any(|t| t.chars().any(char::is_lowercase));
     let phrases: Vec<String> = names
         .iter()
         .filter(|n| fits(n, locale))
-        .map(|n| {
-            if upper {
-                n.to_uppercase()
-            } else {
-                n.to_lowercase()
-            }
-        })
+        .flat_map(|n| spellings(n, upper, lower))
         .collect();
     if phrases.is_empty() {
         return Ok(None);
     }
-    let vocab: String = table
-        .lines()
-        .filter_map(|line| {
-            let mut parts = line.split_whitespace();
-            let piece = parts.next()?;
-            let id: i64 = parts.next()?.parse().ok()?;
-            Some(format!("{piece}\t{}\n", -id))
-        })
-        .collect();
     std::fs::create_dir_all(cache)?;
+    let bpe = pieces.iter().any(|t| t.contains('▁'));
+    let vocab = if bpe {
+        let text: String = table
+            .lines()
+            .filter_map(|line| {
+                let mut parts = line.split_whitespace();
+                let piece = parts.next()?;
+                let id: i64 = parts.next()?.parse().ok()?;
+                Some(format!("{piece}\t{}\n", -id))
+            })
+            .collect();
+        let path = cache.join(format!("{key}.vocab"));
+        std::fs::write(&path, text)?;
+        Some(path)
+    } else {
+        None
+    };
     let files = Hotwords {
-        vocab: cache.join(format!("{key}.vocab")),
+        unit: if bpe { "bpe" } else { "cjkchar" },
+        vocab,
         phrases: cache.join(format!("{key}.hotwords")),
     };
-    std::fs::write(&files.vocab, vocab)?;
     std::fs::write(&files.phrases, phrases.join("\n") + "\n")?;
     Ok(Some(files))
+}
+
+/// How a name is written for a vocabulary: upper case for an upper-case
+/// model, lower case for a lower-case one, and both the capitalized and the
+/// lower-case form for a cased model (Parakeet writes "Sintra, play").
+fn spellings(name: &str, upper: bool, lower: bool) -> Vec<String> {
+    let lowered = name.to_lowercase();
+    match (upper, lower) {
+        (true, false) => vec![name.to_uppercase()],
+        (true, true) => {
+            let mut chars = lowered.chars();
+            let first: String = chars
+                .next()
+                .into_iter()
+                .flat_map(char::to_uppercase)
+                .collect();
+            vec![format!("{first}{}", chars.as_str()), lowered]
+        }
+        _ => vec![lowered],
+    }
 }
 
 /// Whether a name is written in the recognizer's script.
@@ -94,7 +121,7 @@ mod tests {
             .unwrap();
         assert_eq!(std::fs::read_to_string(&en.phrases).unwrap(), "SINTRA\n");
         assert_eq!(
-            std::fs::read_to_string(&en.vocab).unwrap(),
+            std::fs::read_to_string(en.vocab.unwrap()).unwrap(),
             "<blk>\t0\n▁S\t-1\nIN\t-2\n"
         );
         let ru = prepare(&tokens, &names[..1], Locale::Ru, dir.path(), "ru").unwrap();
@@ -107,6 +134,16 @@ mod tests {
             prepare(&tokens, &names[..1], Locale::En, dir.path(), "x")
                 .unwrap()
                 .is_none()
+        );
+        // A cased character vocabulary gets both spellings and no BPE.
+        std::fs::write(&tokens, "<blk> 0\nС 1\nи 2\n").unwrap();
+        let cased = prepare(&tokens, &names[..1], Locale::Ru, dir.path(), "c")
+            .unwrap()
+            .unwrap();
+        assert_eq!((cased.unit, cased.vocab), ("cjkchar", None));
+        assert_eq!(
+            std::fs::read_to_string(cased.phrases).unwrap(),
+            "Синтра\nсинтра\n"
         );
     }
 }

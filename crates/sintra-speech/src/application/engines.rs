@@ -1,17 +1,20 @@
 //! The loaded engines, shared by every connection.
 
 use crate::application::voice_bank::VoiceBank;
-use crate::domain::ports::{Recognizer, VoiceDetectorFactory};
+use crate::domain::ports::{Recognizer, Transcriber, VoiceDetectorFactory};
 use sintra_shared::Locale;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-/// Loaded models: one VAD factory, a recognizer per language and the voices.
+/// Loaded models: one VAD factory, recognizers per language and the voices.
 pub struct Engines {
     /// Creates a detector per stream.
     pub vad: Arc<dyn VoiceDetectorFactory>,
     /// Recognizers by language.
     pub stt: HashMap<Locale, Arc<dyn Recognizer>>,
+    /// Second-pass recognizers by language; a language without one keeps
+    /// the streaming final.
+    pub second_pass: HashMap<Locale, Arc<dyn Transcriber>>,
     /// Voices, loaded on demand.
     pub tts: VoiceBank,
     /// Language used when a stream or request names one that is not loaded.

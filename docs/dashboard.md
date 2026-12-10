@@ -25,7 +25,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
 | Soundpad | Sounds with a play preview, source, length and licence; rename, aliases and tags, removal; internet search (MyInstants, Freesound with a key) with previews and an Add button, a pasted link, a file upload, and the starter pack button. See [soundpad.md](soundpad.md) |
 | Settings: persona | `[agent.persona]` (name, character, default tone), `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) and the conversation context of `[agent]` (history budget, auto or fixed, share of the window, window of an unknown model, messages kept, background summary threshold, messages kept word for word, characters of switched-on skills) |
-| Settings: general | Hardware profile and the path of `sintra.toml` |
+| Settings: general | Hardware profile (`pi4`, `pi5`, `desktop`, `server` or `auto`) and the path of `sintra.toml` |
 
 Settings sections are listed beside the form in four groups (Assistant, Speech
 and music, Connections, System); on a narrow screen the list becomes a select

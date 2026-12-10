@@ -1,7 +1,7 @@
 //! The `[speech]` section resolved against the profile and the model catalog.
 
 use crate::domain::catalog::{self, ModelKind, ModelSpec};
-use sintra_config::{Profile, SpeechConfig};
+use sintra_config::{Host, Profile, SpeechConfig};
 use sintra_shared::Locale;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -35,8 +35,15 @@ pub struct Settings {
     pub vad: &'static ModelSpec,
     /// Recognizer per loaded language.
     pub stt: Vec<(Locale, &'static ModelSpec)>,
+    /// Second-pass recognizer per language, empty when the second pass is off.
+    pub second_pass: Vec<(Locale, &'static ModelSpec)>,
+    /// `speech.second_pass` was set: a missing second-pass model is an
+    /// error rather than a warning.
+    pub second_pass_required: bool,
     /// Default voice per loaded language.
     pub tts: Vec<(Locale, &'static ModelSpec)>,
+    /// The profile in effect, `auto` resolved.
+    pub profile: Profile,
     /// Speed, loudness and memory of the voices.
     pub voices: VoiceDefaults,
     /// ONNX threads per recognition stream.
@@ -63,12 +70,25 @@ impl Settings {
         profile: Profile,
         config_path: &Path,
     ) -> Result<Self, String> {
+        let requested = profile;
+        let profile = profile.resolve();
+        if requested == Profile::Auto {
+            let host = Host::current();
+            tracing::info!(
+                profile = ?profile,
+                arch = host.arch,
+                cores = host.cores,
+                memory_mb = host.memory_mb,
+                board = host.board.as_deref().unwrap_or("-"),
+                "profile auto-detected"
+            );
+        }
         let base = config_path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
         let pick = |kind: ModelKind, locale: Locale, chosen: Option<&str>| {
-            let name = chosen.unwrap_or_else(|| catalog::default_for(kind, locale));
+            let name = chosen.unwrap_or_else(|| catalog::default_for(kind, locale, profile));
             let spec = catalog::find(name).ok_or_else(|| {
                 format!("unknown model {name:?}; see `sintra-speech models list`")
             })?;
@@ -81,12 +101,18 @@ impl Settings {
             Ok(spec)
         };
         let mut stt = Vec::new();
+        let mut second_pass = Vec::new();
         let mut tts = Vec::new();
+        let second = speech.second_pass.unwrap_or(profile.second_pass());
         for &locale in &speech.locales {
             stt.push((
                 locale,
                 pick(ModelKind::Stt, locale, speech.stt.get(locale))?,
             ));
+            if second {
+                let chosen = speech.second_pass_stt.get(locale);
+                second_pass.push((locale, pick(ModelKind::SecondPass, locale, chosen)?));
+            }
             tts.push((
                 locale,
                 pick(ModelKind::Tts, locale, speech.tts.get(locale))?,
@@ -99,7 +125,10 @@ impl Settings {
             default_locale: speech.default_locale,
             vad: pick(ModelKind::Vad, speech.default_locale, None)?,
             stt,
+            second_pass,
+            second_pass_required: speech.second_pass == Some(true),
             tts,
+            profile,
             voices: VoiceDefaults {
                 speed: speech.tts_speed(),
                 normalize: speech.tts_normalize,
@@ -126,9 +155,16 @@ impl Settings {
     /// Every model the settings load, the VAD first.
     pub fn models(&self) -> Vec<&'static ModelSpec> {
         let mut all = vec![self.vad];
-        all.extend(self.stt.iter().map(|(_, m)| *m));
-        all.extend(self.tts.iter().map(|(_, m)| *m));
+        for (_, spec) in self.stt.iter().chain(&self.second_pass).chain(&self.tts) {
+            all.push(spec);
+        }
         all
+    }
+
+    /// Hotword bias per token for a second-pass model: its catalog value
+    /// scaled by `speech.name_boost` relative to the default.
+    pub fn second_pass_boost(&self, model_boost: f32) -> f32 {
+        model_boost * self.name_boost / f32::from(SpeechConfig::DEFAULT_NAME_BOOST)
     }
 }
 
@@ -149,6 +185,20 @@ mod tests {
         assert_eq!(settings.models().len(), 5);
         assert_eq!(settings.stt[0].1.name, "zipformer-ru-small");
         assert_eq!(settings.stt_threads, 1);
+        assert!(settings.second_pass.is_empty());
+    }
+
+    #[test]
+    fn the_server_profile_takes_the_accurate_models_and_the_second_pass() {
+        let text = EXAMPLE.replace("profile = \"pi4\"", "profile = \"server\"");
+        let config = Config::from_toml(&text).unwrap();
+        assert_eq!(config.profile, sintra_config::Profile::Server);
+        let settings =
+            Settings::resolve(&config.speech, config.profile, Path::new("s.toml")).unwrap();
+        let names: Vec<_> = settings.models().iter().map(|m| m.name).collect();
+        assert!(names.contains(&"gigaam-v3-ru") && names.contains(&"parakeet-tdt-0.6b-v3"));
+        assert_eq!(settings.tts[0].1.name, "supertonic-ru-m1");
+        assert_eq!(settings.max_decoders, 16);
     }
 
     #[test]

@@ -4,7 +4,7 @@
 use crate::domain::error::GatewayError;
 use crate::domain::voices::{DownloadDto, VoiceDto, VoiceSettingsRequest, VoicesDto};
 use crate::infrastructure::engine_cli::EngineCli;
-use sintra_config::{ConfigStore, SpeechConfig};
+use sintra_config::{ConfigStore, Profile, SpeechConfig};
 use sintra_shared::Locale;
 use sintra_voice::domain::speech::catalog::{self, ModelKind, ModelSpec};
 use std::collections::HashMap;
@@ -68,7 +68,7 @@ impl VoiceService {
                     licence: spec.licence,
                     commercial: info.commercial,
                     installed: spec.installed_in(&models_dir),
-                    default: default_voice(speech, locale) == spec.name,
+                    default: default_voice(speech, config.profile, locale) == spec.name,
                     download: download_state(jobs.get(spec.name), spec, &models_dir),
                 })
             })
@@ -172,12 +172,12 @@ fn voice(name: &str) -> Result<&'static ModelSpec, GatewayError> {
         .ok_or_else(|| GatewayError::UnknownVoice(name.to_string()))
 }
 
-/// The configured voice of a language, or the catalog default.
-fn default_voice(speech: &SpeechConfig, locale: Locale) -> &str {
+/// The configured voice of a language, or the profile's default.
+fn default_voice(speech: &SpeechConfig, profile: Profile, locale: Locale) -> &str {
     speech
         .tts
         .get(locale)
-        .unwrap_or_else(|| catalog::default_for(ModelKind::Tts, locale))
+        .unwrap_or_else(|| catalog::default_for(ModelKind::Tts, locale, profile.resolve()))
 }
 
 /// A running download's progress is the size of its partial file, which the

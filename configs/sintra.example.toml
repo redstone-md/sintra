@@ -3,7 +3,8 @@
 # Keys are never written here: each provider names its key, which is read from
 # the environment or from sintra.secrets.toml (set from the web dashboard).
 
-# Hardware profile: pi4 (reference target), pi5 or desktop.
+# Hardware profile: pi4 (reference target), pi5, desktop, server (8+ threads,
+# 16 GB+: accurate models) or auto (detected when sintra-speech starts).
 profile = "pi4"
 
 # LLM providers, tried in order on rate limits and outages. Any OpenAI-compatible
@@ -180,6 +181,10 @@ end_of_turn_ms = 500
 # (`sintra-speech models list` shows the catalog).
 # stt = { ru = "zipformer-ru-small", en = "zipformer-en-20m" }
 # tts = { ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }
+# Decode each finished utterance again with an offline model for a more
+# accurate final transcript (default: on for desktop and server).
+# second_pass = true
+# second_pass_stt = { ru = "gigaam-v3-ru", en = "parakeet-tdt-110m-en" }
 # stt_threads = 1  # default from the profile: 1 on a Pi
 # tts_threads = 2
 # Default speaking rate in percent (50-200); people can ask for their own.

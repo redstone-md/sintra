@@ -6,11 +6,14 @@
 //! keeps a short pre-roll of audio and feeds it to the recognizer at onset,
 //! which keeps the first syllable in the transcript.
 //!
-//! With a final pass configured, the utterance's audio is kept and handed to
-//! it when the turn ends; it emits the `Final` (see `final_pass`).
+//! The utterance's audio is kept when the language has a local second-pass
+//! model or a final pass is configured. The second pass decodes it when the
+//! turn ends; the final pass (see `final_pass`) then gets the audio with that
+//! text as its fallback and emits the `Final`.
 
 use crate::application::engines::Engines;
-use crate::application::final_pass::{FinalQueue, MAX_SECONDS, Pending};
+use crate::application::final_pass::{FinalQueue, Pending};
+use crate::application::second_pass::{UtteranceAudio, final_result};
 use crate::domain::pcm::{samples_to_ms, to_f32, to_i16};
 use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
 use sintra_shared::Locale;
@@ -24,14 +27,10 @@ use std::time::Instant;
 /// Silero scores below its threshold.
 const PREROLL_SAMPLES: usize = SAMPLE_RATE as usize;
 
-/// Longest audio kept for the final pass, in samples.
-const MAX_FINAL_PASS_SAMPLES: usize = (MAX_SECONDS * SAMPLE_RATE) as usize;
-
 /// An utterance being recognized.
 struct Utterance {
     recognition: Box<dyn Recognition>,
-    /// The audio for the final pass; dropped once too long to send.
-    audio: Option<Vec<f32>>,
+    audio: Option<UtteranceAudio>,
     locale: Locale,
     start_sample: u64,
     last_partial: String,
@@ -41,10 +40,7 @@ impl Utterance {
     fn accept(&mut self, samples: &[f32]) {
         self.recognition.accept(samples);
         if let Some(audio) = self.audio.as_mut() {
-            audio.extend_from_slice(samples);
-            if audio.len() > MAX_FINAL_PASS_SAMPLES {
-                self.audio = None;
-            }
+            audio.push(samples);
         }
     }
 }
@@ -143,7 +139,9 @@ impl Listener {
         let preroll: Vec<f32> = self.preroll.iter().copied().collect();
         let mut utterance = Utterance {
             recognition: recognizer.start(),
-            audio: self.final_queue.as_ref().map(|_| Vec::new()),
+            audio: (self.final_queue.is_some()
+                || self.engines.second_pass.contains_key(&self.locale))
+            .then(UtteranceAudio::default),
             locale: self.locale,
             start_sample: self.position - preroll.len() as u64,
             last_partial: String::new(),
@@ -178,7 +176,11 @@ impl Listener {
             return;
         };
         let decided = Instant::now();
-        let result = u.recognition.finish();
+        let second_pass = self.engines.second_pass.get(&u.locale);
+        let pass = second_pass
+            .zip(u.audio.as_ref())
+            .map(|(t, a)| (t.as_ref(), a));
+        let result = final_result(pass, u.recognition.as_mut());
         let decode_ms = decided.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
         if result.text.is_empty() {
             return;
@@ -193,13 +195,14 @@ impl Listener {
         };
         // The final pass hook: the whole utterance goes to the final
         // recognizer, which emits the `Final` with the local text as fallback.
-        if let (Some(queue), Some(audio)) = (&self.final_queue, u.audio) {
+        let audio = u.audio.as_ref().and_then(UtteranceAudio::samples);
+        if let (Some(queue), Some(audio)) = (&self.final_queue, audio) {
             let pending = Pending {
                 stream: self.stream,
                 locale: u.locale,
                 local: result.text,
                 info,
-                pcm: to_i16(&audio),
+                pcm: to_i16(audio),
                 decided,
             };
             queue.submit(pending, emit);

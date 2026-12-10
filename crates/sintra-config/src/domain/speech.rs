@@ -59,6 +59,16 @@ pub struct SpeechConfig {
     /// Recognition model per language.
     #[serde(default)]
     pub stt: LocaleModels,
+    /// Second-pass recognizer per language: an offline model that decodes
+    /// each finished utterance again for the final transcript.
+    #[serde(default)]
+    pub second_pass_stt: LocaleModels,
+    /// Decode finished utterances again with `second_pass_stt` [default: on
+    /// for the `desktop` and `server` profiles]. The streaming recognizer
+    /// still gives the partial transcripts; its final text is used when the
+    /// second pass fails.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_pass: Option<bool>,
     /// Default voice per language; a person's or a room's choice overrides it.
     #[serde(default)]
     pub tts: LocaleModels,
@@ -122,7 +132,7 @@ fn default_end_of_turn() -> u32 {
 }
 
 fn default_name_boost() -> u8 {
-    5
+    SpeechConfig::DEFAULT_NAME_BOOST
 }
 
 fn default_true() -> bool {
@@ -142,6 +152,8 @@ impl Default for SpeechConfig {
             locales: default_locales(),
             default_locale: default_locale(),
             stt: LocaleModels::default(),
+            second_pass_stt: LocaleModels::default(),
+            second_pass: None,
             tts: LocaleModels::default(),
             tts_rate: default_tts_rate(),
             tts_normalize: true,
@@ -161,6 +173,9 @@ impl Default for SpeechConfig {
 impl SpeechConfig {
     /// Most ONNX threads a setting may ask for; a Pi has four cores.
     pub const MAX_THREADS: usize = 16;
+
+    /// [`Self::name_boost`] when unset; catalog boosts are tuned at it.
+    pub const DEFAULT_NAME_BOOST: u8 = 5;
 
     /// Allowed [`Self::tts_rate`], in percent.
     pub const TTS_RATES: std::ops::RangeInclusive<u16> = 50..=200;

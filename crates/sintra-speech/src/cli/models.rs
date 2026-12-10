@@ -27,7 +27,7 @@ pub fn list(settings: &Settings) -> anyhow::Result<()> {
             .locale
             .map_or("--".to_string(), |l| format!("{l:?}").to_lowercase());
         println!(
-            "{mark} {:<20} {:<3} {locale:<2} {:>6.1} MB  {:<9}  {}",
+            "{mark} {:<26} {:<4} {locale:<2} {:>6.1} MB  {:<9}  {}",
             spec.name,
             spec.kind.label(),
             spec.size as f64 / 1e6,
@@ -48,7 +48,13 @@ pub fn download(settings: &Settings, names: &[String]) -> anyhow::Result<()> {
         .connect_timeout(Duration::from_secs(20))
         .build()?;
     super::runtime()?.block_on(async {
+        let mut fetched = Vec::new();
         for spec in specs {
+            // Speakers of one multi-speaker model share its download.
+            if fetched.contains(&spec.dir) {
+                continue;
+            }
+            fetched.push(spec.dir);
             println!(
                 "downloading {} ({:.1} MB)",
                 spec.name,
@@ -68,14 +74,14 @@ pub fn verify(settings: &Settings, names: &[String]) -> anyhow::Result<()> {
     for spec in select(settings, names)? {
         match store.verify(spec) {
             Ok(v) => println!(
-                "ok   {:<20} {} files, {:.1} MB",
+                "ok   {:<26} {} files, {:.1} MB",
                 spec.name,
                 v.files,
                 v.bytes as f64 / 1e6
             ),
             Err(e) => {
                 failed += 1;
-                println!("FAIL {:<20} {e}", spec.name);
+                println!("FAIL {:<26} {e}", spec.name);
             }
         }
     }
@@ -87,6 +93,7 @@ pub fn verify(settings: &Settings, names: &[String]) -> anyhow::Result<()> {
 
 fn select(settings: &Settings, names: &[String]) -> anyhow::Result<Vec<&'static ModelSpec>> {
     if names.is_empty() {
+        println!("profile {:?}", settings.profile);
         return Ok(settings.models());
     }
     names

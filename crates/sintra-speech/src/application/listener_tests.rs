@@ -57,6 +57,7 @@ fn engines() -> Arc<Engines> {
     Arc::new(Engines {
         vad: Arc::new(LoudVadFactory),
         stt,
+        second_pass: HashMap::new(),
         tts: VoiceBank::none(Locale::Ru),
         default_locale: Locale::Ru,
         max_streams: 4,

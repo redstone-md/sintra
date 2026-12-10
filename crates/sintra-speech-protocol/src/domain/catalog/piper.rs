@@ -33,6 +33,13 @@ pub(super) const fn low(mut voice: VoiceInfo) -> VoiceInfo {
     voice
 }
 
+pub(super) const fn high(mut voice: VoiceInfo) -> VoiceInfo {
+    voice.quality = Quality::High;
+    // Measured with `say` on x86: 140-160 MB above the process baseline.
+    voice.rss_mb = 150;
+    voice
+}
+
 /// A Piper voice archive from the sherpa-onnx `tts-models` release; `$stem`
 /// names both the archive and the network file inside it.
 macro_rules! piper {
@@ -50,7 +57,7 @@ macro_rules! piper {
             size: $size,
             dir: concat!("vits-piper-", $stem),
             layout: $crate::domain::catalog::Layout::Voice(
-                $crate::domain::catalog::VoiceFiles {
+                $crate::domain::catalog::VoiceFiles::Piper {
                     model: concat!($stem, ".onnx"),
                     tokens: "tokens.txt",
                     data_dir: "espeak-ng-data",
