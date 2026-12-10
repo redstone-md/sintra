@@ -125,8 +125,11 @@ fn extract(spec: &ModelSpec, archive: &Path, into: &Path) -> anyhow::Result<()> 
 }
 
 /// The path below `top/`, if the entry is there and has only plain components.
+/// A leading `./`, as some archives have, is skipped.
 fn inside(path: &Path, top: &str) -> Option<PathBuf> {
-    let mut components = path.components();
+    let mut components = path
+        .components()
+        .skip_while(|c| matches!(c, Component::CurDir));
     if components.next()? != Component::Normal(top.as_ref()) {
         return None;
     }
@@ -145,6 +148,10 @@ mod tests {
         assert_eq!(
             inside(Path::new("voice/espeak-ng-data/ru_dict"), "voice").unwrap(),
             Path::new("espeak-ng-data/ru_dict")
+        );
+        assert_eq!(
+            inside(Path::new("./voice/tokens.txt"), "voice").unwrap(),
+            Path::new("tokens.txt")
         );
         assert!(inside(Path::new("voice/../etc/passwd"), "voice").is_none());
         assert!(inside(Path::new("other/file"), "voice").is_none());
