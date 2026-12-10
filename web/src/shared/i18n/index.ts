@@ -12,6 +12,8 @@ import ruConnections from "@/shared/i18n/connections.ru.json"
 import ru from "@/shared/i18n/ru.json"
 import enSchedule from "@/shared/i18n/schedule.en.json"
 import ruSchedule from "@/shared/i18n/schedule.ru.json"
+import enShell from "@/shared/i18n/shell.en.json"
+import ruShell from "@/shared/i18n/shell.ru.json"
 import enTools from "@/shared/i18n/tools.en.json"
 import ruTools from "@/shared/i18n/tools.ru.json"
 import enVoices from "@/shared/i18n/voices.en.json"
@@ -27,10 +29,11 @@ type VoiceStrings = typeof enVoices
 type Schedule = typeof enSchedule
 type Extensions = typeof enExtensions
 type MemoryStrings = typeof enMemory
+type Shell = typeof enShell
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// the schedule, memory, MCP servers and skills live in their own files per language to
-// keep each file short.
+// the schedule, memory, MCP servers, skills and the app shell live in their own files
+// per language to keep each file short.
 function withConnections(
   base: Strings,
   connections: Connections,
@@ -40,9 +43,11 @@ function withConnections(
   schedule: Schedule,
   extensions: Extensions,
   memory: MemoryStrings,
+  shell: Shell,
 ) {
   return {
     ...base,
+    ...shell,
     ...connections,
     ...chatgpt,
     ...schedule,
@@ -86,6 +91,7 @@ void i18n.use(initReactI18next).init({
         enSchedule,
         enExtensions,
         enMemory,
+        enShell,
       ),
     },
     ru: {
@@ -98,6 +104,7 @@ void i18n.use(initReactI18next).init({
         ruSchedule,
         ruExtensions,
         ruMemory,
+        ruShell,
       ),
     },
   },
@@ -112,8 +119,15 @@ i18n.on("languageChanged", (lang) => {
 })
 document.documentElement.lang = i18n.language
 
+export const LANGUAGES = ["ru", "en"] as const
+export type Language = (typeof LANGUAGES)[number]
+
+export function setLanguage(lang: Language): void {
+  void i18n.changeLanguage(lang)
+}
+
 export function toggleLanguage(): void {
-  void i18n.changeLanguage(i18n.language === "ru" ? "en" : "ru")
+  setLanguage(i18n.language === "ru" ? "en" : "ru")
 }
 
 export default i18n
