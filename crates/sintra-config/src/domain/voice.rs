@@ -65,6 +65,11 @@ pub struct MusicConfig {
     /// `PATH` or a full path.
     #[serde(default = "default_ytdlp")]
     pub ytdlp: String,
+    /// What a request that names nothing ("включи музыку", "play something")
+    /// plays when there is no earlier request to repeat, such as `"lofi"`.
+    /// Unset: the assistant asks what to play.
+    #[serde(default)]
+    pub default_request: Option<String>,
 }
 
 fn default_ytdlp() -> String {
@@ -85,6 +90,7 @@ impl Default for MusicConfig {
         Self {
             sources: default_sources(),
             ytdlp: default_ytdlp(),
+            default_request: None,
         }
     }
 }

@@ -5,6 +5,7 @@ mod events;
 mod inputs;
 mod music;
 mod receive;
+mod requests;
 mod speakers;
 mod tts;
 mod turns;
@@ -22,6 +23,7 @@ use std::sync::{Arc, Mutex, Weak};
 use tokio::task::JoinHandle;
 use tts::Tts;
 
+pub(crate) use requests::{Reply, Requester};
 pub(crate) use speakers::TAIL_MARGIN;
 
 /// A joined voice channel.
@@ -34,6 +36,8 @@ pub(crate) struct Room {
     mix: Mutex<Mix>,
     tts: Mutex<Tts>,
     speakers: Mutex<Speakers>,
+    /// Play requests whose search has not finished.
+    requests: requests::Requests,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// A handle to itself for songbird event handlers.
     me: Weak<Room>,
@@ -52,17 +56,21 @@ impl Room {
                 DomainError::unavailable(format!("cannot join the voice channel: {e}"))
             })?;
         let level = settings.volume_ceiling.min(Mix::DEFAULT_LEVEL);
-        let room = Arc::new_cyclic(|me| Self {
-            guild,
-            channel,
-            call: call.clone(),
-            live,
-            settings,
-            mix: Mutex::new(Mix::new(level)),
-            tts: Mutex::default(),
-            speakers: Mutex::default(),
-            tasks: Mutex::default(),
-            me: me.clone(),
+        let room = Arc::new_cyclic(|me: &Weak<Room>| {
+            let (requests, player) = requests::requests(me.clone());
+            Self {
+                guild,
+                channel,
+                call: call.clone(),
+                live,
+                settings,
+                mix: Mutex::new(Mix::new(level)),
+                tts: Mutex::default(),
+                speakers: Mutex::default(),
+                requests,
+                tasks: Mutex::new(vec![player]),
+                me: me.clone(),
+            }
         });
         {
             let mut call = call.lock().await;
@@ -84,6 +92,7 @@ impl Room {
 
     /// Stops everything and leaves the channel.
     pub async fn close(&self) {
+        self.requests.clear();
         for task in self.lock_tasks().drain(..) {
             task.abort();
         }
@@ -103,15 +112,20 @@ impl Room {
     }
 
     /// Runs a command other than join and leave, which the hub handles.
-    pub async fn execute(&self, command: VoiceCommand) -> Result<VoiceReport, DomainError> {
+    /// `requester` hears how a play request ends.
+    pub async fn execute(
+        &self,
+        command: VoiceCommand,
+        requester: Requester,
+    ) -> Result<VoiceReport, DomainError> {
         match command {
-            VoiceCommand::Play(query) => self.play(query).await,
+            VoiceCommand::Play(query) => self.play(query, requester).await,
             VoiceCommand::Pause => self.pause().await,
             VoiceCommand::Resume => self.resume().await,
             VoiceCommand::Stop => self.stop().await,
             VoiceCommand::Skip => self.skip().await,
             VoiceCommand::NowPlaying => Ok(VoiceReport::NowPlaying(self.now_playing().await)),
-            VoiceCommand::Queue => Ok(VoiceReport::Queue(self.titles().await)),
+            VoiceCommand::Queue => Ok(self.queue_report().await),
             VoiceCommand::Volume(change) => Ok(self.change_volume(change).await),
             VoiceCommand::Join => Ok(VoiceReport::Joined),
             VoiceCommand::Leave => Ok(VoiceReport::Left),

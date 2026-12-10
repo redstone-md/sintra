@@ -24,6 +24,9 @@ pub struct VoiceSettings {
     pub silence_tail: Duration,
     /// The yt-dlp program played tracks are resolved with.
     pub ytdlp: &'static str,
+    /// What a request naming nothing plays when the room has no earlier
+    /// request to repeat; `None` asks the person instead.
+    pub default_request: Option<String>,
 }
 
 impl VoiceSettings {

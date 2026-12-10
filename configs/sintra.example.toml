@@ -84,6 +84,9 @@ spawn = true
 sources = ["radio", "soundcloud", "youtube", "local"]
 # yt-dlp plays YouTube, SoundCloud and links; a name on PATH or a full path.
 ytdlp = "yt-dlp"
+# What "play some music" plays when there is no earlier request to repeat;
+# unset, Sintra asks what to play.
+# default_request = "lofi"
 
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to

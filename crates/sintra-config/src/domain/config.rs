@@ -90,11 +90,12 @@ impl Config {
 
     /// Copies the settings the dashboard does not edit from `current`, so a
     /// save from the dashboard keeps them: the speech loopback, `[speech]`,
-    /// yt-dlp and the Discord voice switches.
+    /// yt-dlp, the default music request and the Discord voice switches.
     pub fn keep_file_only(&mut self, current: &Config) {
         self.voice.speech_loopback = current.voice.speech_loopback;
         self.speech = current.speech.clone();
         self.music.ytdlp = current.music.ytdlp.clone();
+        self.music.default_request = current.music.default_request.clone();
         let discord = &mut self.channels.discord;
         discord.voice = current.channels.discord.voice;
         discord.voice_auto_join = current.channels.discord.voice_auto_join;

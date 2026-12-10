@@ -54,6 +54,7 @@ pub fn hub(config: &Config, config_path: &Path, acl: &Acl) -> anyhow::Result<Opt
         silence_tail: Duration::from_millis(u64::from(config.speech.end_of_turn_ms))
             + VoiceSettings::TAIL_MARGIN,
         ytdlp,
+        default_request: config.music.default_request.clone(),
     })))
 }
 

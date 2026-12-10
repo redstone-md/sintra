@@ -94,6 +94,7 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 |---|---|---|
 | `sources` | `["radio", "soundcloud", "youtube", "local"]` | Enabled sources; add `spotify` to enable it ([music.md](music.md)) |
 | `ytdlp` | `"yt-dlp"` | Program for YouTube, SoundCloud and links: a name on `PATH` or a full path |
+| `default_request` | unset | What a request naming nothing («включи музыку», "play something") plays when the room has no earlier request to repeat, such as `"lofi"`; unset, Sintra asks what to play |
 
 ## `[channels]`
 
@@ -119,7 +120,8 @@ enabled = false
 | `voice_auto_join` | `false` | Follow people with the `owner` role in `acl.toml` into the voice channel they join |
 | `voice_idle_minutes` | `5` | Minutes alone in a voice channel before leaving it, at least 1 |
 
-The dashboard does not edit `voice.speech_loopback`, `music.ytdlp` or these
+The dashboard does not edit `voice.speech_loopback`, `music.ytdlp`,
+`music.default_request` or these
 voice keys; saving from it keeps their values from the file.
 
 The bot token is a secret with a fixed name, `TELEGRAM_BOT_TOKEN` or
