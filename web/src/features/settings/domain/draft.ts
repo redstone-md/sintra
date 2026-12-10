@@ -8,7 +8,7 @@ export type Draft = Omit<ConfigInput, "llm"> & { llm: { providers: DraftProvider
 
 export const LISTEN_MODES = ["wake", "addressed", "open"] as const
 export const SOURCES = ["radio", "soundcloud", "youtube", "local", "url", "spotify"] as const
-export const PROFILES = ["pi4", "pi5", "desktop"] as const
+export const PROFILES = ["pi4", "pi5", "desktop", "server", "auto"] as const
 export const KINDS = ["openai-compatible", "anthropic", "chatgpt"] as const
 /** The only endpoint a `chatgpt` provider may use; the gateway refuses others. */
 export const CHATGPT_BASE_URL = "https://chatgpt.com/backend-api/codex"

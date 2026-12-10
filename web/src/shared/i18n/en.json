@@ -33,7 +33,9 @@
     "profiles": {
       "pi4": "Pi 4",
       "pi5": "Pi 5",
-      "desktop": "Desktop"
+      "desktop": "Desktop",
+      "server": "Server",
+      "auto": "Auto"
     },
     "profileHint": "Sizes local speech to the board",
     "providers": "LLM providers",
@@ -66,7 +68,9 @@
     "profileNames": {
       "pi4": "Raspberry Pi 4, 4 GB",
       "pi5": "Raspberry Pi 5",
-      "desktop": "x86_64 / Apple Silicon"
+      "desktop": "x86_64 / Apple Silicon",
+      "server": "Server: many cores, 16 GB+",
+      "auto": "Auto: detected at start"
     }
   },
   "playground": {
@@ -196,7 +200,9 @@
       "profileHints": {
         "pi4": "Reference target: one local speech stream, 2 synthesis threads",
         "pi5": "More headroom: two local speech streams",
-        "desktop": "x86_64 or Apple Silicon: several streams, larger models"
+        "desktop": "x86_64 or Apple Silicon: 8 streams, a second pass for accurate final transcripts",
+        "server": "Server: many cores and memory, accurate models, 16 streams, high-quality voices",
+        "auto": "Picks pi4, pi5, desktop or server from the board, cores and memory when speech starts"
       },
       "path": "Configuration file",
       "pathHint": "Saving rewrites this file; comments in it are not kept."
