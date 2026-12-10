@@ -2,11 +2,13 @@
 //! several free providers behaves like one reliable endpoint.
 
 use crate::application::cooldown::Cooldowns;
+use crate::application::leaks::repair;
 use crate::domain::error::ProviderError;
+use crate::domain::leaked::guard::MarkupGuard;
 use crate::domain::provider::{Completion, CompletionRequest, OnDelta, Provider};
 use backon::{ExponentialBuilder, Retryable};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Ordered providers; the first that answers wins.
@@ -120,7 +122,7 @@ impl ProviderChain {
             let error = match result {
                 Ok(completion) => {
                     self.cooldowns.succeed(&key);
-                    return Ok(completion);
+                    return Ok(repair(completion));
                 }
                 Err(error) => error,
             };
@@ -156,14 +158,29 @@ async fn attempt(
     on_delta: Option<&OnDelta<'_>>,
     emitted: &AtomicBool,
 ) -> Result<Completion, ProviderError> {
-    match on_delta {
-        None => provider.complete(request).await,
-        Some(sink) => {
-            let forward = |text: &str| {
-                emitted.store(true, Ordering::Relaxed);
-                sink(text);
-            };
-            provider.stream(request, &forward).await
+    let Some(sink) = on_delta else {
+        return provider.complete(request).await;
+    };
+    // Markup held back by the guard is not "emitted": a provider that fails
+    // after it can still be replaced without repeating visible text.
+    let guard = Mutex::new(MarkupGuard::default());
+    let pass = |text: String| {
+        if !text.is_empty() {
+            emitted.store(true, Ordering::Relaxed);
+            sink(&text);
         }
-    }
+    };
+    let forward = |text: &str| pass(lock(&guard).push(text));
+    let completion = provider.stream(request, &forward).await?;
+    pass(
+        guard
+            .into_inner()
+            .unwrap_or_else(|e| e.into_inner())
+            .finish(),
+    );
+    Ok(completion)
+}
+
+fn lock(guard: &Mutex<MarkupGuard>) -> std::sync::MutexGuard<'_, MarkupGuard> {
+    guard.lock().unwrap_or_else(|e| e.into_inner())
 }

@@ -56,6 +56,21 @@ fn names_billing(body: &str) -> bool {
     .any(|n| body.contains(n))
 }
 
+/// The server could not read the model's own tool-call markup: a fault of
+/// that provider and model, which another may not repeat.
+fn names_tool_parse_failure(body: &str) -> bool {
+    [
+        "tool_use_failed",
+        "failed to call a function",
+        "dsml",
+        "tool call pars",
+        "parse tool call",
+        "extracting tool call",
+    ]
+    .iter()
+    .any(|n| body.contains(n))
+}
+
 fn names_context_overflow(body: &str) -> bool {
     [
         "context_length_exceeded",
@@ -71,9 +86,10 @@ fn names_context_overflow(body: &str) -> bool {
 }
 
 /// Some providers answer 400 or 413 for problems of the account, not the
-/// request: Gemini for a bad key, Groq for a per-minute token limit or one
-/// model's broken tool call. Those must move the chain on; only a request every
-/// provider would refuse stops it.
+/// request: Gemini for a bad key, Groq for a per-minute token limit, or one
+/// model's tool call the server could not parse (Groq's `tool_use_failed`,
+/// DeepSeek's DSML markup). Those must move the chain on; only a request
+/// every provider would refuse stops it.
 fn classify_request_error(body: &str, detail: String) -> ProviderError {
     let has = |needles: &[&str]| needles.iter().any(|n| body.contains(n));
     if names_context_overflow(body) {
@@ -88,11 +104,7 @@ fn classify_request_error(body: &str, detail: String) -> ProviderError {
         "too large",
     ]) {
         ProviderError::RateLimited
-    } else if has(&[
-        "tool_use_failed",
-        "failed to call a function",
-        "model_not_found",
-    ]) {
+    } else if names_tool_parse_failure(body) || has(&["model_not_found"]) {
         ProviderError::Unavailable(detail)
     } else {
         ProviderError::Rejected(detail)
@@ -174,6 +186,8 @@ mod tests {
         );
         let tool = r#"{"error":{"code":"tool_use_failed","message":"Failed to call a function"}}"#;
         assert!(status_error(StatusCode::BAD_REQUEST, tool).is_retryable());
+        let dsml = r#"{"error":{"message":"Failed to parse DSML tool call in model output"}}"#;
+        assert!(status_error(StatusCode::BAD_REQUEST, dsml).is_retryable());
     }
 
     #[test]
