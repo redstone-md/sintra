@@ -6,13 +6,16 @@ import { CATEGORIES, type CategoryId } from "@/features/settings/categories"
 
 type SettingsNavProps = { value: CategoryId; onChange: (id: CategoryId) => void }
 
-/** Categories as a tab row on wide screens; a select on narrow ones, where eight tabs do not fit. */
+/**
+ * Categories as a vertical rail beside the cards on wide screens, each with
+ * its icon and a line on what it holds; a select on narrow ones.
+ */
 export function SettingsNav({ value, onChange }: SettingsNavProps) {
   const { t } = useTranslation()
   return (
     <>
       <Select value={value} onValueChange={(id) => onChange(id as CategoryId)}>
-        <SelectTrigger aria-label={t("settingsNav.label")} className="w-full xl:hidden">
+        <SelectTrigger aria-label={t("settingsNav.label")} className="w-full lg:hidden">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -24,16 +27,23 @@ export function SettingsNav({ value, onChange }: SettingsNavProps) {
           ))}
         </SelectContent>
       </Select>
-      <div className="hidden overflow-x-auto border-b xl:block">
-        <TabsList variant="line" aria-label={t("settingsNav.label")} className="h-10! w-max gap-1">
+      <nav className="hidden w-60 shrink-0 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:block lg:self-start">
+        <TabsList aria-label={t("settingsNav.label")} className="w-full gap-0.5 rounded-xl border bg-card p-1.5">
           {CATEGORIES.map(({ id, icon: Icon }) => (
-            <TabsTrigger key={id} value={id} className="flex-none px-3">
-              <Icon />
-              {t(`layout.categories.${id}.title`)}
+            <TabsTrigger
+              key={id}
+              value={id}
+              className="h-auto items-start gap-3 rounded-lg px-3 py-2 text-left whitespace-normal data-active:[&>svg]:text-primary"
+            >
+              <Icon className="mt-0.5" />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span>{t(`layout.categories.${id}.title`)}</span>
+                <span className="line-clamp-1 text-xs font-normal text-muted-foreground">{t(`dash.settings.short.${id}`)}</span>
+              </span>
             </TabsTrigger>
           ))}
         </TabsList>
-      </div>
+      </nav>
     </>
   )
 }

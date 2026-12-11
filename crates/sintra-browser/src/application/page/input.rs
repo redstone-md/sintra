@@ -1,24 +1,21 @@
 //! Clicks, typing, keys and scrolling, sent as real input events so pages
 //! and games react as they do to a person.
 
-use super::{TabDriver, js_literal, page_error};
+use super::{Page, js_literal};
 use crate::domain::error::BrowserError;
 use crate::domain::target::{Click, Element, LiveInput, Point};
-use chromiumoxide::cdp::browser_protocol::input::{
-    DispatchKeyEventParams, DispatchKeyEventType, DispatchMouseEventParams, DispatchMouseEventType,
-    InsertTextParams,
-};
-use chromiumoxide::keys::get_key_definition;
-use chromiumoxide::layout::Point as CdpPoint;
 use serde::Deserialize;
 use std::time::Duration;
 
 /// The locate script.
-const LOCATE_JS: &str = include_str!("../js/locate.js");
+const LOCATE_JS: &str = include_str!("js/locate.js");
 /// Selects the focused field's content, so typing replaces it.
 const SELECT_FOCUSED_JS: &str = "(() => { const el = document.activeElement; \
     if (el && typeof el.select === 'function') el.select(); \
     else if (el && el.isContentEditable) document.execCommand('selectAll'); return null; })()";
+/// The layout viewport in CSS pixels, without scroll bars.
+const VIEWPORT_JS: &str = "(() => { const root = document.documentElement; \
+    return [root && root.clientWidth || innerWidth, root && root.clientHeight || innerHeight]; })()";
 /// Time for a page to react to input before it is read again.
 const SETTLE: Duration = Duration::from_millis(300);
 
@@ -31,7 +28,7 @@ struct Bounds {
     height: f64,
 }
 
-impl TabDriver {
+impl Page {
     /// Clicks an element or a point.
     pub async fn click(&self, click: &Click) -> Result<(), BrowserError> {
         let point = match click {
@@ -79,29 +76,7 @@ impl TabDriver {
     /// Presses one key by its `KeyboardEvent.key` name, such as `Enter`,
     /// `ArrowUp` or `a`.
     pub async fn press(&self, key: &str) -> Result<(), BrowserError> {
-        let definition = get_key_definition(key).ok_or_else(|| {
-            BrowserError::Invalid(format!(
-                "unknown key {key:?}; use names like Enter, Tab, Escape, ArrowUp, Backspace or a single character"
-            ))
-        })?;
-        let text = definition
-            .text
-            .or((definition.key.chars().count() == 1).then_some(definition.key));
-        let mut down = DispatchKeyEventParams::new(if text.is_some() {
-            DispatchKeyEventType::KeyDown
-        } else {
-            DispatchKeyEventType::RawKeyDown
-        });
-        down.key = Some(definition.key.into());
-        down.code = Some(definition.code.into());
-        down.windows_virtual_key_code = Some(definition.key_code);
-        down.native_virtual_key_code = Some(definition.key_code);
-        down.text = text.map(Into::into);
-        let mut up = down.clone();
-        up.r#type = DispatchKeyEventType::KeyUp;
-        up.text = None;
-        self.page.execute(down).await.map_err(page_error)?;
-        self.page.execute(up).await.map_err(page_error)?;
+        self.driver.press(key).await?;
         self.settle().await;
         Ok(())
     }
@@ -112,7 +87,11 @@ impl TabDriver {
             Some(element) => self.locate(element).await.map(drop)?,
             None => {
                 let (width, height) = self.viewport().await?;
-                self.wheel(width / 2.0, height / 2.0, dy).await?;
+                let centre = Point {
+                    x: width / 2.0,
+                    y: height / 2.0,
+                };
+                self.driver.wheel(centre, dy).await?;
             }
         }
         self.settle().await;
@@ -137,31 +116,14 @@ impl TabDriver {
     }
 
     async fn click_at(&self, point: Point) -> Result<(), BrowserError> {
-        let point = CdpPoint {
-            x: point.x,
-            y: point.y,
-        };
-        self.page.click(point).await.map_err(page_error)?;
+        self.driver.click(point).await?;
         self.settle().await;
         Ok(())
     }
 
     async fn insert_text(&self, text: &str) -> Result<(), BrowserError> {
-        // insertText types any script, Cyrillic included, which per-key
-        // events of a US layout cannot.
-        self.page
-            .execute(InsertTextParams::new(text))
-            .await
-            .map_err(page_error)?;
+        self.driver.insert_text(text).await?;
         self.settle().await;
-        Ok(())
-    }
-
-    async fn wheel(&self, x: f64, y: f64, dy: f64) -> Result<(), BrowserError> {
-        let mut wheel = DispatchMouseEventParams::new(DispatchMouseEventType::MouseWheel, x, y);
-        wheel.delta_x = Some(0.0);
-        wheel.delta_y = Some(dy);
-        self.page.execute(wheel).await.map_err(page_error)?;
         Ok(())
     }
 
@@ -188,9 +150,7 @@ impl TabDriver {
 
     /// The viewport size in CSS pixels.
     async fn viewport(&self) -> Result<(f64, f64), BrowserError> {
-        let metrics = self.page.layout_metrics().await.map_err(page_error)?;
-        let view = metrics.css_layout_viewport;
-        Ok((view.client_width as f64, view.client_height as f64))
+        self.isolated(VIEWPORT_JS).await
     }
 
     async fn settle(&self) {

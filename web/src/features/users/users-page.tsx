@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { FileWarningIcon, RefreshCwIcon, UserPlusIcon } from "lucide-react"
+import { FileWarningIcon, RefreshCwIcon, UserPlusIcon, UsersIcon } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -16,7 +16,6 @@ import { useUsers } from "@/features/users/use-users"
 import type { Person } from "@/shared/api/users-schema"
 import { notifySuccess } from "@/shared/lib/notify"
 import { LoadError } from "@/shared/ui/load-error"
-import { MasonryGrid } from "@/shared/ui/masonry-grid"
 import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 
@@ -38,8 +37,23 @@ export function UsersPage() {
   return (
     <Page>
       <PageHeader
+        icon={UsersIcon}
         title={t("users.title")}
         description={t("users.hint")}
+        stats={
+          users
+            ? [
+                { label: t("users.tabs.people"), value: users.people.length },
+                { label: t("dash.users.roles"), value: users.roles.length },
+                { label: t("dash.users.unknown"), value: users.unknown.length, tone: users.unknown.length ? "warning" : "muted" },
+                {
+                  label: t("dash.users.guests"),
+                  value: users.guests ? t("layout.schedule.on") : t("layout.schedule.off"),
+                  tone: users.guests ? "success" : "muted",
+                },
+              ]
+            : undefined
+        }
         actions={
           <>
             <Button
@@ -73,34 +87,36 @@ export function UsersPage() {
                 <AlertDescription>{t("users.noFileText", { path: users.path })}</AlertDescription>
               </Alert>
             )}
-            <PeopleList
-              people={users.people}
-              onEdit={(person) => setEditing({ draft: toDraft(person), original: person.id })}
-              onRemove={(person) =>
-                void apply(client.users.remove(person.id), () =>
-                  notifySuccess(t("users.removed", { name: displayName(person) })),
-                )
-              }
-            />
-            <MasonryGrid columns={2}>
-              <UnknownCard
-                key="unknown"
-                unknown={users.unknown}
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+              <PeopleList
                 people={users.people}
-                onAdd={(entry) => setEditing({ draft: newDraft(entry), original: null })}
-                onLink={(entry, person) => {
-                  const draft = toDraft(person)
-                  setEditing({ draft: { ...draft, accounts: [...draft.accounts, splitAccount(entry.account)] }, original: person.id })
-                }}
-                onDismiss={(entry) => void client.users.dismiss(entry.account).then(reload)}
+                onEdit={(person) => setEditing({ draft: toDraft(person), original: person.id })}
+                onRemove={(person) =>
+                  void apply(client.users.remove(person.id), () =>
+                    notifySuccess(t("users.removed", { name: displayName(person) })),
+                  )
+                }
               />
-              <GuestsCard
-                key={`guests-${users.guests?.roles.join() ?? "off"}`}
-                guests={users.guests}
-                knownRoles={users.roles}
-                onSave={(guests) => apply(client.users.setGuests(guests), () => notifySuccess(t("users.guests.saved")))}
-              />
-            </MasonryGrid>
+              <div className="flex flex-col gap-4">
+                <UnknownCard
+                  key="unknown"
+                  unknown={users.unknown}
+                  people={users.people}
+                  onAdd={(entry) => setEditing({ draft: newDraft(entry), original: null })}
+                  onLink={(entry, person) => {
+                    const draft = toDraft(person)
+                    setEditing({ draft: { ...draft, accounts: [...draft.accounts, splitAccount(entry.account)] }, original: person.id })
+                  }}
+                  onDismiss={(entry) => void client.users.dismiss(entry.account).then(reload)}
+                />
+                <GuestsCard
+                  key={`guests-${users.guests?.roles.join() ?? "off"}`}
+                  guests={users.guests}
+                  knownRoles={users.roles}
+                  onSave={(guests) => apply(client.users.setGuests(guests), () => notifySuccess(t("users.guests.saved")))}
+                />
+              </div>
+            </div>
           </TabsContent>
           <TabsContent value="roles">
             <RolesTab people={users.people} />

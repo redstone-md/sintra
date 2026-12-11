@@ -17,7 +17,7 @@ follow [Semantic Versioning](https://semver.org/).
 - ё restoration and word stress from RUAccent (MIT) in its tiny mode,
   ported to Rust on its ONNX models and dictionaries (`ruaccent-tiny`,
   28 MB, `speech.tts_stress`, default on): 44 of 47 tricky words stressed
-  right against 37 for espeak-ng, 3-8 ms per sentence (ADR 0012).
+  right against 37 for espeak-ng, 3-8 ms per sentence (ADR 0013).
 - Five Russian Vosk TTS voices (`vosk-ru-f1` … `-f3`, `vosk-ru-m1`, `-m2`,
   Apache-2.0, one 135 MB download): UTMOS 3.0-3.3 against 2.2-2.6 for the
   commercial-use Piper voices, the stress marks of the front-end are read,
@@ -116,6 +116,16 @@ follow [Semantic Versioning](https://semver.org/).
   `blocked_hosts`, `allow_eval`, `snapshot_max_chars`).
 - `watch.create` takes `tab`: a watch reads an open browser tab, so the agent
   reacts to the other players' moves in a browser game.
+- Firefox as a second browser engine (ADR 0012): `[browser] engine =
+  "firefox"` drives a real Firefox with its own persistent profile
+  (`browser-profile-firefox`) over WebDriver BiDi through geckodriver
+  (`thirtyfour`). Tools, snapshots, the navigation guard, popups, tab
+  watches, the live view, idle close and `max_tabs` work as on Chrome;
+  `cdp_url` stays Chrome-only. A missing Firefox or geckodriver is reported
+  with install hints for Debian 13. No stealth on Firefox either.
+- `[browser] engine` (`chrome` by default) and an engine selector in the
+  dashboard's Settings → Automation; `/api/v1/browser` and `/api/v1/config`
+  report the engine.
 - `/api/v1/browser` (tabs, open, close, screenshot, input) and a Browser page
   on the dashboard with a live view for passing checks and signing in.
 - Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself
@@ -187,6 +197,19 @@ follow [Semantic Versioning](https://semver.org/).
   soundpad, browser, coming-up jobs, listening and active watches. The
   Schedule, Browser, Memory, MCP, Skills, Soundpad and Phrase playground
   pages use the same bento and masonry grids.
+- The dashboard is redesigned around an ops-console layout: the amber-minimal
+  theme with Inter, JetBrains Mono and Source Serif 4; an inset sidebar with
+  five groups (Assistant, Voice and media, Integrations, Operations), live
+  count badges with a warning dot for a failing channel or MCP server, an
+  instance menu (version, profile, uptime), the settings categories as a
+  submenu, and search and docs links. Every page has an icon header with a
+  strip of counters; Memory, Schedule, Skills, Soundpad, Users, Browser,
+  Chat and the Phrase playground pair a list or table with a side rail of
+  tools; settings categories sit in a vertical rail; empty and error states
+  are framed with a Retry. New pages and parts: **Channels** (Telegram and
+  Discord tiles with live state and their setup cards), Overview quick
+  actions, a chat session rail and suggestion chips, a playground history,
+  a storage gauge on Recordings, a skill tier filter and a sound search.
 - The dashboard animates: pages fade in, tiles and cards reveal in a short
   stagger, cards that grow push their neighbours smoothly, counters count
   up, live states pulse and the save bar slides in. Everything follows the
@@ -207,6 +230,9 @@ follow [Semantic Versioning](https://semver.org/).
 - Replies were cut into clauses, and Supertonic sentences split, after
   abbreviations and initials («ул. Ленина», «т. е.», «А. С. Пушкин»), which
   dropped the voice's pitch and paused mid-phrase.
+- The log no longer fills with `WS Invalid message` warnings from the
+  browser driver: newer Chrome sends DevTools events chromiumoxide does not
+  know, which it skips anyway.
 - Voice rooms with several people: phrases said to Sintra while it is busy
   are answered with the next turn instead of being dropped as busy or rate
   limited, each line under its speaker's name; a reply cut off by someone

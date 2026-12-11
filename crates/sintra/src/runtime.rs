@@ -54,8 +54,8 @@ pub struct Runtime {
     pub sounds: Sounds,
     /// Voice-room recordings, unless `[recording] enabled` is off.
     pub recordings: Option<sintra_recording::RecordingLibrary>,
-    /// The built-in browser when `[browser] enabled`; it starts Chrome on
-    /// first use.
+    /// The built-in browser when `[browser] enabled`; it starts Chrome or
+    /// Firefox on first use.
     pub browser: Option<Arc<BrowserService>>,
 }
 
@@ -236,7 +236,11 @@ fn browser(store: &ConfigStore) -> Option<Arc<BrowserService>> {
     }
     let dir = store.path().parent().unwrap_or(Path::new("."));
     let settings = BrowserSettings::new(config, dir);
-    tracing::info!(profile = %settings.profile_dir.display(), "built-in browser configured");
+    tracing::info!(
+        engine = settings.config.engine.as_str(),
+        profile = %settings.profile_dir.display(),
+        "built-in browser configured"
+    );
     Some(BrowserService::new(settings, Arc::new(PublicAddressGuard)))
 }
 

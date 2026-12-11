@@ -132,8 +132,8 @@ Works now:
   capabilities and prices from models.dev, keys, voice and music, Telegram
   and Discord bots with their live state, scheduled jobs, each person's
   memory and profile, the persona, plus a phrase
-  playground; light and dark themes, Russian and English, and a Ctrl+K
-  command menu.
+  playground; a sidebar grouped by task with live counts, a Channels page,
+  light and dark themes, Russian and English, and a Ctrl+K command menu.
 - **Live monitoring:** CPU and memory by process (Sintra, the speech
   engine, Chrome, ffmpeg, yt-dlp, MCP servers), p50/p90/p99 of every stage
   of a reply, LLM providers and tools compared, errors and fallbacks, what
@@ -178,12 +178,13 @@ Built, not yet tried on a live Discord server:
   poll the page or its API and speak up on its own when it changes, in the
   same chat or voice room; with `http.request` it can make its own move
   ([docs/watch.md](docs/watch.md)).
-- **Built-in browser:** Sintra drives a real Chrome with a persistent profile
-  to play browser games with you, use web apps and read script-heavy pages,
-  reading each page as short text with numbered buttons; a watch on her tab
-  lets her answer the other players' moves. No stealth tricks: when a site
-  shows a CAPTCHA or Cloudflare check, you pass it once in the dashboard's
-  live view ([docs/browser.md](docs/browser.md)).
+- **Built-in browser:** Sintra drives a real Chrome or Firefox with a
+  persistent profile to play browser games with you, use web apps and read
+  script-heavy pages, reading each page as short text with numbered buttons;
+  a watch on her tab lets her answer the other players' moves. No stealth
+  tricks on either engine: when a site shows a CAPTCHA or Cloudflare check,
+  you pass it once in the dashboard's live view
+  ([docs/browser.md](docs/browser.md)).
 
 Planned:
 
@@ -331,7 +332,7 @@ crates/
 ├── sintra-recording/        # voice-room recordings: layers, mix, manifest, retention
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
-├── sintra-browser/          # built-in browser: Chrome over DevTools, tabs, snapshots, live view
+├── sintra-browser/          # built-in browser: Chrome over DevTools or Firefox over BiDi, tabs, snapshots, live view
 ├── sintra-memory/           # long-term facts and profiles per person
 ├── sintra-metrics/          # load and latency series, turn traces, live activity feed
 ├── sintra-config/           # sintra.toml schema and hardware profiles

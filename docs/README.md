@@ -12,7 +12,7 @@
 | [scheduler.md](scheduler.md) | Timers, alarms, reminders, scheduled agent tasks, delivery, catch-up after restarts |
 | [watch.md](watch.md) | Watches: hooks on web pages that make the agent speak up on a change; `http.request` |
 | [soundpad.md](soundpad.md) | Soundpad: meme sounds in voice rooms, MyInstants, Freesound and links, loudness, tools |
-| [browser.md](browser.md) | Built-in browser: tools, snapshots, live view, watching a tab, security, deploying Chromium |
+| [browser.md](browser.md) | Built-in browser: tools, snapshots, live view, watching a tab, security, deploying Chromium or Firefox |
 | [memory.md](memory.md) | Long-term memory per person, profiles, tone and persona, privacy |
 | [music.md](music.md) | Music commands, sources, Spotify caveats |
 | [tools.md](tools.md) | Everyday tools: web search and pages, weather, calculator, currencies, notes and lists, world clock |

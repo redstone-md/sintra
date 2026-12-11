@@ -21,17 +21,20 @@ import { LanguageItems, ThemeItems } from "@/shared/ui/preferences"
 import { THEME_ICONS } from "@/shared/ui/theme-icons"
 import type { GatewayHealth } from "@/app/shell/use-gateway-status"
 import { useTheme } from "@/shared/lib/theme"
+import { isCategory } from "@/features/settings/categories"
 import type { Route } from "@/shared/lib/use-route"
 
-type SiteHeaderProps = { route: Route; health: GatewayHealth; onSearch: () => void }
+type SiteHeaderProps = { route: Route; sub: string; health: GatewayHealth; onSearch: () => void }
 
-export function SiteHeader({ route, health, onSearch }: SiteHeaderProps) {
+/** Sticky bar of the inset: sidebar toggle, where you are, gateway state, search and preferences. */
+export function SiteHeader({ route, sub, health, onSearch }: SiteHeaderProps) {
   const { t } = useTranslation()
   const { group } = entryOf(route)
-  const crumbs = [t("app.name"), ...(group ? [t(`shell.groups.${group}`)] : [])]
+  const crumbs = [t("app.name"), ...(group ? [t(`dash.groups.${group}`)] : [])]
+  const category = route === "settings" && isCategory(sub) ? t(`layout.categories.${sub}.title`) : null
 
   return (
-    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:rounded-t-xl">
       <div className="flex w-full items-center gap-2 px-4 lg:px-6">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
@@ -46,8 +49,22 @@ export function SiteHeader({ route, health, onSearch }: SiteHeaderProps) {
               </Fragment>
             ))}
             <BreadcrumbItem className="min-w-0">
-              <BreadcrumbPage className="truncate">{t(`nav.${route}`)}</BreadcrumbPage>
+              {category ? (
+                <BreadcrumbLink href={hrefOf(route)} className="truncate">
+                  {t(`nav.${route}`)}
+                </BreadcrumbLink>
+              ) : (
+                <BreadcrumbPage className="truncate">{t(`nav.${route}`)}</BreadcrumbPage>
+              )}
             </BreadcrumbItem>
+            {category && (
+              <>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="truncate">{category}</BreadcrumbPage>
+                </BreadcrumbItem>
+              </>
+            )}
           </BreadcrumbList>
         </Breadcrumb>
         <div className="ml-auto flex items-center gap-1.5">

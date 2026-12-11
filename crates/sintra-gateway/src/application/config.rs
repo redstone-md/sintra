@@ -1,7 +1,8 @@
 //! Reads and saves the configuration without exposing key values.
 
 use crate::domain::config_view::{
-    ChannelDto, ChannelsDto, ConfigDto, LlmDto, MusicDto, ProviderDto, ToolsDto, VoiceDto,
+    BrowserEngineDto, ChannelDto, ChannelsDto, ConfigDto, LlmDto, MusicDto, ProviderDto, ToolsDto,
+    VoiceDto,
 };
 use crate::domain::error::GatewayError;
 use sintra_config::{
@@ -60,6 +61,9 @@ impl ConfigService {
             tools: self.tools(&config),
             scheduler: config.scheduler.clone(),
             memory: config.memory,
+            browser: BrowserEngineDto {
+                engine: config.browser.engine,
+            },
         }
     }
 

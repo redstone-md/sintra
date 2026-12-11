@@ -3,9 +3,11 @@ import { PencilIcon, Trash2Icon, UsersIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { displayName } from "@/features/users/domain/person-draft"
 import { OWNER_ROLE, type Person } from "@/shared/api/users-schema"
+import { initials } from "@/shared/lib/initials"
 import { ConfirmAction } from "@/shared/ui/confirm-action"
 import { EmptyState } from "@/shared/ui/empty-state"
 
@@ -30,6 +32,13 @@ export function PeopleList({ people, onEdit, onRemove }: PeopleListProps) {
         const name = displayName(person)
         return (
           <Item key={person.id} variant="outline" className="bg-card">
+            <ItemMedia>
+              <Avatar className="size-10">
+                <AvatarFallback className={person.roles.includes(OWNER_ROLE) ? "bg-primary text-primary-foreground" : undefined}>
+                  {initials({ id: person.id, name })}
+                </AvatarFallback>
+              </Avatar>
+            </ItemMedia>
             <ItemContent className="min-w-0 gap-2">
               <ItemTitle className="flex flex-wrap items-center gap-2">
                 <span>{name}</span>

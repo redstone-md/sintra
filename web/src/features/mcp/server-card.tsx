@@ -5,12 +5,11 @@ import { PencilIcon, PlugZapIcon, Trash2Icon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
-import { Switch } from "@/components/ui/switch"
 import { useClient } from "@/features/auth/session-context"
 import { McpStateBadge } from "@/features/mcp/mcp-state-badge"
 import { ProbeResult } from "@/features/mcp/probe-result"
+import { ToolList } from "@/features/mcp/tool-list"
 import type { McpServer, McpView, Probe } from "@/shared/api/extensions-schema"
 import { notifySuccess } from "@/shared/lib/notify"
 import { ConfirmAction } from "@/shared/ui/confirm-action"
@@ -94,31 +93,7 @@ export function ServerCard({ server, onEdit, onChanged }: ServerCardProps) {
         )}
         <ProbeResult probe={probe} />
         <p className="text-sm font-medium">{t("mcp.tools", { count: server.tools.length })}</p>
-        {server.tools.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-            {t("mcp.noTools")}
-          </p>
-        ) : (
-          <ItemGroup className="gap-1">
-            {server.tools.map((tool) => (
-              <Item key={tool.name} size="sm" variant="outline">
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="font-mono text-xs">{tool.name}</ItemTitle>
-                  <ItemDescription className="line-clamp-2">{tool.description}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Badge variant="secondary">{t(`mcp.sheet.risks.${tool.risk}`)}</Badge>
-                  <Switch
-                    aria-label={t("mcp.toolToggle", { name: tool.name })}
-                    checked={tool.enabled}
-                    disabled={busy}
-                    onCheckedChange={(on) => void toggleTool(tool.original, on)}
-                  />
-                </ItemActions>
-              </Item>
-            ))}
-          </ItemGroup>
-        )}
+        <ToolList tools={server.tools} busy={busy} onToggle={(original, on) => void toggleTool(original, on)} />
       </CardContent>
     </Card>
   )

@@ -21,8 +21,8 @@ provider and model names, tool names, process groups, counts and durations.
 | `metrics.sample_us` | | Time one sample took (the sampler's own cost) |
 
 Process groups: `sintra` (this process), `sintra-speech`, `browser`
-(Chrome), `ffmpeg`, `yt-dlp`, `mcp` (stdio MCP servers: node, python, uv…)
-and `other`. Children are found by walking parent links from the `sintra`
+(Chrome, or Firefox with geckodriver), `ffmpeg`, `yt-dlp`, `mcp` (stdio MCP
+servers: node, python, uv…) and `other`. Children are found by walking parent links from the `sintra`
 process. A `sintra-speech` that a service manager (systemd, launchd,
 supervisord…) runs on its own is counted too when Sintra did not start one,
 so engines of other Sintra instances on the same machine are left out. A

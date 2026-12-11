@@ -122,7 +122,9 @@ fn acl_status(error: &PolicyError) -> StatusCode {
 
 fn browser_status(error: &BrowserError) -> StatusCode {
     match error {
-        BrowserError::Disabled => StatusCode::SERVICE_UNAVAILABLE,
+        BrowserError::Disabled | BrowserError::NotInstalled { .. } => {
+            StatusCode::SERVICE_UNAVAILABLE
+        }
         BrowserError::Launch(_) | BrowserError::Page(_) => StatusCode::BAD_GATEWAY,
         BrowserError::NoTab | BrowserError::UnknownTab(_) | BrowserError::NoElement(_) => {
             StatusCode::NOT_FOUND

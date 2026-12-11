@@ -9,9 +9,17 @@ pub enum BrowserError {
     /// `[browser] enabled` is off.
     #[error("the built-in browser is off; set [browser] enabled = true")]
     Disabled,
-    /// Chrome could not be started or reached.
+    /// The browser could not be started or reached.
     #[error("the browser could not start: {0}")]
     Launch(String),
+    /// The browser or the program that drives it is not installed.
+    #[error("{program} was not found; {hint}")]
+    NotInstalled {
+        /// What is missing, such as `Firefox` or `geckodriver`.
+        program: String,
+        /// How to install it.
+        hint: String,
+    },
     /// The conversation has no tab yet.
     #[error("no tab is open here; open a page with browser.open first")]
     NoTab,
@@ -41,12 +49,22 @@ pub enum BrowserError {
     Page(String),
 }
 
+impl BrowserError {
+    /// A key name no engine knows.
+    pub fn unknown_key(key: &str) -> Self {
+        Self::Invalid(format!(
+            "unknown key {key:?}; use names like Enter, Tab, Escape, ArrowUp, Backspace or a single character"
+        ))
+    }
+}
+
 impl From<BrowserError> for DomainError {
     fn from(error: BrowserError) -> Self {
         let kind = match error {
-            BrowserError::Disabled | BrowserError::Launch(_) | BrowserError::Page(_) => {
-                ErrorKind::Unavailable
-            }
+            BrowserError::Disabled
+            | BrowserError::Launch(_)
+            | BrowserError::NotInstalled { .. }
+            | BrowserError::Page(_) => ErrorKind::Unavailable,
             BrowserError::NoTab | BrowserError::UnknownTab(_) | BrowserError::NoElement(_) => {
                 ErrorKind::NotFound
             }

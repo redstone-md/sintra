@@ -1,5 +1,5 @@
 //! ONNX Runtime sessions for networks sherpa-onnx does not run: the
-//! RUAccent stress models and the Vosk voices (ADR 0012).
+//! RUAccent stress models and the Vosk voices (ADR 0013).
 //!
 //! `ort` loads the `libonnxruntime` that sherpa-onnx ships next to the
 //! binary, so one runtime serves both and nothing new is linked.

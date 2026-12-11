@@ -1,23 +1,47 @@
-//! The built-in browser: a real Chrome or Chromium driven over the DevTools
-//! protocol, with a profile that keeps cookies and sign-ins between runs.
+//! The built-in browser: a real Chrome, Chromium or Firefox, with a profile
+//! that keeps cookies and sign-ins between runs.
 
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
 
-/// The `[browser]` section. File-only: the dashboard does not edit it, and
-/// it applies at start.
+/// Which browser Sintra drives.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BrowserEngine {
+    /// Chrome or Chromium over the DevTools protocol.
+    #[default]
+    Chrome,
+    /// Firefox over WebDriver BiDi through geckodriver.
+    Firefox,
+}
+
+impl BrowserEngine {
+    /// The name in `sintra.toml`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Chrome => "chrome",
+            Self::Firefox => "firefox",
+        }
+    }
+}
+
+/// The `[browser]` section. File-only apart from `engine`, which the
+/// dashboard may change; it applies at start.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BrowserConfig {
     /// Offer the `browser.*` tools and the dashboard's live view.
     pub enabled: bool,
-    /// Chrome or Chromium to launch; found on `PATH` and in the usual
-    /// install paths when unset.
+    /// The browser to drive.
+    pub engine: BrowserEngine,
+    /// The browser to launch (Chrome or Chromium, or Firefox); found on
+    /// `PATH` and in the usual install paths when unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub executable: Option<PathBuf>,
-    /// DevTools address of a browser that is already running, such as
+    /// DevTools address of a Chrome that is already running, such as
     /// `http://127.0.0.1:9222`; Sintra then attaches instead of launching.
+    /// Chrome only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cdp_url: Option<String>,
     /// Run without a window. A headed browser needs a display (`display`,
@@ -26,8 +50,9 @@ pub struct BrowserConfig {
     /// X display for a headed browser, such as `:99`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display: Option<String>,
-    /// Chrome's own sandbox. Turn off only when Sintra runs as root, which
-    /// Chrome refuses with the sandbox on.
+    /// The browser's own sandbox. Turn off only when Sintra runs as root,
+    /// which Chrome refuses with the sandbox on, or where Firefox's content
+    /// sandbox cannot start, as in some containers.
     pub sandbox: bool,
     /// The browser profile; `browser-profile` beside the configuration
     /// when unset. Created with mode 0700.
@@ -88,6 +113,9 @@ impl BrowserConfig {
             high.to_string(),
         )?;
         if let Some(url) = &self.cdp_url {
+            if self.engine != BrowserEngine::Chrome {
+                return Err("browser.cdp_url works only with engine = \"chrome\"".into());
+            }
             let scheme = url.split_once("://").map(|(s, _)| s);
             if !matches!(scheme, Some("http" | "ws")) {
                 return Err("browser.cdp_url must be an http:// or ws:// address".into());
@@ -115,6 +143,7 @@ impl Default for BrowserConfig {
     fn default() -> Self {
         Self {
             enabled: false,
+            engine: BrowserEngine::Chrome,
             executable: None,
             cdp_url: None,
             headless: true,
@@ -133,7 +162,7 @@ impl Default for BrowserConfig {
 
 #[cfg(test)]
 mod tests {
-    use super::BrowserConfig;
+    use super::{BrowserConfig, BrowserEngine};
 
     #[test]
     fn hosts_and_attach_addresses_are_checked() {
@@ -148,5 +177,12 @@ mod tests {
         assert!(with(|c| c.cdp_url = Some("http://127.0.0.1:9222".into())).is_ok());
         assert!(with(|c| c.cdp_url = Some("file:///tmp/x".into())).is_err());
         assert!(with(|c| c.max_tabs = 0).is_err());
+        assert!(
+            with(|c| {
+                c.engine = BrowserEngine::Firefox;
+                c.cdp_url = Some("http://127.0.0.1:9222".into());
+            })
+            .is_err()
+        );
     }
 }

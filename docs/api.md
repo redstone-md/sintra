@@ -152,7 +152,8 @@ to 64 KiB.
     },
     "weather": { "default_location": "Moscow" },
     "key_sources": { "BRAVE_API_KEY": "file", "TAVILY_API_KEY": null }
-  }
+  },
+  "browser": { "engine": "chrome" }
 }
 ```
 
@@ -184,6 +185,10 @@ to 64 KiB.
 - `scheduler`: the `[scheduler]` section with the ranges in
   [configuration.md](configuration.md#scheduler); `timezone` is present only
   when set. `PUT` may omit the section to reset the defaults.
+- `browser`: `engine` of `[browser]`, `chrome` or `firefox`; the rest of the
+  section is kept from the file, and the change applies at the next start.
+  `PUT` may omit it to reset the default, `chrome`; `firefox` with `cdp_url`
+  set in the file is 422.
 - `channels`: which chat platforms to connect. Tokens are secrets and are not
   part of the configuration: `token_name` is the fixed name to store the token
   under, `token_source` is `env`, `file` or `null` like `key_source`.
@@ -417,6 +422,7 @@ list; 404 for an unknown id or a watch that is no longer active.
 ```json
 {
   "enabled": true,
+  "engine": "chrome",
   "running": true,
   "headless": true,
   "max_tabs": 4,
@@ -433,15 +439,17 @@ list; 404 for an unknown id or a watch that is no longer active.
 ```
 
 - `enabled`: `[browser] enabled`; when `false` the other endpoints answer 503.
-- `running`: whether Chrome runs; it starts with the first tab.
+- `engine`: `[browser] engine`, `chrome` or `firefox`.
+- `running`: whether the browser runs; it starts with the first tab.
 - `headless`: `false` for a headed or an attached browser.
 - `owner`: the conversation the tab belongs to; `dashboard` for tabs opened
   here.
 
 `POST /api/v1/browser/tabs` with `{"url": "https://…"}` opens the page in a
 new `dashboard` tab and returns the same view. The navigation policy applies:
-403 for a blocked or private address, 409 when `max_tabs` are open, 502 when
-Chrome cannot start.
+403 for a blocked or private address, 409 when `max_tabs` are open, 503 when
+the browser or geckodriver is not installed, 502 when the browser cannot
+start.
 
 `DELETE /api/v1/browser/tabs/{id}` closes any tab: 204, or 404.
 

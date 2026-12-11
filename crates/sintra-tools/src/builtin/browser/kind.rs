@@ -59,7 +59,7 @@ impl Kind {
     pub(super) fn description(self) -> &'static str {
         match self {
             Self::Open => {
-                "Open a web page in your own real browser (Chrome) and get a text snapshot of it. Use it for sites that need scripts, a sign-in or play: browser games with friends (Monopoly-like boards, private rooms), web apps, pages web.fetch cannot read. Cookies and sign-ins persist. The snapshot lists text and interactive elements as [n] kind \"name\"; act on them with browser.click / browser.type by ref n. Opens in this conversation's current tab unless new_tab is set. If the snapshot says the page shows a human check (CAPTCHA, Cloudflare), do not try to pass it: ask the owner to pass it in the dashboard's Browser page. To react when other players move, set watch.create with this tab."
+                "Open a web page in your own real browser (Chrome or Firefox) and get a text snapshot of it. Use it for sites that need scripts, a sign-in or play: browser games with friends (Monopoly-like boards, private rooms), web apps, pages web.fetch cannot read. Cookies and sign-ins persist. The snapshot lists text and interactive elements as [n] kind \"name\"; act on them with browser.click / browser.type by ref n. Opens in this conversation's current tab unless new_tab is set. If the snapshot says the page shows a human check (CAPTCHA, Cloudflare), do not try to pass it: ask the owner to pass it in the dashboard's Browser page. To react when other players move, set watch.create with this tab."
             }
             Self::Snapshot => {
                 "Read the current page of your tab again: text with numbered interactive elements [n]. Refs change after every snapshot."

@@ -23,9 +23,12 @@ const LOG_ENV: &str = "SINTRA_LOG";
 /// songbird's receive task warns, with its whole state attached, for every
 /// RTCP packet it cannot decrypt, which some Discord servers send all the
 /// time without harm to audio.
+/// chromiumoxide warns for every DevTools event newer than its protocol
+/// types, which current Chrome sends many times a second; it skips them.
 const QUIET: &[(&str, &str)] = &[
     ("stream_lib", "stream_lib=error"),
     ("udp_rx", "songbird::driver::tasks::udp_rx=error"),
+    ("chromiumoxide", "chromiumoxide::handler=error"),
 ];
 
 /// `SINTRA_LOG` plus the [`QUIET`] targets it does not mention.

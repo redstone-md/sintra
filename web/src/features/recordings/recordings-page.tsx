@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { DiscIcon, HardDriveIcon } from "lucide-react"
+import { DiscIcon } from "lucide-react"
 
 import { useClient } from "@/features/auth/session-context"
 import { size } from "@/features/recordings/format"
+import { StorageCard } from "@/features/recordings/storage-card"
 import { RecordingCard } from "@/features/recordings/recording-card"
 import { RoomsCard } from "@/features/recordings/rooms-card"
 import type { Recording, Recordings } from "@/shared/api/recordings-schema"
@@ -13,11 +14,10 @@ import { EmptyState } from "@/shared/ui/empty-state"
 import { LoadError } from "@/shared/ui/load-error"
 import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
-import { SettingsCard } from "@/shared/ui/settings-card"
 
 /** Recorded voice-room conversations: rooms to record, storage, and a player per recording. */
 export function RecordingsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const client = useClient()
   const load = useCallback(() => client.recordings.list(), [client])
   const [resource, reload] = useResource(load)
@@ -25,7 +25,25 @@ export function RecordingsPage() {
 
   return (
     <Page>
-      <PageHeader title={t("recordings.title")} description={t("recordings.hint")} />
+      <PageHeader
+        icon={DiscIcon}
+        title={t("recordings.title")}
+        description={t("recordings.hint")}
+        stats={
+          ready
+            ? [
+                { label: t("dash.recordings.count"), value: ready.recordings.length },
+                {
+                  label: t("dash.recordings.now"),
+                  value: ready.rooms.filter((room) => room.recording).length,
+                  tone: ready.rooms.some((room) => room.recording) ? "danger" : "muted",
+                },
+                { label: t("dash.recordings.rooms"), value: ready.rooms.length },
+                { label: t("dash.recordings.used"), value: size(ready.used_bytes, i18n.language) },
+              ]
+            : undefined
+        }
+      />
       {resource.state === "loading" && <PageSkeleton blocks={["h-32", "h-16", "h-16"]} />}
       {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
       {ready && (
@@ -42,29 +60,6 @@ export function RecordingsPage() {
         </>
       )}
     </Page>
-  )
-}
-
-function StorageCard({ recordings }: { recordings: Recordings }) {
-  const { t, i18n } = useTranslation()
-  const keep =
-    recordings.keep_days === 0 ? t("recordings.keepForever") : t("recordings.keepDays", { count: recordings.keep_days })
-  return (
-    <SettingsCard icon={HardDriveIcon} title={t("recordings.storage")}>
-      <div className="flex flex-col gap-2 text-sm">
-        <p>
-          {t("recordings.usage", {
-            used: size(recordings.used_bytes, i18n.language),
-            total: size(recordings.max_total_mb * 1024 * 1024, i18n.language),
-            minutes: recordings.max_minutes,
-            keep,
-          })}
-        </p>
-        <p className="font-mono text-xs break-all text-muted-foreground">
-          {t("recordings.dir", { dir: recordings.dir })}
-        </p>
-      </div>
-    </SettingsCard>
   )
 }
 

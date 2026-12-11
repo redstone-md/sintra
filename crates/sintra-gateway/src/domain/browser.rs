@@ -1,7 +1,7 @@
 //! The `/browser` requests and responses.
 
 use serde::{Deserialize, Serialize};
-use sintra_browser::{LiveInput, TabView};
+use sintra_browser::{BrowserEngine, LiveInput, TabView};
 
 /// Longest text the live view types at once.
 pub const MAX_TYPED_CHARS: usize = 2_000;
@@ -11,7 +11,9 @@ pub const MAX_TYPED_CHARS: usize = 2_000;
 pub struct BrowserDto {
     /// Whether `[browser] enabled` is on.
     pub enabled: bool,
-    /// Whether Chrome runs now; it starts with the first tab.
+    /// The configured engine.
+    pub engine: BrowserEngine,
+    /// Whether the browser runs now; it starts with the first tab.
     pub running: bool,
     /// Whether it runs without a window.
     pub headless: bool,

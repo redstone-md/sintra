@@ -1,28 +1,27 @@
 import { useTranslation } from "react-i18next"
-import { CircleAlertIcon } from "lucide-react"
+import { CloudOffIcon, RotateCwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ApiError } from "@/shared/api/client"
+import { EmptyState } from "@/shared/ui/empty-state"
 
-/** Error state for a failed load, with a retry button. */
+/** Error state for a failed load: what went wrong and a retry button. */
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation()
   const detail = error instanceof ApiError && error.status === 0 ? t("auth.unreachable") : String(error)
   return (
-    <Empty className="border border-dashed">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <CircleAlertIcon />
-        </EmptyMedia>
-        <EmptyTitle>{t("common.error")}</EmptyTitle>
-        <EmptyDescription>{detail}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
+    <EmptyState
+      framed
+      tone="danger"
+      icon={CloudOffIcon}
+      title={t("common.error")}
+      description={<span className="font-mono text-xs break-words">{detail}</span>}
+      action={
         <Button variant="outline" onClick={onRetry}>
+          <RotateCwIcon />
           {t("common.retry")}
         </Button>
-      </EmptyContent>
-    </Empty>
+      }
+    />
   )
 }

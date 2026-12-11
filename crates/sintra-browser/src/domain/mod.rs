@@ -1,6 +1,6 @@
-//! What the browser is about, free of the DevTools protocol: tabs and who
-//! owns them, where an action lands, page snapshots and which hosts may be
-//! opened.
+//! What the browser is about, free of any engine's protocol: tabs and who
+//! owns them, where an action lands, page snapshots, which hosts may be
+//! opened and the ports an engine implements.
 
 pub mod error;
 pub mod hosts;

@@ -30,8 +30,27 @@ export function McpPage() {
   return (
     <Page>
       <PageHeader
+        icon={PlugIcon}
         title={t("mcp.title")}
         description={t("mcp.hint")}
+        stats={
+          feed.state === "ready"
+            ? [
+                { label: t("dash.mcp.servers"), value: servers.length },
+                {
+                  label: t("dash.mcp.connected"),
+                  value: servers.filter((s) => s.status.state === "connected").length,
+                  tone: servers.every((s) => s.status.state === "connected") ? "live" : "warning",
+                },
+                { label: t("dash.mcp.tools"), value: servers.reduce((sum, s) => sum + s.tools.filter((tool) => tool.enabled).length, 0) },
+                {
+                  label: t("dash.mcp.errors"),
+                  value: servers.filter((s) => s.status.last_error).length,
+                  tone: servers.some((s) => s.status.last_error) ? "danger" : "success",
+                },
+              ]
+            : undefined
+        }
         actions={
           <Button size="sm" onClick={() => setEditing({ draft: newDraft(), original: null })}>
             <PlusIcon />
@@ -39,10 +58,6 @@ export function McpPage() {
           </Button>
         }
       />
-      <Alert>
-        <InfoIcon />
-        <AlertDescription>{t("mcp.heavy")}</AlertDescription>
-      </Alert>
       {feed.state === "loading" && <PageSkeleton blocks={["h-48", "h-48"]} />}
       {feed.state === "error" && <LoadError error={feed.error} onRetry={() => void refresh()} />}
       {feed.state === "ready" && servers.length === 0 && (
@@ -70,6 +85,10 @@ export function McpPage() {
           />
         ))}
       </MasonryGrid>
+      <Alert className="border-dashed bg-transparent">
+        <InfoIcon />
+        <AlertDescription>{t("mcp.heavy")}</AlertDescription>
+      </Alert>
       <ServerSheet
         editing={editing}
         takenNames={servers.map((s) => s.config.name)}

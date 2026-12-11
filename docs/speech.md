@@ -366,7 +366,7 @@ the one family that takes the [front-end's](#russian-text-front-end) stress;
 it also raises the pitch at the end of a question (+1.6 semitones over the
 utterance's median against -2.2 to -2.7 for the same sentence with a full
 stop), where Piper and Supertonic end both alike. The engine runs it through
-ONNX Runtime with `ort` (ADR 0012). One 135 MB download and one loaded
+ONNX Runtime with `ort` (ADR 0013). One 135 MB download and one loaded
 network serve all five speakers; loading takes about 3.5 s on the x86 test
 host (network 2.4 s, dictionary 0.9 s) and adds about 180 MB, 80 MB more than
 a Piper voice. RTF is 0.095 on 2 threads against 0.075 for Piper `medium`.
@@ -545,7 +545,7 @@ Before synthesis the engine rewrites the text each voice is given
    others by English spelling rules («Daft Punk» → «дафт панк»).
 3. **ё and stress, Russian, `speech.tts_stress`.** RUAccent (MIT) in its tiny
    mode, run in Rust on its ONNX models and dictionaries (`ruaccent-tiny`,
-   ADR 0012): ё from a dictionary and, for «все»/«всё», a token classifier;
+   ADR 0013): ё from a dictionary and, for «все»/«всё», a token classifier;
    stress from a dictionary, a cross-encoder for homographs («замок»,
    «мука») and a character model for unknown words.
 4. **Per family.** Vosk voices get `+` before the stressed vowel. Piper and
