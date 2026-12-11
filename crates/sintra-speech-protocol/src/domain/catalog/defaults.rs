@@ -24,10 +24,13 @@ pub fn default_for(kind: ModelKind, locale: Locale, profile: Profile) -> &'stati
         (ModelKind::SecondPass, Locale::Ru) => "gigaam-v3-ru",
         (ModelKind::SecondPass, Locale::En) if accurate => "parakeet-tdt-0.6b-v3",
         (ModelKind::SecondPass, Locale::En) => "parakeet-tdt-110m-en",
-        (ModelKind::Tts, Locale::Ru) if accurate => "supertonic-ru-m1",
-        (ModelKind::Tts, Locale::Ru) => "piper-ru-dmitri",
+        // The best-scored voices of docs/speech.md#voices: Supertonic F3 for
+        // Russian, F1 for English; on a Pi the CC0 Denis and the
+        // public-domain Kristin, both clearer than Dmitri and Linda.
+        (ModelKind::Tts, Locale::Ru) if accurate => "supertonic-ru-f3",
+        (ModelKind::Tts, Locale::Ru) => "piper-ru-denis",
         (ModelKind::Tts, Locale::En) if accurate => "supertonic-en-f1",
-        (ModelKind::Tts, Locale::En) => "piper-en-ljspeech",
+        (ModelKind::Tts, Locale::En) => "piper-en-kristin",
     }
 }
 
@@ -59,7 +62,7 @@ mod tests {
         assert_eq!(server(ModelKind::SecondPass), "parakeet-tdt-0.6b-v3");
         assert_eq!(
             default_for(ModelKind::Tts, Locale::Ru, Profile::Pi4),
-            "piper-ru-dmitri"
+            "piper-ru-denis"
         );
     }
 }

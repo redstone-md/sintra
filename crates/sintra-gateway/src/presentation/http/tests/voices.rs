@@ -22,7 +22,7 @@ async fn defaults_are_listed_saved_and_checked_against_the_language() {
         .call(Method::GET, "/api/v1/speech/voices", None)
         .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(voice(&list, "piper-ru-dmitri")["default"], true);
+    assert_eq!(voice(&list, "piper-ru-denis")["default"], true);
     assert_eq!(voice(&list, "piper-ru-irina")["gender"], "female");
     assert_eq!(voice(&list, "piper-ru-irina")["download"]["state"], "idle");
 

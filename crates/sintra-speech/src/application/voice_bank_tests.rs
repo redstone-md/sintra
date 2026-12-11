@@ -57,20 +57,20 @@ fn a_chosen_voice_wins_and_anything_unusable_falls_back_to_the_default() {
     let both = bank(&[Locale::Ru, Locale::En]);
     let irina = Some("piper-ru-irina");
     assert_eq!(resolved(&both, Locale::Ru, irina), "piper-ru-irina");
-    assert_eq!(resolved(&both, Locale::Ru, None), "piper-ru-dmitri");
+    assert_eq!(resolved(&both, Locale::Ru, None), "piper-ru-denis");
     // Not installed, another language's voice, unknown: the locale default.
     assert_eq!(
         resolved(&both, Locale::Ru, Some("piper-ru-ruslan")),
-        "piper-ru-dmitri"
+        "piper-ru-denis"
     );
-    assert_eq!(resolved(&both, Locale::En, irina), "piper-en-ljspeech");
+    assert_eq!(resolved(&both, Locale::En, irina), "piper-en-kristin");
     assert_eq!(
         resolved(&both, Locale::En, Some("nobody")),
-        "piper-en-ljspeech"
+        "piper-en-kristin"
     );
     // A language without a voice speaks with the default language's.
     let russian = bank(&[Locale::Ru]);
-    assert_eq!(resolved(&russian, Locale::En, None), "piper-ru-dmitri");
+    assert_eq!(resolved(&russian, Locale::En, None), "piper-ru-denis");
     let voice = both.voice(Locale::Ru, irina, Some(9.0)).unwrap();
     assert_eq!(voice.speed, sintra_speech_protocol::MAX_SPEED);
     assert_eq!(both.loaded(), ["piper-ru-irina"]);

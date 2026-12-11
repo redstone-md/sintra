@@ -211,7 +211,7 @@ mod tests {
             Settings::resolve(&config.speech, config.profile, Path::new("s.toml")).unwrap();
         let names: Vec<_> = settings.models().iter().map(|m| m.name).collect();
         assert!(names.contains(&"gigaam-v3-ru") && names.contains(&"parakeet-tdt-0.6b-v3"));
-        assert_eq!(settings.tts[0].1.name, "supertonic-ru-m1");
+        assert_eq!(settings.tts[0].1.name, "supertonic-ru-f3");
         assert_eq!(settings.max_decoders, 16);
     }
 
@@ -226,7 +226,7 @@ mod tests {
         let config = Config::from_toml(&text).unwrap();
         let settings =
             Settings::resolve(&config.speech, config.profile, Path::new("s.toml")).unwrap();
-        assert_eq!(settings.tts[1].1.name, "piper-en-ljspeech");
+        assert_eq!(settings.tts[1].1.name, "piper-en-kristin");
     }
 
     #[test]
