@@ -207,3 +207,12 @@ fn hush_stops_the_reply_and_the_interrupter_goes_on_without_the_name() {
     assert!(answered_only.may_barge(ALEX, Some(ALEX)));
     assert!(!answered_only.may_barge(BORIS, Some(ALEX)));
 }
+
+/// Side talk in a group must not cut off the reply someone is listening to.
+#[test]
+fn only_the_name_or_stop_lets_others_stop_a_reply() {
+    let r = router();
+    assert!(!r.stops_reply("да я тоже так думаю"));
+    assert!(r.stops_reply("синтра подожди"));
+    assert!(r.stops_reply("стоп"));
+}

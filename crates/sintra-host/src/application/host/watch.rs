@@ -55,6 +55,8 @@ impl ChannelHost {
                 locale: run.principal.locale,
                 addressed: true,
                 room_size: run.audience,
+                present: Vec::new(),
+                earlier: Vec::new(),
             }),
             reply_handle: origin.voice,
         };

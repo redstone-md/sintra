@@ -103,8 +103,8 @@ impl Scheduler {
         let personal = self
             .directory
             .person(&requester.principal.id)
-            .and_then(|p| p.timezone.as_deref())
-            .and_then(|name| match Zone::parse(name) {
+            .and_then(|p| p.timezone)
+            .and_then(|name| match Zone::parse(&name) {
                 Ok(zone) => Some(zone),
                 Err(_) => {
                     tracing::warn!(person = %requester.principal.id, "acl.toml timezone is not an IANA zone");

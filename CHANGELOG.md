@@ -25,6 +25,21 @@ follow [Semantic Versioning](https://semver.org/).
   providers, tools, where the wait goes, speech engine busy time, errors and
   fallbacks; waterfalls of recent turns. Overview gets CPU and voice delay
   sparkline tiles.
+- Dashboard **Users** page and `/api/v1/users` ([docs/users.md](docs/users.md)):
+  add, edit and remove people of `acl.toml` with display names, roles, linked
+  accounts, language and time zone; see which tools each role gets and edit
+  the ordered rules; turn guests on or off. Saves keep the file's comments,
+  leave `acl.toml.bak`, refuse to remove the last owner and apply without a
+  restart. Accounts that wrote but are not listed are shown (never the message
+  text) with Add as person and Link to….
+- Skill editor on the Skills page and `/api/v1/skills` create, update and
+  copy ([docs/skills.md](docs/skills.md#writing-and-editing-skills-on-the-dashboard)):
+  write workspace skills with a Markdown preview, duplicate, delete, and copy
+  builtin or installed skills to the workspace to change them.
+  `enabled: false` in the frontmatter switches a skill off.
+- Confirmation dialogs before deleting skills, people and MCP servers.
+- `people[].name` in `acl.toml`: the name voice turns use for a person in
+  shared rooms.
 - Soundpad ([docs/soundpad.md](docs/soundpad.md)): Sintra's own folder of
   meme sounds with an index of names, Russian and English aliases, tags,
   source, licence and loudness (`soundpad.toml`). Sounds are decoded by
@@ -122,6 +137,19 @@ follow [Semantic Versioning](https://semver.org/).
   system's reduced-motion setting.
 
 ### Fixed
+- Voice rooms with several people: phrases said to Sintra while it is busy
+  are answered with the next turn instead of being dropped as busy or rate
+  limited, each line under its speaker's name; a reply cut off by someone
+  else stays in the history as far as it was heard (or as unanswered), next
+  to the interrupter's words; with three or more people, side talk no longer
+  stops a reply, only the name or a stop word does
+  ([docs/voice.md](docs/voice.md#several-people-in-a-room)).
+- Voice attribution: speakers are labelled with `people[].name` from
+  `acl.toml` or their Discord display name, with a short id when two share
+  a name, and the model is told who is in the room and who speaks now.
+  Audio is attributed only through a fresh SSRC announcement (held up to
+  2 s, never guessed after a voice server change), and late transcripts of
+  a replaced or closed stream stay with their speaker.
 - Voice: a custom name answered only verbatim, so «алё, васян» was ignored
   with «вася» in `[voice] names`. Russian names now answer to their
   colloquial calls (васян, вась, васек, васька; алис for Алиса) and know

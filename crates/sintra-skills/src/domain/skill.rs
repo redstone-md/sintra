@@ -43,6 +43,9 @@ pub struct SkillMeta {
     pub tier: SkillTier,
     /// Its directory; `None` for builtins.
     pub dir: Option<PathBuf>,
+    /// `false` when its frontmatter says `enabled: false`: the model neither
+    /// sees nor loads it, and an active copy stops applying.
+    pub enabled: bool,
 }
 
 /// A skill with its instructions.

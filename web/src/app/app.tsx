@@ -20,6 +20,7 @@ import { SchedulePage } from "@/features/schedule/schedule-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { SkillsPage } from "@/features/skills/skills-page"
 import { SoundpadPage } from "@/features/soundpad/soundpad-page"
+import { UsersPage } from "@/features/users/users-page"
 import { useRoute, type Route } from "@/shared/lib/use-route"
 
 // Markdown and syntax highlighting are only needed in the chat, so it loads on demand.
@@ -37,6 +38,7 @@ const PAGES = {
   playground: <PlaygroundPage />,
   mcp: <McpPage />,
   skills: <SkillsPage />,
+  users: <UsersPage />,
   soundpad: <SoundpadPage />,
   browser: <BrowserPage />,
   monitoring: <MonitoringPage />,

@@ -21,8 +21,12 @@ description: Write a short weather report for a city. Use when asked about the w
   64 characters. Without it the directory name is used.
 - `description`: up to 1024 characters. Without it the first paragraph of the
   body is used. The prompt shows the first 200 characters.
-- Other keys (`license`, `allowed-tools`, `metadata`) are ignored. JSON
-  frontmatter is accepted too.
+- `enabled: false` switches the skill off: the prompt does not list it,
+  `skills.read` refuses it and, where it was on, it stops applying. A
+  switched-off workspace copy also hides a builtin or installed skill of the
+  same name. Missing means on.
+- Other keys (`license`, `allowed-tools`, `metadata`) are ignored, and kept
+  when the dashboard saves the skill. JSON frontmatter is accepted too.
 - Other files in the directory (scripts, references) stay on disk; `skills.read`
   tells the model the directory path.
 
@@ -82,6 +86,22 @@ summarized, often after a few replies in a busy voice room.
 Switching a skill on needs `skills.read`, switching it off `skills.deactivate`;
 the default `acl.toml` gives both only to the owner.
 
+## Writing and editing skills on the dashboard
+
+The Skills page creates, edits, duplicates and deletes workspace skills
+(`skills/` beside `sintra.toml`). The editor has the name, the description,
+an on/off switch and the instructions with a Markdown preview. A save is
+validated with the same rules as loading, so a saved skill always loads; it
+is written atomically and applies from the next reply, the active-skill block
+included, because the directories are read on every turn. A new name renames
+the directory; the name must be free in every tier, and `install` and
+`active` are reserved for API paths.
+
+Builtin and installed skills open read-only. "Copy to workspace to edit"
+copies the whole directory under the same name; the copy wins because the
+workspace is looked up first, and deleting it brings the original back.
+Duplicate copies a skill under `<name>-copy`.
+
 ## Installing from GitHub
 
 Only the owner installs skills, from the CLI or the dashboard; the model
@@ -110,8 +130,8 @@ sintra skills remove pdf
 the hash and `modified` when they were changed by hand. `remove` deletes only
 skills in the user directory.
 
-The dashboard's Skills page lists the skills, installs from a source with a
-confirmation dialog that shows the hash, and removes installed ones. The
+The dashboard's Skills page installs from a source with a confirmation dialog
+that shows the hash, and removes installed ones after a confirmation. The
 dashboard sends the previewed hash back; if the files changed on GitHub in
 between, the install is refused and must be previewed again.
 

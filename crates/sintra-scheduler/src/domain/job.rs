@@ -101,7 +101,7 @@ impl Owner {
     pub fn current(&self, directory: &Directory, locale: Locale) -> Principal {
         let mut principal = self.principal(locale);
         if let Some(person) = directory.person(&self.id) {
-            principal.roles = person.roles.clone();
+            principal.roles = person.roles;
         }
         principal
     }

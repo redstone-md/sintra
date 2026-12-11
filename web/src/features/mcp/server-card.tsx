@@ -13,6 +13,7 @@ import { McpStateBadge } from "@/features/mcp/mcp-state-badge"
 import { ProbeResult } from "@/features/mcp/probe-result"
 import type { McpServer, McpView, Probe } from "@/shared/api/extensions-schema"
 import { notifySuccess } from "@/shared/lib/notify"
+import { ConfirmAction } from "@/shared/ui/confirm-action"
 
 type ServerCardProps = {
   server: McpServer
@@ -65,19 +66,23 @@ export function ServerCard({ server, onEdit, onChanged }: ServerCardProps) {
           <IconButton label={t("mcp.edit")} onClick={onEdit}>
             <PencilIcon />
           </IconButton>
-          <IconButton
-            label={t("mcp.remove")}
-            disabled={busy}
-            onClick={() =>
-              void act(async () => {
+          <ConfirmAction
+            destructive
+            title={t("mcp.removeTitle", { name: config.name })}
+            description={t("mcp.removeText")}
+            confirmLabel={t("mcp.remove")}
+            onConfirm={() =>
+              act(async () => {
                 await client.removeMcpServer(config.name)
                 notifySuccess(t("toast.serverRemoved", { name: config.name }))
                 onChanged(null)
               })
             }
           >
-            <Trash2Icon />
-          </IconButton>
+            <IconButton label={t("mcp.remove")} disabled={busy}>
+              <Trash2Icon />
+            </IconButton>
+          </ConfirmAction>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

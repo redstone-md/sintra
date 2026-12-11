@@ -5,4 +5,5 @@ pub mod command;
 pub mod command_reply;
 pub mod notice;
 pub mod report;
+pub mod speaker_labels;
 pub mod status;

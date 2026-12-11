@@ -33,4 +33,23 @@ pub enum PolicyError {
         /// Why it was rejected.
         reason: &'static str,
     },
+    /// No person has this id.
+    #[error("no person with id {0:?}")]
+    UnknownPerson(String),
+    /// The change would leave nobody with the owner role.
+    #[error(
+        "keep at least one person with the owner role: the dashboard and voice auto-join act as them"
+    )]
+    LastOwner,
+    /// A role or capability name is malformed.
+    #[error("invalid {0}")]
+    Invalid(String),
+    /// The file could not be written.
+    #[error("cannot write {path}: {source}")]
+    Write {
+        /// The file.
+        path: String,
+        /// The I/O error.
+        source: std::io::Error,
+    },
 }

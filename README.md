@@ -88,7 +88,9 @@ Works now:
 - **Access control first:** people and their Telegram and Discord accounts are
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden
-  from the model.
+  from the model. The dashboard's Users page adds people, links accounts
+  (including ones that just wrote), edits roles and rules and applies them
+  without a restart ([docs/users.md](docs/users.md)).
 - **Everyday helpers:** web search (SearXNG, Brave, Tavily or DuckDuckGo
   without a key) and reading pages behind a private-network guard, weather
   from Open-Meteo, a calculator with units, currency rates, personal notes
@@ -113,8 +115,9 @@ Works now:
   until `tools.search` finds them ([docs/mcp.md](docs/mcp.md)).
 - **Skills:** `SKILL.md` skills in the Claude and OpenClaw format, listed in the
   prompt and loaded on demand, `/use <skill>`, installed from GitHub with a
-  SHA-256 lock. A loaded skill stays on in its conversation until someone
-  turns it off ([docs/skills.md](docs/skills.md)).
+  SHA-256 lock, or written and edited on the dashboard with a Markdown
+  preview. A loaded skill stays on in its conversation until someone turns it
+  off ([docs/skills.md](docs/skills.md)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
@@ -341,6 +344,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Web dashboard](docs/dashboard.md)
 - [MCP servers](docs/mcp.md)
 - [Skills](docs/skills.md)
+- [Users and roles](docs/users.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)

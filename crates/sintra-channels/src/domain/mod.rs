@@ -10,3 +10,4 @@ pub mod menu;
 pub mod split;
 pub mod stream;
 pub mod voice_menu;
+pub mod voice_meta;

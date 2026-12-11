@@ -14,6 +14,7 @@ mod requests;
 mod sounds;
 mod speakers;
 mod speech_queue;
+mod ssrcs;
 mod stream;
 mod talk;
 mod tts;

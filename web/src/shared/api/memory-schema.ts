@@ -29,7 +29,7 @@ export const factSchema = z.object({
 export const peopleSchema = z.object({
   enabled: z.boolean(),
   people: z.array(
-    z.object({ id: z.string(), facts: z.number(), has_profile: z.boolean(), listed: z.boolean() }),
+    z.object({ id: z.string(), name: z.string().nullish(), facts: z.number(), has_profile: z.boolean(), listed: z.boolean() }),
   ),
 })
 

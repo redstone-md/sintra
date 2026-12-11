@@ -35,7 +35,7 @@ type ProviderSheetProps = {
 export function ProviderSheet({ provider, onClose, ...rest }: ProviderSheetProps) {
   return (
     <Sheet open={provider !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full gap-0 sm:max-w-lg">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         {provider && <ProviderForm key={provider.uid} initial={provider} onClose={onClose} {...rest} />}
       </SheetContent>
     </Sheet>

@@ -5,7 +5,7 @@ use super::Room;
 use super::latency::Heard;
 use super::speakers::{ARMED_FOR, TAIL_MARGIN};
 use super::watch::Outcome;
-use crate::domain::event::{ConversationKind, InboundEvent, Modality, VoiceMeta};
+use crate::domain::event::{ConversationKind, InboundEvent, Modality, RoomMember, VoiceMeta};
 use crate::infrastructure::discord::voice::hub::voice_handle;
 use serenity::all::UserId;
 use sintra_shared::{ConversationId, Locale};
@@ -25,15 +25,20 @@ impl Room {
         let now = Instant::now();
         let (user, armed) = {
             let mut speakers = self.speakers();
-            let Some((user, speaker)) = speakers.by_stream(stream) else {
+            // Only streams of listed speakers are opened, so a stream whose
+            // speaker left still had one.
+            let Some(user) = speakers.owner_of(stream) else {
                 return;
             };
-            if !speaker.allowed {
-                return;
+            match speakers.get_mut(user) {
+                Some(speaker) if !speaker.allowed => return,
+                Some(speaker) => {
+                    let armed = speaker.armed(now);
+                    speaker.armed_until = None;
+                    (user, armed)
+                }
+                None => (user, false),
             }
-            let armed = speaker.armed(now);
-            speaker.armed_until = None;
-            (user, armed)
         };
         // The engine reports the turn after its end-of-turn silence.
         let spoken = Duration::from_millis(info.end_ms.saturating_sub(info.start_ms));
@@ -133,7 +138,8 @@ impl Room {
     /// Hands the phrase to the host for an agent turn; the reply streams
     /// back through the adapter's `reply_stream` with the voice handle.
     async fn agent_turn(&self, user: u64, text: String, addressed: bool, locale: Locale) {
-        let audience = self.audience();
+        let present = self.present();
+        let audience = present.len().max(1);
         let event = InboundEvent {
             channel: self.live.channel.clone(),
             conversation: ConversationId::new(self.channel.get().to_string()),
@@ -148,9 +154,24 @@ impl Room {
                 locale,
                 addressed,
                 room_size: audience,
+                present,
+                earlier: Vec::new(),
             }),
             reply_handle: Some(voice_handle(self.guild, self.channel, user)),
         };
         self.live.sink.push(event).await;
+    }
+
+    /// The people in the channel besides bots, for the model to know who
+    /// hears the reply and whom the other names in the history belong to.
+    fn present(&self) -> Vec<RoomMember> {
+        self.live
+            .humans_in(self.guild, self.channel)
+            .into_iter()
+            .map(|user| RoomMember {
+                sender: user.get().to_string(),
+                name: self.live.display_name(self.guild, user),
+            })
+            .collect()
     }
 }

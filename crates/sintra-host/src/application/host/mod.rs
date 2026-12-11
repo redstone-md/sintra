@@ -13,7 +13,9 @@ use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use async_trait::async_trait;
 use sintra_channels::{InboundEvent, InboundSink};
-use sintra_identity::{AccessRequest, Assurance, Decision, Directory, Principal};
+use sintra_identity::{
+    AccessRequest, Account, Assurance, Decision, Directory, Principal, UnknownAccounts,
+};
 use sintra_shared::{ChannelId, ConversationId, Locale};
 use std::sync::Arc;
 use std::time::Instant;
@@ -42,6 +44,18 @@ impl Job {
             arrived: Instant::now(),
         }
     }
+
+    /// Folds `later`, a phrase said in the same voice room, into this
+    /// waiting job: one turn then answers both, as the later speaker, whose
+    /// principal the tools run as. Hands `later` back for anything else.
+    fn fold(&mut self, later: Job) -> Option<Job> {
+        if self.proactive || later.proactive || !self.event.batches_with(&later.event) {
+            return Some(later);
+        }
+        self.event = later.event.after(self.event.clone());
+        self.principal = later.principal;
+        None
+    }
 }
 
 /// The [`InboundSink`] adapters push to. Cheap to clone.
@@ -53,6 +67,7 @@ pub struct ChannelHost {
 struct Inner {
     commands: Arc<CommandService>,
     directory: Directory,
+    unknown: Arc<UnknownAccounts>,
     channels: Arc<ChannelRegistry>,
     lanes: ConversationLanes<Job>,
     rates: TurnRates,
@@ -72,12 +87,19 @@ impl ChannelHost {
             inner: Arc::new(Inner {
                 commands,
                 directory,
+                unknown: Arc::new(UnknownAccounts::new()),
                 channels,
                 lanes: ConversationLanes::default(),
                 rates: TurnRates::default(),
                 turns: Semaphore::new(MAX_TURNS),
             }),
         }
+    }
+
+    /// Senders ignored because `acl.toml` does not list them, for the
+    /// dashboard's Users page.
+    pub fn unknown_accounts(&self) -> Arc<UnknownAccounts> {
+        self.inner.unknown.clone()
     }
 
     /// History key of a channel conversation: `<channel>:<conversation>`.
@@ -107,6 +129,8 @@ impl ChannelHost {
                 account = %format!("{}:{}", event.channel, event.sender),
                 "ignoring a message from an account acl.toml does not list"
             );
+            let account = Account::new(event.channel.clone(), &event.sender);
+            self.inner.unknown.record(&account, &event.sender_name);
         }
         principal
     }
@@ -137,6 +161,20 @@ impl InboundSink for ChannelHost {
         let Some(principal) = self.resolve(&event) else {
             return;
         };
+        let key = Self::history_key(&event.channel, &event.conversation);
+        // A phrase said while the room's turn runs joins the one waiting
+        // for the next turn, so it is neither dropped as busy nor charged
+        // as a turn of its own.
+        let Some(Job {
+            principal, event, ..
+        }) = self
+            .inner
+            .lanes
+            .fold(&key, Job::asked(principal, event), Job::fold)
+        else {
+            tracing::debug!(%key, "a voice phrase joined the waiting turn");
+            return;
+        };
         if !self.inner.rates.allow(&principal) {
             tracing::info!(principal = %principal.id, "dropping a message over the rate limit");
             return;
@@ -147,7 +185,6 @@ impl InboundSink for ChannelHost {
             tokio::spawn(async move { host.turn(Job::asked(principal, event)).await });
             return;
         }
-        let key = Self::history_key(&event.channel, &event.conversation);
         // Admitted here, in the order the adapter pushes, so turns keep that order.
         match self.inner.lanes.admit(&key, Job::asked(principal, event)) {
             Admission::Run(job) => self.run_lane(key, job),

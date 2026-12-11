@@ -399,6 +399,7 @@ account is known, so channel messages are ignored and logged at `info` as
 ```toml
 [[people]]
 id = "alex"                       # stable id across channels
+name = "Лёша"                     # name in shared voice rooms; optional
 roles = ["owner"]
 locale = "ru"                     # ru or en; default: the language of each message
 timezone = "Europe/Moscow"        # IANA zone for reminders and alarms; optional
@@ -411,6 +412,7 @@ roles = ["guest"]
 | Key | Description |
 |---|---|
 | `people[].id` | Non-empty, unique, must not start with `guest:` |
+| `people[].name` | How voice turns label the person (`[Лёша] …`) whatever their Discord nickname; optional, default the display name ([voice.md](voice.md#several-people-in-a-room)) |
 | `people[].roles` | Roles the rules refer to |
 | `people[].locale` | Reply language for notices; optional |
 | `people[].timezone` | IANA zone for the person's alarms, reminders and cron jobs; optional, an unknown name falls back to `[scheduler] timezone` with a warning |

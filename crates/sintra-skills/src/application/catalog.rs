@@ -35,12 +35,18 @@ impl SkillCatalog {
         self
     }
 
+    /// The workspace directory, where skills are created and edited.
+    pub fn workspace_dir(&self) -> Option<&Path> {
+        self.workspace.as_deref()
+    }
+
     /// The directory installs go to.
     pub fn user_dir(&self) -> Option<&Path> {
         self.user.as_deref()
     }
 
-    /// Every skill by name; the first tier that has a name wins. Invalid
+    /// Every skill by name, switched off or not; the first tier that has a
+    /// name wins, so a switched-off workspace copy hides a builtin. Invalid
     /// skills are skipped with a warning.
     pub fn list(&self) -> Vec<SkillMeta> {
         let mut found: BTreeMap<String, SkillMeta> = BTreeMap::new();
@@ -50,8 +56,18 @@ impl SkillCatalog {
         found.into_values().collect()
     }
 
-    /// The skill called `name`, with its instructions.
+    /// The skill called `name`, with its instructions, for the model:
+    /// a switched-off skill is refused.
     pub fn read(&self, name: &str) -> Result<Skill, SkillError> {
+        let skill = self.find(name)?;
+        if !skill.meta.enabled {
+            return Err(SkillError::Disabled(name.to_owned()));
+        }
+        Ok(skill)
+    }
+
+    /// The skill called `name`, switched off or not, for the owner.
+    pub fn find(&self, name: &str) -> Result<Skill, SkillError> {
         if !valid_name(name) {
             return Err(SkillError::InvalidName(name.to_owned()));
         }
@@ -81,6 +97,7 @@ impl SkillCatalog {
                             description: doc.description,
                             tier: SkillTier::Builtin,
                             dir: None,
+                            enabled: doc.enabled,
                         },
                         body: doc.body,
                     }),
@@ -128,6 +145,7 @@ pub(crate) fn read_skill(dir: &Path, tier: SkillTier) -> Result<Skill, SkillErro
             description: doc.description,
             tier,
             dir: Some(dir.to_path_buf()),
+            enabled: doc.enabled,
         },
         body: doc.body,
     })

@@ -59,8 +59,11 @@ impl ChannelHost {
             conversation: Some(key.clone()),
         };
         let skill_turn = Command::skill_turn(text).filter(|_| !proactive);
+        // Phrases of others batched with this one need the agent's answer too.
+        let alone = event.voice.as_ref().is_none_or(|v| v.earlier.is_empty());
         // A timer phrase is answered at once, unless a skill was asked for.
         if !proactive
+            && alone
             && skill_turn.is_none()
             && let Some(reply) = self.quick_timer(&ctx, text).await
         {
@@ -90,7 +93,9 @@ impl ChannelHost {
                         let voice = event.modality == Modality::Voice;
                         let trace = Trace::begin(event.channel.as_str(), voice);
                         trace.record(Stage::Queue, None, arrived, Instant::now());
-                        trace.scope(self.run_turn(&key, &ctx, &event)).await
+                        trace
+                            .scope(self.run_turn(&key, &ctx, &event, proactive))
+                            .await
                     }
                 };
                 drop(running);
@@ -112,6 +117,7 @@ impl ChannelHost {
         key: &str,
         ctx: &ToolContext,
         event: &InboundEvent,
+        proactive: bool,
     ) -> Option<CommandOutput> {
         let commands = &self.inner.commands;
         let (mut history, loaded) = match commands.load_history(key).await {
@@ -126,7 +132,7 @@ impl ChannelHost {
         let text = event.text.trim();
         let (result, spoken) = match event.modality {
             Modality::Voice => {
-                let mut spoken = self.spoken(event, guard.token()).await;
+                let mut spoken = self.spoken(event, guard.token(), proactive).await;
                 let result = spoken
                     .run(commands.agent(), &chain, ctx, &mut history, guard.token())
                     .await;

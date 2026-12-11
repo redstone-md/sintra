@@ -30,6 +30,18 @@ pub enum SkillError {
     /// Only skills in the user's data directory can be removed.
     #[error("skill {0} is not an installed skill")]
     NotRemovable(String),
+    /// The skill is switched off.
+    #[error("skill {0} is switched off")]
+    Disabled(String),
+    /// Only workspace skills are edited in place.
+    #[error("skill {0} is built in or installed: copy it to the workspace to edit it")]
+    NotEditable(String),
+    /// A skill of this name exists already.
+    #[error("a skill named {0} exists already")]
+    Exists(String),
+    /// No workspace directory is configured.
+    #[error("no workspace skills directory: Sintra needs a configuration file path")]
+    NoWorkspace,
     /// No user data directory could be found.
     #[error("no data directory: set HOME or XDG_DATA_HOME")]
     NoDataDir,

@@ -27,7 +27,7 @@ type ServerSheetProps = {
 export function ServerSheet({ editing, onClose, ...rest }: ServerSheetProps) {
   return (
     <Sheet open={editing !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full gap-0 sm:max-w-lg">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         {editing && (
           <ServerForm key={editing.original ?? "new"} initial={editing.draft} original={editing.original} onClose={onClose} {...rest} />
         )}
