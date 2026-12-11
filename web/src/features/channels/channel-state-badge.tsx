@@ -8,7 +8,7 @@ const TONES = {
   disabled: "muted",
   missing_token: "warning",
   starting: "pending",
-  connected: "success",
+  connected: "live",
   error: "danger",
 } as const satisfies Record<ChannelState, Tone>
 

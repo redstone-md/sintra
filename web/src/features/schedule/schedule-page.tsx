@@ -6,8 +6,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
 import { useClient } from "@/features/auth/session-context"
 import { JobTable } from "@/features/schedule/job-table"
+import { ScheduleStats } from "@/features/schedule/schedule-stats"
 import { WatchSection } from "@/features/schedule/watch-section"
 import { useResource } from "@/shared/lib/use-resource"
+import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
 import { EmptyState } from "@/shared/ui/empty-state"
 import { LoadError } from "@/shared/ui/load-error"
 import { Page, PageHeader } from "@/shared/ui/page"
@@ -44,21 +46,28 @@ export function SchedulePage() {
               <AlertDescription>{t("schedule.disabled")}</AlertDescription>
             </Alert>
           )}
-          {resource.data.jobs.length === 0 ? (
-            <EmptyState
-              framed
-              icon={AlarmClockIcon}
-              title={t("schedule.empty")}
-              description={t("schedule.emptyHint")}
-            />
-          ) : (
-            <Card className="py-0">
-              <CardContent className="px-0">
-                <JobTable jobs={resource.data.jobs} onChanged={reload} />
-              </CardContent>
-            </Card>
-          )}
-          <WatchSection resource={watches} reload={reloadWatches} />
+          <BentoGrid>
+            <ScheduleStats schedule={resource.data} watches={watches} />
+            <BentoTile size="full">
+              {resource.data.jobs.length === 0 ? (
+                <EmptyState
+                  framed
+                  icon={AlarmClockIcon}
+                  title={t("schedule.empty")}
+                  description={t("schedule.emptyHint")}
+                />
+              ) : (
+                <Card className="py-0">
+                  <CardContent className="px-0">
+                    <JobTable jobs={resource.data.jobs} onChanged={reload} />
+                  </CardContent>
+                </Card>
+              )}
+            </BentoTile>
+            <BentoTile size="full">
+              <WatchSection resource={watches} reload={reloadWatches} />
+            </BentoTile>
+          </BentoGrid>
         </>
       )}
     </Page>

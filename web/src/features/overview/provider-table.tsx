@@ -21,14 +21,15 @@ export function ProviderTable({ providers, className }: { providers: Provider[];
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      {/* The endpoint column shows only when the tile is wide enough, whatever the screen. */}
+      <CardContent className="@container">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-8">{t("overview.colOrder")}</TableHead>
               <TableHead>{t("overview.colName")}</TableHead>
               <TableHead>{t("overview.colModel")}</TableHead>
-              <TableHead className="hidden md:table-cell">{t("overview.colEndpoint")}</TableHead>
+              <TableHead className="hidden @xl:table-cell">{t("overview.colEndpoint")}</TableHead>
               <TableHead className="text-right">{t("overview.colKey")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -37,10 +38,10 @@ export function ProviderTable({ providers, className }: { providers: Provider[];
               <TableRow key={provider.name}>
                 <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">{index + 1}</TableCell>
                 <TableCell className="font-medium">{provider.name}</TableCell>
-                <TableCell className="max-w-32 truncate font-mono text-xs sm:max-w-48" title={provider.model}>
+                <TableCell className="max-w-24 truncate font-mono text-xs @md:max-w-48" title={provider.model}>
                   {provider.model}
                 </TableCell>
-                <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
+                <TableCell className="hidden font-mono text-xs text-muted-foreground @xl:table-cell">
                   {hostOf(provider.base_url)}
                 </TableCell>
                 <TableCell className="text-right">

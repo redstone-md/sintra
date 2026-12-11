@@ -50,7 +50,6 @@
     "forgetLabel": "Forget fact {{number}}"
   },
   "settings": {
-    "tabs": { "persona": "Persona" },
     "persona": {
       "title": "Persona",
       "description": "Who the assistant is for everyone. A person's own tone, set in a chat or on the Memory page, replaces the default tone for them.",

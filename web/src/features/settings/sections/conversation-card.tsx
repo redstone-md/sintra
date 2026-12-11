@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
+import { MessagesSquareIcon } from "lucide-react"
 
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
@@ -11,19 +12,22 @@ import {
   FOLLOW_UP_SECONDS,
   type Draft,
 } from "@/features/settings/domain/draft"
+import { SettingsCard } from "@/shared/ui/settings-card"
 
 type Voice = Draft["voice"]
 type Range = { min: number; max: number }
 type Scope = (typeof FOLLOW_UP_SCOPES)[number] | (typeof BARGE_IN_SCOPES)[number]
 
 /** Follow-ups without the name, chat mode and barge-in. */
-export function ConversationFields({ voice, onChange }: { voice: Voice; onChange: (voice: Voice) => void }) {
+export function ConversationCard({ voice, onChange }: { voice: Voice; onChange: (voice: Voice) => void }) {
   const { t } = useTranslation()
   return (
-    <FieldSet>
-      <FieldLegend variant="label">{t("settings.voice.conversation")}</FieldLegend>
-      <FieldDescription>{t("settings.voice.conversationHint")}</FieldDescription>
-      <FieldGroup className="gap-4 sm:grid sm:grid-cols-2">
+    <SettingsCard
+      icon={MessagesSquareIcon}
+      title={t("settings.voice.conversation")}
+      description={t("settings.voice.conversationHint")}
+    >
+      <FieldGroup>
         <NumberField
           id="follow-up-seconds"
           label={t("settings.voice.followUpSeconds")}
@@ -65,7 +69,7 @@ export function ConversationFields({ voice, onChange }: { voice: Voice; onChange
           onChange={(barge_in_scope) => onChange({ ...voice, barge_in_scope })}
         />
       </FieldGroup>
-    </FieldSet>
+    </SettingsCard>
   )
 }
 
@@ -116,7 +120,7 @@ function ScopeField<T extends Scope>({ id, label, options, value, disabled, onCh
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} disabled={disabled} onValueChange={(next) => onChange(next as T)}>
-        <SelectTrigger id={id} className="w-full sm:w-64">
+        <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
