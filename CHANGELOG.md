@@ -13,7 +13,7 @@ follow [Semantic Versioning](https://semver.org/).
   («т.е.», «ул.»), acronyms («МГУ» as «эм-гэ-у») and Latin brand names
   («YouTube» as «ютуб») are written as Russian words in the case the
   sentence needs before synthesis. Round-trip WER of the eight test
-  sentences fell from 10.6-17.6% to 0-3.5% on every Russian voice.
+  sentences fell from 11.8-18.8% to 0-3.5% on every Russian voice.
 - ё restoration and word stress from RUAccent (MIT) in its tiny mode,
   ported to Rust on its ONNX models and dictionaries (`ruaccent-tiny`,
   28 MB, `speech.tts_stress`, default on): 44 of 47 tricky words stressed

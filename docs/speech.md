@@ -580,8 +580,8 @@ error rate through GigaAM v3 against the spoken form:
 
 | Voices | Before | After |
 |---|---|---|
-| Piper `ru` (4) | 12.9-17.6% | 2.4-3.5% |
-| Supertonic `ru` (10) | 10.6-16.5% | 0-2.4% |
+| Piper `ru` (4) | 14.1-18.8% | 2.4-3.5% |
+| Supertonic `ru` (10) | 11.8-17.6% | 0-2.4% |
 | Vosk (5) | — | 0-2.4% |
 
 Before, «1 250 ₽» was «один двести пятьдесят» or «элидвиса», «2026 года»
