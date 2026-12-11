@@ -37,3 +37,44 @@ Several people: if Sintra mixes people up, check that each is listed in
 changed` or `an SSRC changed hands` around the confusion. If a reply stops
 when others talk among themselves, they called it by name or said a stop
 word; see [voice.md](voice.md#several-people-in-a-room).
+
+## What the engine heard
+
+When people are heard but the transcripts are wrong, record what reached the
+engine and replay it stage by stage:
+
+1. Set `[speech] capture_dir = "captures"` and restart. `sintra-speech serve`
+   warns that it records, and writes the first two minutes of every voice
+   stream to `captures/<unix time>-stream<id>.wav` when the stream closes:
+   16 kHz mono, after Discord's Opus decoding, downmix and resampling, before
+   the engine's gain control. It records everyone who speaks, so remove the
+   setting and the files when done.
+2. Run `sintra-speech diagnose --locale ru captures/` (a directory adds its
+   WAV files; any WAV at any rate works, such as a phone recording). It loads
+   the configured models and prints per file:
+
+```text
+models: zipformer-ru-small + gigaam-v3-ru; names: синтра, sintra
+
+captures/1765440000-stream3.wav: 5.7 s, speech -46 dBFS, background -63 dBFS, peak -30 dBFS, clipped 0.00%
+  ! very quiet speech: raise the microphone volume in Discord
+  turn 1 at 0.00-3.80 s, confidence 1.00, final decode 987 ms
+    streaming:   сбер численность населения тулуза
+    second pass: сбер численность населения тулуза
+```
+
+`--json` prints one object per file (levels, problems, and per turn the start,
+end, both texts, the decode time and whether a name was heard) for scripts.
+
+Reading it:
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `very quiet speech` or `quiet speech` | Discord input volume or the microphone is low. The gain control lifts speech by up to 24 dB, but below -45 dBFS words get lost | Raise the input volume in Discord; lower its input sensitivity threshold if it cuts word starts |
+| `clipping` | The microphone or its boost overdrives | Lower the gain; clipped speech loses consonants |
+| `noisy` | Less than 15 dB between speech and the background | Discord's noise suppression, a closer microphone |
+| No turn, or fewer turns than phrases | The VAD heard no speech, or merged phrases with short pauses | Check the levels; pauses under `end_of_turn_ms` (700 ms) join phrases into one turn |
+| One request split into two turns | Pauses longer than `end_of_turn_ms` | Raise `end_of_turn_ms` to 900-1000 |
+| Streaming right, second pass wrong | The offline model misheard | Compare with `second_pass = false`; report the file |
+| Text of another person in the room | A second talker or a TV close to the microphone | Push-to-talk or noise suppression in Discord |
+| The name is missing from both texts | The name was not recognized | Add the spelling heard to `[voice] names`, or raise `name_boost` by one |

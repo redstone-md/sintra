@@ -126,6 +126,16 @@ follow [Semantic Versioning](https://semver.org/).
   `agent.soft_compact_percent` of the budget or of `history_messages` is
   summarized on a separate task and swapped in by the next turn, which never
   waits for it.
+- `sintra-speech diagnose <wav or directory>` shows what each stage heard:
+  input levels with hints (quiet, clipped, noisy), the turns the VAD cut, and
+  the streaming and second-pass text of each; `--json` for scripts
+  ([docs/voice-troubleshooting.md](docs/voice-troubleshooting.md#what-the-engine-heard)).
+- `[speech] capture_dir` records the first two minutes of every voice stream
+  the engine receives, for replaying with `diagnose`; off by default.
+- Voices `piper-en-hfc-female` and `piper-en-hfc-male` (Hi-Fi-CAPTAIN,
+  non-commercial dataset), the best-scored Piper English voices.
+- A pause after a word that cannot end a request ("и", "чтобы", "and",
+  "the") holds the turn open 500 ms longer.
 
 ### Changed
 - Speech protocol version 3: the core asks the engine for its timings
@@ -157,6 +167,17 @@ follow [Semantic Versioning](https://semver.org/).
   stagger, cards that grow push their neighbours smoothly, counters count
   up, live states pulse and the save bar slides in. Everything follows the
   system's reduced-motion setting.
+- `profile` defaults to `auto` instead of `pi4`, so a desktop or server
+  without a `profile` line gets its larger models and the second pass.
+- `[speech] end_of_turn_ms` defaults to 700 instead of 500: at 500 a pause
+  inside a read sentence split one in three into two requests.
+- Default voices: `supertonic-ru-f3` and `supertonic-en-f1` on `server`,
+  `piper-ru-denis` and `piper-en-kristin` elsewhere (were
+  `supertonic-ru-m1`, `piper-ru-dmitri` and `piper-en-ljspeech`), chosen by
+  a listening audit ([docs/speech.md](docs/speech.md#voices)).
+- Removed voices `piper-en-amy-low`, `piper-en-norman`,
+  `piper-en-ljspeech-high` and `piper-en-gb-cori-high`, the weakest in the
+  audit. A configured removed voice falls back to the default with a warning.
 
 ### Fixed
 - Voice rooms with several people: phrases said to Sintra while it is busy
@@ -207,6 +228,17 @@ follow [Semantic Versioning](https://semver.org/).
   the soundpad file picker is translated and shows the chosen name; the
   overview tile subtitles wrap to two lines with the full text on hover;
   page header actions stay on the title row on phones.
+- Speech recognition on real voice input (Discord-simulated speech, server
+  profile): word error rate 13.8% to 10.4% overall, quiet speakers 33% to 4%
+  ([docs/speech.md](docs/speech.md#recognition-quality)). Quiet input is
+  lifted by a gain control before the VAD; the end of one turn no longer
+  repeats at the start of the next; the second pass gets padding around the
+  audio, without which Parakeet returned nothing for speech starting at
+  once, and keeps the streaming text when it still returns nothing.
+- Supertonic voices sound finished: 8 flow steps instead of 4 (UTMOS
+  3.1-3.8 instead of 1.8-2.7 in Russian, pauses between sentences 0.6 s at
+  most instead of 1.2 s), and every voice's leading and trailing silence is
+  trimmed and its peaks soft-limited below full scale.
 
 ### Added
 - `profile = "server"` for many-core machines with 16 GB or more: 16 parallel

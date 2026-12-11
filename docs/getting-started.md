@@ -121,7 +121,7 @@ default_locale = "ru"
 # stt = { ru = "zipformer-ru-small", en = "zipformer-en-large" }
 # second_pass = true
 # second_pass_stt = { ru = "gigaam-v3-ru", en = "parakeet-tdt-0.6b-v3" }
-# tts = { ru = "supertonic-ru-m1", en = "supertonic-en-f1" }
+# tts = { ru = "supertonic-ru-f3", en = "supertonic-en-f1" }
 ```
 
 `profile = "auto"` chooses `server` on such a machine as well and logs the

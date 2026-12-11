@@ -45,7 +45,7 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
   слышно в 4 из 5 синтезированных команд, по-английски начальное "Sintra"
   ещё часто теряется.
 - **Профили железа вплоть до сервера:** `pi4`, `pi5`, `desktop`, `server` или
-  `auto`. На `desktop` и `server` каждая законченная фраза распознаётся ещё
+  `auto`, по умолчанию: он определяет машину сам. На `desktop` и `server` каждая законченная фраза распознаётся ещё
   раз моделью GigaAM v3 или Parakeet TDT, которая слышит имя в 29 из 32
   русских и 59 из 64 английских тестовых команд при WER 1,5% и 5,3%; `server`
   ещё обслуживает 16 говорящих сразу и говорит голосами Supertonic 3 с
@@ -56,7 +56,7 @@ Discord, в Telegram и Slack, откликается на своё имя, вк
   локальный. По умолчанию выключено: когда включено, запись фраз уходит с
   машины.
 - **Выбор голоса:** 19 голосов Piper `medium` (4 русских, 15 английских),
-  5 голосов Piper `high` и 20 голосов Supertonic (10 русских, 10 английских) с
+  3 голоса Piper `high` и 20 голосов Supertonic (10 русских, 10 английских) с
   проверенными лицензиями датасетов; каждый выбирает голос и скорость голосом
   («смени голос на Ирину», "speak faster") или `/voice`, у комнаты может быть
   свой, а в панели голоса скачиваются, прослушиваются и назначаются по
@@ -276,6 +276,7 @@ cargo build --release -p sintra-speech
 ./target/release/sintra-speech models download     # закреплённые модели, около 290 МБ (1,1 ГБ для profile = "server")
 ./target/release/sintra-speech say --locale ru -o hi.wav "Привет, я Синтра."
 ./target/release/sintra-speech transcribe --locale ru hi.wav
+./target/release/sintra-speech diagnose --locale ru hi.wav   # уровни, реплики, текст каждого этапа
 ./target/release/sintra-speech serve               # Unix-сокет из [speech]
 ```
 

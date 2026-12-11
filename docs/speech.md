@@ -17,7 +17,8 @@ sintra-speech --config sintra.toml serve             # listens on speech.socket
 ```
 
 Without `--config` (or `SINTRA_CONFIG`) it reads `sintra.toml` in the working
-directory, and uses the `pi4` defaults when there is none. Logs follow
+directory, and uses the defaults with the profile detected (`auto`) when there
+is none. Logs follow
 `SINTRA_LOG`, for example `SINTRA_LOG=info`.
 
 Check a board before serving:
@@ -33,17 +34,31 @@ sintra-speech probe --say "Привет!" ru.wav           # against a running s
 Per input stream (one per Discord speaker or device):
 
 1. 16 kHz mono PCM arrives in 20 ms frames.
-2. **Silero VAD** runs on every frame. A silent stream costs only this.
-3. At speech onset the stream starts a **streaming zipformer** recognition,
+2. **Gain control** lifts quiet speech toward -22 dBFS (at most +24 dB) and
+   never lifts the background above -50 dBFS. A Discord user with a low
+   microphone arrives near -45 dBFS, where the VAD missed one phrase in four.
+   The gain falls fast on loud input and rises back slowly (6 dB in 20 s), so a
+   television or a second talker in the room is not raised to speech level
+   once the speaker stops.
+3. **Silero VAD** runs on every frame. A silent stream costs only this.
+4. At speech onset the stream starts a **streaming zipformer** recognition,
    feeds it 0.5 s of silence (the encoder drops the first word without left
-   context) and the last second of audio, so the first syllable is kept.
-4. While the person speaks, `Partial` events carry the text so far.
-5. After `end_of_turn_ms` of silence the VAD ends the turn: `Activity
+   context) and the last second of audio, so the first syllable is kept. The
+   pre-roll never reaches back into the previous turn, whose last word would
+   otherwise start the next transcript.
+5. While the person speaks, `Partial` events carry the text so far.
+6. After `end_of_turn_ms` of silence (700 ms by default) the VAD ends the turn: `Activity
    { speaking: false }`, then `Final` with the text, the language, start and
    end in ms since the stream opened, the decode time and a rough confidence.
-6. With a [second pass](#second-pass) (`desktop` and `server`), the turn's
+   When the partial text ends on a word that cannot end a request ("и",
+   "чтобы", "потому что", "and", "the", "to", "um") the turn is held open
+   500 ms longer, so "включи музыку и... сделай погромче" stays one request.
+   The hold fits inside the 700 ms of silence the Discord room sends after
+   the last packet.
+7. With a [second pass](#second-pass) (`desktop` and `server`), the turn's
    audio is decoded again by an offline model and that text is the `Final`;
-   the streaming text is the fallback.
+   the streaming text is the fallback, also when the second pass returns
+   nothing for speech the streaming model heard (two words or more).
 
 Synthesis: `Synthesize { id, locale, text, voice, speed }` is queued per
 connection and spoken in order by a **Piper** or **Supertonic** voice, one sentence at a time, so
@@ -178,7 +193,7 @@ option. Each `Final` says which model produced it.
 any model can still be named per language in `[speech]`
 ([configuration.md](configuration.md#profile)).
 
-| | `pi4` (default) | `pi5` | `desktop` | `server` |
+| | `pi4` | `pi5` | `desktop` | `server` |
 |---|---|---|---|---|
 | Parallel decodes | 2 | 4 | 8 | 16 |
 | STT threads per stream and second pass | 1 | 1 | 2 | 2 |
@@ -189,11 +204,15 @@ any model can still be named per language in `[speech]`
 | Second pass | off | off | on | on |
 | Second pass ru | (`gigaam-v3-ru`) | (same) | `gigaam-v3-ru` | `gigaam-v3-ru` |
 | Second pass en | (`parakeet-tdt-110m-en`) | (same) | `parakeet-tdt-110m-en` | `parakeet-tdt-0.6b-v3` |
-| Voice ru | `piper-ru-dmitri` | same | same | `supertonic-ru-m1` |
-| Voice en | `piper-en-ljspeech` | same | same | `supertonic-en-f1` |
+| Voice ru | `piper-ru-denis` | same | same | `supertonic-ru-f3` |
+| Voice en | `piper-en-kristin` | same | same | `supertonic-en-f1` |
 | Download with both languages | 287 MB | 287 MB | 562 MB | 1.12 GB |
 
-`profile = "auto"` picks one of these at start and logs it at INFO. With
+`profile = "auto"`, the default, picks one of these at start and logs it at
+INFO: a Raspberry Pi gets `pi4` or `pi5`, 8 or more threads with 16 GB `server`,
+4 or more threads with 8 GB `desktop`, anything smaller `pi4`. The default used
+to be `pi4`, so a desktop without a `profile` line ran the small models
+without a second pass, which more than doubles the word error rate on English. With
 `second_pass = true` a Pi profile uses the models in brackets; on a Pi 4
 GigaAM's RTF would be around 0.3-0.5, which delays every final transcript by
 about a second.
@@ -277,13 +296,13 @@ of every file, which `models verify` checks.
 | `gigaam-v3-ru` | second pass | ru | 167 MB | MIT | `desktop`, `server` |
 | `parakeet-tdt-110m-en` | second pass | en | 108 MB | CC-BY-4.0 | `desktop` |
 | `parakeet-tdt-0.6b-v3` | second pass | en | 487 MB | CC-BY-4.0 | `server` |
-| `piper-ru-dmitri` | TTS | ru | 67 MB | MIT, CC0 data | `pi4`, `pi5`, `desktop` |
-| `piper-en-ljspeech` | TTS | en | 67 MB | MIT, public-domain data | `pi4`, `pi5`, `desktop` |
-| `supertonic-ru-m1`, `supertonic-en-f1` | TTS | both | 129 MB, shared | OpenRAIL-M | `server` |
+| `piper-ru-denis` | TTS | ru | 67 MB | MIT, CC0 data | `pi4`, `pi5`, `desktop` |
+| `piper-en-kristin` | TTS | en | 67 MB | MIT, public-domain data | `pi4`, `pi5`, `desktop` |
+| `supertonic-ru-f3`, `supertonic-en-f1` | TTS | both | 129 MB, shared | OpenRAIL-M | `server` |
 
 CC-BY-4.0 asks for attribution of NVIDIA's Parakeet models where they are
 redistributed; Sintra downloads them from the sherpa-onnx release and ships
-none. Forty more voices are listed under [Voices](#voices). Most of a
+none. Thirty-eight more voices are listed under [Voices](#voices). Most of a
 Piper voice on disk is the espeak-ng data it phonemizes with. Release archives
 ship no models: `models download` fetches them once, and the dashboard's
 Voices tab downloads single voices.
@@ -306,20 +325,20 @@ times slower per core) expect an RTF of 0.25-0.5 on 2 threads, close to the
 
 | Name | Speaker | Gender | Licence of the data | Gain | RTF x86 |
 |---|---|---|---|---|---|
-| `piper-ru-dmitri` (default) | Dmitri, RU | male | CC0 | +1.8 dB | 0.09 |
-| `piper-ru-denis` | Denis, RU | male | CC0 | +0.4 dB | 0.06 |
+| `piper-ru-denis` (default) | Denis, RU | male | CC0 | +0.4 dB | 0.06 |
+| `piper-ru-dmitri` | Dmitri, RU | male | CC0 | +1.8 dB | 0.09 |
 | `piper-ru-irina` | Irina, RU | female | ! not stated | +4.7 dB | 0.07 |
 | `piper-ru-ruslan` | Ruslan, RU | male | ! CC BY-NC-SA 4.0 | +5.2 dB | 0.06 |
-| `piper-en-ljspeech` (default) | Linda, US | female | public domain | +3.0 dB | 0.06 |
+| `piper-en-ljspeech` | Linda, US | female | public domain | +3.0 dB | 0.06 |
 | `piper-en-amy` | Amy, US | female | ! mimic3, not stated | +0.4 dB | 0.05 |
-| `piper-en-amy-low` | Amy, US, 16 kHz | female | ! mimic3, not stated | +0.2 dB | 0.04 |
-| `piper-en-kristin` | Kristin, US | female | public domain (LibriVox) | +2.0 dB | 0.06 |
+| `piper-en-kristin` (default) | Kristin, US | female | public domain (LibriVox) | +2.0 dB | 0.06 |
 | `piper-en-lessac` | Lessac, US | female | ! Blizzard 2013, research only | -1.9 dB | 0.06 |
 | `piper-en-joe` | Joe, US | male | CC0 | +2.6 dB | 0.07 |
 | `piper-en-john` | John, US | male | public domain (LibriVox) | +7.5 dB | 0.08 |
-| `piper-en-norman` | Norman, US | male | public domain (LibriVox) | +4.1 dB | 0.13 |
 | `piper-en-bryce` | Bryce, US | male | public domain | +2.3 dB | 0.06 |
 | `piper-en-ryan` | Ryan, US | male | ! CC BY-NC-SA 4.0 | +0.6 dB | 0.05 |
+| `piper-en-hfc-female` | Hi-Fi-CAPTAIN female, US | female | ! CC BY-NC-SA 4.0 | +4.5 dB | 0.06 |
+| `piper-en-hfc-male` | Hi-Fi-CAPTAIN male, US | male | ! CC BY-NC-SA 4.0 | +6.0 dB | 0.06 |
 | `piper-en-gb-alba` | Alba, GB | female | CC BY 4.0 | +4.0 dB | 0.06 |
 | `piper-en-gb-cori` | Cori, GB | female | public domain (LibriVox) | +4.0 dB | 0.06 |
 | `piper-en-gb-jenny` | Jenny, GB | female | ! own licence (Dioco) | +3.4 dB | 0.06 |
@@ -335,32 +354,32 @@ hundreds of numbered speakers is no choice for a person.
 
 ### High-quality voices (`desktop`, `server`)
 
-For a machine with fast cores the catalog adds Supertonic 3 and five Piper
+For a machine with fast cores the catalog adds Supertonic 3 and three Piper
 `high` voices. Supertonic 3 (Supertone, 2026) is a flow-matching model with
 ten speakers (F1-F5, M1-M5) for 31 languages, Russian and English among them,
 at 44.1 kHz; it reads text with its own frontend, so it needs no espeak-ng and
 runs in sherpa-onnx 1.13.8 (ADR 0008 stays). Each speaker is a catalog entry
 per language (`supertonic-ru-f1` … `supertonic-en-m5`), all one 129 MB
 download that one loaded model serves. The engine synthesizes Supertonic
-sentence by sentence with 4 flow steps. Its weights are under OpenRAIL-M:
+sentence by sentence with 8 flow steps (4 left audible artifacts, see
+[Voice audit](#voice-audit)). Its weights are under OpenRAIL-M:
 commercial use is allowed, but the licence lists forbidden uses that pass on
 to anyone given the model. Piper `high` voices use a network four to five
 times larger than `medium` at the same 22.05 kHz.
 
 | Name | Speaker | Gender | Licence | Gain |
 |---|---|---|---|---|
-| `supertonic-ru-m1` (`server` default) … `-m5` | Supertonic M1-M5, RU | male | OpenRAIL-M | -1.0 to +3.1 dB |
-| `supertonic-ru-f1` … `-f5` | Supertonic F1-F5, RU | female | OpenRAIL-M | -0.4 to +2.7 dB |
-| `supertonic-en-f1` (`server` default) … `-f5` | Supertonic F1-F5, US | female | OpenRAIL-M | +1.3 to +4.0 dB |
-| `supertonic-en-m1` … `-m5` | Supertonic M1-M5, US | male | OpenRAIL-M | +2.2 to +3.8 dB |
-| `piper-en-ljspeech-high` | Linda (high), US | female | public domain | +1.7 dB |
-| `piper-en-gb-cori-high` | Cori (high), GB | female | public domain (LibriVox) | +5.5 dB |
+| `supertonic-ru-m1` … `-m5` | Supertonic M1-M5, RU | male | OpenRAIL-M | +1.3 to +3.0 dB |
+| `supertonic-ru-f3` (`server` default), `-f1` … `-f5` | Supertonic F1-F5, RU | female | OpenRAIL-M | +2.4 to +3.0 dB |
+| `supertonic-en-f1` (`server` default) … `-f5` | Supertonic F1-F5, US | female | OpenRAIL-M | +2.3 to +3.5 dB |
+| `supertonic-en-m1` … `-m5` | Supertonic M1-M5, US | male | OpenRAIL-M | +1.8 to +3.3 dB |
 | `piper-en-libritts-high` | LibriTTS speaker 0, US | female | CC BY 4.0 | +2.5 dB |
 | `piper-en-ryan-high` | Ryan (high), US | male | ! CC BY-NC-SA 4.0 | -3.8 dB |
 | `piper-en-lessac-high` | Lessac (high), US | female | ! Blizzard 2013, research only | -4.2 dB |
 
-There is no Russian Piper `high` voice. Gains were measured like the ones
-above, on the preview sentence.
+There is no Russian Piper `high` voice. Piper gains were measured like the
+ones above, on the preview sentence; Supertonic gains on the five audit
+sentences at 8 steps.
 
 **TTS candidates.** First audio is the time from a request to the first
 sentence's samples, measured per sentence over seven Russian or English
@@ -374,18 +393,75 @@ intelligibility rather than naturalness.
 | Piper `medium` (dmitri, lessac) | 22.05 kHz | 0.05 | 77 / 148 ms | 35 / 70 ms | 5.7% / 2.0% | 92 MB |
 | Piper `high` (ryan) | 22.05 kHz | 0.19 | 297 / 691 ms | 120-150 / 280-350 ms | — / 2.0% | 156 MB |
 | Supertonic 3, 3 steps | 44.1 kHz | 0.16-0.17 | 438-481 / 633-715 ms | 175-240 / 255-360 ms | | 190 MB |
-| **Supertonic 3, 4 steps** | 44.1 kHz | 0.18-0.20 | 501-520 / 629-813 ms | **200-260** / 250-410 ms | 0.0-5.7% / 4.0-6.0% | 190 MB |
+| Supertonic 3, 4 steps | 44.1 kHz | 0.18-0.20 | 501-520 / 629-813 ms | 200-260 / 250-410 ms | 0.0-5.7% / 4.0-6.0% | 190 MB |
 | Supertonic 3, 5 steps | 44.1 kHz | 0.23-0.24 | 615-655 / 877-1015 ms | 245-330 / 350-510 ms | | 190 MB |
+| **Supertonic 3, 8 steps** | 44.1 kHz | 0.30-0.35 | about 850 ms (est.) | **about 350-450 ms** (est.) | 6.4-8.5% / 6.7-13.3% | 190 MB |
 | Kokoro v1.0 (fp32), en only | 24 kHz | 0.32 | 649 / 1277 ms | 260-325 / 510-640 ms | — / 0.0% | 414 MB |
 | Kokoro v1.0 int8, en only | 24 kHz | 1.16 | — | — | — | 218 MB |
 
-Supertonic with 4 steps is the `server` default: the only higher-quality
-Russian option, at 44.1 kHz, with a typical first sentence near 200-260 ms
-on the Ryzen; a long first sentence (5 s of speech) takes up to about 400 ms.
+Supertonic with 8 steps is the `server` default: the only higher-quality
+Russian option, at 44.1 kHz. The first sentence costs about 150 ms more than
+at 4 steps (8-step values are scaled from the measured RTF on a loaded
+host); 4 steps sounded unfinished in the [audit](#voice-audit).
 Kokoro has no Russian, its first audio is over budget and it would need its
 own lexicon frontend, so it is not in the catalog. Silero TTS (Russian,
 CC BY-NC-SA) does not run in sherpa-onnx. Matcha-TTS and Kitten in sherpa-onnx
 have no Russian model either.
+
+### Voice audit
+
+Every catalog voice and nine candidates read the same five sentences per
+language (a greeting, weather with numbers, a playlist with an English band
+name, a timer, a date and a street address) through `sintra-speech say`, so
+the gain, trimming and limiter below are included. Scores:
+
+- **UTMOS** (UTMOS22 strong, a predictor of the mean opinion score, 1-5). It
+  was trained on English, so Russian values only rank Russian voices among
+  themselves.
+- **Round trip**: word error rate of the audio transcribed by the `server`
+  second pass (GigaAM v3, Parakeet 0.6B v3). The English text has a floor near
+  12% from words every voice loses the same way ("Daft Punk",
+  "twenty-five"), so differences matter more than the level.
+- Speech loudness, peak, clipped samples and the longest pause.
+
+| Voice | UTMOS | Round trip | Note |
+|---|---|---|---|
+| `supertonic-ru-f3` (default) | 3.76 | 8.5% | best Russian; was 2.7 at 4 steps |
+| `supertonic-ru-f1`, `-m1`, `-f5`, `-m4`, `-m5` | 3.52-3.65 | 6.4% | |
+| `piper-ru-irina` | 3.16 | 6.4% | ! licence not stated |
+| `piper-ru-denis` (Pi default) | 2.62 | 6.4% | best commercial-use Piper voice |
+| `piper-ru-dmitri` | 2.25 | 12.8% | the old default; heard as «включай», «напомни», «цверской» |
+| `supertonic-en-f1` (default) … `-f4`, `-m4` | 4.39-4.47 | 10-12% | |
+| `piper-en-kristin` (Pi default) | 4.39 | 3.3% | clearest English Piper voice |
+| `piper-en-hfc-female`, `-male` (new) | 4.46, 4.30 | 13.3%, 11.7% | ! non-commercial data |
+| `piper-en-ljspeech` | 3.83 | 3.3% | the old default |
+
+At 4 flow steps Supertonic scored 1.8-2.7 in Russian and 2.7-3.8 in English,
+with audible noise, 1.2 s gaps between sentences and clipped peaks; 8 steps
+lift it to 3.1-3.8 and 3.9-4.5. The engine now trims each synthesized chunk to
+80 ms of silence before the speech and 250 ms after it, and a soft limiter
+keeps peaks under -0.2 dBFS. After it no voice clips, and the speech of every
+voice measures -18.6 to -23.4 dBFS.
+
+Removed, with the reason:
+
+| Voice | UTMOS | Round trip | Why |
+|---|---|---|---|
+| `piper-en-amy-low` | 4.29-4.46 | 11.7% | the 16 kHz copy of `piper-en-amy`, so nothing above 8 kHz; UTMOS listens at 16 kHz and cannot hear the loss |
+| `piper-en-norman` | 3.42 | 6.7-8.3% | the lowest English score, and the slowest medium voice (RTF 0.13) |
+| `piper-en-ljspeech-high` | 3.75-3.88 | 15% | no better than the medium `ljspeech` (3.78-4.04, 3.3-8.3%) at four times the cost |
+| `piper-en-gb-cori-high` | 3.75-4.15 | 8.3-10% | mixed against the medium `cori` (3.68-3.83, 3.3-6.7%) at four times the cost |
+
+Ranges are over the renderings before and after trimming and, for the
+voices that stayed, the final listening pack.
+
+A configured removed voice is replaced by the profile's default with a
+warning at start, and a person's or room's choice of one falls back the same
+way. Candidates not added: Kokoro v1.0 (`af_heart` 4.48, Apache-2.0), equal to
+Supertonic at 8 steps but without Russian and slower; Piper `sam` (4.16,
+Apache-2.0; a non-binary voice the catalog's gender field cannot describe);
+`kusal` (4.03, licence unclear); Kitten mini and nano (2.6-4.2); `semaine`
+(3.65-3.99, non-commercial).
 
 **Memory.** A loaded medium voice adds 90-100 MB to a running engine (measured
 with `probe --voice` against `serve`: 382 MB warm with the two defaults, then
@@ -416,6 +492,72 @@ and to Supertonic as its speed factor,
 0.5-2.0; `speech.tts_rate` is the default in percent. At 1.5 a 6.2 s Russian
 sentence takes 4.6 s. Piper has no pitch control; shifting pitch would need a
 resampler or vocoder pass per chunk, so it is not offered.
+
+## Recognition quality
+
+Measured on real speech sent through the same path as Discord voice, with the
+`server` profile (streaming zipformer, then GigaAM v3 or Parakeet 0.6B v3):
+
+- **Speech.** 50 Golos far-field commands (Russian, spoken to smart speakers),
+  20 FLEURS read sentences per language (CC BY 4.0), and 48 commands with the
+  name per language read by four catalog voices.
+- **Conditions.** Clean at -26 dBFS; quiet at -46 dBFS; pink noise at 10 dB
+  SNR; synthetic music (chords and a beat); another speaker 12 dB down; clipping (+20 dB); sessions
+  of three or four phrases with 0.35-1.4 s gaps; seven files of noise or music
+  only.
+- **Path.** 48 kHz stereo, Opus at 64 kbit/s with FEC and 1% packet loss
+  (concealed as songbird does), a client noise gate, then the core's
+  `SpeakerPipeline` (downmix, resampling to 16 kHz) and its silence tail.
+  The 609 files ran through `sintra-speech diagnose --json` and were scored
+  for word error rate, empty results, the name, turns and hallucinations.
+
+| Condition | Files | WER before | WER after | Empty before / after | Turns (expected) before / after |
+|---|---|---|---|---|---|
+| clean | 186 | 10.5% | 7.1% | 4 / 0 | 200 / 190 (186) |
+| quiet, -46 dBFS | 74 | 16.6% | 6.6% | 8 / 0 | 68 / 76 (74) |
+| noise | 74 | 17.9% | 14.6% | 1 / 1 | 88 / 81 (74) |
+| music | 74 | 11.7% | 12.0% | 1 / 0 | 93 / 86 (74) |
+| second talker | 74 | 32.1% | 27.6% | 8 / 1 | 69 / 80 (74) |
+| clipped | 74 | 7.9% | 6.4% | 0 / 0 | 84 / 76 (74) |
+| sessions | 46 | 9.0% | 6.5% | 0 / 0 | 166 / 152 (174) |
+| **all** | 602 | **13.8%** | **10.4%** | 22 / 2 | |
+
+The name was heard in 198 and 199 of 208 phrases with it, never in one
+without it, and noise or music alone produced no text before or after. Worst
+cases before: quiet Golos commands at 33.1% WER with 8 of 30 empty (after:
+4.2%, none empty); English commands with 3 of 48 lost (9.7%, after 4.3%);
+FLEURS Russian read sentences split into 32 turns for 20 sentences (after 23).
+
+What was wrong, in order of effect:
+
+1. **Quiet speakers were not heard.** Silero VAD misses speech near
+   -45 dBFS, a common Discord input level. The [gain control](#pipeline)
+   before the VAD lifts it.
+2. **The second pass lost turns.** Parakeet TDT returned nothing, or "Yeah.",
+   for audio that starts with speech, which every fresh Discord stream does.
+   The second pass now gets 0.3 s of silence before and 0.5 s after the turn,
+   and the streaming text stands when it still returns nothing.
+3. **Read sentences were cut in two.** At 500 ms a pause for breath ended the
+   turn, and the agent answered half a sentence. `end_of_turn_ms` is now 700;
+   sessions with 0.35-0.6 s gaps between commands merge more (152 turns for
+   174 phrases instead of 166), which the agent reads as one request. A pause
+   after a conjunction or preposition holds the turn 500 ms longer.
+4. **The previous turn's last word started the next one** ("так чем обычно",
+   "здравствуйте европы"): the 1 s pre-roll reached back into it. It is
+   cleared at the end of each turn.
+5. **A desktop ran the Pi models.** The example configuration and the
+   built-in default said `pi4`, so a machine with 16 GB used the small models
+   without a second pass; the streaming recognizers alone score 30% WER on
+   this set. The default is now `auto`.
+
+A gain control that recovered within 2 s made the second talker worse (25%
+WER on English commands with another speaker 12 dB down, against 9.2% without gain
+control), because it lifted the other voice after each phrase; the slower
+release brought it to 3.9%.
+
+Names that are still missed are glued forms such as «синтрад» and "sintrap"
+(4 of 72), which the recognizer's name bias does not reach. Reproduce a problem with
+`sintra-speech diagnose` ([voice-troubleshooting.md](voice-troubleshooting.md#what-the-engine-heard)).
 
 ## Measurements
 

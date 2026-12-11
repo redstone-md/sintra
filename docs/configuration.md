@@ -33,11 +33,11 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 
 | Value | Hardware | Parallel STT decodes | STT threads | TTS threads | `tts_memory_mb` | Second pass | Models |
 |---|---|---|---|---|---|---|---|
-| `pi4` (default) | Raspberry Pi 4, 4 GB | 2 | 1 | 2 | 300 | off | small streaming, Piper `medium` |
+| `pi4` | Raspberry Pi 4, 4 GB | 2 | 1 | 2 | 300 | off | small streaming, Piper `medium` |
 | `pi5` | Raspberry Pi 5 | 4 | 1 | 3 | 600 | off | small streaming, Piper `medium` |
 | `desktop` | x86_64 or Apple Silicon, 4-8 cores, 8 GB+ | 8 | 2 | 4 | 1500 | on | small streaming, GigaAM v3 and Parakeet 110M second pass, Piper `medium` |
 | `server` | 8+ hardware threads, 16 GB+ | 16 | 2 | 4 | 4000 | on | larger English streaming, GigaAM v3 and Parakeet 0.6B v3 second pass, Supertonic voices |
-| `auto` | detected when the engine starts | | | | | | |
+| `auto` (default) | detected when the engine starts | | | | | | |
 
 Parallel decodes cap how many speakers' audio is decoded at the same moment in
 `sintra-speech`, second-pass decodes included; more speakers wait a few frames
@@ -49,7 +49,8 @@ in their queue. STT threads apply per stream and per second-pass decode.
 `server`, 4 or more threads and 7 GB or more `desktop`, anything smaller
 `pi4`. The choice is logged at INFO (`profile auto-detected`). Outside Linux
 the memory is unknown and `auto` gives `pi4`. Models per profile are listed in
-[speech.md](speech.md#profiles).
+[speech.md](speech.md#profiles). Name a profile to pin it, for example `pi4`
+on a small x86 box that should not load the larger models.
 
 ## `[[llm.providers]]`
 
@@ -185,7 +186,7 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `stt` | profile defaults | Streaming recognizer per language, e.g. `{ ru = "zipformer-ru-small", en = "zipformer-en-20m" }` |
 | `second_pass` | `true` on `desktop` and `server`, else `false` | Decode each finished utterance again with `second_pass_stt` for the final transcript ([speech.md](speech.md#second-pass)). Set explicitly, a missing model stops the engine; unset, it is skipped with a warning |
 | `second_pass_stt` | profile defaults | Second-pass recognizer per language, e.g. `{ ru = "gigaam-v3-ru", en = "parakeet-tdt-0.6b-v3" }` |
-| `tts` | profile defaults | Default voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }`. People and rooms can choose others ([voice.md](voice.md#choosing-a-voice)); the dashboard's Voices tab edits this key |
+| `tts` | profile defaults | Default voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }`. People and rooms can choose others ([voice.md](voice.md#choosing-a-voice)); the dashboard's Voices tab edits this key. A voice no longer in the catalog ([speech.md](speech.md#voices)) is replaced by the profile's default with a warning |
 | `tts_rate` | `100` | Default speaking rate in percent (50-200); people can change their own |
 | `tts_normalize` | `true` | Scale each voice by its catalog gain so all speak at about -20 dBFS |
 | `tts_memory_mb` | from `profile`: 300 `pi4`, 600 `pi5`, 1500 `desktop`, 4000 `server` | RAM for loaded voices; the least recently used one is unloaded past it. A medium voice takes about 95 MB, a `high` one 150 MB, each Supertonic speaker is counted as 190 MB (they share one model); at least the voice being loaded stays |
@@ -195,6 +196,7 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `name_boost` | `5` | How strongly recognition favors `[voice] names` (0-20, `0` off). Above about 6 ordinary words start to turn into the name. Second-pass models scale their own tuned boost by `name_boost / 5` |
 | `spawn` | `true` | `sintra serve` and `sintra voice-test` start `sintra-speech` on `socket` and restart it with backoff (1 s up to 60 s). Ignored with `tcp`; nothing is started while another engine answers on the socket |
 | `binary` | next to `sintra`, else `sintra-speech` on PATH | Engine executable for `spawn`; relative paths are beside the config |
+| `capture_dir` | unset | Directory where `sintra-speech serve` saves the first two minutes of every voice stream as `<unix time>-stream<id>.wav` (16 kHz, as the engine heard it) for `sintra-speech diagnose` ([voice-troubleshooting.md](voice-troubleshooting.md#what-the-engine-heard)). It records everyone who speaks; set it only while chasing a problem. Relative paths are beside the config |
 | `final_recognizer` | `local` | Final transcript of each utterance: `local`, or `nvidia` for NVIDIA's hosted Whisper large-v3, which **receives the audio of every finished utterance**. Partials stay local; errors and timeouts fall back to the local final. Needs `NVIDIA_API_KEY` ([speech.md](speech.md#cloud-final-transcripts), ADR 0009) |
 
 ### `[speech.nvidia]`

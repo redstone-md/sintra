@@ -20,11 +20,11 @@ local LLM.
 
 ### Voices
 
-Two voices are the defaults: `piper-ru-dmitri` (CC0 data) and
-`piper-en-ljspeech` (public-domain data). Seventeen more Russian, American and
+Two voices are the defaults: `piper-ru-denis` (CC0 data) and
+`piper-en-kristin` (public-domain data). Seventeen more Russian, American and
 British voices can be downloaded; [speech.md](speech.md#voices) lists them
 with sizes, dataset licences, loudness gains and measured RTF. `ruslan`,
-`irina`, `amy`, `lessac`, `ryan`, `jenny` and `alan` carry non-commercial or
+`irina`, `amy`, `lessac`, `ryan`, `hfc-female`, `hfc-male`, `jenny` and `alan` carry non-commercial or
 unstated dataset licences and are marked `!` in `sintra-speech voices list`.
 Every medium voice has the same network, so their Pi 4 RTF matches the 0.48
 published for `en_US-lessac-medium`.
@@ -77,8 +77,8 @@ Everything below runs on the Pi; nothing leaves it except the LLM request.
    | `silero-vad` | Voice activity | 0.6 MB |
    | `zipformer-ru-small` | Russian recognition (int8) | 28 MB |
    | `zipformer-en-20m` | English recognition (int8) | 42 MB |
-   | `piper-ru-dmitri` | Russian voice | 79 MB |
-   | `piper-en-ljspeech` | English voice | 80 MB |
+   | `piper-ru-denis` | Russian voice | 79 MB |
+   | `piper-en-kristin` | English voice | 80 MB |
 
 3. Check the whole voice path without Discord. `sintra voice-test` starts
    `sintra-speech` (or uses one already serving the socket), feeds a WAV file
