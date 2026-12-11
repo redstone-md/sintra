@@ -37,7 +37,7 @@ export function MemoryPage() {
               <SelectContent align="end">
                 {people.map((person) => (
                   <SelectItem key={person.id} value={person.id}>
-                    <span className="font-mono">{person.id}</span>
+                    <span className={person.name ? undefined : "font-mono"}>{person.name ?? person.id}</span>
                     <Badge variant="secondary">{t("memory.factCount", { count: person.facts })}</Badge>
                     {!person.listed && <Badge variant="outline">{t("memory.unlisted")}</Badge>}
                   </SelectItem>

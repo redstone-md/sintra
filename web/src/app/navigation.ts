@@ -9,6 +9,7 @@ import {
   PlugIcon,
   SettingsIcon,
   SparklesIcon,
+  UsersIcon,
   Volume2Icon,
 } from "lucide-react"
 
@@ -28,6 +29,7 @@ export const NAVIGATION: readonly NavEntry[] = [
   { route: "skills", icon: SparklesIcon, group: "extensions" },
   { route: "soundpad", icon: Volume2Icon, group: "extensions" },
   { route: "browser", icon: GlobeIcon, group: "extensions" },
+  { route: "users", icon: UsersIcon, group: "system" },
   { route: "settings", icon: SettingsIcon, group: "system" },
 ]
 
