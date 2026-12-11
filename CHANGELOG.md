@@ -7,6 +7,19 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Dashboard **Users** page and `/api/v1/users` ([docs/users.md](docs/users.md)):
+  add, edit and remove people of `acl.toml` with display names, roles, linked
+  accounts, language and time zone; see which tools each role gets and edit
+  the ordered rules; turn guests on or off. Saves keep the file's comments,
+  leave `acl.toml.bak`, refuse to remove the last owner and apply without a
+  restart. Accounts that wrote but are not listed are shown (never the message
+  text) with Add as person and Link to….
+- Skill editor on the Skills page and `/api/v1/skills` create, update and
+  copy ([docs/skills.md](docs/skills.md#writing-and-editing-skills-on-the-dashboard)):
+  write workspace skills with a Markdown preview, duplicate, delete, and copy
+  builtin or installed skills to the workspace to change them.
+  `enabled: false` in the frontmatter switches a skill off.
+- Confirmation dialogs before deleting skills and people.
 - Soundpad ([docs/soundpad.md](docs/soundpad.md)): Sintra's own folder of
   meme sounds with an index of names, Russian and English aliases, tags,
   source, licence and loudness (`soundpad.toml`). Sounds are decoded by
