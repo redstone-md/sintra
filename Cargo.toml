@@ -31,6 +31,7 @@ sintra-mcp = { path = "crates/sintra-mcp" }
 sintra-skills = { path = "crates/sintra-skills" }
 sintra-soundpad = { path = "crates/sintra-soundpad" }
 sintra-browser = { path = "crates/sintra-browser" }
+sintra-recording = { path = "crates/sintra-recording" }
 
 # Used now
 anyhow = "1.0.105"
@@ -79,6 +80,10 @@ html-escape = "0.3.1"
 rubato = "0.16.2"
 # WAV files for `sintra voice-test` and user sound effects.
 hound = "3.5.1"
+# Voice-room recordings: Opus packets (the libopus binding songbird already
+# links) in Ogg pages, written as the recording runs.
+opus2 = "0.4.0"
+ogg = "0.9.2"
 # Filters for the synthesized sound effects of expressive speech.
 biquad = "0.6.0"
 # Seeded noise for the synthesized sound effects.
