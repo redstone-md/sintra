@@ -148,6 +148,7 @@ impl Room {
             VoiceReport::Queued(track.title.clone())
         };
         self.track_queued(&handle, SavedTrack::Resolved(track), start);
+        self.music_activity(true);
         report
     }
 
@@ -165,6 +166,7 @@ impl Room {
         self.requests.clear();
         self.queue().await.stop();
         self.mix().titles.clear();
+        self.music_activity(false);
         Ok(VoiceReport::Stopped)
     }
 

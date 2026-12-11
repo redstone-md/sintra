@@ -141,7 +141,11 @@ impl Agent {
         let registry = self.runner.tools();
         registry.begin_turn(ctx);
         let mut system = system_prompt(&self.sections, ctx, style == Style::Spoken);
-        if let Some(personal) = gather(&self.contexts, ctx, text).await {
+        let context =
+            sintra_metrics::Trace::current().map(|t| t.span(sintra_metrics::Stage::Context, None));
+        let personal = gather(&self.contexts, ctx, text).await;
+        drop(context);
+        if let Some(personal) = personal {
             system.push(Message::text(Role::System, personal));
         }
         let budget = self

@@ -97,8 +97,9 @@ impl Room {
                     tracing::warn!(guild = %self.guild, frames, "speech engine dropped audio");
                 }
             }
+            SpeechToCore::Activity { stream, speaking } => self.on_activity(stream, speaking),
             SpeechToCore::Error { .. }
-            | SpeechToCore::Activity { .. }
+            | SpeechToCore::Stats { .. }
             | SpeechToCore::Health { .. } => {}
             // A (re)connection: requests sent before it are lost.
             SpeechToCore::Ready { .. } => self.abandon_synthesis(false).await,

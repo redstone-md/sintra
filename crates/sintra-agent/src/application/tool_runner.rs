@@ -4,8 +4,10 @@ use crate::domain::reply::{Step, StepStatus};
 use serde_json::Value;
 use sintra_identity::Decision;
 use sintra_llm::{INVALID_JSON, ToolCall};
+use sintra_metrics::{Stage, Trace};
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
+use std::time::Instant;
 
 /// Checks, validates and runs tool calls, and shapes their output for the
 /// model.
@@ -55,7 +57,15 @@ impl ToolRunner {
         if let Err(reason) = validate(&tool.spec().parameters, &call.arguments) {
             return step(StepStatus::Error, format!("invalid arguments: {reason}"));
         }
-        match tool.call(ctx, call.arguments.clone()).await {
+        let span = Trace::current().map(|t| t.span(Stage::Tool, Some(call.name.clone())));
+        let started = Instant::now();
+        let result = tool.call(ctx, call.arguments.clone()).await;
+        drop(span);
+        let outcome = if result.is_ok() { "ok" } else { "error" };
+        let labels = [("tool", call.name.clone()), ("outcome", outcome.to_owned())];
+        metrics::histogram!("tool.call_ms", &labels)
+            .record(started.elapsed().as_secs_f64() * 1000.0);
+        match result {
             Ok(output) => {
                 let content = truncate(&output.content, self.max_output);
                 let content = if output.tainted {

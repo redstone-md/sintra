@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+metrics.workspace = true
 sintra-shared.workspace = true
 async-trait.workspace = true
 deunicode.workspace = true

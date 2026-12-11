@@ -8,6 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+sintra-metrics.workspace = true
+metrics.workspace = true
 sintra-agent.workspace = true
 sintra-channels.workspace = true
 sintra-config.workspace = true

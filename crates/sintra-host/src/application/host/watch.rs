@@ -63,7 +63,11 @@ impl ChannelHost {
             principal: run.principal,
             event,
             proactive: true,
+            arrived: std::time::Instant::now(),
         };
+        sintra_metrics::emit(sintra_metrics::Activity::Job {
+            kind: "watch".into(),
+        });
         match self.inner.lanes.admit(&key, job) {
             Admission::Run(job) => {
                 self.run_lane(key, job);
