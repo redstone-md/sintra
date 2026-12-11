@@ -249,17 +249,18 @@ Watches the agent sets on web pages to react when they change
 ## `[browser]`
 
 The built-in browser ([browser.md](browser.md)). Read at start; the dashboard
-does not edit it.
+edits only `engine`, which applies at the next start, and keeps the rest.
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `false` | Offer the `browser.*` tools, tab watches and the dashboard's Browser page |
-| `executable` | unset | Chrome or Chromium to launch; found on `PATH` (`chromium`, `google-chrome`, …) and in the usual install paths when unset |
-| `cdp_url` | unset | DevTools address of a running browser (`http://127.0.0.1:9222` or `ws://…`); Sintra attaches instead of launching and leaves it running |
+| `engine` | `chrome` | `chrome` (Chrome or Chromium over the DevTools protocol) or `firefox` (Firefox over WebDriver BiDi, needs geckodriver on `PATH`) |
+| `executable` | unset | The browser to launch: Chrome or Chromium, found on `PATH` (`chromium`, `google-chrome`, …) and in the usual install paths when unset; Firefox, found on `PATH` as `firefox-esr` or `firefox` |
+| `cdp_url` | unset | DevTools address of a running Chrome (`http://127.0.0.1:9222` or `ws://…`); Sintra attaches instead of launching and leaves it running. Only with `engine = "chrome"` |
 | `headless` | `true` | Run without a window; `false` needs a display |
 | `display` | unset | X display for a headed browser, such as `:99` from Xvfb |
-| `sandbox` | `true` | Chrome's sandbox; set `false` only when Sintra runs as root |
-| `profile_dir` | `browser-profile` beside `sintra.toml` | Cookies, sign-ins and site data; a relative path is taken from the configuration's directory; created with mode 0700 |
+| `sandbox` | `true` | The browser's sandbox; set `false` only when Sintra runs as root (Chrome refuses its sandbox then) or Firefox's content sandbox cannot start, as in some containers |
+| `profile_dir` | `browser-profile` beside `sintra.toml`, `browser-profile-firefox` for Firefox | Cookies, sign-ins and site data; a relative path is taken from the configuration's directory; created with mode 0700 |
 | `max_tabs` | `4` | Open tabs at once, across all conversations, 1 to 20 |
 | `idle_close_minutes` | `30` | A tab unused this long is closed, 1 to 1440; the browser quits once none is left |
 | `allowed_hosts` | `[]` | Hosts opened even though private or local, such as `127.0.0.1` or `game.lan`; a name covers its subdomains |

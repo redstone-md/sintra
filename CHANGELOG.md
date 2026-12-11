@@ -96,6 +96,16 @@ follow [Semantic Versioning](https://semver.org/).
   `blocked_hosts`, `allow_eval`, `snapshot_max_chars`).
 - `watch.create` takes `tab`: a watch reads an open browser tab, so the agent
   reacts to the other players' moves in a browser game.
+- Firefox as a second browser engine (ADR 0012): `[browser] engine =
+  "firefox"` drives a real Firefox with its own persistent profile
+  (`browser-profile-firefox`) over WebDriver BiDi through geckodriver
+  (`thirtyfour`). Tools, snapshots, the navigation guard, popups, tab
+  watches, the live view, idle close and `max_tabs` work as on Chrome;
+  `cdp_url` stays Chrome-only. A missing Firefox or geckodriver is reported
+  with install hints for Debian 13. No stealth on Firefox either.
+- `[browser] engine` (`chrome` by default) and an engine selector in the
+  dashboard's Settings → Automation; `/api/v1/browser` and `/api/v1/config`
+  report the engine.
 - `/api/v1/browser` (tabs, open, close, screenshot, input) and a Browser page
   on the dashboard with a live view for passing checks and signing in.
 - Watches ([docs/watch.md](docs/watch.md)): the agent sets hooks on itself

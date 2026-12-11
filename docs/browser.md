@@ -1,39 +1,64 @@
 # Built-in browser
 
-Sintra drives a real Chrome or Chromium over the DevTools protocol, without a
-third-party MCP server. She opens pages, reads them as compact text, clicks,
+Sintra drives a real Chrome or Chromium over the DevTools protocol, or a real
+Firefox over WebDriver BiDi, without a third-party MCP server. She opens pages, reads them as compact text, clicks,
 types and waits, so she can play browser games with you (Monopoly-like
 boards, private rooms), use web apps and read pages that `web.fetch` cannot.
 With a [watch](watch.md) on a tab she reacts to the other players' moves on
 her own.
 
-Code: `crates/sintra-browser/` (domain, use cases, DevTools layer),
+Code: `crates/sintra-browser/` (domain and engine ports, use cases, the
+Chrome and Firefox engines),
 `crates/sintra-tools/src/builtin/browser/` (tools and the address guard),
 `crates/sintra-gateway/src/application/browser.rs` (live view API),
-`web/src/features/browser/` (dashboard page). Decision record:
-[ADR 0011](adr/0011-built-in-browser-over-cdp.md).
+`web/src/features/browser/` (dashboard page). Decision records:
+[ADR 0011](adr/0011-built-in-browser-over-cdp.md),
+[ADR 0012](adr/0012-firefox-over-webdriver-bidi.md).
+
+## Engines
+
+`[browser] engine` picks the browser; `chrome` is the default.
+
+| | `chrome` | `firefox` |
+|---|---|---|
+| Protocol | DevTools (`chromiumoxide`) | WebDriver BiDi through geckodriver (`thirtyfour`) |
+| Install | `chromium` | `firefox-esr` and geckodriver |
+| Attach to a running browser (`cdp_url`) | yes | no |
+| Default profile | `browser-profile` | `browser-profile-firefox` |
+| Tabs | tabs of one window | a window per tab, so each renders and takes input |
+| Typing (`browser.type`, live view text) | inserted as text, no key events | one key event per character |
+| Viewport | 1280×800 headless; the window's size headed | 1280×800 in both |
+
+Everything else is the same code over either engine: snapshots, clicks,
+keys, scrolling, waits, `browser.eval`, screenshots for the live view, the
+navigation guard, popups, watches on tabs, `max_tabs` and idle close. The
+engine choice does not change how bot-protected sites treat Sintra: both
+report themselves as automated, and a site that refuses automated browsers
+refuses both.
 
 ## What it does and does not do
 
 It is a normal, well-behaved browser:
 
 - the browser's own user agent, window and fingerprint; nothing is spoofed;
-- a persistent profile (`browser-profile` beside `sintra.toml`, mode 0700),
-  so cookies, sign-ins and a site's clearance cookie (such as Cloudflare's
+- a persistent profile (`browser-profile` beside `sintra.toml`, or
+  `browser-profile-firefox`, mode 0700), so cookies, sign-ins and a site's clearance cookie (such as Cloudflare's
   `cf_clearance`) survive restarts;
 - optionally headed under Xvfb on a server (`headless = false`), or attached
-  to a browser you already run (`cdp_url`);
+  to a Chrome you already run (`cdp_url`);
 - a person in the loop: when a page shows a CAPTCHA, a Cloudflare check or a
   sign-in, the snapshot says so, Sintra asks you, and you pass it once in the
   dashboard's live view. The session goes on with the saved profile.
 
 It does not evade bot detection: no fingerprint or user-agent spoofing, no
 `navigator.webdriver` patching or stealth plug-ins (`chromiumoxide`'s
-`enable_stealth_mode` and `hide()` are not used), no CAPTCHA or Turnstile
-solving and no solver services. Chrome launched this way reports itself as
-automated (`--enable-automation`). A site that refuses automated browsers
-outright keeps refusing; attach to your own everyday browser with `cdp_url`
-if you want Sintra to use that one.
+`enable_stealth_mode` and `hide()` are not used), no `resistFingerprinting`
+or other fingerprint prefs in Firefox, no CAPTCHA or Turnstile solving and no
+solver services. Chrome launched this way reports itself as automated
+(`--enable-automation`); Firefox under geckodriver does too
+(`navigator.webdriver` is true). A site that refuses automated browsers
+outright keeps refusing on either engine; with Chrome you can attach to your
+own everyday browser with `cdp_url` if you want Sintra to use that one.
 
 ## Tools
 
@@ -78,8 +103,8 @@ Your move
 [6] link "Rules" -> /rules
 ```
 
-The snapshot script runs in an isolated world: it shares the page's DOM but
-not its JavaScript, so the page neither sees nor changes it. It lists visible
+The snapshot script runs in an isolated world (a BiDi sandbox in Firefox): it
+shares the page's DOM but not its JavaScript, so the page neither sees nor changes it. It lists visible
 text in reading order, headings with `#`, and each interactive element (links,
 buttons, fields, selects with their options, canvases, ARIA widgets and
 elements with a pointer cursor) as `[n] kind "name"` with its value, checked
@@ -123,35 +148,40 @@ and speaks. The tab must belong to the conversation that creates the watch.
 ## Security
 
 - Every document request of a tab, top-level and in frames, is held until the
-  navigation policy allows it: `blocked_hosts` are refused, `allowed_hosts`
+  navigation policy allows it (Chrome: `Fetch` interception of documents;
+  Firefox: a BiDi network intercept, where other requests are released at
+  once): `blocked_hosts` are refused, `allowed_hosts`
   pass, anything else must resolve only to public addresses (the address
   guard of `web.fetch`). A link, redirect or script cannot take a tab to the
   home network or a cloud metadata address. Subresources (images, scripts,
-  XHR, WebSockets) are left to Chrome's own private network protections, and
-  a name is resolved again by Chrome after the check, so a DNS server that
+  XHR, WebSockets) are left to the browser's own private network protections,
+  and a name is resolved again by the browser after the check, so a DNS server that
   answers differently the second time is not caught.
-- Only `http`, `https` and `about:blank` open; `file:`, `chrome:`, `data:` and
-  `javascript:` are refused.
+- Only `http`, `https` and `about:blank` open; `file:`, `chrome:`, `about:`
+  pages other than `about:blank`, `data:` and `javascript:` are refused.
 - Certificate errors are respected.
 - Logs carry tab ids, owners and the scheme and host of refused addresses;
   never page content, typed text, cookies or queries.
 - `browser.eval` is off by default and, when on, owner-only by the example
   policy.
 - The profile holds sign-ins: it is created with mode 0700 and lives beside
-  `sintra.toml` (on the server `/var/lib/sintra/browser-profile`).
+  `sintra.toml` (on the server `/var/lib/sintra/browser-profile`, or
+  `browser-profile-firefox` for Firefox).
+- geckodriver listens on a free port of `127.0.0.1` only, and Firefox's BiDi
+  socket likewise; both stop with the browser.
 
 ## Settings
 
 `[browser]` in `sintra.toml` ([configuration.md](configuration.md#browser)),
-read at start; the dashboard does not edit it.
+read at start. The dashboard's Settings → Automation edits only `engine`;
+the change applies after a restart.
 
 ## Deploying on Debian 13
 
-Install the browser (and Xvfb for a headed browser):
+### Chrome or Chromium
 
 ```sh
 sudo apt install chromium            # headless is enough for most sites
-sudo apt install xvfb                # only for headless = false
 ```
 
 Chromium lands at `/usr/bin/chromium` and is found on `PATH`; otherwise set
@@ -166,8 +196,43 @@ Chrome's sandbox works for the unprivileged `sintra` service user; keep
 `sandbox = true`. Only when Sintra runs as root (containers) set
 `sandbox = false`.
 
-For a headed browser under Xvfb, run Xvfb as its own unit and point Sintra at
-its display:
+To use a Chrome you run yourself, start it with
+`--remote-debugging-port=9222` (on the same machine, never exposed) and set
+`cdp_url = "http://127.0.0.1:9222"`. Sintra then opens its tabs there and
+leaves the browser running when it stops.
+
+### Firefox
+
+Debian 13 ships Firefox ESR but not geckodriver, the WebDriver server that
+drives it. Install Firefox, then put geckodriver on `PATH`:
+
+```sh
+sudo apt install firefox-esr
+# the linux64 (linux-aarch64 on a Pi) archive from
+# https://github.com/mozilla/geckodriver/releases:
+sudo tar -xzf geckodriver-v*-linux64.tar.gz -C /usr/local/bin
+# or build it: cargo install geckodriver --root /usr/local
+```
+
+```toml
+[browser]
+enabled = true
+engine = "firefox"
+```
+
+Firefox is found on `PATH` as `firefox-esr` or `firefox`; otherwise set
+`executable`. When either program is missing, `browser.open` says which and
+how to install it. Keep `sandbox = true`; set it to `false` only where
+Firefox's content processes cannot start, as in some containers.
+
+### A headed browser
+
+Either engine runs with a window under Xvfb. Install it, run it as its own
+unit and point Sintra at its display:
+
+```sh
+sudo apt install xvfb
+```
 
 ```ini
 # /etc/systemd/system/sintra-xvfb.service
@@ -197,10 +262,5 @@ headless = false
 display = ":99"
 ```
 
-The browser needs about 300 to 500 MB of RAM with a game tab open; on a 4 GB
-Pi keep `max_tabs` low.
-
-To use a browser you run yourself, start it with
-`--remote-debugging-port=9222` (on the same machine, never exposed) and set
-`cdp_url = "http://127.0.0.1:9222"`. Sintra then opens its tabs there and
-leaves the browser running when it stops.
+The browser needs about 300 to 500 MB of RAM with a game tab open, on either
+engine; on a 4 GB Pi keep `max_tabs` low.
