@@ -29,6 +29,17 @@ pub(crate) const BLOCKS: &[BlockSyntax] = &[
         open: "<|DSML|function_calls",
         close: "</|DSML|function_calls>",
     },
+    // Models copying their own garbled history also write these openers.
+    BlockSyntax {
+        format: MarkupFormat::Dsml,
+        open: "<|DSML|tool_calls",
+        close: "</|DSML|tool_calls>",
+    },
+    BlockSyntax {
+        format: MarkupFormat::Dsml,
+        open: "<|DSML|calls",
+        close: "</|DSML|calls>",
+    },
     BlockSyntax {
         format: MarkupFormat::Dsml,
         open: "<|DSML|invoke",
@@ -68,8 +79,9 @@ pub(crate) const MAX_TAG: usize = 200;
 const MAX_TOKEN_NAME: usize = 40;
 
 /// Text with DeepSeek's full-width bar `｜` and word separator `▁` replaced
-/// by `|` and `_`, so both spellings match one table. Keeps a map back to
-/// the original byte offsets.
+/// by `|` and `_`, and runs of bars written as one, so every spelling
+/// (`<｜｜DSML｜｜calls>` included) matches one table. Keeps a map back to the
+/// original byte offsets.
 pub(crate) struct Normalized {
     pub(crate) text: String,
     offsets: Vec<usize>,
@@ -81,11 +93,15 @@ impl Normalized {
         let mut offsets = Vec::with_capacity(original.len() + 1);
         for (at, c) in original.char_indices() {
             let start = text.len();
-            text.push(match c {
+            let c = match c {
                 '｜' => '|',
                 '▁' => '_',
                 other => other,
-            });
+            };
+            if c == '|' && text.ends_with('|') {
+                continue;
+            }
+            text.push(c);
             offsets.resize(offsets.len() + (text.len() - start), at);
         }
         offsets.push(original.len());

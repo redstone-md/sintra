@@ -227,6 +227,8 @@ follow [Semantic Versioning](https://semver.org/).
   audit. A configured removed voice falls back to the default with a warning.
 
 ### Fixed
+- Tool calls a model writes as DSML with doubled bars or a short
+  `<｜DSML｜calls>` opener are run instead of being posted as text.
 - Replies were cut into clauses, and Supertonic sentences split, after
   abbreviations and initials («ул. Ленина», «т. е.», «А. С. Пушкин»), which
   dropped the voice's pitch and paused mid-phrase.

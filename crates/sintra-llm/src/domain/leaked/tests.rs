@@ -26,6 +26,22 @@ fn dsml_calls_are_read_with_typed_parameters() {
 }
 
 #[test]
+fn dsml_with_doubled_bars_and_a_short_opener_is_read() {
+    let text = "<｜｜DSML｜｜calls>\n<｜｜DSML｜｜invoke name=\"browser__navigate\">\n\
+<｜｜DSML｜｜parameter name=\"tab\" string=\"true\">t9</｜｜DSML｜｜parameter>\n\
+<｜｜DSML｜｜parameter name=\"url\" string=\"true\">https://lichess.org/</｜｜DSML｜｜parameter>\n\
+</｜｜DSML｜｜invoke>\n</｜｜DSML｜｜calls>";
+    let recovered = Recovered::from_text(text).unwrap();
+    assert_eq!(recovered.text, "");
+    assert!(!recovered.malformed);
+    assert_eq!(recovered.calls[0].name, "browser__navigate");
+    assert_eq!(
+        recovered.calls[0].arguments,
+        json!({"tab": "t9", "url": "https://lichess.org/"})
+    );
+}
+
+#[test]
 fn hermes_and_special_token_calls_are_read() {
     let hermes = "<tool_call>\n{\"name\": \"time__now\", \"arguments\": \"{\\\"tz\\\": \\\"UTC\\\"}\"}\n</tool_call>";
     let recovered = Recovered::from_text(hermes).unwrap();
