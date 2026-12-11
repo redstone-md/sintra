@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { ActivityIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -16,7 +17,7 @@ import { Waterfall } from "@/features/metrics/live/waterfall"
 import type { FeedStatus } from "@/features/metrics/lib/feed"
 import { useMetrics } from "@/features/metrics/lib/use-metrics"
 import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
-import { Page, PageHeader } from "@/shared/ui/page"
+import { Page, PageHeader, Section } from "@/shared/ui/page"
 import { StatusDot, type Tone } from "@/shared/ui/status-dot"
 
 const TONE: Record<FeedStatus, Tone> = {
@@ -27,23 +28,15 @@ const TONE: Record<FeedStatus, Tone> = {
   disabled: "muted",
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
 /** Live load, latency and activity, streamed from the gateway. */
 export function MonitoringPage() {
   const { t } = useTranslation()
   const [window, setWindow] = useState<MetricsWindow>("15m")
   const feed = useMetrics(window)
   return (
-    <Page>
+    <Page width="wide">
       <PageHeader
+        icon={ActivityIcon}
         title={t("nav.monitoring")}
         description={t("pages.monitoring")}
         actions={
