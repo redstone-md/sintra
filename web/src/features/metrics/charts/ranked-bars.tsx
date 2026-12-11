@@ -29,7 +29,10 @@ export function RankedBars({ items, config, format }: RankedBarsProps) {
           width={150}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(label: string) => (label.length > 22 ? `${label.slice(0, 21)}…` : label)}
+          // Non-breaking spaces: recharts wraps tick text at spaces into lines that overlap.
+          tickFormatter={(label: string) =>
+            (label.length > 22 ? `${label.slice(0, 21)}…` : label).replaceAll(" ", "\u00a0")
+          }
         />
         <ChartTooltip
           content={
