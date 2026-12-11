@@ -1,12 +1,16 @@
 //! `sintra serve`: the HTTP gateway for the web dashboard and the chat channels.
 
+mod loops;
+mod voice;
+
 use crate::cli::channels;
 use crate::legacy_owner::LegacyOwner;
 use crate::runtime::Runtime;
 use anyhow::Context;
+use loops::{Runners, serve};
 use sintra_gateway::{
     BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
-    Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
+    GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, RecordingService, ScheduleService, SecretService,
     SkillService, SoundService, StatusService, TokenAuth, UsersService, VoiceService, WatchService,
 };
@@ -15,14 +19,13 @@ use sintra_host::{
     MODEL_CAPABILITY,
 };
 use sintra_identity::AclStore;
-use sintra_scheduler::{
-    MESSAGE_OTHERS_CAPABILITY, OTHERS_CAPABILITY, SchedulerRunner, WatchRunner,
-};
+use sintra_scheduler::{MESSAGE_OTHERS_CAPABILITY, OTHERS_CAPABILITY};
 use sintra_shared::StateStore;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
+use voice::{recording_rooms, voice_control, voice_hub};
 
 /// Environment variable that holds the API token.
 const TOKEN_ENV: &str = "SINTRA_GATEWAY_TOKEN";
@@ -122,6 +125,10 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         capabilities(&commands),
     );
     let watch_runner = crate::watch::runner(watcher.clone(), host.clone());
+    let lichess = runtime
+        .lichess
+        .clone()
+        .map(|l| crate::lichess::runner(l, host.clone()));
     let rooms = recording_rooms(&voice);
     let supervisor = ChannelSupervisor::new(
         store.clone(),
@@ -167,6 +174,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
     let runners = Runners {
         jobs: runner,
         watches: watch_runner,
+        lichess,
         browser,
     };
     tokio.block_on(serve(options, services, supervisor, runners))
@@ -186,109 +194,4 @@ fn capabilities(commands: &CommandService) -> Vec<sintra_gateway::CapabilityDto>
         .chain(grants)
         .map(|(name, capability)| sintra_gateway::CapabilityDto { name, capability })
         .collect()
-}
-
-/// The Discord voice hub, when Discord is compiled in and its voice is on.
-#[cfg(feature = "discord")]
-fn voice_hub(
-    runtime: &Runtime,
-    state: Arc<dyn StateStore>,
-) -> anyhow::Result<Option<channels::VoiceHub>> {
-    crate::cli::voice::hub(
-        &runtime.store.get(),
-        runtime.store.path(),
-        &runtime.acl,
-        state,
-        runtime.sounds.bank.clone(),
-        runtime.recordings.clone(),
-    )
-}
-
-#[cfg(not(feature = "discord"))]
-fn voice_hub(
-    _runtime: &Runtime,
-    _state: Arc<dyn StateStore>,
-) -> anyhow::Result<Option<channels::VoiceHub>> {
-    Ok(None)
-}
-
-/// The hub as the port the music and voice tools use.
-#[cfg(feature = "discord")]
-fn voice_control(
-    voice: &Option<channels::VoiceHub>,
-) -> Option<Arc<dyn sintra_voice::VoiceControl>> {
-    voice.clone().map(|hub| Arc::new(hub) as _)
-}
-
-#[cfg(not(feature = "discord"))]
-fn voice_control(
-    _voice: &Option<channels::VoiceHub>,
-) -> Option<Arc<dyn sintra_voice::VoiceControl>> {
-    None
-}
-
-/// The hub as the port the dashboard's recordings use.
-#[cfg(feature = "discord")]
-fn recording_rooms(
-    voice: &Option<channels::VoiceHub>,
-) -> Option<Arc<dyn sintra_recording::RecordingRooms>> {
-    voice.clone().map(|hub| Arc::new(hub) as _)
-}
-
-#[cfg(not(feature = "discord"))]
-fn recording_rooms(
-    _voice: &Option<channels::VoiceHub>,
-) -> Option<Arc<dyn sintra_recording::RecordingRooms>> {
-    None
-}
-
-/// The background loops that run beside the gateway, and the browser to
-/// quit when it stops.
-struct Runners {
-    jobs: SchedulerRunner,
-    watches: WatchRunner,
-    browser: Option<Arc<sintra_browser::BrowserService>>,
-}
-
-async fn serve(
-    options: ServeOptions,
-    services: GatewayServices,
-    supervisor: ChannelSupervisor,
-    runners: Runners,
-) -> anyhow::Result<()> {
-    let listener = tokio::net::TcpListener::bind(options.listen)
-        .await
-        .with_context(|| format!("cannot listen on {}", options.listen))?;
-    tracing::info!(listen = %options.listen, web_dir = ?options.web_dir, "gateway started");
-    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let (stop_jobs, jobs_stopped) = tokio::sync::oneshot::channel::<()>();
-    let jobs = tokio::spawn(runners.jobs.run(async {
-        let _ = jobs_stopped.await;
-    }));
-    let (stop_watches, watches_stopped) = tokio::sync::oneshot::channel::<()>();
-    let watches = tokio::spawn(runners.watches.run(async {
-        let _ = watches_stopped.await;
-    }));
-    let channels = tokio::spawn(async move {
-        supervisor
-            .run(async {
-                let _ = stopped.await;
-            })
-            .await;
-    });
-    // The gateway returns on Ctrl-C; the adapters are stopped after it.
-    let served = Gateway::new(services, options.web_dir)
-        .serve(listener)
-        .await;
-    let _ = stop_jobs.send(());
-    let _ = stop_watches.send(());
-    let _ = stop.send(());
-    jobs.await.context("scheduler")?;
-    watches.await.context("watches")?;
-    if let Some(browser) = runners.browser {
-        browser.shutdown().await;
-    }
-    channels.await.context("channel supervisor")?;
-    served?;
-    Ok(())
 }

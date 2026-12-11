@@ -10,14 +10,15 @@ use sintra_catalog::{ModelCatalog, ModelsDev};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::ExpressivePrompt;
 use sintra_identity::{Acl, ToolGate};
+use sintra_lichess::Lichess;
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{MemoryPrompt, MemoryService, SharedContext};
 use sintra_scheduler::{Scheduler, Watcher};
 use sintra_shared::StateStore;
 use sintra_tools::{
     Everyday, PublicAddressGuard, ToolRegistry, register_browser, register_builtin,
-    register_everyday, register_memory, register_recording, register_schedule, register_sound,
-    register_voice, register_watch,
+    register_everyday, register_lichess, register_memory, register_recording, register_schedule,
+    register_sound, register_voice, register_watch,
 };
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -57,6 +58,8 @@ pub struct Runtime {
     /// The built-in browser when `[browser] enabled`; it starts Chrome or
     /// Firefox on first use.
     pub browser: Option<Arc<BrowserService>>,
+    /// Lichess through the Bot API when `[lichess] enabled`.
+    pub lichess: Option<Arc<Lichess>>,
 }
 
 impl Runtime {
@@ -99,6 +102,7 @@ impl Runtime {
         let sounds = crate::soundpad::sounds(&store.get(), config, secrets.clone())?;
         let browser = browser(&store);
         let recordings = crate::recording::library(&store.get(), config);
+        let lichess = crate::lichess::service(&store, secrets.clone(), acl.directory.clone())?;
         Ok(Self {
             store,
             secrets,
@@ -112,6 +116,7 @@ impl Runtime {
             sounds,
             recordings,
             browser,
+            lichess,
         })
     }
 
@@ -163,6 +168,9 @@ impl Runtime {
         }
         if let Some(browser) = &self.browser {
             register_browser(&mut tools, browser.clone());
+        }
+        if let Some(lichess) = &self.lichess {
+            register_lichess(&mut tools, lichess.clone());
         }
         if let Some(watcher) = watcher {
             register_watch(&mut tools, watcher, self.browser.clone());

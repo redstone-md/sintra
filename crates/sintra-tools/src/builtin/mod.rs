@@ -6,6 +6,7 @@ mod calc;
 mod clock;
 mod common;
 mod everyday;
+mod lichess;
 mod memory;
 mod notes;
 mod recording;
@@ -23,6 +24,7 @@ use std::sync::Arc;
 
 pub use browser::{PublicAddressGuard, register_browser};
 pub use everyday::{Everyday, register_everyday};
+pub use lichess::register_lichess;
 pub use memory::register_memory;
 pub use recording::register_recording;
 pub use schedule::register_schedule;
