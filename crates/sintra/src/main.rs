@@ -3,6 +3,7 @@
 mod cli;
 mod extensions;
 mod legacy_owner;
+mod metrics;
 mod model_limits;
 mod runtime;
 mod scheduler;

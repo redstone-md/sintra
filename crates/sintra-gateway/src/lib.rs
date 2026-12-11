@@ -5,7 +5,8 @@
 //! keys, signs a ChatGPT account in, manages MCP servers and skills, lists
 //! provider presets and models, lists and cancels scheduled jobs, manages the
 //! soundpad, shows and steers the built-in browser's tabs, edits what the
-//! assistant remembers about each person, runs phrases
+//! assistant remembers about each person, streams load, latency and live
+//! activity, runs phrases
 //! through the voice interpreter, and lists, downloads and previews the speech
 //! voices; it never returns secret values.
 
@@ -22,6 +23,7 @@ pub use application::chatgpt_auth::ChatgptAuthService;
 pub use application::config::ConfigService;
 pub use application::mcp::McpService;
 pub use application::memory::MemoryAdminService;
+pub use application::metrics::MetricsService;
 pub use application::parse::ParseService;
 pub use application::provider_test::ProviderTestService;
 pub use application::recognition::RecognitionService;

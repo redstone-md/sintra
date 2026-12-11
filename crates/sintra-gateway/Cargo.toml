@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+sintra-metrics.workspace = true
 sintra-agent.workspace = true
 sintra-host.workspace = true
 sintra-catalog.workspace = true
@@ -26,6 +27,7 @@ sintra-media.workspace = true
 sintra-voice.workspace = true
 sintra-soundpad.workspace = true
 axum.workspace = true
+futures-util.workspace = true
 serde.workspace = true
 subtle.workspace = true
 thiserror.workspace = true

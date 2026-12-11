@@ -8,6 +8,7 @@ use crate::application::chatgpt_auth::ChatgptAuthService;
 use crate::application::config::ConfigService;
 use crate::application::mcp::McpService;
 use crate::application::memory::MemoryAdminService;
+use crate::application::metrics::MetricsService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
 use crate::application::recognition::RecognitionService;
@@ -62,6 +63,8 @@ pub struct GatewayServices {
     pub sounds: SoundService,
     /// `/browser`.
     pub browser: BrowserAdminService,
+    /// `/metrics`.
+    pub metrics: MetricsService,
 }
 
 /// The HTTP gateway.
