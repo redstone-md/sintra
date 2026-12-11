@@ -22,6 +22,7 @@ pub(crate) struct RawAcl {
 #[serde(deny_unknown_fields)]
 pub(crate) struct RawPerson {
     pub id: String,
+    pub name: Option<String>,
     #[serde(default)]
     pub roles: Vec<String>,
     pub locale: Option<Locale>,

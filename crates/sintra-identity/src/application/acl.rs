@@ -84,6 +84,10 @@ impl Acl {
             }
             let entry = Person {
                 id: PrincipalId::new(id),
+                name: person
+                    .name
+                    .map(|name| name.trim().to_owned())
+                    .filter(|name| !name.is_empty()),
                 roles: roles(person.roles),
                 locale: person.locale,
                 timezone: person.timezone.map(|zone| zone.trim().to_owned()),
