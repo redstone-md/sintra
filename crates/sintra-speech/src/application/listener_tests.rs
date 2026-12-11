@@ -51,8 +51,12 @@ impl Recognition for Counting {
 }
 
 fn engines() -> Arc<Engines> {
+    engines_hearing("да")
+}
+
+fn engines_hearing(ru: &'static str) -> Arc<Engines> {
     let mut stt: HashMap<Locale, Arc<dyn Recognizer>> = HashMap::new();
-    stt.insert(Locale::Ru, Arc::new(CountingRecognizer("да")));
+    stt.insert(Locale::Ru, Arc::new(CountingRecognizer(ru)));
     stt.insert(Locale::En, Arc::new(CountingRecognizer("yes")));
     Arc::new(Engines {
         vad: Arc::new(LoudVadFactory),
@@ -203,4 +207,20 @@ fn the_next_turn_does_not_repeat_the_end_of_the_previous_one() {
         .collect();
     assert_eq!(turns.len(), 2);
     assert!(turns[1].0 >= turns[0].1, "{turns:?}");
+}
+
+/// A pause right after "и" is mid-phrase: the turn is held open and the
+/// words after the pause join it instead of starting a new request.
+#[test]
+fn a_pause_after_a_conjunction_does_not_end_the_turn() {
+    let mut listener = Listener::new(6, engines_hearing("и"), None, true).unwrap();
+    let mut events = run(&mut listener, 30, 8000);
+    events.extend(run(&mut listener, 20, 0));
+    events.extend(run(&mut listener, 30, 8000));
+    events.extend(run(&mut listener, 40, 0));
+    let finals = events
+        .iter()
+        .filter(|e| matches!(e, SpeechToCore::Final { .. }))
+        .count();
+    assert_eq!(finals, 1);
 }

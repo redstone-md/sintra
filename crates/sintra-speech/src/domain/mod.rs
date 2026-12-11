@@ -1,5 +1,6 @@
 //! Models, settings and the engine ports, free of native code.
 
+pub mod endpoint;
 pub mod final_recognizer;
 pub mod gain;
 pub mod levels;

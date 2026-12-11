@@ -15,6 +15,7 @@ use crate::application::engines::Engines;
 use crate::application::final_pass::{FinalQueue, Pending};
 use crate::application::second_pass::{UtteranceAudio, final_result};
 use crate::application::stats;
+use crate::domain::endpoint::{self, HOLD_MS};
 use crate::domain::gain::GainControl;
 use crate::domain::pcm::{samples_to_ms, to_f32, to_i16};
 use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
@@ -28,6 +29,8 @@ use std::time::Instant;
 /// (250 ms), the 32 ms window, and margin for a soft first syllable that
 /// Silero scores below its threshold.
 const PREROLL_SAMPLES: usize = SAMPLE_RATE as usize;
+/// The hold after a continuation word, in samples.
+const HOLD_SAMPLES: usize = (SAMPLE_RATE * HOLD_MS / 1000) as usize;
 
 /// An utterance being recognized.
 struct Utterance {
@@ -58,6 +61,8 @@ pub struct Listener {
     preroll: VecDeque<f32>,
     current: Option<Utterance>,
     speaking: bool,
+    /// Samples a turn is still held open after the VAD went quiet.
+    hold: Option<usize>,
     position: u64,
     final_queue: Option<FinalQueue>,
 }
@@ -82,6 +87,7 @@ impl Listener {
             preroll: VecDeque::with_capacity(PREROLL_SAMPLES),
             current: None,
             speaking: false,
+            hold: None,
             position: 0,
             final_queue: None,
         })
@@ -105,7 +111,7 @@ impl Listener {
         let mut samples = to_f32(pcm);
         self.gain.apply(&mut samples);
         self.vad.accept(&samples);
-        let speaking = self.vad.is_speech();
+        let speaking = self.still_speaking(samples.len());
         let was_speaking = std::mem::replace(&mut self.speaking, speaking);
         match (was_speaking, speaking) {
             (false, true) => self.begin(&samples, emit),
@@ -128,6 +134,31 @@ impl Listener {
         }
         self.position += samples.len() as u64;
         stats::busy("listen", started.elapsed());
+    }
+
+    /// Whether the turn goes on: the VAD hears speech, or it just went quiet
+    /// after a word that rarely ends a phrase and the hold has time left.
+    fn still_speaking(&mut self, samples: usize) -> bool {
+        if self.vad.is_speech() {
+            self.hold = None;
+            return true;
+        }
+        if !self.speaking {
+            return false;
+        }
+        let left = match self.hold {
+            Some(left) => left,
+            None if self
+                .current
+                .as_ref()
+                .is_some_and(|u| endpoint::continues(&u.last_partial)) =>
+            {
+                HOLD_SAMPLES
+            }
+            None => return false,
+        };
+        self.hold = left.checked_sub(samples).filter(|l| *l > 0);
+        self.hold.is_some()
     }
 
     /// Finishes a turn in progress, for a closing stream.
