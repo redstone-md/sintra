@@ -37,7 +37,8 @@ impl PromptSection for SkillsPrompt {
         if decision == Decision::Deny {
             return None;
         }
-        let skills = self.catalog.list();
+        let mut skills = self.catalog.list();
+        skills.retain(|skill| skill.enabled);
         if skills.is_empty() {
             return None;
         }
