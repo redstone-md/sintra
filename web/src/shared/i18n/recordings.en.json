@@ -49,6 +49,7 @@
     "download": "Download {{name}}",
     "downloadMix": "Download mix",
     "remove": "Remove",
+    "removeTitle": "Remove the recording of {{name}}?",
     "removeConfirm": "Remove this recording and all its files?",
     "removed": "Recording removed.",
     "playIn": "Play in {{room}}",

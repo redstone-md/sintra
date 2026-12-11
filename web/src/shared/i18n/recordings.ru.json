@@ -49,6 +49,7 @@
     "download": "Скачать: {{name}}",
     "downloadMix": "Скачать микс",
     "remove": "Удалить",
+    "removeTitle": "Удалить запись «{{name}}»?",
     "removeConfirm": "Удалить запись и все её файлы?",
     "removed": "Запись удалена.",
     "playIn": "Включить в {{room}}",
