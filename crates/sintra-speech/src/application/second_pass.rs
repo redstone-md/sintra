@@ -37,9 +37,15 @@ impl UtteranceAudio {
     }
 }
 
+/// Words the streaming text needs for it to replace an empty second pass:
+/// noise often gives one short streaming word that the second pass rightly
+/// drops, while a real phrase the second pass lost has several.
+const FALLBACK_WORDS: usize = 2;
+
 /// Decodes the utterance with `second_pass` when there is one and the audio
 /// was kept; on an error, or without either, flushes the streaming
-/// recognition and returns its text.
+/// recognition and returns its text. An empty second pass over a phrase the
+/// streaming model heard as several words also falls back to that text.
 pub fn final_result(
     second_pass: Option<(&dyn Transcriber, &UtteranceAudio)>,
     streaming: &mut dyn Recognition,
@@ -48,7 +54,16 @@ pub fn final_result(
         && let Some(samples) = audio.samples()
     {
         match transcriber.transcribe(samples) {
-            Ok(result) => return result,
+            Ok(result) if !result.text.is_empty() => return result,
+            Ok(result) => {
+                let streaming = streaming.finish();
+                let words = streaming.text.split_whitespace().count();
+                return if words >= FALLBACK_WORDS {
+                    streaming
+                } else {
+                    result
+                };
+            }
             Err(e) => tracing::warn!(error = %e, "second pass failed; using the streaming result"),
         }
     }
@@ -101,6 +116,8 @@ mod tests {
             "тинтера включи джаз"
         );
         assert_eq!(text(None), "тинтера включи джаз");
+        // An empty second pass does not swallow a phrase the streaming model heard.
+        assert_eq!(text(Some((&Fixed(Ok("")), &audio))), "тинтера включи джаз");
         // A turn longer than the buffer keeps the streaming result.
         audio.push(&vec![0.0; MAX_SAMPLES]);
         assert_eq!(text(Some((&good, &audio))), "тинтера включи джаз");

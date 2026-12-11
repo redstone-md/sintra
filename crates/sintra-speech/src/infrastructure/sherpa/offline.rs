@@ -11,6 +11,12 @@ use sintra_speech_protocol::SAMPLE_RATE;
 use std::path::Path;
 use std::sync::Arc;
 
+/// Silence around the utterance. Parakeet TDT returns nothing (or "Yeah.")
+/// for some utterances that start right at the first word, which is how a
+/// fresh Discord stream starts; a little silence on both sides avoids it.
+const LEAD_PADDING: usize = SAMPLE_RATE as usize * 3 / 10;
+const TAIL_PADDING: usize = SAMPLE_RATE as usize / 2;
+
 /// One loaded offline transducer shared by every stream of its language.
 pub struct OfflineTranscriber {
     recognizer: OfflineRecognizer,
@@ -70,7 +76,10 @@ impl OfflineTranscriber {
 impl Transcriber for OfflineTranscriber {
     fn transcribe(&self, samples: &[f32]) -> Result<Recognized, String> {
         let stream = self.recognizer.create_stream();
-        stream.accept_waveform(SAMPLE_RATE as i32, samples);
+        let mut padded = vec![0.0; LEAD_PADDING];
+        padded.extend_from_slice(samples);
+        padded.resize(padded.len() + TAIL_PADDING, 0.0);
+        stream.accept_waveform(SAMPLE_RATE as i32, &padded);
         self.permits.run(|| self.recognizer.decode(&stream));
         let result = stream
             .get_result()
