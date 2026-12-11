@@ -2,18 +2,18 @@
 
 use super::page_error;
 use crate::domain::error::BrowserError;
+use crate::domain::pointer::PointerStep;
 use crate::domain::ports::{PageDriver, World};
 use crate::domain::target::Point;
 use async_trait::async_trait;
 use chromiumoxide::Page;
 use chromiumoxide::cdp::browser_protocol::input::{
     DispatchKeyEventParams, DispatchKeyEventType, DispatchMouseEventParams, DispatchMouseEventType,
-    InsertTextParams,
+    InsertTextParams, MouseButton,
 };
 use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
 use chromiumoxide::cdp::js_protocol::runtime::{EvaluateParams, ExecutionContextId};
 use chromiumoxide::keys::get_key_definition;
-use chromiumoxide::layout::Point as CdpPoint;
 use chromiumoxide::page::ScreenshotParams;
 use std::time::Duration;
 use tokio::task::AbortHandle;
@@ -96,12 +96,40 @@ impl PageDriver for ChromePage {
         (title, url)
     }
 
-    async fn click(&self, point: Point) -> Result<(), BrowserError> {
-        let point = CdpPoint {
-            x: point.x,
-            y: point.y,
-        };
-        self.page.click(point).await.map(drop).map_err(page_error)
+    async fn pointer(&self, steps: &[PointerStep]) -> Result<(), BrowserError> {
+        let mut at = Point { x: 0.0, y: 0.0 };
+        let mut pressed = false;
+        for step in steps {
+            let (kind, down) = match *step {
+                PointerStep::Pause(pause) => {
+                    tokio::time::sleep(pause).await;
+                    continue;
+                }
+                PointerStep::Move(point) => {
+                    at = point;
+                    (DispatchMouseEventType::MouseMoved, pressed)
+                }
+                PointerStep::Down => (DispatchMouseEventType::MousePressed, true),
+                PointerStep::Up => (DispatchMouseEventType::MouseReleased, false),
+            };
+            let mut event = DispatchMouseEventParams::new(kind.clone(), at.x, at.y);
+            // `buttons` is the state after the event; a move while pressed
+            // carries the left button, so pages see a drag.
+            event.buttons = Some(i64::from(down));
+            if kind == DispatchMouseEventType::MouseMoved {
+                event.button = Some(if pressed {
+                    MouseButton::Left
+                } else {
+                    MouseButton::None
+                });
+            } else {
+                event.button = Some(MouseButton::Left);
+                event.click_count = Some(1);
+            }
+            pressed = down;
+            self.page.execute(event).await.map_err(page_error)?;
+        }
+        Ok(())
     }
 
     async fn insert_text(&self, text: &str) -> Result<(), BrowserError> {

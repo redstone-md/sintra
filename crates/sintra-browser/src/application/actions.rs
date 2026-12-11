@@ -1,10 +1,12 @@
 //! What the model does in its tabs. Every action answers with a fresh
-//! snapshot, so the model sees the result without another call.
+//! snapshot, so the model sees the result without another call; an
+//! inspection answers with element boxes instead.
 
 use crate::application::service::BrowserService;
 use crate::domain::error::BrowserError;
+use crate::domain::pointer::Drag;
 use crate::domain::tab::{Access, TabId, TabOwner};
-use crate::domain::target::{Click, Element, WaitFor};
+use crate::domain::target::{Element, Target, WaitFor};
 use std::time::Duration;
 
 impl BrowserService {
@@ -23,11 +25,36 @@ impl BrowserService {
         &self,
         owner: &TabOwner,
         tab: Option<&TabId>,
-        click: &Click,
+        target: &Target,
     ) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.click(click).await?;
+        tab.handle.click(target).await?;
         self.render(&tab).await
+    }
+
+    /// Drags and returns the new snapshot.
+    pub async fn drag(
+        &self,
+        owner: &TabOwner,
+        tab: Option<&TabId>,
+        drag: &Drag,
+    ) -> Result<String, BrowserError> {
+        let tab = self.tab(Access::Owner(owner), tab)?;
+        tab.handle.drag(drag).await?;
+        self.render(&tab).await
+    }
+
+    /// The boxes of the elements `selector` matches and of their visible
+    /// descendants, cut to the snapshot budget.
+    pub async fn inspect(
+        &self,
+        owner: &TabOwner,
+        tab: Option<&TabId>,
+        selector: &str,
+    ) -> Result<String, BrowserError> {
+        let tab = self.tab(Access::Owner(owner), tab)?;
+        let inspection = tab.handle.inspect(selector).await?;
+        Ok(inspection.render(&tab.id, self.settings().config.snapshot_max_chars))
     }
 
     /// Types into an element or the focused field and returns the new

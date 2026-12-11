@@ -7,6 +7,13 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `browser.drag` and `browser.inspect`, and `fx`,`fy` fractions of an
+  element's box for `browser.click`
+  ([docs/browser.md](docs/browser.md#boards-and-canvas-apps)): boards whose
+  squares are not elements, such as lichess's chessground, are read as
+  element boxes and played with trusted pointer down, moves and up (CDP on
+  Chrome, WebDriver BiDi on Firefox). Snapshots mark layers of positioned
+  items, such as a board of pieces, for `browser.inspect`.
 - Russian text front-end in `sintra-speech`
   ([docs/speech.md](docs/speech.md#russian-text-front-end)): numbers,
   ordinals, dates, times, years, money, units, percent, abbreviations

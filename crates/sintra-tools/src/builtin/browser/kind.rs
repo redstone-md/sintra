@@ -9,6 +9,8 @@ pub(super) enum Kind {
     Open,
     Snapshot,
     Click,
+    Drag,
+    Inspect,
     Type,
     Press,
     Scroll,
@@ -19,10 +21,12 @@ pub(super) enum Kind {
 }
 
 /// Every tool but `browser.eval`, which `allow_eval` adds.
-pub(super) const ALWAYS: [Kind; 9] = [
+pub(super) const ALWAYS: [Kind; 11] = [
     Kind::Open,
     Kind::Snapshot,
     Kind::Click,
+    Kind::Drag,
+    Kind::Inspect,
     Kind::Type,
     Kind::Press,
     Kind::Scroll,
@@ -37,6 +41,8 @@ impl Kind {
             Self::Open => "browser.open",
             Self::Snapshot => "browser.snapshot",
             Self::Click => "browser.click",
+            Self::Drag => "browser.drag",
+            Self::Inspect => "browser.inspect",
             Self::Type => "browser.type",
             Self::Press => "browser.press",
             Self::Scroll => "browser.scroll",
@@ -50,7 +56,7 @@ impl Kind {
     /// Reads run side by side; anything that changes a tab runs alone.
     pub(super) fn risk(self) -> Risk {
         match self {
-            Self::Snapshot | Self::Wait | Self::Tabs => Risk::Read,
+            Self::Snapshot | Self::Inspect | Self::Wait | Self::Tabs => Risk::Read,
             Self::Eval => Risk::Sensitive,
             _ => Risk::Act,
         }
@@ -65,7 +71,13 @@ impl Kind {
                 "Read the current page of your tab again: text with numbered interactive elements [n]. Refs change after every snapshot."
             }
             Self::Click => {
-                "Click an element by ref from the last snapshot, by CSS selector, or at x,y viewport pixels; with ref or selector, x,y are an offset inside the element (e.g. a square of a canvas board). Returns the new snapshot."
+                "Click an element by ref from the last snapshot, by CSS selector, or at x,y viewport pixels. With ref or selector, x,y are pixels from the element's top-left corner, or fx,fy are fractions of its box (0.5,0.5 is the centre), e.g. a square of a board or canvas. Sends real pointer down and up, so boards that move on pointer events (chessground on lichess) react: click the piece, then the destination square. Returns the new snapshot."
+            }
+            Self::Drag => {
+                "Drag with the left button from one point to another with intermediate moves, for pieces, sliders and canvas games that need a real drag. from and to each take ref or selector (optionally with x,y or fx,fy inside it) or x,y viewport pixels. Find the points with browser.inspect first. Returns the new snapshot."
+            }
+            Self::Inspect => {
+                "Read the boxes of the elements a CSS selector matches and of their visible children: tag, classes, label, text, box x,y WxH and centre in viewport pixels. Use it for boards and canvas apps whose squares are not elements, e.g. a snapshot line {layer cg-board ...}: inspect cg-board, compute square centres from the board box (on lichess the board is 8x8; orientation from a class such as orient-white or the coordinates), then browser.click or browser.drag."
             }
             Self::Type => {
                 "Type text into an element (by ref or selector; its content is replaced) or into the focused field, optionally pressing Enter. Returns the new snapshot."
@@ -102,9 +114,20 @@ impl Kind {
                 &["url"],
             ),
             Self::Snapshot | Self::Tabs => object(json!({"tab": tab}), &[]),
-            Self::Click => object(
-                json!({"tab": tab, "ref": r#ref, "selector": selector, "x": {"type": "number"}, "y": {"type": "number"}}),
-                &[],
+            Self::Click => object(point(&tab, &r#ref, &selector), &[]),
+            Self::Drag => {
+                let end = object(point(&json!(null), &r#ref, &selector), &[]);
+                object(
+                    json!({
+                        "tab": tab, "from": end, "to": end,
+                        "steps": {"type": "integer", "minimum": 1, "maximum": 50, "description": "Intermediate moves; default 10"},
+                    }),
+                    &["from", "to"],
+                )
+            }
+            Self::Inspect => object(
+                json!({"tab": tab, "selector": {"type": "string", "description": "CSS selector, e.g. cg-board or canvas"}}),
+                &["selector"],
             ),
             Self::Type => object(
                 json!({
@@ -139,4 +162,20 @@ impl Kind {
             ),
         }
     }
+}
+
+/// The properties of a point: an element by ref or selector with an
+/// optional point inside it, or a viewport point; `tab` when not null.
+fn point(tab: &Value, r#ref: &Value, selector: &Value) -> Value {
+    let mut properties = json!({
+        "ref": r#ref, "selector": selector,
+        "x": {"type": "number", "description": "Viewport pixels, or pixels inside the element"},
+        "y": {"type": "number"},
+        "fx": {"type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of the element's width"},
+        "fy": {"type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of the element's height"},
+    });
+    if !tab.is_null() {
+        properties["tab"] = tab.clone();
+    }
+    properties
 }

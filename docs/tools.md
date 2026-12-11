@@ -37,8 +37,9 @@ rule that names it (or the owner's `*`) allows it. With the scheduler, the
 watch tools `watch.create`, `watch.list` and `watch.cancel` poll a page and
 make the agent speak up when it changes ([watch.md](watch.md)). With
 `[browser] enabled` the `browser.*` tools drive a real Chrome or Firefox for
-games, web apps and pages that need scripts or a sign-in
-([browser.md](browser.md)); like `watch.*` they are outside `web.*` and
+games, web apps and pages that need scripts or a sign-in, with clicks, drags
+and element boxes for boards and canvas apps
+([browser.md](browser.md#boards-and-canvas-apps)); like `watch.*` they are outside `web.*` and
 owner-only in the example policy.
 
 Third parties receive only what a request needs: the search query, the page

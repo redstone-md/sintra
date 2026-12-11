@@ -1,5 +1,6 @@
 //! Browser tools: `browser.open`, `browser.snapshot`, `browser.click`,
-//! `browser.type`, `browser.press`, `browser.scroll`, `browser.wait`,
+//! `browser.drag`, `browser.inspect`, `browser.type`, `browser.press`,
+//! `browser.scroll`, `browser.wait`,
 //! `browser.tabs`, `browser.close` and, when allowed, `browser.eval`, over
 //! the built-in browser. Each conversation acts only on its own tabs.
 
@@ -14,7 +15,7 @@ use crate::domain::tool::{Risk, Tool, ToolContext, ToolOutput};
 use async_trait::async_trait;
 use kind::{ALWAYS, Kind};
 use serde_json::Value;
-use sintra_browser::{Access, BrowserError, BrowserService, Click};
+use sintra_browser::{Access, BrowserError, BrowserService};
 use sintra_llm::ToolSpec;
 use sintra_shared::DomainError;
 use std::sync::Arc;
@@ -42,10 +43,9 @@ impl BrowserTool {
                     .await
             }
             Kind::Snapshot => browser.snapshot(&owner, tab).await,
-            Kind::Click => {
-                let click = Click::from_parts(args::element(args)?, args::point(args))?;
-                browser.click(&owner, tab, &click).await
-            }
+            Kind::Click => browser.click(&owner, tab, &args::target(args)?).await,
+            Kind::Drag => browser.drag(&owner, tab, &args::drag(args)?).await,
+            Kind::Inspect => browser.inspect(&owner, tab, &args::inspected(args)?).await,
             Kind::Type => {
                 let text = args.get("text").and_then(Value::as_str).unwrap_or_default();
                 let submit = args.get("submit").and_then(Value::as_bool).unwrap_or(false);

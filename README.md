@@ -181,7 +181,8 @@ Built, not yet tried on a live Discord server:
 - **Built-in browser:** Sintra drives a real Chrome or Firefox with a
   persistent profile to play browser games with you, use web apps and read
   script-heavy pages, reading each page as short text with numbered buttons;
-  a watch on her tab lets her answer the other players' moves. No stealth
+  boards without buttons (chessground, canvas games) are read as element
+  boxes and played with real pointer clicks and drags; a watch on her tab lets her answer the other players' moves. No stealth
   tricks on either engine: when a site shows a CAPTCHA or Cloudflare check,
   you pass it once in the dashboard's live view
   ([docs/browser.md](docs/browser.md)).
