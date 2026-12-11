@@ -41,7 +41,9 @@ impl Room {
     /// the speech after it does not overlap.
     pub(crate) async fn chime(&self) {
         self.duck(true).await;
-        let track = Track::new(inputs::speech(&tone(), RATE)).volume(1.0);
+        let pcm = tone();
+        self.record_clip(sintra_recording::LayerKey::Effects, &pcm, RATE);
+        let track = Track::new(inputs::speech(&pcm, RATE)).volume(1.0);
         let _handle = self.call.lock().await.play(track);
         tokio::time::sleep(length()).await;
     }

@@ -16,4 +16,4 @@ mod voice_commands;
 
 pub use adapter::DiscordChannel;
 pub use factory::{DISCORD, DiscordFactory};
-pub use voice::{VoiceHub, VoiceSettings};
+pub use voice::{RecordingSettings, VoiceHub, VoiceSettings};

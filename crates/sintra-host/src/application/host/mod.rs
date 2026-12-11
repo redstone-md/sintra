@@ -192,6 +192,12 @@ impl InboundSink for ChannelHost {
     fn locale(&self, channel: &ChannelId, sender: &str) -> Option<Locale> {
         self.inner.directory.locale(channel, sender)
     }
+
+    fn person(&self, channel: &ChannelId, sender: &str) -> Option<String> {
+        let principal = self.inner.directory.resolve(channel, sender, Locale::En)?;
+        let id = principal.id.as_str();
+        (!id.starts_with(sintra_identity::GUEST_PREFIX)).then(|| id.to_owned())
+    }
 }
 
 /// Drops a lane whose runner is unwinding; forgotten when the runner ends normally.

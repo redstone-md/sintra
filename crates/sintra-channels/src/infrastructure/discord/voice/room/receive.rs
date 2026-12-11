@@ -81,6 +81,7 @@ impl Room {
                 }
                 continue;
             };
+            self.record_voice(user, pcm);
             talking.push(user);
             if self.speakers().get_mut(user).is_none() {
                 self.admit(user, now, &mut outgoing);

@@ -1,6 +1,7 @@
 //! Songbird inputs for music tracks and synthesized speech.
 
 use super::pipe::FfmpegYtDlp;
+use super::replay::LocalFile;
 use sintra_media::{SourceKind, Track};
 use sintra_voice::application::audio::{resample, to_f32};
 use songbird::input::codecs::{get_codec_registry, get_probe};
@@ -18,6 +19,8 @@ fn music(
 ) -> Input {
     match track.source {
         SourceKind::Radio => HttpRequest::new(client, track.locator.clone()).into(),
+        // Recordings played back; a file on this machine needs no yt-dlp.
+        SourceKind::Local => Input::Lazy(Box::new(LocalFile::new(&track.locator, start))),
         _ => Input::Lazy(Box::new(FfmpegYtDlp::new(
             ytdlp,
             client,
