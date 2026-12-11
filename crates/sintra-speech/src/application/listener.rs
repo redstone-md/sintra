@@ -14,6 +14,7 @@
 use crate::application::engines::Engines;
 use crate::application::final_pass::{FinalQueue, Pending};
 use crate::application::second_pass::{UtteranceAudio, final_result};
+use crate::domain::gain::GainControl;
 use crate::domain::pcm::{samples_to_ms, to_f32, to_i16};
 use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
 use sintra_shared::Locale;
@@ -50,6 +51,7 @@ pub struct Listener {
     stream: StreamId,
     engines: Arc<Engines>,
     vad: Box<dyn VoiceDetector>,
+    gain: GainControl,
     transcribe: bool,
     locale: Locale,
     preroll: VecDeque<f32>,
@@ -73,6 +75,7 @@ impl Listener {
             stream,
             engines,
             vad,
+            gain: GainControl::default(),
             transcribe,
             locale,
             preroll: VecDeque::with_capacity(PREROLL_SAMPLES),
@@ -97,7 +100,8 @@ impl Listener {
 
     /// Feeds one frame and reports events through `emit`.
     pub fn push(&mut self, pcm: &[i16], emit: &mut dyn FnMut(SpeechToCore)) {
-        let samples = to_f32(pcm);
+        let mut samples = to_f32(pcm);
+        self.gain.apply(&mut samples);
         self.vad.accept(&samples);
         let speaking = self.vad.is_speech();
         let was_speaking = std::mem::replace(&mut self.speaking, speaking);
