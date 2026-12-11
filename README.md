@@ -122,6 +122,12 @@ Works now:
   memory and profile, the persona, plus a phrase
   playground; light and dark themes, Russian and English, and a Ctrl+K
   command menu.
+- **Live monitoring:** CPU and memory by process (Sintra, the speech
+  engine, Chrome, ffmpeg, yt-dlp, MCP servers), p50/p90/p99 of every stage
+  of a reply, LLM providers and tools compared, errors and fallbacks, what
+  runs right now and a waterfall of each recent turn, streamed to the
+  dashboard every second; optional Prometheus `/metrics`. No message text is
+  recorded ([docs/metrics.md](docs/metrics.md)).
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
   to disk.
@@ -313,6 +319,7 @@ crates/
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-browser/          # built-in browser: Chrome over DevTools, tabs, snapshots, live view
 ├── sintra-memory/           # long-term facts and profiles per person
+├── sintra-metrics/          # load and latency series, turn traces, live activity feed
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
@@ -340,6 +347,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Watches](docs/watch.md)
 - [Soundpad](docs/soundpad.md)
 - [Built-in browser](docs/browser.md)
+- [Metrics and monitoring](docs/metrics.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

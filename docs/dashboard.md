@@ -12,6 +12,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
 | Schedule | Four counters (active jobs, next run, active watches, scheduler on or off), then every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, browser tab, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
 | Memory | People from `acl.toml` and anyone with stored memory; for the chosen person, as a bento of a narrow and a wide tile, the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
+| Monitoring | Live load and latency over server-sent events ([metrics.md](metrics.md#dashboard)): turns and voice rooms now, top consumers, live events; CPU and memory by process group; voice delay and any stage as p50/p90/p99; LLM providers, tools, the stages of the voice wait, calls running at once, speech engine busy time, errors and fallbacks; waterfalls of the last turns. A 15 min / 1 hour / 24 hours switch; it pauses while the tab is hidden and reconnects with backoff |
 | Settings | Eight categories, described below |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Browser | The built-in browser from `/api/v1/browser`: running or not, headless or headed, tabs in use of `max_tabs`; a field to open a page in a new tab; every tab with its id, title, address, owning conversation and idle time, with Live view and Close; the live view of the chosen tab (a screenshot per second while the page is visible, pause button) where a click on the frame clicks the page, keys and the wheel go to the page while the frame has focus, and a field types longer text. A notice shows when `[browser] enabled` is off. See [browser.md](browser.md) |
@@ -143,7 +144,8 @@ web/src/
 │   ├── channels/   # channel status polling, state badge, channel list
 │   ├── chat/       # conversation state, messages, tool steps
 │   ├── memory/     # person picker, profile form, fact table
-│   ├── overview/   # bento tiles: gateway hero, counters, provider table, upcoming jobs, watches, channels, MCP, listening; live-tiles slot
+│   ├── metrics/    # Monitoring: stream client and store, charts, live panels, overview sparkline tiles
+│   ├── overview/   # bento tiles: gateway hero, counters, provider table, upcoming jobs, watches, channels, MCP, listening; live-tiles slot (CPU and voice delay sparklines from metrics/)
 │   ├── playground/ # phrase form and parse result
 │   └── settings/
 │       ├── domain/     # the config draft and list helpers
@@ -210,6 +212,10 @@ wiring are hand-written.
 | Search key fields | input-group, button, badge (the provider key field, reused) | shadcn/ui | installed earlier |
 | Schedule page | card, table, badge, button, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | Scheduler settings | card, field, switch, input | shadcn/ui | installed earlier |
+| Monitoring charts (areas, lines, stacked and ranked bars, sparklines) | chart (recharts 3) | shadcn/ui | `npx shadcn@latest add chart` |
+| Monitoring window switch, stage picker, status | tabs, select, badge, status dot | shadcn/ui | installed earlier |
+| Monitoring live panels, event log, turn waterfall, top consumers | custom | composed from `card`, `badge` and the chart palette | timing bars and lists over the stream; no curated block shows a trace waterfall |
+| Chart colours | custom | the validated categorical palette of the dataviz reference, stepped for light and dark | checked with its validator for colour vision deficiencies |
 | Memory page: person picker, profile form, fact table | card, select, field, input, table, badge, button, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | Persona and memory settings | card, field, input, textarea, switch, select | shadcn/ui | installed earlier |
 | ChatGPT sign-in (provider editor) | field, button, badge, alert, spinner, skeleton | shadcn/ui | installed earlier |

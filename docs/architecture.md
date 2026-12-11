@@ -58,6 +58,7 @@ and `infrastructure/` for adapters (files, HTTP, SQLite, Telegram, Discord).
 | `sintra-browser` | The built-in browser: `BrowserService` over `chromiumoxide` (launch with a 0700 profile or attach), tabs owned by conversations, text snapshots from an isolated world, input events, the `NavigationGuard` port and per-tab document interception, live-view screenshots ([browser.md](browser.md)); the tools and the public-address guard live in `sintra-tools` |
 | `sintra-mcp` | MCP client over `rmcp` (stdio and streamable HTTP), reconnect with backoff, `mcp.<server>.<tool>` tools as a `ToolSource`, `tools.search` over an FTS5 index with per-conversation promotion ([mcp.md](mcp.md)) |
 | `sintra-skills` | `SKILL.md` catalog (workspace, user, builtin), `skills.read`, `skills.deactivate`, the prompt's skill list, skills switched on per conversation and their prompt block, GitHub installer with `skills.lock` ([skills.md](skills.md)) |
+| `sintra-metrics` | In-memory series (rings of counters, gauges and HDR histograms), the `metrics` recorder, turn traces with stage spans and the critical path of the voice wait, the live activity hub, the load sampler over `sysinfo`, Prometheus text ([metrics.md](metrics.md)) |
 | `sintra-config` | `sintra.toml` schema, hardware profiles, validation, `ConfigStore` and `SecretStore` |
 | `sintra-catalog` | Provider presets and the models.dev model catalogue |
 | `sintra-gateway` | HTTP API for the web dashboard, bearer-token auth, static files |

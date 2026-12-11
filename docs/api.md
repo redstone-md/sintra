@@ -502,6 +502,65 @@ memory; a secret or a full memory is 422. `PUT .../facts/{fact}` takes
 `{"pinned": true}` and returns the fact. `DELETE .../facts/{fact}` answers 204,
 or 422 when the person has no such fact. Storage failures are 500.
 
+## Metrics
+
+Load and latency measured in memory ([metrics.md](metrics.md)). All answer
+404 when `[metrics] enabled = false`.
+
+`GET /api/v1/metrics/series?names=llm.,process.cpu&window=15m` returns
+series as points over a window:
+
+```json
+{
+  "window": "15m",
+  "now": 1796980161,
+  "series": [
+    {
+      "name": "llm.first_token_ms",
+      "labels": { "provider": "groq", "model": "openai/gpt-oss-120b" },
+      "kind": "histogram",
+      "step": 10,
+      "points": [{ "t": 1796980150, "n": 3, "p50": 640, "p90": 910, "p99": 910, "sum": 2110 }]
+    }
+  ]
+}
+```
+
+- `names`: comma-separated, at most 64; a name ending in `.` selects a
+  family (`llm.`). Omit for every series.
+- `window`: `15m` (default), `1h` or `24h`; anything else is 400.
+- `step`: bucket length in seconds; at most 180 points per series.
+- Points carry `v` and `max` for gauges (mean and peak of the bucket), `v`
+  for counters (the bucket's increase), and `n`, `p50`, `p90`, `p99`, `sum`
+  for histograms. Empty fields are left out.
+
+`GET /api/v1/metrics/summary?window=1h` returns each series as one point
+over the whole window, with `total` (last gauge value, or the count since
+start) and, for histograms, `total_sum`.
+
+`GET /api/v1/metrics/live` returns the live snapshot: turns in progress with
+their stage, open voice rooms with who is talking and whether music plays,
+and the last 30 finished turns with their waterfalls (`spans` with `stage`,
+`label`, `start_ms`, `ms` and, for an LLM call, `mark_ms` at the first
+token).
+
+`GET /api/v1/metrics/stream?names=…&window=15m` is a server-sent event
+stream with the bearer header (read it with `fetch`; `EventSource` cannot
+send the header):
+
+- `snapshot`: the live snapshot, sent first;
+- `activity`: one typed event (`stage`, `turn`, `room`, `speaking`, `music`,
+  `fallback`, `job`, `error`), as it happens;
+- `tick`: every second, `{ "t": …, "series": [...] }` with the last two
+  buckets of each selected series;
+- a keep-alive comment every 15 seconds.
+
+Events carry ids, stage, provider, model and tool names, display names and
+durations only, never message text or transcripts.
+
+`GET /metrics` (outside `/api/v1`) serves the Prometheus text format when
+`[metrics] prometheus = true`, behind the same token; otherwise 404.
+
 ## Provider test
 
 `POST /api/v1/providers/test` takes one provider as in `PUT /config`, saved or
