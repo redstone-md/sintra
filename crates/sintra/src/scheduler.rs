@@ -5,7 +5,6 @@ use crate::runtime::Runtime;
 use sintra_agent::SqliteHistory;
 use sintra_config::SchedulerConfig;
 use sintra_host::{AgentTasks, ChannelDelivery, ChannelRegistry, CommandService};
-use sintra_identity::ToolGate;
 use sintra_scheduler::{Scheduler, SchedulerRunner, SchedulerSettings, Zone};
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,7 +20,7 @@ pub fn scheduler(
     Arc::new(Scheduler::new(
         Arc::new(history.jobs()),
         Arc::new(ChannelDelivery::new(channels)),
-        ToolGate::new(runtime.acl.policy.clone()),
+        runtime.gate.clone(),
         runtime.acl.directory.clone(),
         settings,
     ))

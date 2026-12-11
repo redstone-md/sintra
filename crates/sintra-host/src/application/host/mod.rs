@@ -13,7 +13,9 @@ use crate::domain::command::Command;
 use crate::domain::notice::Notice;
 use async_trait::async_trait;
 use sintra_channels::{InboundEvent, InboundSink};
-use sintra_identity::{AccessRequest, Assurance, Decision, Directory, Principal};
+use sintra_identity::{
+    AccessRequest, Account, Assurance, Decision, Directory, Principal, UnknownAccounts,
+};
 use sintra_shared::{ChannelId, ConversationId, Locale};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
@@ -49,6 +51,7 @@ pub struct ChannelHost {
 struct Inner {
     commands: Arc<CommandService>,
     directory: Directory,
+    unknown: Arc<UnknownAccounts>,
     channels: Arc<ChannelRegistry>,
     lanes: ConversationLanes<Job>,
     rates: TurnRates,
@@ -68,12 +71,19 @@ impl ChannelHost {
             inner: Arc::new(Inner {
                 commands,
                 directory,
+                unknown: Arc::new(UnknownAccounts::new()),
                 channels,
                 lanes: ConversationLanes::default(),
                 rates: TurnRates::default(),
                 turns: Semaphore::new(MAX_TURNS),
             }),
         }
+    }
+
+    /// Senders ignored because `acl.toml` does not list them, for the
+    /// dashboard's Users page.
+    pub fn unknown_accounts(&self) -> Arc<UnknownAccounts> {
+        self.inner.unknown.clone()
     }
 
     /// History key of a channel conversation: `<channel>:<conversation>`.
@@ -103,6 +113,8 @@ impl ChannelHost {
                 account = %format!("{}:{}", event.channel, event.sender),
                 "ignoring a message from an account acl.toml does not list"
             );
+            let account = Account::new(event.channel.clone(), &event.sender);
+            self.inner.unknown.record(&account, &event.sender_name);
         }
         principal
     }

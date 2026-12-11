@@ -34,6 +34,7 @@ impl MemoryAdminService {
                 let found = stored.iter().find(|s| s.id == person.id);
                 PersonDto {
                     id: person.id.to_string(),
+                    name: person.name.clone(),
                     facts: found.map_or(0, |s| s.facts),
                     has_profile: found.is_some_and(|s| s.has_profile),
                     listed: true,
@@ -44,6 +45,7 @@ impl MemoryAdminService {
             if self.directory.person(&summary.id).is_none() {
                 people.push(PersonDto {
                     id: summary.id.to_string(),
+                    name: None,
                     facts: summary.facts,
                     has_profile: summary.has_profile,
                     listed: false,
@@ -70,10 +72,7 @@ impl MemoryAdminService {
             .await
             .map_err(GatewayError::Memory)?;
         Ok(PersonMemoryDto {
-            acl_timezone: self
-                .directory
-                .person(&person)
-                .and_then(|p| p.timezone.clone()),
+            acl_timezone: self.directory.person(&person).and_then(|p| p.timezone),
             id: person.to_string(),
             profile,
             facts,
