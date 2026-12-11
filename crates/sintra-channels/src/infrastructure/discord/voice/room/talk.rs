@@ -16,6 +16,10 @@ const CARRY_FOR: Duration = Duration::from_secs(30);
 /// How long a loud stretch counts toward a one-word interruption.
 const LOUD_FOR: Duration = Duration::from_secs(3);
 
+/// People in a room, besides bots, from which side talk no longer
+/// interrupts a reply.
+const GROUP: usize = 3;
+
 /// A request sent for an agent turn.
 struct Asked {
     user: u64,
@@ -95,6 +99,13 @@ impl Room {
         if !self.may_interrupt(user) {
             return;
         }
+        // In a group people talk to each other over the reply; only the
+        // person answered stops it with any words, others by calling
+        // Sintra or saying stop, or one side remark would cut it off.
+        let answered = self.answering() == Some(user);
+        if !answered && self.audience() >= GROUP && !self.settings.router.stops_reply(text) {
+            return;
+        }
         let words = text.split_whitespace().count();
         let loud = self
             .talk()
@@ -113,15 +124,21 @@ impl Room {
         {
             let mut talk = self.talk();
             if let Some(turn) = talk.turn.take() {
-                turn.state.interrupt();
-                turn.cancel.cancel();
+                // Decided before the cancel: the host reads it as soon as
+                // the turn ends. A request someone else cut off stays in
+                // the history for the next turn to see.
                 if turn.user == user && turn.state.heard_nothing() {
                     talk.carry = turn.request.map(|text| Asked {
                         user,
                         text,
                         at: now,
                     });
+                    if talk.carry.is_some() {
+                        turn.state.carry();
+                    }
                 }
+                turn.state.interrupt();
+                turn.cancel.cancel();
             }
             talk.loud = None;
             talk.conversation.interrupt(user, now);

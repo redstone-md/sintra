@@ -15,7 +15,8 @@ pub const GUEST_PREFIX: &str = "guest:";
 pub struct Person {
     /// Stable id across channels, such as `alex`.
     pub id: PrincipalId,
-    /// Name shown on the dashboard; `None` shows the id.
+    /// How Sintra calls the person on the dashboard and in shared rooms,
+    /// such as «Лёша»; `None` shows the id or the platform's display name.
     pub name: Option<String>,
     /// Granted roles.
     pub roles: Vec<Role>,
@@ -99,6 +100,16 @@ impl Directory {
             .accounts
             .get(&account)
             .and_then(|&i| entries.people[i].locale)
+    }
+
+    /// The name `acl.toml` gives the person behind a listed account, if any.
+    pub fn name(&self, channel: &ChannelId, sender: &str) -> Option<String> {
+        let account = Account::new(channel.clone(), sender);
+        let entries = self.current();
+        entries
+            .accounts
+            .get(&account)
+            .and_then(|&i| entries.people[i].name.clone())
     }
 
     /// User ids on `channel` of listed people holding `role`, for example the

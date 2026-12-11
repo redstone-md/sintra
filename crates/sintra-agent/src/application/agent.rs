@@ -12,6 +12,7 @@ use crate::domain::error::TurnError;
 use crate::domain::events::{AgentEvent, AgentObserver};
 use crate::domain::prompt_section::PromptSection;
 use crate::domain::reply::{AgentReply, Step};
+use crate::domain::spoken::SpokenRequest;
 use crate::domain::turn_context::TurnContext;
 use sintra_llm::{CompletionRequest, Message, ProviderChain, ProviderError, Role, Usage};
 use sintra_tools::{ToolContext, ToolRegistry};
@@ -20,11 +21,11 @@ use tokio_util::sync::CancellationToken;
 
 /// How a reply reaches the person.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Style {
+enum Style<'a> {
     /// Read on a screen.
     Text,
-    /// Spoken aloud in a voice room.
-    Spoken,
+    /// Spoken aloud in a voice room, with who is in it.
+    Spoken { room: Option<&'a str> },
 }
 
 /// Runs turns over a tool registry.
@@ -121,11 +122,12 @@ impl Agent {
         chain: &ProviderChain,
         ctx: &ToolContext,
         history: &mut Vec<Message>,
-        text: &str,
+        request: SpokenRequest<'_>,
         observer: &dyn AgentObserver,
         cancel: &CancellationToken,
     ) -> Result<AgentReply, TurnError> {
-        let turn = self.turn(chain, ctx, history, (text, Style::Spoken), Some(observer));
+        let style = Style::Spoken { room: request.room };
+        let turn = self.turn(chain, ctx, history, (request.text, style), Some(observer));
         cancellable(turn, cancel).await
     }
 
@@ -134,7 +136,7 @@ impl Agent {
         chain: &ProviderChain,
         ctx: &ToolContext,
         history: &mut Vec<Message>,
-        (text, style): (&str, Style),
+        (text, style): (&str, Style<'_>),
         observer: Option<&dyn AgentObserver>,
     ) -> Result<AgentReply, ProviderError> {
         let emit = |event| {
@@ -146,7 +148,11 @@ impl Agent {
         let mut steps = Vec::new();
         let registry = self.runner.tools();
         registry.begin_turn(ctx);
-        let mut system = system_prompt(&self.sections, ctx, style == Style::Spoken);
+        let spoken = matches!(style, Style::Spoken { .. });
+        let mut system = system_prompt(&self.sections, ctx, spoken);
+        if let Style::Spoken { room: Some(room) } = style {
+            system.push(Message::text(Role::System, room));
+        }
         if let Some(personal) = gather(&self.contexts, ctx, text).await {
             system.push(Message::text(Role::System, personal));
         }

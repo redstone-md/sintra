@@ -321,11 +321,53 @@ speaks only silences it; say it again to stop the music. Interrupting with
 «стоп» inside the window works without the name.
 
 **Shared memory.** All voice turns of one voice channel share one history
-(`discord:<voice channel id>`); each request reaches the model as
-`[Name] text` with the speaker's Discord display name. Spoken turns add a
-second system message: short spoken replies (one to three sentences unless
-asked), no Markdown, lists, links or emoji, numbers as spoken, an optional
-short follow-up question, the speaker's language.
+(`discord:<voice channel id>`). Spoken turns add a second system message:
+short spoken replies (one to three sentences unless asked), no Markdown,
+lists, links or emoji, numbers as spoken, an optional short follow-up
+question, the speaker's language.
+
+### Several people in a room
+
+- **Labels.** Each phrase reaches the model as `[Name] text`. The name is
+  `people[].name` from `acl.toml`, else the Discord display name; brackets
+  and control characters are removed and it is cut at 32 characters. When
+  two people present share a name, both get the last four digits of their
+  Discord id (`[Max #2002]`, `[Max #3003]`). A third system message lists
+  who is in the room and who speaks now («People in the voice room now:
+  Лёша, Max #2002, Max #3003. Speaking now: Лёша.»); the speaker's memory
+  notes («the person speaking now») belong to the last line only
+  (`sintra-host`, `domain/speaker_labels.rs`, `application/host/spoken.rs`).
+- **Nothing said while Sintra is busy is dropped.** A phrase addressed to
+  Sintra while the room's turn runs joins the phrase already waiting, and
+  the next turn gets them all in one message, a line per phrase, oldest
+  first; it runs as the last speaker, whose permissions the tools use. Such
+  phrases neither hit the busy limit (3 waiting turns) nor count against
+  the rate limit. One phrase alone starts its turn at once, as before.
+  At most 24 earlier phrases ride along; older ones go.
+- **Interruptions keep both sides.** The reply is stored as far as it was
+  heard, ending in `[interrupted]`; a request cut off before a word was
+  spoken is stored with `[interrupted]` alone, so the next turn sees it
+  unanswered. The words of the person who interrupted are the next request.
+  Only when the asker cuts off their own request before it begins is it
+  joined to their next phrase instead (and other people's phrases in that
+  batch are still stored).
+- **Side talk does not stop a reply.** With three or more people in the
+  channel, someone other than the person answered stops a reply only by
+  calling Sintra by name or saying a stop word alone («стоп», «тихо»…); the
+  person answered stops it with any two words, as before. In a room of two
+  nothing changed.
+- **Audio is never guessed onto a person.** A voice packet counts only
+  through Discord's SSRC announcement (op 5) on the current voice server.
+  A person keeps one SSRC; when the voice server changes, earlier mappings
+  stop counting until Discord announces them again, and audio from an SSRC
+  without a fresh mapping is held up to 2 s and released to its owner once
+  announced, else dropped. A final transcript that arrives after its stream
+  was replaced or its speaker left still goes to that speaker for 60 s;
+  stream ids are never reused.
+- Phrases not addressed to Sintra are still ignored and not stored; with
+  `follow_up_scope = "speaker"` only the person answered goes on without
+  the name. Use chat mode or `follow_up_scope = "room"` when everyone
+  should be heard without the name.
 
 `sintra voice-test --reply TEXT` speaks an agent reply the way a room does,
 clause by clause. On the x86 host below, «Синтра, расскажи интересный факт»

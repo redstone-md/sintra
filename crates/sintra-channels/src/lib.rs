@@ -20,7 +20,9 @@ pub use domain::channel::{Channel, InboundSink};
 pub use domain::delivery::{
     Announce, announce_handle, direct_conversation, direct_user, parse_announce,
 };
-pub use domain::event::{ConversationKind, InboundEvent, Modality, OutboundMessage, VoiceMeta};
+pub use domain::event::{
+    ConversationKind, InboundEvent, Modality, OutboundMessage, RoomMember, VoiceLine, VoiceMeta,
+};
 pub use domain::factory::{ChannelFactory, ChannelSettings};
 pub use domain::menu::{COMMAND_MENU, Localized, MenuArgument, MenuCommand};
 pub use domain::split::{

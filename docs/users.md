@@ -10,7 +10,8 @@ editing it from the dashboard and how changes apply.
 - **People**: id, display name, roles, linked accounts (`telegram:<id>`,
   `discord:<id>`), reply language and time zone. Add and edit in a side form;
   remove after a confirmation. The id is fixed once created, because memory,
-  reminders and notes are stored under it.
+  reminders and notes are stored under it. The display name is also what
+  Sintra calls the person in shared voice rooms.
 - **Unknown accounts**: senders that wrote to Sintra but are not listed, so
   their messages were ignored. Each shows the platform display name, the
   account, how many messages and when. **Add as person** opens the form with
