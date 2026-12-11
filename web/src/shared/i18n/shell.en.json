@@ -74,12 +74,6 @@
     "first": "First: {{name}}"
   },
   "settingsNav": {
-    "label": "Settings sections",
-    "groups": {
-      "assistant": "Assistant",
-      "speech": "Speech and music",
-      "connections": "Connections",
-      "system": "System"
-    }
+    "label": "Settings categories"
   }
 }

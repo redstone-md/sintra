@@ -13,6 +13,7 @@ import { notifySuccess } from "@/shared/lib/notify"
 import { EmptyState } from "@/shared/ui/empty-state"
 import { LoadError } from "@/shared/ui/load-error"
 import { Page, PageHeader } from "@/shared/ui/page"
+import { MasonryGrid } from "@/shared/ui/masonry-grid"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 
 /** MCP servers: live status, tools with switches, add, edit, test and remove. */
@@ -58,7 +59,8 @@ export function McpPage() {
           }
         />
       )}
-      <div className="grid gap-4 xl:grid-cols-2">
+      {/* Server cards differ in height with their tool lists, so they pack as masonry. */}
+      <MasonryGrid columns={2}>
         {servers.map((server) => (
           <ServerCard
             key={server.config.name}
@@ -67,7 +69,7 @@ export function McpPage() {
             onChanged={(view) => (view ? apply(view) : void refresh())}
           />
         ))}
-      </div>
+      </MasonryGrid>
       <ServerSheet
         editing={editing}
         takenNames={servers.map((s) => s.config.name)}

@@ -1,8 +1,5 @@
 {
   "settings": {
-    "tabs": {
-      "tools": "Tools"
-    },
     "tools": {
       "title": "Everyday tools",
       "description": "What Sintra can look up and keep for you. The model picks the tool; replies stay short for speech.",

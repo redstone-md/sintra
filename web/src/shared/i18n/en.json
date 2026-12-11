@@ -116,14 +116,6 @@
     "file": "From the secrets file"
   },
   "settings": {
-    "tabs": {
-      "providers": "Providers",
-      "voice": "Voice",
-      "music": "Music",
-      "channels": "Channels",
-      "general": "General",
-      "schedule": "Schedule"
-    },
     "unsaved": "Unsaved changes",
     "saved": "Saved to sintra.toml",
     "save": "Save",
