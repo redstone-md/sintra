@@ -7,6 +7,8 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `people[].name` in `acl.toml`: the name voice turns use for a person in
+  shared rooms.
 - Soundpad ([docs/soundpad.md](docs/soundpad.md)): Sintra's own folder of
   meme sounds with an index of names, Russian and English aliases, tags,
   source, licence and loudness (`soundpad.toml`). Sounds are decoded by
@@ -85,6 +87,19 @@ follow [Semantic Versioning](https://semver.org/).
   soundpad index instead of by English effect name.
 
 ### Fixed
+- Voice rooms with several people: phrases said to Sintra while it is busy
+  are answered with the next turn instead of being dropped as busy or rate
+  limited, each line under its speaker's name; a reply cut off by someone
+  else stays in the history as far as it was heard (or as unanswered), next
+  to the interrupter's words; with three or more people, side talk no longer
+  stops a reply, only the name or a stop word does
+  ([docs/voice.md](docs/voice.md#several-people-in-a-room)).
+- Voice attribution: speakers are labelled with `people[].name` from
+  `acl.toml` or their Discord display name, with a short id when two share
+  a name, and the model is told who is in the room and who speaks now.
+  Audio is attributed only through a fresh SSRC announcement (held up to
+  2 s, never guessed after a voice server change), and late transcripts of
+  a replaced or closed stream stay with their speaker.
 - Voice: a custom name answered only verbatim, so «алё, васян» was ignored
   with «вася» in `[voice] names`. Russian names now answer to their
   colloquial calls (васян, вась, васек, васька; алис for Алиса) and know

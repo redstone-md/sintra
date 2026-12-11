@@ -1,7 +1,9 @@
 //! Messages between channels and the agent.
 
 use serde::{Deserialize, Serialize};
-use sintra_shared::{ChannelId, ConversationId, Locale};
+use sintra_shared::{ChannelId, ConversationId};
+
+pub use super::voice_meta::{RoomMember, VoiceLine, VoiceMeta};
 
 /// How the input arrived.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -11,17 +13,6 @@ pub enum Modality {
     Text,
     /// Transcribed speech.
     Voice,
-}
-
-/// Voice-specific facts about an utterance.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct VoiceMeta {
-    /// Recognized language.
-    pub locale: Locale,
-    /// Whether the name "Sintra" was spoken.
-    pub addressed: bool,
-    /// People in the voice room, the audience of a spoken reply.
-    pub room_size: usize,
 }
 
 /// Where a conversation happens, which decides how many people read a reply.

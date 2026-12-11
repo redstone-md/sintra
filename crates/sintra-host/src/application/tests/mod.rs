@@ -2,7 +2,9 @@
 
 mod commands;
 mod host;
+mod multi_speaker;
 mod queue;
+mod room;
 mod supervisor;
 mod timers;
 mod voice;

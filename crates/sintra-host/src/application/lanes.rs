@@ -62,6 +62,22 @@ impl<T> ConversationLanes<T> {
         Admission::Full { job, first }
     }
 
+    /// Offers `job` to the last job waiting in the lane of `key`; `fold`
+    /// merges the two or hands `job` back. Returns the job when nothing
+    /// waits or `fold` declined, for [`admit`](Self::admit).
+    pub(crate) fn fold(
+        &self,
+        key: &str,
+        job: T,
+        fold: impl FnOnce(&mut T, T) -> Option<T>,
+    ) -> Option<T> {
+        let mut lanes = self.lock();
+        match lanes.get_mut(key).and_then(|lane| lane.waiting.back_mut()) {
+            Some(last) => fold(last, job),
+            None => Some(job),
+        }
+    }
+
     /// The next waiting job of `key`, or `None` after closing the idle lane.
     pub(crate) fn next(&self, key: &str) -> Option<T> {
         let mut lanes = self.lock();

@@ -45,11 +45,13 @@ pub fn trim_history(history: &mut Vec<Message>, max: usize) {
 const INTERRUPTED: &str = "[interrupted]";
 
 /// Records a turn a listener interrupted: the request and the part of the
-/// reply they heard, marked so the model knows it was cut off there.
+/// reply they heard, marked so the model knows it was cut off there. With
+/// nothing heard the mark alone says the request is still unanswered.
 pub fn record_interrupted(history: &mut Vec<Message>, request: &str, heard: &str) {
     history.push(Message::text(Role::User, request));
-    history.push(Message::text(
-        Role::Assistant,
-        format!("{} {INTERRUPTED}", heard.trim()),
-    ));
+    let reply = match heard.trim() {
+        "" => INTERRUPTED.to_owned(),
+        heard => format!("{heard} {INTERRUPTED}"),
+    };
+    history.push(Message::text(Role::Assistant, reply));
 }

@@ -38,6 +38,18 @@ impl Job {
             proactive: false,
         }
     }
+
+    /// Folds `later`, a phrase said in the same voice room, into this
+    /// waiting job: one turn then answers both, as the later speaker, whose
+    /// principal the tools run as. Hands `later` back for anything else.
+    fn fold(&mut self, later: Job) -> Option<Job> {
+        if self.proactive || later.proactive || !self.event.batches_with(&later.event) {
+            return Some(later);
+        }
+        self.event = later.event.after(self.event.clone());
+        self.principal = later.principal;
+        None
+    }
 }
 
 /// The [`InboundSink`] adapters push to. Cheap to clone.
@@ -133,6 +145,20 @@ impl InboundSink for ChannelHost {
         let Some(principal) = self.resolve(&event) else {
             return;
         };
+        let key = Self::history_key(&event.channel, &event.conversation);
+        // A phrase said while the room's turn runs joins the one waiting
+        // for the next turn, so it is neither dropped as busy nor charged
+        // as a turn of its own.
+        let Some(Job {
+            principal, event, ..
+        }) = self
+            .inner
+            .lanes
+            .fold(&key, Job::asked(principal, event), Job::fold)
+        else {
+            tracing::debug!(%key, "a voice phrase joined the waiting turn");
+            return;
+        };
         if !self.inner.rates.allow(&principal) {
             tracing::info!(principal = %principal.id, "dropping a message over the rate limit");
             return;
@@ -143,7 +169,6 @@ impl InboundSink for ChannelHost {
             tokio::spawn(async move { host.turn(Job::asked(principal, event)).await });
             return;
         }
-        let key = Self::history_key(&event.channel, &event.conversation);
         // Admitted here, in the order the adapter pushes, so turns keep that order.
         match self.inner.lanes.admit(&key, Job::asked(principal, event)) {
             Admission::Run(job) => self.run_lane(key, job),

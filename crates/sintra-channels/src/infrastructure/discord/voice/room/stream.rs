@@ -16,6 +16,9 @@ use tokio_util::sync::CancellationToken;
 pub(crate) struct ReplyState {
     heard: Mutex<String>,
     interrupted: AtomicBool,
+    /// The asker cut it off before it began; the room joins the request to
+    /// their next phrase, so the host must not keep it as well.
+    carried: AtomicBool,
 }
 
 impl ReplyState {
@@ -31,6 +34,12 @@ impl ReplyState {
     /// A listener talked over the reply.
     pub fn interrupt(&self) {
         self.interrupted.store(true, Ordering::SeqCst);
+    }
+
+    /// The request goes on with the asker's next phrase. Set before
+    /// [`interrupt`](Self::interrupt), which the host reacts to.
+    pub fn carry(&self) {
+        self.carried.store(true, Ordering::SeqCst);
     }
 
     pub fn interrupted(&self) -> bool {
@@ -67,7 +76,8 @@ impl ReplyStream for SpokenReply {
     }
 
     fn heard(&self) -> Option<String> {
-        self.state.interrupted().then(|| {
+        let kept = self.state.interrupted() && !self.state.carried.load(Ordering::SeqCst);
+        kept.then(|| {
             self.state
                 .heard
                 .lock()
