@@ -7,6 +7,7 @@
 //! close it.
 
 use crate::application::engines::Engines;
+use crate::application::stats::SynthesisMeter;
 use crate::application::voice_bank::Voice;
 use crate::domain::pcm::to_i16;
 use sintra_shared::Locale;
@@ -136,10 +137,13 @@ fn stream(
     let id = job.request.id;
     let chunk_out = out.clone();
     let cancelled = job.cancelled.clone();
+    let meter = SynthesisMeter::start();
+    let chunks = meter.clone();
     let sink = Box::new(move |samples: &[f32]| {
         if cancelled.load(Ordering::SeqCst) {
             return false;
         }
+        chunks.chunk(samples.len());
         for chunk in samples.chunks(sample_rate as usize) {
             let message = SpeechToCore::Speech {
                 id,
@@ -153,5 +157,7 @@ fn stream(
         }
         !cancelled.load(Ordering::SeqCst)
     });
-    voice.speak(&job.request.text, sink)
+    let spoken = voice.speak(&job.request.text, sink);
+    meter.finish(voice.spec.name, sample_rate);
+    spoken
 }

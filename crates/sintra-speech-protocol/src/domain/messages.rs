@@ -1,11 +1,13 @@
 //! Messages between the core and the speech process.
 
+use crate::domain::stats::StatSample;
 use serde::{Deserialize, Serialize};
 use sintra_shared::Locale;
 
 /// Bumped on any incompatible change; both sides refuse a mismatch at handshake.
-/// Version 2 added the voice and speed of [`CoreToSpeech::Synthesize`].
-pub const PROTOCOL_VERSION: u16 = 2;
+/// Version 2 added the voice and speed of [`CoreToSpeech::Synthesize`];
+/// version 3 added [`CoreToSpeech::Stats`] and [`SpeechToCore::Stats`].
+pub const PROTOCOL_VERSION: u16 = 3;
 
 /// Slowest speaking rate a request may ask for, as a factor of normal.
 pub const MIN_SPEED: f32 = 0.5;
@@ -96,6 +98,9 @@ pub enum CoreToSpeech {
         /// Request to cancel.
         id: SynthesisId,
     },
+    /// Asks for a [`SpeechToCore::Stats`] answer with the metrics recorded
+    /// since the previous one.
+    Stats,
 }
 
 /// Timing and quality of a final transcript.
@@ -184,6 +189,11 @@ pub enum SpeechToCore {
         stream: StreamId,
         /// Frames dropped since the previous notice.
         frames: u32,
+    },
+    /// Answer to [`CoreToSpeech::Stats`]: stage timings and busy time.
+    Stats {
+        /// Series recorded since the previous answer.
+        samples: Vec<StatSample>,
     },
     /// A recoverable failure, such as a missing model or an unknown stream.
     Error {

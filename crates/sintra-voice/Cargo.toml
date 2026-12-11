@@ -14,6 +14,7 @@ sintra-speech-protocol.workspace = true
 sintra-soundpad.workspace = true
 async-trait.workspace = true
 biquad.workspace = true
+metrics.workspace = true
 fastrand.workspace = true
 rubato.workspace = true
 serde.workspace = true

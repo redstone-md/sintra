@@ -23,6 +23,7 @@ pub fn run(
     }
     settings.tcp = tcp.or(settings.tcp);
     let started = Instant::now();
+    crate::application::stats::install();
     let store = ModelStore::new(settings.models_dir.clone());
     let engines = Arc::new(load_engines(&settings, &store)?);
     let (rss, _) = rss_mib().unwrap_or_default();

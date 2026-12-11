@@ -1,6 +1,7 @@
 //! One connection to `sintra-speech` over its Unix socket (or TCP in the
 //! LAN), reconnected with backoff for as long as the client lives.
 
+use super::stats::{STATS_EVERY, absorb};
 use crate::domain::speech::{CoreToSpeech, SpeechToCore, StreamId};
 use sintra_shared::DomainError;
 use sintra_speech_protocol::{
@@ -148,14 +149,22 @@ async fn session(
     let mut reading = tokio::spawn(async move {
         loop {
             match read(&mut reader).await {
+                Ok(SpeechToCore::Stats { samples }) => absorb(samples),
                 // Nobody subscribed yet is fine: rooms subscribe when they join.
                 Ok(event) => drop(events.send(event)),
                 Err(error) => return error,
             }
         }
     });
+    let mut stats =
+        tokio::time::interval_at(tokio::time::Instant::now() + STATS_EVERY, STATS_EVERY);
     let result = loop {
         tokio::select! {
+            _ = stats.tick() => {
+                if let Err(error) = write(&mut writer, &CoreToSpeech::Stats).await {
+                    break Err(error);
+                }
+            }
             message = outbox.recv() => match message {
                 Some(message) => {
                     if let Err(error) = write(&mut writer, &message).await {
