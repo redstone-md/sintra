@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 #[command(name = "sintra-speech", version, about)]
 pub struct Cli {
     /// Path to sintra.toml; its [speech] section and profile are used. Without
-    /// the file the pi4 defaults apply.
+    /// the file the defaults apply, with the profile detected (`auto`).
     #[arg(
         long,
         short,
@@ -229,8 +229,8 @@ fn load_settings(path: &Path) -> anyhow::Result<Settings> {
         let config = Config::load(path)?;
         (config.speech, config.profile, config.voice.names)
     } else {
-        tracing::info!("{} not found; using the pi4 defaults", path.display());
-        (SpeechConfig::default(), Profile::Pi4, Vec::new())
+        tracing::info!("{} not found; using the defaults", path.display());
+        (SpeechConfig::default(), Profile::Auto, Vec::new())
     };
     Ok(Settings::resolve(&speech, profile, path)
         .map_err(anyhow::Error::msg)?

@@ -15,7 +15,9 @@ fn voice<'a>(list: &'a Value, name: &str) -> &'a Value {
 
 #[tokio::test]
 async fn defaults_are_listed_saved_and_checked_against_the_language() {
-    let fixture = Fixture::new();
+    // The example's `auto` would make the defaults depend on the test host.
+    let fixture =
+        Fixture::with_config(&super::EXAMPLE.replace("profile = \"auto\"", "profile = \"pi4\""));
     let (status, list) = fixture
         .call(Method::GET, "/api/v1/speech/voices", None)
         .await;

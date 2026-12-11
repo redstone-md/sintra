@@ -3,9 +3,10 @@
 # Keys are never written here: each provider names its key, which is read from
 # the environment or from sintra.secrets.toml (set from the web dashboard).
 
-# Hardware profile: pi4 (reference target), pi5, desktop, server (8+ threads,
-# 16 GB+: accurate models) or auto (detected when sintra-speech starts).
-profile = "pi4"
+# Hardware profile: auto (detected when sintra-speech starts: a Raspberry Pi
+# gets pi4 or pi5, 8+ threads with 16 GB+ server, 4+ threads with 8 GB+
+# desktop), or one of pi4, pi5, desktop, server to fix it.
+profile = "auto"
 
 # LLM providers, tried in order on rate limits and outages. Any OpenAI-compatible
 # endpoint works. Model ids change often: list them with GET <base_url>/models.

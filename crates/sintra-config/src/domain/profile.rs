@@ -3,12 +3,13 @@
 use crate::domain::host::Host;
 use serde::{Deserialize, Serialize};
 
-/// Target hardware. Raspberry Pi 4 with 4 GB is the reference target.
+/// Target hardware. Raspberry Pi 4 with 4 GB is the reference target; the
+/// default is `auto`, so a desktop or server gets the accurate models and
+/// the second pass without a setting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Profile {
     /// Raspberry Pi 4, 4 GB: 4 Cortex-A72 cores.
-    #[default]
     Pi4,
     /// Raspberry Pi 5: 4 Cortex-A76 cores.
     Pi5,
@@ -17,6 +18,7 @@ pub enum Profile {
     /// A many-core server with 16 GB or more: accurate models, many speakers.
     Server,
     /// Pick one of the others from the cores, memory and board at start.
+    #[default]
     Auto,
 }
 

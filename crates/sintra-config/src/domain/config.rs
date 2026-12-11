@@ -236,7 +236,7 @@ mod tests {
     fn the_shipped_example_is_valid() {
         let text = include_str!("../../../../configs/sintra.example.toml");
         let config = Config::from_toml(text).expect("example config must stay valid");
-        assert_eq!(config.profile, Profile::Pi4);
+        assert_eq!(config.profile, Profile::Auto);
         assert!(config.llm.providers.len() >= 2);
         assert_eq!(
             config.channels,

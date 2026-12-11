@@ -180,8 +180,9 @@ mod tests {
     const EXAMPLE: &str = include_str!("../../../../configs/sintra.example.toml");
 
     #[test]
-    fn the_example_resolves_to_the_pi4_defaults() {
-        let config = Config::from_toml(EXAMPLE).unwrap();
+    fn the_pi4_profile_resolves_to_the_small_models() {
+        let text = EXAMPLE.replace("profile = \"auto\"", "profile = \"pi4\"");
+        let config = Config::from_toml(&text).unwrap();
         let path = Path::new("/etc/sintra/sintra.toml");
         let settings = Settings::resolve(&config.speech, config.profile, path).unwrap();
         assert_eq!(settings.socket, Path::new("/etc/sintra/sintra-speech.sock"));
@@ -193,7 +194,7 @@ mod tests {
 
     #[test]
     fn the_server_profile_takes_the_accurate_models_and_the_second_pass() {
-        let text = EXAMPLE.replace("profile = \"pi4\"", "profile = \"server\"");
+        let text = EXAMPLE.replace("profile = \"auto\"", "profile = \"server\"");
         let config = Config::from_toml(&text).unwrap();
         assert_eq!(config.profile, sintra_config::Profile::Server);
         let settings =
