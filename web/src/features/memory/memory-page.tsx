@@ -31,7 +31,7 @@ export function MemoryPage() {
         actions={
           people.length > 0 && (
             <Select value={current ?? undefined} onValueChange={setChosen}>
-              <SelectTrigger aria-label={t("memory.person")} className="w-full sm:w-64">
+              <SelectTrigger aria-label={t("memory.person")} className="w-44 sm:w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">

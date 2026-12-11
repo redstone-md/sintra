@@ -28,15 +28,24 @@ export function Page({ children, className, fill = false, width = "default" }: P
 
 type PageHeaderProps = { title: string; description?: ReactNode; actions?: ReactNode }
 
-/** Title, one line on what the page is for, and the page's main actions. */
+/**
+ * Title, one line on what the page is for, and the page's main actions.
+ * The actions share the first row with the title at every width, so the
+ * primary button stays in one place however long the description is; on
+ * phones the description takes the full second row.
+ */
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
-      </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 sm:items-end">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      {actions && (
+        <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-end gap-2 sm:row-span-2">
+          {actions}
+        </div>
+      )}
+      {description && (
+        <p className="col-span-2 max-w-2xl text-sm text-muted-foreground sm:col-span-1">{description}</p>
+      )}
     </header>
   )
 }
