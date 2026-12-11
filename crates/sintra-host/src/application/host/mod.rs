@@ -5,6 +5,8 @@ mod spoken;
 mod turn;
 mod watch;
 
+pub use watch::ProactiveTurn;
+
 use crate::application::commands::CommandService;
 use crate::application::lanes::{Admission, ConversationLanes};
 use crate::application::rates::TurnRates;
