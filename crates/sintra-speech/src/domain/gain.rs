@@ -14,8 +14,11 @@ const TARGET_DB: f32 = -22.0;
 const MAX_GAIN_DB: f32 = 24.0;
 /// The background is not lifted above this.
 const NOISE_CEILING_DB: f32 = -50.0;
-/// Speech envelope release per 20 ms frame: 6 dB in about 2 s.
-const SPEECH_RELEASE_DB: f32 = 0.06;
+/// Speech envelope release per 20 ms frame: 6 dB in 20 s. A fast release
+/// lifted a talker in the background (a TV, a neighbour's voice through the
+/// microphone) within seconds of the speaker falling silent, and the
+/// recognizer transcribed them.
+const SPEECH_RELEASE_DB: f32 = 0.006;
 /// Background estimate rise per 20 ms frame: 3 dB a second.
 const NOISE_RISE_DB: f32 = 0.06;
 /// Gain change per frame: rising slowly avoids pumping on a breath, falling
@@ -114,5 +117,20 @@ mod tests {
             agc.apply(&mut f);
         }
         assert!(rms_db(&f) <= -49.0, "{}", rms_db(&f));
+    }
+
+    #[test]
+    fn a_background_talker_after_the_speaker_stops_is_not_lifted() {
+        let mut agc = GainControl::default();
+        // Two seconds of speech at -20 dBFS with pauses at -70, then five
+        // seconds of a talker at -38.
+        for n in 0..100 {
+            agc.apply(&mut frame(if n % 5 == 0 { 0.00045 } else { 0.14 }, n));
+        }
+        let mut gain = 0.0;
+        for n in 0..250 {
+            gain = agc.apply(&mut frame(0.018, n));
+        }
+        assert!(gain < 3.0, "{gain}");
     }
 }
