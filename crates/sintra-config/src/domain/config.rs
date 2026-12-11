@@ -225,7 +225,6 @@ fn unique<T: PartialEq + std::fmt::Debug>(
 mod tests {
     use super::Config;
     use crate::domain::profile::Profile;
-    use crate::domain::recording::RecordingConfig;
 
     #[test]
     fn the_shipped_example_is_valid() {
