@@ -34,7 +34,9 @@ accounts = ["telegram:555000111"]
 # (an API call with any method and body) and `browser.*` (the built-in browser,
 # which acts on sites as Sintra) are not covered by `web.*`: only the owner has
 # them unless a rule names them. `sound.fetch` saves internet downloads to the
-# soundpad, so the member rule below leaves it out.
+# soundpad, so the member rule below leaves it out. `recording.*` (start, stop,
+# list and play voice-room recordings) is left out too: recording people is
+# the owner's call; [recording] anyone_can_stop lets anyone in the room stop.
 [[rules]]
 roles = ["owner"]
 allow = ["*"]

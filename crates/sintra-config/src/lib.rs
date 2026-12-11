@@ -16,6 +16,7 @@ pub use domain::mcp::{McpConfig, McpServerConfig, McpToolConfig, ToolRisk, expan
 pub use domain::memory::{GroupSharing, MemoryConfig};
 pub use domain::persona::PersonaConfig;
 pub use domain::profile::Profile;
+pub use domain::recording::RecordingConfig;
 pub use domain::scheduler::SchedulerConfig;
 pub use domain::secret::{SecretName, SecretSource};
 pub use domain::speech::{LocaleModels, SpeechConfig};
