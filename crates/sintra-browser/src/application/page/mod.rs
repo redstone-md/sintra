@@ -1,52 +1,46 @@
-//! Actions on one tab over the DevTools protocol. Sintra's own scripts run
-//! in an isolated world: they share the page's DOM but not its JavaScript,
-//! so the page neither sees them nor changes what they read.
+//! Actions on one tab, the same on every engine: Sintra's scripts and the
+//! input built from them run over a [`PageDriver`]. The scripts run in the
+//! isolated world: they share the page's DOM but not its JavaScript, so the
+//! page neither sees them nor changes what they read.
 
 mod input;
 mod read;
 
 use crate::domain::error::BrowserError;
+use crate::domain::ports::{PageDriver, World};
 use crate::domain::snapshot::PageSnapshot;
-use chromiumoxide::Page;
-use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
 use serde::de::DeserializeOwned;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// The snapshot script.
-const SNAPSHOT_JS: &str = include_str!("../js/snapshot.js");
+const SNAPSHOT_JS: &str = include_str!("js/snapshot.js");
 /// How long a navigation may take before the tab is used as it is.
 const NAVIGATION_TIMEOUT: Duration = Duration::from_secs(30);
-/// How long to wait for the isolated world after a navigation.
-const WORLD_WAIT: Duration = Duration::from_secs(2);
-
-/// Maps a protocol error to a browser error.
-pub(crate) fn page_error(error: chromiumoxide::error::CdpError) -> BrowserError {
-    BrowserError::Page(error.to_string())
-}
 
 /// One tab's page.
 #[derive(Debug, Clone)]
-pub struct TabDriver {
-    page: Page,
+pub struct Page {
+    driver: Arc<dyn PageDriver>,
 }
 
-impl TabDriver {
-    /// A driver of `page`.
-    pub fn new(page: Page) -> Self {
-        Self { page }
+impl Page {
+    /// A page over an engine's tab.
+    pub fn new(driver: Arc<dyn PageDriver>) -> Self {
+        Self { driver }
     }
 
-    /// The page.
-    pub fn page(&self) -> &Page {
-        &self.page
+    /// The engine's id of the tab.
+    pub fn id(&self) -> &str {
+        self.driver.id()
     }
 
     /// Opens `url`. A page that keeps loading past the timeout is used as
     /// it is: games often never finish loading.
     pub async fn navigate(&self, url: &str) -> Result<(), BrowserError> {
-        match tokio::time::timeout(NAVIGATION_TIMEOUT, self.page.goto(url)).await {
-            Ok(Ok(_)) | Err(_) => Ok(()),
-            Ok(Err(error)) => Err(page_error(error)),
+        match tokio::time::timeout(NAVIGATION_TIMEOUT, self.driver.navigate(url)).await {
+            Ok(Ok(())) | Err(_) => Ok(()),
+            Ok(Err(error)) => Err(error),
         }
     }
 
@@ -58,22 +52,12 @@ impl TabDriver {
 
     /// The page title and address, for tab lists.
     pub async fn title_and_url(&self) -> (String, String) {
-        let title = self
-            .page
-            .get_title()
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default();
-        let url = self.page.url().await.ok().flatten().unwrap_or_default();
-        (title, url)
+        self.driver.title_and_url().await
     }
 
     /// Closes the tab.
-    pub async fn close(self) {
-        if let Err(error) = self.page.close().await {
-            tracing::debug!(%error, "cannot close a tab");
-        }
+    pub async fn close(&self) {
+        self.driver.close().await;
     }
 
     /// Runs Sintra's `script` in the isolated world and returns its value.
@@ -81,37 +65,9 @@ impl TabDriver {
         &self,
         script: &str,
     ) -> Result<T, BrowserError> {
-        let context = self.isolated_context().await;
-        let mut params = EvaluateParams::new(script);
-        params.context_id = context;
-        params.return_by_value = Some(true);
-        params.await_promise = Some(true);
-        let result = self
-            .page
-            .evaluate_expression(params)
-            .await
-            .map_err(page_error)?;
-        // `null` comes back without a value.
-        let value = result.value().cloned().unwrap_or(serde_json::Value::Null);
+        let value = self.driver.evaluate(script, World::Isolated).await?;
         serde_json::from_value(value)
             .map_err(|e| BrowserError::Page(format!("unexpected script result: {e}")))
-    }
-
-    /// The isolated world's context; the main world when it does not come
-    /// up, as on a page that is still loading.
-    async fn isolated_context(
-        &self,
-    ) -> Option<chromiumoxide::cdp::js_protocol::runtime::ExecutionContextId> {
-        let deadline = tokio::time::Instant::now() + WORLD_WAIT;
-        loop {
-            if let Ok(Some(id)) = self.page.secondary_execution_context().await {
-                return Some(id);
-            }
-            if tokio::time::Instant::now() >= deadline {
-                return None;
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
     }
 }
 

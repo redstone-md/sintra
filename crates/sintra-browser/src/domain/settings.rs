@@ -1,11 +1,19 @@
 //! `[browser]` with the profile directory resolved.
 
-use sintra_config::BrowserConfig;
+use sintra_config::{BrowserConfig, BrowserEngine};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// Profile directory beside the configuration when none is set.
-const DEFAULT_PROFILE: &str = "browser-profile";
+/// Window and viewport size in CSS pixels; large enough for most boards.
+pub const VIEWPORT: (u32, u32) = (1280, 800);
+/// Profile directory beside the configuration when none is set. Each
+/// engine keeps its own: their profiles do not mix.
+fn default_profile(engine: BrowserEngine) -> &'static str {
+    match engine {
+        BrowserEngine::Chrome => "browser-profile",
+        BrowserEngine::Firefox => "browser-profile-firefox",
+    }
+}
 
 /// The browser's settings as configured at start.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,7 +31,7 @@ impl BrowserSettings {
         let profile_dir = match &config.profile_dir {
             Some(dir) if dir.is_absolute() => dir.clone(),
             Some(dir) => config_dir.join(dir),
-            None => config_dir.join(DEFAULT_PROFILE),
+            None => config_dir.join(default_profile(config.engine)),
         };
         Self {
             config,

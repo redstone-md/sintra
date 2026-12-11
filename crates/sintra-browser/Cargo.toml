@@ -1,6 +1,6 @@
 [package]
 name = "sintra-browser"
-description = "The built-in browser of Sintra: Chrome or Chromium over the DevTools protocol, with tabs per conversation, page snapshots and a live view."
+description = "The built-in browser of Sintra: Chrome or Chromium over the DevTools protocol with tabs per conversation, page snapshots and a live view."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,7 @@ url.workspace = true
 
 [dev-dependencies]
 axum.workspace = true
+rustls.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net"] }
 tempfile.workspace = true
 

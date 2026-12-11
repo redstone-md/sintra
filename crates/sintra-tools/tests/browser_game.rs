@@ -1,6 +1,7 @@
 //! End to end without a model: the browser tools open a local board game,
 //! read it and move; a watch on the tab then starts a turn when the other
-//! player answers. Skips when no Chrome or Chromium is installed.
+//! player answers. Skips when the configured engine's browser, Chrome by
+//! default, is not installed.
 
 use async_trait::async_trait;
 use jiff::{SignedDuration, Timestamp};
@@ -42,8 +43,14 @@ async fn call(tools: &ToolRegistry, ctx: &ToolContext, name: &str, args: Value) 
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_agent_moves_and_a_watch_hears_the_answer() {
-    if !browser_installed() {
-        eprintln!("skipped: no Chrome or Chromium found");
+    let config = BrowserConfig {
+        enabled: true,
+        sandbox: false,
+        allowed_hosts: vec!["127.0.0.1".into()],
+        ..BrowserConfig::default()
+    };
+    if !browser_installed(&config) {
+        eprintln!("skipped: no {} found", config.engine.as_str());
         return;
     }
     #[allow(deprecated)]
@@ -52,12 +59,6 @@ async fn the_agent_moves_and_a_watch_hears_the_answer() {
     let path = dir.path().join("sintra.toml");
     std::fs::write(&path, EXAMPLE).unwrap();
     let store = Arc::new(ConfigStore::load(&path).unwrap());
-    let config = BrowserConfig {
-        enabled: true,
-        sandbox: false,
-        allowed_hosts: vec!["127.0.0.1".into()],
-        ..BrowserConfig::default()
-    };
     let browser = BrowserService::new(
         BrowserSettings::new(config, dir.path()),
         Arc::new(PublicAddressGuard),

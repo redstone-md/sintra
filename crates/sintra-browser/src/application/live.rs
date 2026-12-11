@@ -11,13 +11,13 @@ impl BrowserService {
     /// The tab's viewport as a JPEG.
     pub async fn screenshot(&self, id: &TabId) -> Result<Vec<u8>, BrowserError> {
         let tab = self.tab(Access::Any, Some(id))?;
-        tab.handle.driver.screenshot().await
+        tab.handle.screenshot().await
     }
 
     /// Clicks, types, presses or scrolls in a tab for the owner.
     pub async fn live_input(&self, id: &TabId, input: &LiveInput) -> Result<(), BrowserError> {
         let tab = self.tab(Access::Any, Some(id))?;
-        tab.handle.driver.live(input).await
+        tab.handle.live(input).await
     }
 
     /// Opens `url` in a new dashboard tab and returns its id.
@@ -31,12 +31,12 @@ impl BrowserService {
     /// The HTML of a tab, for a watch's selector or pattern.
     pub async fn tab_html(&self, id: &TabId) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Any, Some(id))?;
-        tab.handle.driver.html().await
+        tab.handle.html().await
     }
 
     /// The visible text of a tab, for a watch on the whole page.
     pub async fn tab_text(&self, id: &TabId) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Any, Some(id))?;
-        tab.handle.driver.visible_text().await
+        tab.handle.visible_text().await
     }
 }

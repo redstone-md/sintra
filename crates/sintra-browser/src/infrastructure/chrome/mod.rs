@@ -1,35 +1,49 @@
-//! A running browser: launched with Sintra's profile, or an existing one
-//! attached over its DevTools address.
+//! Chrome or Chromium over the DevTools protocol through `chromiumoxide`:
+//! launched with Sintra's profile, or an existing one attached over its
+//! DevTools address.
+
+mod interceptor;
+mod launch;
+mod page;
 
 use crate::domain::error::BrowserError;
+use crate::domain::policy::NavigationPolicy;
+use crate::domain::ports::{BrowserSession, PageDriver, Popup};
 use crate::domain::settings::BrowserSettings;
-use crate::infrastructure::profile::ensure_private_dir;
+use async_trait::async_trait;
+use chromiumoxide::Browser;
 use chromiumoxide::cdp::browser_protocol::target::{EventTargetCreated, TargetId};
 use chromiumoxide::handler::HandlerConfig;
-use chromiumoxide::handler::viewport::Viewport;
-use chromiumoxide::listeners::EventStream;
-use chromiumoxide::{Browser, BrowserConfig as LaunchConfig, Page};
 use futures_util::StreamExt;
+use page::ChromePage;
+use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-/// Window and viewport size in CSS pixels; large enough for most boards.
-pub const VIEWPORT: (u32, u32) = (1280, 800);
-/// How long Chrome may take to start.
-const LAUNCH_TIMEOUT: Duration = Duration::from_secs(30);
+pub use launch::installed;
+
 /// How long a launched browser may take to quit before it is killed.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(5);
 
+fn page_error(error: chromiumoxide::error::CdpError) -> BrowserError {
+    BrowserError::Page(error.to_string())
+}
+
 /// The browser and the task that pumps its protocol messages.
-pub struct Session {
+pub struct ChromeSession {
     browser: Browser,
     pump: JoinHandle<()>,
     launched: bool,
+    policy: NavigationPolicy,
 }
 
-impl Session {
+impl ChromeSession {
     /// Launches Chrome, or attaches when `cdp_url` is set.
-    pub async fn start(settings: &BrowserSettings) -> Result<Self, BrowserError> {
+    pub async fn start(
+        settings: &BrowserSettings,
+        policy: NavigationPolicy,
+    ) -> Result<Self, BrowserError> {
         let failed = |e: chromiumoxide::error::CdpError| BrowserError::Launch(e.to_string());
         let config = &settings.config;
         let (browser, mut handler, launched) = match &config.cdp_url {
@@ -47,7 +61,7 @@ impl Session {
                 (browser, events, false)
             }
             None => {
-                let (browser, events) = Browser::launch(launch_config(settings)?)
+                let (browser, events) = Browser::launch(launch::config(settings)?)
                     .await
                     .map_err(failed)?;
                 (browser, events, true)
@@ -60,45 +74,78 @@ impl Session {
                 }
             }
         });
-        tracing::info!(launched, headless = config.headless, "browser started");
+        tracing::info!(launched, headless = config.headless, "chrome started");
         Ok(Self {
             browser,
             pump,
             launched,
+            policy,
         })
     }
 
-    /// Whether the connection to the browser is still up.
-    pub fn alive(&self) -> bool {
+    async fn guarded(
+        &self,
+        page: chromiumoxide::Page,
+    ) -> Result<Arc<dyn PageDriver>, BrowserError> {
+        let guard = interceptor::guard(&page, self.policy.clone()).await?;
+        Ok(Arc::new(ChromePage::new(page, guard)))
+    }
+}
+
+#[async_trait]
+impl BrowserSession for ChromeSession {
+    fn alive(&self) -> bool {
         !self.pump.is_finished()
     }
 
-    /// A new blank tab.
-    pub async fn new_page(&self) -> Result<Page, BrowserError> {
-        self.browser
+    async fn new_page(&self) -> Result<Arc<dyn PageDriver>, BrowserError> {
+        let page = self
+            .browser
             .new_page("about:blank")
             .await
-            .map_err(|e| BrowserError::Page(e.to_string()))
+            .map_err(page_error)?;
+        self.guarded(page).await
     }
 
-    /// The tab of a target the browser reported.
-    pub async fn page(&self, target: TargetId) -> Result<Page, BrowserError> {
-        self.browser
-            .get_page(target)
-            .await
-            .map_err(|e| BrowserError::Page(e.to_string()))
-    }
-
-    /// Tabs and windows the pages open themselves, such as popups.
-    pub async fn new_targets(&self) -> Result<EventStream<EventTargetCreated>, BrowserError> {
-        self.browser
+    async fn popups(&self) -> Result<mpsc::UnboundedReceiver<Popup>, BrowserError> {
+        let mut created = self
+            .browser
             .event_listener::<EventTargetCreated>()
             .await
-            .map_err(|e| BrowserError::Page(e.to_string()))
+            .map_err(page_error)?;
+        let (sender, receiver) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            while let Some(event) = created.next().await {
+                let info = &event.target_info;
+                let Some(opener) = &info.opener_id else {
+                    continue;
+                };
+                let popup = Popup {
+                    id: info.target_id.as_ref().to_owned(),
+                    opener: opener.as_ref().to_owned(),
+                };
+                if info.r#type == "page" && sender.send(popup).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(receiver)
     }
 
-    /// Quits a launched browser; an attached one is left running.
-    pub async fn shutdown(mut self) {
+    async fn adopt(&self, popup: &Popup) -> Result<Arc<dyn PageDriver>, BrowserError> {
+        // The protocol client attaches to a new target a moment after the
+        // browser reports it.
+        let target = TargetId::from(popup.id.clone());
+        for _ in 0..20 {
+            if let Ok(page) = self.browser.get_page(target.clone()).await {
+                return self.guarded(page).await;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        Err(BrowserError::Page("the popup did not attach".into()))
+    }
+
+    async fn shutdown(mut self: Box<Self>) {
         if self.launched {
             let _ = tokio::time::timeout(CLOSE_TIMEOUT, self.browser.close()).await;
             if tokio::time::timeout(CLOSE_TIMEOUT, self.browser.wait())
@@ -109,50 +156,6 @@ impl Session {
             }
         }
         self.pump.abort();
-        tracing::info!("browser stopped");
+        tracing::info!("chrome stopped");
     }
-}
-
-/// Whether a browser executable is found on this machine. The detector can
-/// return a bare install directory, which does not launch, so only a file
-/// counts.
-pub fn browser_installed() -> bool {
-    chromiumoxide::detection::default_executable(Default::default())
-        .is_ok_and(|path| path.is_file())
-}
-
-/// Chrome's command line: Sintra's profile, the configured window and
-/// sandbox, certificate errors respected. The browser keeps its own user
-/// agent and reports itself as automated, as `chromiumoxide` launches it.
-fn launch_config(settings: &BrowserSettings) -> Result<LaunchConfig, BrowserError> {
-    ensure_private_dir(&settings.profile_dir)?;
-    let config = &settings.config;
-    let (width, height) = VIEWPORT;
-    let mut builder = LaunchConfig::builder()
-        .user_data_dir(&settings.profile_dir)
-        .respect_https_errors()
-        .window_size(width, height)
-        .launch_timeout(LAUNCH_TIMEOUT);
-    if let Some(executable) = &config.executable {
-        builder = builder.chrome_executable(executable);
-    }
-    if config.headless {
-        builder = builder.new_headless_mode().viewport(Viewport {
-            width,
-            height,
-            device_scale_factor: Some(1.0),
-            ..Viewport::default()
-        });
-    } else {
-        builder = builder.with_head().viewport(None);
-        if let Some(display) = &config.display {
-            builder = builder.env("DISPLAY", display);
-        }
-    }
-    if !config.sandbox {
-        builder = builder.no_sandbox();
-    }
-    builder.build().map_err(|e| {
-        BrowserError::Launch(format!("{e}; install chromium or set [browser] executable"))
-    })
 }

@@ -1,23 +1,23 @@
 //! Reading a tab: waits, its HTML and text for watches, screenshots for the
 //! live view and the model's own JavaScript when `allow_eval` is on.
 
-use super::{TabDriver, js_literal, page_error};
+use super::{Page, js_literal};
 use crate::domain::error::BrowserError;
+use crate::domain::ports::World;
 use crate::domain::target::{MAX_WAIT, WaitFor};
-use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
-use chromiumoxide::page::ScreenshotParams;
 use std::time::Duration;
 
 /// Time between checks of a wait.
 const POLL: Duration = Duration::from_millis(250);
-/// JPEG quality of live-view frames: readable text at a small size.
-const SCREENSHOT_QUALITY: i64 = 70;
 /// Longest result of `browser.eval`.
 const MAX_EVAL_CHARS: usize = 4_000;
 /// The page's visible text.
 const TEXT_JS: &str = "document.body ? document.body.innerText : ''";
+/// The page's current HTML with its doctype.
+const HTML_JS: &str = "(document.doctype ? '<!DOCTYPE ' + document.doctype.name + '>' : '') + \
+    (document.documentElement ? document.documentElement.outerHTML : '')";
 
-impl TabDriver {
+impl Page {
     /// Waits for text, an element or a fixed time, at most `timeout`.
     pub async fn wait(&self, what: &WaitFor, timeout: Duration) -> Result<(), BrowserError> {
         let check = match what {
@@ -51,7 +51,7 @@ impl TabDriver {
 
     /// The page's current HTML, as scripts left it.
     pub async fn html(&self) -> Result<String, BrowserError> {
-        self.page.content().await.map_err(page_error)
+        self.isolated(HTML_JS).await
     }
 
     /// The page's visible text.
@@ -61,22 +61,22 @@ impl TabDriver {
 
     /// The viewport as a JPEG.
     pub async fn screenshot(&self) -> Result<Vec<u8>, BrowserError> {
-        let params = ScreenshotParams::builder()
-            .format(CaptureScreenshotFormat::Jpeg)
-            .quality(SCREENSHOT_QUALITY)
-            .build();
-        self.page.screenshot(params).await.map_err(page_error)
+        self.driver.screenshot().await
     }
 
     /// Runs `expression` in the page's own world and returns its value as
     /// JSON text, cut to a few thousand characters.
     pub async fn eval(&self, expression: &str) -> Result<String, BrowserError> {
-        let result = self
-            .page
-            .evaluate_expression(expression)
+        let value = self
+            .driver
+            .evaluate(expression, World::Page)
             .await
-            .map_err(|e| BrowserError::Invalid(format!("the script failed: {e}")))?;
-        let value = result.value().cloned().unwrap_or(serde_json::Value::Null);
+            .map_err(|error| match error {
+                BrowserError::Page(reason) => {
+                    BrowserError::Invalid(format!("the script failed: {reason}"))
+                }
+                other => other,
+            })?;
         let text = value.to_string();
         Ok(text.chars().take(MAX_EVAL_CHARS).collect())
     }

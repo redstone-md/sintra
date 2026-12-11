@@ -26,7 +26,7 @@ impl BrowserService {
         click: &Click,
     ) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.driver.click(click).await?;
+        tab.handle.click(click).await?;
         self.render(&tab).await
     }
 
@@ -41,7 +41,7 @@ impl BrowserService {
         submit: bool,
     ) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.driver.type_text(element, text, submit).await?;
+        tab.handle.type_text(element, text, submit).await?;
         self.render(&tab).await
     }
 
@@ -53,7 +53,7 @@ impl BrowserService {
         key: &str,
     ) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.driver.press(key).await?;
+        tab.handle.press(key).await?;
         self.render(&tab).await
     }
 
@@ -67,7 +67,7 @@ impl BrowserService {
         dy: f64,
     ) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.driver.scroll(element, dy).await?;
+        tab.handle.scroll(element, dy).await?;
         self.render(&tab).await
     }
 
@@ -80,7 +80,7 @@ impl BrowserService {
         timeout: Duration,
     ) -> Result<String, BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.driver.wait(what, timeout).await?;
+        tab.handle.wait(what, timeout).await?;
         self.render(&tab).await
     }
 
@@ -95,7 +95,7 @@ impl BrowserService {
             return Err(BrowserError::EvalDisabled);
         }
         let tab = self.tab(Access::Owner(owner), tab)?;
-        tab.handle.driver.eval(expression).await
+        tab.handle.eval(expression).await
     }
 
     /// The address of the owner's tab, checking it is theirs; a watch on
@@ -106,7 +106,7 @@ impl BrowserService {
         tab: Option<&TabId>,
     ) -> Result<(TabId, String), BrowserError> {
         let tab = self.tab(Access::Owner(owner), tab)?;
-        let (_, url) = tab.handle.driver.title_and_url().await;
+        let (_, url) = tab.handle.title_and_url().await;
         Ok((tab.id, url))
     }
 }

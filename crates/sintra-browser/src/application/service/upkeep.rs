@@ -2,9 +2,8 @@
 //! idle tabs and an idle browser are closed.
 
 use super::BrowserService;
-use crate::infrastructure::session::Session;
-use chromiumoxide::Page;
-use chromiumoxide::cdp::browser_protocol::target::TargetId;
+use crate::application::page::Page;
+use crate::domain::ports::{BrowserSession, Popup};
 use std::time::{Duration, Instant};
 
 /// How often idle tabs are looked for.
@@ -13,9 +12,9 @@ const REAP_EVERY: Duration = Duration::from_secs(60);
 impl BrowserService {
     /// Tabs a page opens itself (popups, `target=_blank`) join its owner's
     /// tabs behind the same guard, or are closed when they may not be open.
-    pub(super) async fn adopt_popups(&self, session: &Session) {
-        let mut created = match session.new_targets().await {
-            Ok(events) => events,
+    pub(super) async fn adopt_popups(&self, session: &dyn BrowserSession) {
+        let mut popups = match session.popups().await {
+            Ok(popups) => popups,
             Err(error) => {
                 tracing::warn!(%error, "popups will not be adopted");
                 return;
@@ -23,57 +22,40 @@ impl BrowserService {
         };
         let me = self.me.clone();
         tokio::spawn(async move {
-            use futures_util::StreamExt;
-            while let Some(event) = created.next().await {
-                let info = &event.target_info;
-                let Some(opener) = info.opener_id.clone() else {
-                    continue;
-                };
+            while let Some(popup) = popups.recv().await {
                 let Some(service) = me.upgrade() else { break };
-                if info.r#type == "page" {
-                    service.adopt(info.target_id.clone(), opener).await;
-                }
+                service.adopt(popup).await;
             }
         });
     }
 
-    async fn adopt(&self, target: TargetId, opener: TargetId) {
-        let Some(parent) = self.lock_tabs().find(|handle| handle.target == opener) else {
+    async fn adopt(&self, popup: Popup) {
+        // Popups of tabs Sintra does not own, as in a browser it attached
+        // to, are left alone.
+        let Some(parent) = self.lock_tabs().find(|tab| tab.id() == popup.opener) else {
             return;
         };
-        let Some(page) = self.attached_page(target).await else {
-            return;
+        let adopted = match self.session.lock().await.as_ref() {
+            Some(session) => session.adopt(&popup).await,
+            None => return,
         };
-        let Ok(handle) = self.protect(page).await else {
-            return;
+        let page = match adopted {
+            Ok(driver) => Page::new(driver),
+            Err(error) => {
+                tracing::debug!(%error, "cannot adopt a popup");
+                return;
+            }
         };
-        let (_, url) = handle.driver.title_and_url().await;
+        let (_, url) = page.title_and_url().await;
         let allowed = match url::Url::parse(&url) {
             Ok(url) => self.policy.check(&url).await.is_ok(),
             Err(_) => false,
         };
-        let inserted = allowed.then(|| {
-            self.lock_tabs()
-                .insert(parent.owner.clone(), handle.clone())
-        });
+        let inserted = allowed.then(|| self.lock_tabs().insert(parent.owner.clone(), page.clone()));
         match inserted {
             Some(Ok(id)) => tracing::info!(tab = %id, opener = %parent.id, "browser popup adopted"),
-            _ => handle.close().await,
+            _ => page.close().await,
         }
-    }
-
-    /// The popup's page once the protocol client has attached to it.
-    async fn attached_page(&self, target: TargetId) -> Option<Page> {
-        for _ in 0..20 {
-            {
-                let slot = self.session.lock().await;
-                if let Ok(page) = slot.as_ref()?.page(target.clone()).await {
-                    return Some(page);
-                }
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-        None
     }
 
     pub(super) fn spawn_reaper(&self) {

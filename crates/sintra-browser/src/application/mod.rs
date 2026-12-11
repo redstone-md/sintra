@@ -3,4 +3,5 @@
 
 mod actions;
 mod live;
+pub(crate) mod page;
 pub mod service;

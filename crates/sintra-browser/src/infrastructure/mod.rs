@@ -1,6 +1,5 @@
-//! The browser over the DevTools protocol through `chromiumoxide`.
+//! The engines behind the browser ports: Chrome over the DevTools protocol.
 
-pub mod driver;
-pub mod interceptor;
+pub mod chrome;
+pub mod engine;
 pub mod profile;
-pub mod session;
