@@ -33,6 +33,9 @@ pub struct ConfigDto {
     pub memory: MemoryConfig,
     /// The part of `[browser]` the dashboard edits.
     pub browser: BrowserEngineDto,
+    /// `[lichess]`: whether it is on (file-only) and where `LICHESS_TOKEN`
+    /// was found, so the dashboard can store the token.
+    pub lichess: ChannelDto,
 }
 
 /// `[browser] engine`; the rest of the section is file-only. A change

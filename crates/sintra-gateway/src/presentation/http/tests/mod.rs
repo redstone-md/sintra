@@ -223,6 +223,8 @@ fn sound_fetcher(dir: &std::path::Path) -> Arc<sintra_soundpad::SoundFetcher> {
 pub(super) fn as_input(mut view: Value) -> Value {
     let object = view.as_object_mut().unwrap();
     object.remove("path");
+    // Read-only: `[lichess]` is kept from the file.
+    object.remove("lichess");
     for provider in object["llm"]["providers"].as_array_mut().unwrap() {
         provider.as_object_mut().unwrap().remove("key_source");
     }
