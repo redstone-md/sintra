@@ -12,16 +12,15 @@ Date: 2026-12-10. Every page was opened with Playwright at 1440 and 390 px wide,
 | MCP servers | Removing a server happened on the first click. | Remove asks first (`ConfirmAction`). |
 | All side sheets | `sheet.tsx` sets `data-[side=right]:w-3/4` and `sm:max-w-sm`, which beat the `w-full sm:max-w-lg` passed by pages: sheets took 75 % of a phone screen and were capped at 384 px on desktop, so forms wrapped badly. | Provider, MCP server, skill and person sheets pass the `data-[side=right]:` variants, so they are full width on phones and 512–672 px on desktop. |
 | Memory | The person picker showed only raw ids from `acl.toml`. | Shows the person's name next to the id when `acl.toml` has one. |
+| Chat | The suggestion chips were hard-coded: two in Russian and one in English, whatever the dashboard language. | Moved to `chat.{en,ru}.json`; the chips follow the dashboard language. |
+| Memory | "Forget" on a fact deleted it on the first click. | Asks first (`ConfirmAction`) and quotes the fact. |
+| Schedule | Cancelling a job or a watch happened on the first click. | Asks first (`ConfirmAction`) with the job's text or the watch's label. |
+| Soundpad | Removing a sound happened on the first click. | Asks first (`ConfirmAction`). |
+| Settings → Keys | "Remove key" deleted the secret on the first click. | Asks first (`ConfirmAction`) and says the key cannot be read back; the same for bot tokens. |
+| Soundpad | The native file input said "Choose File / No file chosen" in English in the Russian dashboard. | The native input is hidden; a translated "Choose file" button opens it and the field shows the chosen name. |
+| Overview | The speech tile subtitle was cut off at 1440 px ("На этой ма…"). | Tile subtitles wrap to two lines, are clamped after that and show the whole text on hover. |
+| Layout | Page headers put actions below the description on phones, so the primary button moved with text length. | The actions share the first row with the title at every width and wrap on the right; the description takes the next row. |
 
 ## Open
 
-| Page | Defect | Suggestion |
-| --- | --- | --- |
-| Chat | The suggestion chips are hard-coded: two in Russian and one in English, whatever the dashboard language. | Move them to the chat i18n file. |
-| Memory | "Forget" on a fact deletes it on the first click. | Wrap in `ConfirmAction` or offer undo in the toast. |
-| Schedule | Cancelling a job or a watch happens on the first click. | `ConfirmAction` with the job's text in the description. |
-| Soundpad | Removing a sound happens on the first click. | `ConfirmAction`. |
-| Settings → Keys | "Remove key" deletes the secret on the first click. | `ConfirmAction`; the key cannot be read back. |
-| Soundpad | The native file input says "Choose File / No file chosen" in English in the Russian dashboard. | A button that opens a hidden input and shows the chosen name. |
-| Overview | The speech tile subtitle is cut off at 1440 px ("На этой ма…"). | Let it wrap to two lines or shorten the text. |
-| Layout | Page headers put actions below the description on phones, so the primary button moves with text length. | Keep the header actions on one row with the title on narrow screens. |
+None.

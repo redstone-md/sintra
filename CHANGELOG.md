@@ -158,6 +158,12 @@ follow [Semantic Versioning](https://semver.org/).
   on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the
   level and never reaches 0 % (only mute does); a level above
   `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
+- Dashboard ([docs/ux-audit.md](docs/ux-audit.md)): forgetting a fact,
+  cancelling a job or a watch, removing a sound and removing a stored key or
+  bot token ask first; the chat suggestions follow the dashboard language;
+  the soundpad file picker is translated and shows the chosen name; the
+  overview tile subtitles wrap to two lines with the full text on hover;
+  page header actions stay on the title row on phones.
 
 ### Added
 - `profile = "server"` for many-core machines with 16 GB or more: 16 parallel
