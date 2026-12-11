@@ -1,11 +1,12 @@
 import type { CategoryProps } from "@/features/settings/categories"
+import { BrowserEngineCard } from "@/features/settings/sections/browser-card"
 import { RelatedPagesCard } from "@/features/settings/sections/info-cards"
 import { SchedulerCard } from "@/features/settings/sections/scheduler-card"
 import { ToolGroupsCard, WeatherCard } from "@/features/settings/sections/tools-cards"
 import { SearchKeysCard, SearchProvidersCard } from "@/features/settings/sections/web-search-cards"
 import { MasonryGrid } from "@/shared/ui/masonry-grid"
 
-/** What the agent can do on its own: tools, web search and the scheduler. */
+/** What the agent can do on its own: tools, web search, the scheduler and the browser engine. */
 export function AutomationCategory({ settings }: CategoryProps) {
   const { draft, update } = settings
   const tools = draft.tools
@@ -17,6 +18,7 @@ export function AutomationCategory({ settings }: CategoryProps) {
       <SchedulerCard scheduler={draft.scheduler} onChange={(scheduler) => update({ scheduler })} />
       <WeatherCard tools={tools} onChange={(next) => update({ tools: next })} />
       <SearchKeysCard {...web} keySources={settings.keySources} onKeyChange={settings.setKeySource} />
+      <BrowserEngineCard browser={draft.browser} onChange={(browser) => update({ browser })} />
       <RelatedPagesCard routes={["schedule", "browser", "mcp", "skills"]} />
     </MasonryGrid>
   )

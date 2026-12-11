@@ -58,6 +58,9 @@ export const toolsSchema = z.object({
   key_sources: z.record(z.string(), keySourceSchema),
 })
 
+/** `[browser] engine`: the browser Sintra drives. */
+export const browserEngineSchema = z.enum(["chrome", "firefox"])
+
 export const configSchema = z.object({
   path: z.string(),
   profile: z.string(),
@@ -111,6 +114,7 @@ export const configSchema = z.object({
     discord: channelConfigSchema,
   }),
   tools: toolsSchema,
+  browser: z.object({ engine: browserEngineSchema }),
 })
 
 const volumeSchema = z.union([

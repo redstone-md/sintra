@@ -47,6 +47,8 @@ export const CONTEXT_LIMITS = {
 export const CONTEXT_WINDOW = { min: 1024, max: 10_000_000 } as const
 export const PERSONA_LIMITS = { name: 40, personality: 1000, tone: 200 } as const
 export const CHANNELS = ["telegram", "discord"] as const satisfies readonly ChannelId[]
+/** Values of `[browser] engine`. */
+export const BROWSER_ENGINES = ["chrome", "firefox"] as const
 export const TOOL_GROUPS = ["web", "weather", "calc", "notes", "clock"] as const
 export const SEARCH_PROVIDERS = ["searxng", "brave", "tavily", "duckduckgo"] as const
 /** Search providers that need keys, with the field holding their key names. */
@@ -107,6 +109,7 @@ export function toDraft(view: ConfigView): Draft {
     voice: { ...view.voice, names: [...view.voice.names], listen: [...view.voice.listen] },
     music: { sources: [...view.music.sources] },
     scheduler: { ...view.scheduler },
+    browser: { ...view.browser },
     channels: {
       telegram: { enabled: view.channels.telegram.enabled },
       discord: { enabled: view.channels.discord.enabled },

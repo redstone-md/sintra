@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { browserEngineSchema } from "@/shared/api/schema"
+
 // Mirrors `/api/v1/browser` in docs/api.md.
 
 export const browserTabSchema = z.object({
@@ -12,6 +14,7 @@ export const browserTabSchema = z.object({
 
 export const browserSchema = z.object({
   enabled: z.boolean(),
+  engine: browserEngineSchema,
   running: z.boolean(),
   headless: z.boolean(),
   max_tabs: z.number(),

@@ -70,7 +70,7 @@ function BrowserBody({ state, reload }: { state: BrowserState; reload: () => voi
               {state.running ? t("browser.running") : t("browser.stopped")}
             </>
           }
-          hint={`${state.headless ? t("browser.headless") : t("browser.headed")} · ${t("browser.tabsCount", { count: state.tabs.length, max: state.max_tabs })}`}
+          hint={`${t(`browser.engines.${state.engine}`)} · ${state.headless ? t("browser.headless") : t("browser.headed")} · ${t("browser.tabsCount", { count: state.tabs.length, max: state.max_tabs })}`}
         />
       </BentoTile>
       <BentoTile size="wide">
