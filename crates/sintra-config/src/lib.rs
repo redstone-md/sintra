@@ -5,7 +5,7 @@ pub mod domain;
 pub mod infrastructure;
 
 pub use domain::agent::AgentConfig;
-pub use domain::browser::BrowserConfig;
+pub use domain::browser::{BrowserConfig, BrowserEngine};
 pub use domain::channels::{ChannelKind, ChannelToggle, ChannelsConfig, DiscordToggle};
 pub use domain::chatgpt::{ChatgptAccount, ChatgptTokens};
 pub use domain::config::{Config, ConfigError};

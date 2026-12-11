@@ -123,14 +123,17 @@ impl Config {
     /// Copies the settings the dashboard does not edit from `current`, so a
     /// save from the dashboard keeps them: the speech loopback, the soundpad
     /// directory and length cap, `[speech]`, yt-dlp, the default music request,
-    /// the Discord voice switches, `[watch]`, `[browser]`, `[recording]`,
-    /// `[metrics]` and `[mcp]`, which has its own endpoints.
+    /// the Discord voice switches, `[watch]`, `[browser]` apart from its
+    /// `engine`, `[recording]`, `[metrics]` and `[mcp]`, which has its own
+    /// endpoints.
     pub fn keep_file_only(&mut self, current: &Config) {
         self.mcp = current.mcp.clone();
         self.recording = current.recording.clone();
         self.metrics = current.metrics.clone();
         self.watch = current.watch.clone();
+        let engine = self.browser.engine;
         self.browser = current.browser.clone();
+        self.browser.engine = engine;
         self.voice.speech_loopback = current.voice.speech_loopback;
         self.voice.soundpad_dir = current.voice.soundpad_dir.clone();
         self.voice.soundpad_max_seconds = current.voice.soundpad_max_seconds;
