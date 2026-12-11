@@ -7,8 +7,8 @@ use anyhow::Context;
 use sintra_gateway::{
     BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
     Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
-    ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
-    SoundService, StatusService, TokenAuth, VoiceService, WatchService,
+    ProviderTestService, RecognitionService, RecordingService, ScheduleService, SecretService,
+    SkillService, SoundService, StatusService, TokenAuth, VoiceService, WatchService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
@@ -108,6 +108,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         registry.clone(),
     );
     let watch_runner = crate::watch::runner(watcher.clone(), host.clone());
+    let rooms = recording_rooms(&voice);
     let supervisor = ChannelSupervisor::new(
         store.clone(),
         runtime.secrets.clone(),
@@ -144,6 +145,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             active_skills,
         ),
         sounds: SoundService::new(runtime.sounds.fetcher.clone(), runtime.secrets.clone()),
+        recordings: RecordingService::new(runtime.recordings.clone(), rooms),
         browser: BrowserAdminService::new(browser.clone()),
     };
     let runners = Runners {
@@ -166,6 +168,7 @@ fn voice_hub(
         &runtime.acl,
         state,
         runtime.sounds.bank.clone(),
+        runtime.recordings.clone(),
     )
 }
 
@@ -189,6 +192,21 @@ fn voice_control(
 fn voice_control(
     _voice: &Option<channels::VoiceHub>,
 ) -> Option<Arc<dyn sintra_voice::VoiceControl>> {
+    None
+}
+
+/// The hub as the port the dashboard's recordings use.
+#[cfg(feature = "discord")]
+fn recording_rooms(
+    voice: &Option<channels::VoiceHub>,
+) -> Option<Arc<dyn sintra_recording::RecordingRooms>> {
+    voice.clone().map(|hub| Arc::new(hub) as _)
+}
+
+#[cfg(not(feature = "discord"))]
+fn recording_rooms(
+    _voice: &Option<channels::VoiceHub>,
+) -> Option<Arc<dyn sintra_recording::RecordingRooms>> {
     None
 }
 

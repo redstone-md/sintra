@@ -16,8 +16,8 @@ use sintra_scheduler::{Scheduler, Watcher};
 use sintra_shared::StateStore;
 use sintra_tools::{
     Everyday, PublicAddressGuard, ToolRegistry, register_browser, register_builtin,
-    register_everyday, register_memory, register_schedule, register_sound, register_voice,
-    register_watch,
+    register_everyday, register_memory, register_recording, register_schedule, register_sound,
+    register_voice, register_watch,
 };
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -47,6 +47,8 @@ pub struct Runtime {
     pub catalog: Arc<ModelCatalog>,
     /// The soundpad, its tones and its internet sources.
     pub sounds: Sounds,
+    /// Voice-room recordings, unless `[recording] enabled` is off.
+    pub recordings: Option<sintra_recording::RecordingLibrary>,
     /// The built-in browser when `[browser] enabled`; it starts Chrome on
     /// first use.
     pub browser: Option<Arc<BrowserService>>,
@@ -90,6 +92,7 @@ impl Runtime {
         ));
         let sounds = crate::soundpad::sounds(&store.get(), config, secrets.clone())?;
         let browser = browser(&store);
+        let recordings = crate::recording::library(&store.get(), config);
         Ok(Self {
             store,
             secrets,
@@ -99,6 +102,7 @@ impl Runtime {
             extensions,
             catalog,
             sounds,
+            recordings,
             browser,
         })
     }
@@ -141,6 +145,9 @@ impl Runtime {
         self.extensions.register(&mut tools, &skills);
         register_sound(&mut tools, self.sounds.fetcher.clone(), voice.clone());
         if let Some(voice) = voice {
+            if let Some(recordings) = &self.recordings {
+                register_recording(&mut tools, recordings.clone(), voice.clone());
+            }
             register_voice(&mut tools, voice);
         }
         if let Some(scheduler) = scheduler {
