@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next"
 import { DownloadIcon, HeadphonesIcon, VolumeXIcon } from "lucide-react"
 import { cn } from "cn"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -25,14 +24,14 @@ type TrackRowProps = {
 /** One layer in the player: its name, mute, solo, volume, waveform and download. */
 export function TrackRow({ layer, mix, silenced, peaks, progress, onChange, onSeek, onDownload }: TrackRowProps) {
   const { t } = useTranslation()
-  const name = layer.label
+  // People keep their display names; Sintra, music and effects are named in the reader's language.
+  const name = layer.kind === "speaker" ? layer.label : t(`recordings.kind.${layer.kind}`)
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @3xl:grid-cols-[11rem_auto_minmax(0,1fr)]">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-sm font-medium">{name}</span>
-        <Badge variant="outline" className="shrink-0">
-          {t(`recordings.kind.${layer.kind}`)}
-        </Badge>
+        <span className="truncate text-sm font-medium" title={layer.person}>
+          {name}
+        </span>
       </div>
       <div className="flex items-center gap-1">
         <Toggle

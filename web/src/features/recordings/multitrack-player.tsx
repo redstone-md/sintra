@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { PauseIcon, PlayIcon, RadioIcon } from "lucide-react"
+import { DownloadIcon, PauseIcon, PlayIcon, RadioIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -58,7 +58,8 @@ function Tracks({ recording, rooms, onRetry }: PlayerProps & { onRetry: () => vo
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => save(MIX)}>
-            {t("recordings.download", { name: t("recordings.mix") })}
+            <DownloadIcon />
+            {t("recordings.downloadMix")}
           </Button>
           {rooms.length > 0 && <PlayInRoom recording={recording} rooms={rooms} layer={soloed(player)} />}
         </div>

@@ -29,12 +29,11 @@
       "interrupted": "прервана"
     },
     "kind": {
-      "speaker": "участник",
+      "speaker": "Участник",
       "sintra": "Синтра",
-      "music": "музыка",
-      "effects": "эффекты"
+      "music": "Музыка",
+      "effects": "Эффекты"
     },
-    "mix": "Микс",
     "layers": "Дорожек: {{count}}",
     "markers": "Реплик: {{turns}} · перебиваний: {{interruptions}}",
     "participants": "Участники",
@@ -48,6 +47,7 @@
     "volume": "Громкость: {{name}}",
     "seek": "Позиция",
     "download": "Скачать: {{name}}",
+    "downloadMix": "Скачать микс",
     "remove": "Удалить",
     "removeConfirm": "Удалить запись и все её файлы?",
     "removed": "Запись удалена.",
