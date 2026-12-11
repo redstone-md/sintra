@@ -1,0 +1,146 @@
+{
+  "nav": {
+    "channels": "Channels"
+  },
+  "dash": {
+    "groups": {
+      "assistant": "Assistant",
+      "media": "Voice and media",
+      "integrations": "Integrations",
+      "operations": "Operations"
+    },
+    "nav": {
+      "count": "{{count}}",
+      "categories": "Show settings categories"
+    },
+    "instance": {
+      "menu": "Instance menu",
+      "uptime": "Uptime",
+      "channels": "Channels connected",
+      "mcp": "MCP servers connected"
+    },
+    "channels": {
+      "description": "Telegram and Discord bots: whether they are connected right now, and their tokens and switches.",
+      "connected": "Connected",
+      "enabled": "Switched on",
+      "ofTotal": "of {{total}} channels",
+      "problems": "Need attention",
+      "feed": "Status",
+      "live": "Up to date",
+      "stale": "Out of date",
+      "setup": "Setup",
+      "kinds": {
+        "telegram": "Chats and groups",
+        "discord": "Servers, DMs and voice rooms"
+      }
+    },
+    "overview": {
+      "statusLine": "Online · v{{version}} · up {{uptime}}",
+      "jobs": "Active jobs",
+      "jobsHint": "Timers, alarms, reminders and tasks",
+      "quick": "Quick actions",
+      "quickHint": "What you come here to do.",
+      "actions": {
+        "chat": "Ask Sintra",
+        "mcp": "Connect an MCP server",
+        "skill": "Write a skill",
+        "record": "Record a voice room"
+      },
+      "allChannels": "All channels"
+    },
+    "schedule": {
+      "jobs": "Jobs"
+    },
+    "memory": {
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "peopleLabel": "People",
+      "facts": "Facts",
+      "profiles": "Profiles",
+      "state": "Memory",
+      "settings": "Memory settings"
+    },
+    "playground": {
+      "history": "Tried in this visit",
+      "historyHint": "Newest first; pick one to see its result again.",
+      "historyEmpty": "No phrase tried yet",
+      "fast": "fast command",
+      "agent": "to the agent",
+      "runs": "Phrases tried",
+      "fastRuns": "Fast commands",
+      "addressedRuns": "Addressed to Sintra"
+    },
+    "mcp": {
+      "fewer": "Show fewer",
+      "allTools_one": "Show the {{count}} tool",
+      "allTools_other": "Show all {{count}} tools",
+      "servers": "Servers",
+      "connected": "Connected",
+      "tools": "Tools on",
+      "errors": "With errors"
+    },
+    "skills": {
+      "total": "Skills",
+      "enabled": "Switched on",
+      "modified": "Changed since install",
+      "filter": "Show skills from",
+      "all": "All"
+    },
+    "soundpad": {
+      "sounds": "Sounds",
+      "length": "Total length",
+      "limit": "Longest allowed",
+      "filter": "Find by name, alias or tag",
+      "noMatch": "No sound matches",
+      "seconds": "{{value}} s"
+    },
+    "recordings": {
+      "count": "Recordings",
+      "now": "Recording now",
+      "rooms": "Voice rooms",
+      "used": "Used",
+      "usedPercent": "{{percent}} % of the cap used",
+      "longest": "Longest recording",
+      "keep": "Kept",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min"
+    },
+    "browser": {
+      "state": "Browser",
+      "mode": "Mode",
+      "running": "Running",
+      "stopped": "Idle"
+    },
+    "users": {
+      "roles": "Roles",
+      "unknown": "Unknown senders",
+      "guests": "Guests"
+    },
+    "chat": {
+      "session": "This conversation",
+      "noReply": "No reply yet",
+      "turns": "Replies",
+      "tools": "Tool calls",
+      "tokens": "Tokens",
+      "average": "Average reply time"
+    },
+    "settings": {
+      "short": {
+        "assistant": "Persona, memory, context",
+        "models": "LLM chain, keys",
+        "voice": "Listening, volume, flow",
+        "speech": "Profile, voices, recognition",
+        "media": "Music sources",
+        "automation": "Tools, search, scheduler",
+        "channels": "Telegram, Discord",
+        "system": "Config file, interface"
+      }
+    },
+    "login": {
+      "voice": "Voice rooms with wake word, barge-in and local speech.",
+      "channels": "Telegram and Discord bots with live connection state.",
+      "live": "Live load and latency streamed from the gateway.",
+      "local": "Runs on your own machine; the token never leaves this browser."
+    }
+  }
+}

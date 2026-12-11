@@ -1,35 +1,12 @@
 import { useTranslation } from "react-i18next"
-import { AudioLinesIcon, GlobeIcon, KeyRoundIcon, Volume2Icon } from "lucide-react"
+import { AudioLinesIcon, GlobeIcon, Volume2Icon } from "lucide-react"
 
 import { StatCard } from "@/components/section-cards"
 import type { BrowserState } from "@/shared/api/browser-schema"
 import type { Recognition } from "@/shared/api/recognition-schema"
-import type { ConfigView } from "@/shared/api/schema"
 import type { Sounds } from "@/shared/api/sounds-schema"
 import type { Voices } from "@/shared/api/voices-schema"
 import { StatusDot } from "@/shared/ui/status-dot"
-
-/** LLM providers in the chain and how many can answer. */
-export function ProvidersStat({ config }: { config: ConfigView }) {
-  const { t } = useTranslation()
-  const providers = config.llm.providers
-  const ready = providers.filter((p) => p.key_source !== null || !p.api_key_env).length
-  return (
-    <StatCard
-      label={t("overview.providers")}
-      icon={KeyRoundIcon}
-      value={providers.length}
-      footer={
-        <>
-          <StatusDot tone={ready === providers.length ? "success" : "warning"} />
-          {t("overview.providersReady", { ready, total: providers.length })}
-        </>
-      }
-      hint={providers[0] && t("overviewCards.first", { name: providers[0].name })}
-      href="#/settings/models"
-    />
-  )
-}
 
 /** Installed voices, the speaking rate and who writes final transcripts. */
 export function SpeechStat({ voices, recognition }: { voices: Voices | null; recognition: Recognition | null }) {

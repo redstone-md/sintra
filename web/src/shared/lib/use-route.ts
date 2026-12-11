@@ -6,6 +6,7 @@ export const routes = [
   "schedule",
   "memory",
   "playground",
+  "channels",
   "mcp",
   "skills",
   "soundpad",
@@ -36,4 +37,15 @@ export function useRoute(): Route {
     return () => window.removeEventListener("hashchange", onChange)
   }, [])
   return route
+}
+
+/** The segment after the page, such as `voice` in `#/settings/voice`; follows the hash. */
+export function useSubRoute(): string {
+  const [sub, setSub] = useState(() => hashSegments()[1] ?? "")
+  useEffect(() => {
+    const onChange = () => setSub(hashSegments()[1] ?? "")
+    window.addEventListener("hashchange", onChange)
+    return () => window.removeEventListener("hashchange", onChange)
+  }, [])
+  return sub
 }

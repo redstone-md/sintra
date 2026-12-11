@@ -128,8 +128,8 @@ Works now:
   capabilities and prices from models.dev, keys, voice and music, Telegram
   and Discord bots with their live state, scheduled jobs, each person's
   memory and profile, the persona, plus a phrase
-  playground; light and dark themes, Russian and English, and a Ctrl+K
-  command menu.
+  playground; a sidebar grouped by task with live counts, a Channels page,
+  light and dark themes, Russian and English, and a Ctrl+K command menu.
 - **Live monitoring:** CPU and memory by process (Sintra, the speech
   engine, Chrome, ffmpeg, yt-dlp, MCP servers), p50/p90/p99 of every stage
   of a reply, LLM providers and tools compared, errors and fallbacks, what

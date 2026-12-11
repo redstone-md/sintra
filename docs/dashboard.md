@@ -7,14 +7,15 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 
 | Screen | Shows |
 |---|---|
-| Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage. Language and theme can be switched before signing in |
-| Overview | A bento grid: the gateway as the hero tile (online, version, profile, uptime, channels and MCP servers connected), LLM providers with a key, speech (installed voices, speaking rate, who writes final transcripts), the LLM fallback chain with key status as the big tile, the live state of each chat channel, MCP servers with their state, soundpad (sounds stored, Freesound), browser (running, tabs in use), the next active scheduled jobs, listening modes, names, volume ceiling and music sources, and active watches. Everything but the status and the configuration is optional: if a request fails its tile is left out or shows "Not available". Other features can add live tiles through `features/overview/live-tiles.ts` |
-| Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
+| Sign in | Asks for `SINTRA_GATEWAY_TOKEN` in a two-panel card (form beside a short note on what the dashboard does); the token is kept in the browser's localStorage. Language and theme can be switched before signing in |
+| Overview | A strip of five counters (chat channels, LLM providers with a key, MCP servers, active jobs, installed voices), then a bento grid: the gateway as the wide hero tile (online, version, profile, uptime, channels and MCP servers connected, the live state of each chat channel and a link to Channels), live CPU and voice delay sparklines, the next active scheduled jobs, the LLM fallback chain with key status, MCP servers with their state, quick actions (ask, connect an MCP server, write a skill, record a room), speech (installed voices, speaking rate, who writes final transcripts), soundpad (sounds stored, Freesound), browser (running, tabs in use), active watches, and listening modes, names, volume ceiling and music sources. Everything but the status and the configuration is optional: if a request fails its tile is left out or shows "Not available". Other features can add live tiles through `features/overview/live-tiles.ts` |
+| Chat | Suggestion chips on an empty chat; on wide screens a session rail with replies, tool calls, tokens, average reply time and the last provider and model. Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
 | Schedule | Four counters (active jobs, next run, active watches, scheduler on or off), then every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, browser tab, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
-| Memory | People from `acl.toml` and anyone with stored memory; for the chosen person, as a bento of a narrow and a wide tile, the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
+| Channels | Telegram and Discord as wide tiles with their live state and the error reason, counters (connected, switched on, errors), and below the same setup cards as Settings → Channels with their own save bar. See [channels.md](channels.md) |
+| Memory | Counters, then a list of people from `acl.toml` and anyone with stored memory (a select on phones); for the chosen person, the facts beside the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
 | Monitoring | Live load and latency over server-sent events ([metrics.md](metrics.md#dashboard)): turns and voice rooms now, top consumers, live events; CPU and memory by process group; voice delay and any stage as p50/p90/p99; LLM providers, tools, the stages of the voice wait, calls running at once, speech engine busy time, errors and fallbacks; waterfalls of the last turns. A 15 min / 1 hour / 24 hours switch; it pauses while the tab is hidden and reconnects with backoff |
 | Settings | Eight categories, described below |
-| Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
+| Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers; the last eight runs are listed beside it |
 | Browser | The built-in browser from `/api/v1/browser`: running or not, engine (Chrome or Firefox), headless or headed, tabs in use of `max_tabs`; a field to open a page in a new tab; every tab with its id, title, address, owning conversation and idle time, with Live view and Close; the live view of the chosen tab (a screenshot per second while the page is visible, pause button) where a click on the frame clicks the page, keys and the wheel go to the page while the frame has focus, and a field types longer text. A notice shows when `[browser] enabled` is off. See [browser.md](browser.md) |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, on/off and lock state; New skill and Edit open a side editor (name, description, on/off switch, instructions with a Markdown preview); builtin and installed skills open read-only with "Copy to workspace to edit"; duplicate; delete after a confirmation; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
@@ -24,8 +25,9 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 
 ### Settings categories
 
-Settings are split into eight categories, shown as tabs on wide screens and a
-select on narrow ones; `#/settings/<category>` opens one directly. Each
+Settings are split into eight categories, shown as a vertical rail (icon, title
+and a short summary) on wide screens and a select on narrow ones; the sidebar
+lists them too, and `#/settings/<category>` opens one directly. Each
 category is a masonry grid of cards, one card per group of related fields.
 
 | Category | Cards and the keys they edit |
@@ -67,48 +69,54 @@ field is a plain input.
 
 ## Layout
 
-The sidebar groups the pages (Overview; Assistant: Chat, Memory, Schedule,
-Phrase playground; Extensions: MCP servers, Skills, Soundpad, Recordings, Browser; System: Settings) and
-collapses to icons; on a phone it opens as a sheet. The header shows
-breadcrumbs, a gateway badge (`GET /api/v1/status` every 15 seconds: online,
-connecting or unreachable), the command menu, and the theme and language
-menus. The owner menu at the bottom of the sidebar holds the same preferences,
-the documentation link and Sign out.
+The sidebar is an inset panel that collapses to icons (Ctrl+B or the rail) and
+opens as a sheet on a phone. At the top an instance menu shows the instance
+name, version, hardware profile and a status dot; it opens uptime, channels and
+MCP servers with links. The pages are grouped: Overview; Assistant: Chat,
+Memory, Schedule; Voice and media: Soundpad, Recordings; Integrations:
+Channels, MCP servers, Skills, Browser; Operations: Monitoring, Users, Phrase
+playground, Settings. Items carry live counts (people with memory, active
+jobs, sounds, recordings, connected channels and MCP servers, skills, browser
+tabs, people in `acl.toml`), refreshed every minute and on navigation; a
+warning dot marks a channel or server with a problem. Settings expands into
+its eight categories. Search (Ctrl+K) and the documentation sit above the
+owner menu, which holds the preferences and Sign out.
 
-The command menu opens with Ctrl+K (⌘K on a Mac) or the search button: it
-jumps to any page, switches the theme or the language, opens the
-documentation, or signs out.
+The header shows breadcrumbs (group, page and settings category), a gateway
+badge (`GET /api/v1/status` every 15 seconds: online, connecting or
+unreachable), the command menu, and the theme and language menus. The command
+menu jumps to any page or settings category, switches the theme or the
+language, opens the documentation, or signs out.
 
-Pages share two grids from `shared/ui`. `BentoGrid` places tiles of
-different sizes (one cell, wide, tall, large, full row) on up to four
-columns; it is used where a page has a main panel and smaller ones: the
-Overview, Settings → Models, Schedule (counters above the tables), Browser
-(state and the open form above the tab list and the wider live view), Memory
-(profile beside facts), and the tools above the Skills and Soundpad lists.
-`MasonryGrid` packs cards of different heights into columns with CSS
-multi-column layout: settings categories, MCP servers, skills, sounds and the
-Phrase playground. Both follow the width of their container rather than the
-window, so the sidebar does not squeeze them: one column below about 36 rem,
-two up to 64 rem, then three (masonry) or four (bento). The chat keeps the
-full height. Every settings and info card uses `SettingsCard`: an icon, a
-title, a one-line description and an optional action in the corner.
+Every page starts with the same header: an icon tile, the title, one line on
+what the page is for and its main actions, then a strip of three to five
+counters (`StatStrip`) with a hint under each value. Below it the content uses
+the layout that reads best:
 
-Motion is short (about 0.2 s) and calm, from `motion`: a page fades in when
-it opens, tiles and cards reveal in a short stagger, a masonry card that
-grows moves its neighbours smoothly, counters count up (Magic UI number
-ticker), live states (gateway online, a connected bot, a running browser)
-have a slow ring, and the save bar slides in and out. One `MotionProvider`
-follows the system's reduced-motion setting: transforms and counting stop,
-only fades remain.
+- a bento grid (`BentoGrid`) for overviews: Overview, Channels;
+- a list or table with a sticky side rail of tools on wide screens: Schedule,
+  Memory, Skills (tier filter, installer, active skills), Soundpad (search,
+  internet and upload), Users (unknown accounts, guests), Browser (live view
+  beside the open form and tabs), Chat (session rail), Phrase playground;
+- a masonry grid (`MasonryGrid`) for card collections and settings: settings
+  categories, skills, roles, monitoring panels.
 
-Every page has the same header (title, one line on what it is for, its main
-actions), skeletons while loading, an error state with Retry, and an empty
-state that says how to add the first item. Actions such as cancelling a job,
-forgetting a fact, installing a skill or saving a server confirm with a toast.
+Grids follow the width of their container rather than the window, so the
+sidebar does not squeeze them.
+
+Motion is short (about 0.2 s) and calm, from `motion`: a page fades in from a
+slight blur when it opens, counters count up, cards reveal in a short stagger,
+the playground history slides in, and the gateway tile has a slow border beam
+while online. One `MotionProvider` follows the system's reduced-motion
+setting: transforms, counting and the beam stop, only fades remain.
+
+Loading shows skeletons; a failed request shows an error state with Retry;
+an empty list shows a framed empty state that says how to add the first item.
+Actions such as cancelling a job, forgetting a fact, installing a skill or
+saving a server confirm with a toast; removals ask first.
 
 The interface is in Russian and English. The theme is light, dark or the
-system setting (stored in the browser as `sintra.theme`); animations stop
-when the system asks for reduced motion.
+system setting (stored in the browser as `sintra.theme`).
 
 ## Build and serve
 
@@ -143,7 +151,7 @@ web/src/
 ├── features/
 │   ├── auth/       # token sign-in and session
 │   ├── browser/    # tab list, live view and its frame polling, open form
-│   ├── channels/   # channel status polling, state badge, channel list
+│   ├── channels/   # Channels page and tiles, channel status polling, state badge, channel list
 │   ├── chat/       # conversation state, messages, tool steps
 │   ├── memory/     # person picker, profile form, fact table
 │   ├── metrics/    # Monitoring: stream client and store, charts, live panels, overview sparkline tiles
@@ -180,22 +188,31 @@ wiring are hand-written.
 
 | Slot | Component | Source | Install |
 |---|---|---|---|
-| Theme | vercel | tweakcn | `npx shadcn@latest add https://tweakcn.com/r/themes/vercel.json` |
-| Sidebar (collapses to icons, owner menu) | sidebar-07 | shadcn/ui | `npx shadcn@latest add @shadcn/sidebar-07` |
+| Theme | amber-minimal | tweakcn | `npx shadcn@latest add https://tweakcn.com/r/themes/amber-minimal.json` |
+| Sidebar (inset, collapses to icons, owner menu, instance menu from team-switcher) | sidebar-07 | shadcn/ui | `npx shadcn@latest add @shadcn/sidebar-07` |
+| Sidebar search and docs links | sidebar-08 (nav-secondary) | shadcn/ui | `npx shadcn@latest add @shadcn/sidebar-08` |
+| Count badges, settings submenu | sidebar (menu badge, menu action, sub menu), collapsible | shadcn/ui | installed with sidebar-07 |
 | Stat tiles | dashboard-01 (section-cards) | shadcn/ui | `npx shadcn@latest add dashboard-01` |
+| Counter strip under page headers (`StatStrip`) | custom | dashboard-01 section-cards folded into one bordered strip, `number-ticker` | composition of installed parts; no curated strip fits five counters with hints |
+| Gateway tile beam | border-beam | Magic UI | `npx shadcn@latest add @magicui/border-beam` |
+| Recordings storage gauge | animated-circular-progress-bar | Magic UI | `npx shadcn@latest add @magicui/animated-circular-progress-bar` |
+| Empty states and sign-in backdrop | dot-pattern | Magic UI | `npx shadcn@latest add @magicui/dot-pattern` |
+| Skill tier filter | toggle-group | shadcn/ui | `npx shadcn@latest add toggle-group` |
+| Chat suggestions | prompt-suggestion | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/prompt-suggestion.json` |
+| People list (Memory, Users) | avatar, item | shadcn/ui | installed earlier |
 | Header breadcrumbs | breadcrumb | shadcn/ui | `npx shadcn@latest add breadcrumb` |
 | Command menu | command (CommandDialog), kbd | shadcn/ui | `npx shadcn@latest add command kbd` |
 | Theme, language and owner menus | dropdown-menu | shadcn/ui | `npx shadcn@latest add dropdown-menu` |
 | Toasts | sonner | shadcn/ui | `npx shadcn@latest add sonner` |
-| Sign-in page | login-03 | shadcn/ui | `npx shadcn@latest add @shadcn/login-03` |
-| Settings category tabs | tabs (line), select | shadcn/ui | installed earlier |
-| Bento grid (Overview, Models, Schedule, Browser, Memory, Skills, Soundpad, Recordings) | custom | composed from CSS grid and `card`; pattern of Magic UI `bento-grid` and dashboard-01 | Magic UI's bento card is a marketing block (hover CTA, fixed row height, hard-coded colours), so only the grid idea is used |
-| Masonry grid (settings, MCP, skills, sounds, playground) | custom | CSS multi-column layout (`columns-*`, `break-inside-avoid`) | Dice UI `masonry` and React Bits `Masonry` position items with JavaScript; plain CSS needs no dependency |
+| Sign-in page | login-04 | shadcn/ui | `npx shadcn@latest add @shadcn/login-04` |
+| Settings category rail | tabs (vertical), select | shadcn/ui | installed earlier |
+| Bento grid (Overview, Channels, Models, Recordings) | custom | composed from CSS grid and `card`; pattern of Magic UI `bento-grid` and dashboard-01 | Magic UI's bento card is a marketing block (hover CTA, fixed row height, hard-coded colours), so only the grid idea is used |
+| Masonry grid (settings, skills, roles, monitoring) | custom | CSS multi-column layout (`columns-*`, `break-inside-avoid`) | Dice UI `masonry` and React Bits `Masonry` position items with JavaScript; plain CSS needs no dependency |
 | Settings and info cards | card (SettingsCard wrapper) | shadcn/ui | installed earlier |
 | Reveal on load, smooth reflow | blur-fade | Magic UI | `npx shadcn@latest add @magicui/blur-fade` (adds `motion`) |
 | Counters | number-ticker | Magic UI | `npx shadcn@latest add @magicui/number-ticker` |
 | Page fade, save bar, reduced motion | motion (`MotionConfig`, `AnimatePresence`) | motion | installed with the Magic UI items |
-| Page header, status dot | custom | composed from typography and theme tokens | layout and a coloured dot, nothing to install |
+| Page header (icon tile), section header, status dot | custom | composed from typography and theme tokens | layout and a coloured dot, nothing to install |
 | Empty and error states | empty | shadcn/ui | `npx shadcn@latest add @shadcn/empty` |
 | Parse result rows | item | shadcn/ui | `npx shadcn@latest add @shadcn/item` |
 | Loading indicators | spinner, skeleton | shadcn/ui | `npx shadcn@latest add @shadcn/spinner` |
@@ -230,7 +247,7 @@ wiring are hand-written.
 | MCP server form | sheet, field, input, select, switch, textarea, button, spinner | shadcn/ui | installed earlier |
 | Skill list and install | card, item, badge, input, field, dialog, spinner, empty, skeleton | shadcn/ui | installed earlier |
 | Skill editor | sheet, field, input, textarea, switch, tabs, markdown (prompt-kit, loaded on demand) | shadcn/ui, prompt-kit | installed earlier |
-| Users page: people, unknown accounts, guests | item, badge, button, dropdown-menu, switch, checkbox, input-group, alert, tabs, SettingsCard, MasonryGrid | shadcn/ui | installed earlier |
+| Users page: people, unknown accounts, guests | item, badge, button, dropdown-menu, switch, checkbox, input-group, alert, tabs, SettingsCard, avatar | shadcn/ui | installed earlier |
 | Person form | sheet, field, input, select, checkbox, alert | shadcn/ui | installed earlier |
 | Role cards, rule editor | SettingsCard, badge, collapsible, item, select, textarea, input | shadcn/ui | installed earlier |
 | Confirmation before deleting | alert-dialog (ConfirmAction wrapper) | shadcn/ui | `npx shadcn@latest add alert-dialog` |
@@ -243,7 +260,7 @@ wiring are hand-written.
 | Tool call steps | tool | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/tool.json` |
 | Typing indicator | loader | prompt-kit | `npx shadcn@latest add https://prompt-kit.com/c/loader.json` |
 | Markdown styles | typography | Tailwind | `npm install -D @tailwindcss/typography` |
-| Fonts | Geist, Geist Mono | Fontsource (self-hosted) | `npm install @fontsource-variable/geist @fontsource-variable/geist-mono` |
+| Fonts | Inter, JetBrains Mono, Source Serif 4 (the theme's fonts) | Fontsource (self-hosted) | `npm install @fontsource-variable/inter @fontsource-variable/jetbrains-mono @fontsource-variable/source-serif-4` |
 
 The theme's fonts are self-hosted so the dashboard works without internet
 access.
@@ -257,8 +274,10 @@ Changes to installed components, kept small:
   the full bundle, which added about 10 MB of grammar chunks to `dist`; light
   and dark themes follow the app theme.
 - `button`: defaults to `type="button"` so buttons inside forms do not submit.
-- Theme: `--success` and `--warning` tokens added for live states, which the
-  black and white preset has no colour for.
+- Theme: `--success` and `--warning` tokens added for live states; in dark
+  mode `--accent` and `--sidebar-accent` are neutral greys instead of the
+  preset's brown, so hover and selection do not compete with the amber primary.
+- `prompt-suggestion`: `VariantProps` imported as a type.
 - `sonner`: reads the app's own theme store instead of `next-themes`, which
   renders a script tag React warns about outside server rendering.
 - `number-ticker`: counts on mount instead of on scroll into view, formats

@@ -173,6 +173,19 @@ follow [Semantic Versioning](https://semver.org/).
   soundpad, browser, coming-up jobs, listening and active watches. The
   Schedule, Browser, Memory, MCP, Skills, Soundpad and Phrase playground
   pages use the same bento and masonry grids.
+- The dashboard is redesigned around an ops-console layout: the amber-minimal
+  theme with Inter, JetBrains Mono and Source Serif 4; an inset sidebar with
+  five groups (Assistant, Voice and media, Integrations, Operations), live
+  count badges with a warning dot for a failing channel or MCP server, an
+  instance menu (version, profile, uptime), the settings categories as a
+  submenu, and search and docs links. Every page has an icon header with a
+  strip of counters; Memory, Schedule, Skills, Soundpad, Users, Browser,
+  Chat and the Phrase playground pair a list or table with a side rail of
+  tools; settings categories sit in a vertical rail; empty and error states
+  are framed with a Retry. New pages and parts: **Channels** (Telegram and
+  Discord tiles with live state and their setup cards), Overview quick
+  actions, a chat session rail and suggestion chips, a playground history,
+  a storage gauge on Recordings, a skill tier filter and a sound search.
 - The dashboard animates: pages fade in, tiles and cards reveal in a short
   stagger, cards that grow push their neighbours smoothly, counters count
   up, live states pulse and the save bar slides in. Everything follows the
