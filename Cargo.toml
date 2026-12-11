@@ -142,6 +142,11 @@ protoc-bin-vendored = "3.3.0"
 # The built-in browser: an async DevTools protocol client over tokio. Its
 # default `bytes` feature is off; nothing here needs it.
 chromiumoxide = { version = "0.9.1", default-features = false }
+# Firefox for the built-in browser: WebDriver BiDi through geckodriver (ADR
+# 0012). Only the HTTP client and BiDi; no driver downloads.
+thirtyfour = { version = "0.38.3", default-features = false, features = ["reqwest", "bidi"] }
+# Finds firefox and geckodriver on PATH; chromiumoxide already uses it.
+which = "8.0.7"
 # Metrics: the instrumentation facade every crate records through, the
 # histograms behind latency percentiles, and process and system load.
 metrics = { version = "0.25.1", default-features = false }
