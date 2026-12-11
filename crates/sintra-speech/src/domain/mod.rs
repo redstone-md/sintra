@@ -5,6 +5,7 @@ pub mod final_recognizer;
 pub mod gain;
 pub mod levels;
 pub mod pcm;
+pub mod polish;
 pub mod ports;
 pub mod settings;
 pub mod voice_cache;

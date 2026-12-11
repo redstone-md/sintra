@@ -8,6 +8,7 @@
 //! preference.
 
 use crate::domain::catalog::{self, ModelSpec};
+use crate::domain::polish::polish;
 use crate::domain::ports::{ChunkSink, Synthesizer};
 use crate::domain::settings::VoiceDefaults;
 use crate::domain::voice_cache::VoiceCache;
@@ -37,18 +38,13 @@ pub struct Voice {
 }
 
 impl Voice {
-    /// Speaks `text` at the voice's speed and gain.
+    /// Speaks `text` at the voice's speed and gain, each sentence trimmed
+    /// of long silences and limited below full scale.
     pub fn speak(&self, text: &str, mut sink: ChunkSink) -> Result<(), String> {
-        let gain = self.gain;
-        let scaled: ChunkSink = if (gain - 1.0).abs() < f32::EPSILON {
-            sink
-        } else {
-            Box::new(move |samples: &[f32]| {
-                let louder: Vec<f32> = samples.iter().map(|s| s * gain).collect();
-                sink(&louder)
-            })
-        };
-        self.synthesizer.speak(text, self.speed, scaled)
+        let (gain, rate) = (self.gain, self.synthesizer.sample_rate());
+        let polished: ChunkSink =
+            Box::new(move |samples: &[f32]| sink(&polish(samples, gain, rate)));
+        self.synthesizer.speak(text, self.speed, polished)
     }
 }
 
