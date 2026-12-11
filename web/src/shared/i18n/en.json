@@ -286,26 +286,6 @@
     "unavailable": "Model catalogue unavailable",
     "unavailableHint": "models.dev could not be reached from the Pi. Type the model id by hand."
   },
-  "chat": {
-    "hint": "Talk to Sintra through the saved LLM chain, as the owner.",
-    "new": "New chat",
-    "emptyTitle": "Ask Sintra anything",
-    "emptyText": "Replies come from the first provider in the chain that answers; tool calls show above the reply.",
-    "placeholder": "Message Sintra…",
-    "keys": "Enter to send, Shift+Enter for a new line",
-    "send": "Send",
-    "failed": "No reply: {{message}}",
-    "tokens": "{{input}} in / {{output}} out",
-    "arguments": "Arguments",
-    "output": "Result",
-    "problem": "Details",
-    "status": {
-      "ok": "done",
-      "error": "error",
-      "denied": "denied",
-      "needs_confirmation": "needs confirmation"
-    }
-  },
   "providerTest": {
     "run": "Test",
     "ok": "Answered in {{latency}}: “{{reply}}”",

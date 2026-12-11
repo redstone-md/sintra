@@ -2,6 +2,8 @@ import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 import enBrowser from "@/shared/i18n/browser.en.json"
 import ruBrowser from "@/shared/i18n/browser.ru.json"
+import enChat from "@/shared/i18n/chat.en.json"
+import ruChat from "@/shared/i18n/chat.ru.json"
 import enChatgpt from "@/shared/i18n/chatgpt.en.json"
 import ruChatgpt from "@/shared/i18n/chatgpt.ru.json"
 import enConnections from "@/shared/i18n/connections.en.json"
@@ -90,9 +92,9 @@ function withConnections(
   }
 }
 
-// Users have their own files; merged on top so the shared function above stays as it is.
-function withUsers<T extends { nav: object }>(base: T, users: typeof enUsers) {
-  return { ...base, users: users.users, confirm: users.confirm, nav: { ...base.nav, ...users.nav } }
+// Users and the chat have their own files; merged on top so the shared function above stays as it is.
+function withUsers<T extends { nav: object }>(base: T, users: typeof enUsers, chat: typeof enChat) {
+  return { ...base, chat: chat.chat, users: users.users, confirm: users.confirm, nav: { ...base.nav, ...users.nav } }
 }
 
 function initialLanguage(): "ru" | "en" {
@@ -118,7 +120,7 @@ void i18n.use(initReactI18next).init({
         enSoundpad,
         enBrowser,
         enLayout,
-      ), enUsers),
+      ), enUsers, enChat),
     },
     ru: {
       translation: withUsers(withConnections(
@@ -135,7 +137,7 @@ void i18n.use(initReactI18next).init({
         ruSoundpad,
         ruBrowser,
         ruLayout,
-      ), ruUsers),
+      ), ruUsers, ruChat),
     },
   },
   lng: initialLanguage(),
