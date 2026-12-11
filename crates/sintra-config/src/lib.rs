@@ -14,6 +14,7 @@ pub use domain::host::Host;
 pub use domain::llm::{LlmConfig, ProviderConfig, ProviderKind};
 pub use domain::mcp::{McpConfig, McpServerConfig, McpToolConfig, ToolRisk, expand, secret_refs};
 pub use domain::memory::{GroupSharing, MemoryConfig};
+pub use domain::metrics::MetricsConfig;
 pub use domain::persona::PersonaConfig;
 pub use domain::profile::Profile;
 pub use domain::scheduler::SchedulerConfig;
