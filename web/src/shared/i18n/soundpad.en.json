@@ -53,6 +53,8 @@
       "hint": "mp3, ogg, opus, wav, flac or m4a, up to 5 MB. Upload only sounds you may use.",
       "name": "Name",
       "file": "File",
+      "choose": "Choose file",
+      "noFile": "No file chosen",
       "submit": "Upload",
       "uploaded": "Uploaded {{name}}."
     }
