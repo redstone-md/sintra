@@ -100,38 +100,8 @@ pub fn transcribe(
     threads: Option<usize>,
     wav: &Path,
 ) -> anyhow::Result<()> {
-    let store = ModelStore::new(settings.models_dir.clone());
-    let (_, spec) = settings
-        .stt
-        .iter()
-        .find(|(l, _)| *l == locale)
-        .ok_or_else(|| anyhow!("{locale:?} is not in speech.locales"))?;
-    let Layout::Single(vad_file) = settings.vad.layout else {
-        bail!("{} is not a VAD model", settings.vad.name);
-    };
     let threads = threads.unwrap_or(settings.stt_threads);
-    let permits = Arc::new(Permits::new(1));
-    let recognizer = load_recognizer(settings, &store, locale, spec, threads, permits.clone())?;
-    let mut second_pass = HashMap::new();
-    let mut models = spec.name.to_string();
-    if let Some((_, pass)) = settings.second_pass.iter().find(|(l, _)| *l == locale)
-        && store.is_installed(pass)
-    {
-        let transcriber = load_second_pass(settings, &store, locale, pass, permits)?;
-        second_pass.insert(locale, Arc::new(transcriber) as _);
-        models = format!("{models} + {}", pass.name);
-    }
-    let engines = Arc::new(Engines {
-        vad: Arc::new(SileroFactory::new(
-            store.dir(settings.vad).join(vad_file),
-            settings.end_of_turn,
-        )),
-        stt: HashMap::from([(locale, Arc::new(recognizer) as _)]),
-        second_pass,
-        tts: VoiceBank::none(locale),
-        default_locale: locale,
-        max_streams: 1,
-    });
+    let (engines, models) = local_engines(settings, locale, threads, true)?;
     let pcm = read_16k(wav)?;
     // Trailing silence lets the VAD close the last turn, as a pause would live.
     let padded: Vec<i16> = pcm
@@ -161,6 +131,50 @@ pub fn transcribe(
     );
     print_memory();
     Ok(())
+}
+
+/// Loads the VAD and the recognizers of one language the way `serve` does,
+/// with the second pass when `second_pass` is set and it is installed.
+/// Returns the engines and the model names, for the report.
+pub fn local_engines(
+    settings: &Settings,
+    locale: Locale,
+    threads: usize,
+    second_pass: bool,
+) -> anyhow::Result<(Arc<Engines>, String)> {
+    let store = ModelStore::new(settings.models_dir.clone());
+    let (_, spec) = settings
+        .stt
+        .iter()
+        .find(|(l, _)| *l == locale)
+        .ok_or_else(|| anyhow!("{locale:?} is not in speech.locales"))?;
+    let Layout::Single(vad_file) = settings.vad.layout else {
+        bail!("{} is not a VAD model", settings.vad.name);
+    };
+    let permits = Arc::new(Permits::new(1));
+    let recognizer = load_recognizer(settings, &store, locale, spec, threads, permits.clone())?;
+    let mut passes = HashMap::new();
+    let mut models = spec.name.to_string();
+    if let Some((_, pass)) = settings.second_pass.iter().find(|(l, _)| *l == locale)
+        && second_pass
+        && store.is_installed(pass)
+    {
+        let transcriber = load_second_pass(settings, &store, locale, pass, permits)?;
+        passes.insert(locale, Arc::new(transcriber) as _);
+        models = format!("{models} + {}", pass.name);
+    }
+    let engines = Engines {
+        vad: Arc::new(SileroFactory::new(
+            store.dir(settings.vad).join(vad_file),
+            settings.end_of_turn,
+        )),
+        stt: HashMap::from([(locale, Arc::new(recognizer) as _)]),
+        second_pass: passes,
+        tts: VoiceBank::none(locale),
+        default_locale: locale,
+        max_streams: 1,
+    };
+    Ok((Arc::new(engines), models))
 }
 
 /// Reads a mono WAV file as 16 kHz PCM, resampling when needed.

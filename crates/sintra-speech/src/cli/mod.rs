@@ -2,6 +2,7 @@
 
 mod bench;
 mod cloud;
+mod diagnose;
 mod models;
 mod probe;
 mod serve;
@@ -84,6 +85,23 @@ enum Command {
         threads: Option<usize>,
         /// Input WAV file, mono; resampled to 16 kHz if needed.
         wav: PathBuf,
+    },
+    /// Show what each stage heard in recordings: input levels, the turns the
+    /// VAD cut, the streaming and the second-pass text of each turn.
+    Diagnose {
+        /// Recognizer language.
+        #[arg(long, value_parser = parse_locale, default_value = "ru")]
+        locale: Locale,
+        /// ONNX threads [default: from the profile].
+        #[arg(long)]
+        threads: Option<usize>,
+        /// One JSON object per file instead of text.
+        #[arg(long)]
+        json: bool,
+        /// WAV files, mono, any rate; directories add their WAV files
+        /// (such as speech.capture_dir).
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
     },
     /// Send a WAV file to the [speech.nvidia] endpoint (the audio leaves the
     /// machine) and print the text and the round trip of each call.
@@ -176,6 +194,12 @@ impl Cli {
                 threads,
                 wav,
             } => bench::transcribe(&settings, locale, threads, &wav),
+            Command::Diagnose {
+                locale,
+                threads,
+                json,
+                files,
+            } => diagnose::run(&settings, locale, threads, &files, json),
             Command::Cloud {
                 locale,
                 repeat,
