@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 use sintra_config::{
-    AgentConfig, BargeInScope, FollowUpScope, ListenMode, MemoryConfig, Profile, ProviderKind,
-    SchedulerConfig, SecretSource, ToolsConfig,
+    AgentConfig, BargeInScope, BrowserEngine, FollowUpScope, ListenMode, MemoryConfig, Profile,
+    ProviderKind, SchedulerConfig, SecretSource, ToolsConfig,
 };
 use sintra_media::SourceKind;
 use std::collections::BTreeMap;
@@ -31,6 +31,16 @@ pub struct ConfigDto {
     pub scheduler: SchedulerConfig,
     /// Long-term memory limits.
     pub memory: MemoryConfig,
+    /// The part of `[browser]` the dashboard edits.
+    pub browser: BrowserEngineDto,
+}
+
+/// `[browser] engine`; the rest of the section is file-only. A change
+/// applies at the next start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct BrowserEngineDto {
+    /// The browser Sintra drives.
+    pub engine: BrowserEngine,
 }
 
 /// The `[tools]` section with where each search key was found.

@@ -3,7 +3,7 @@
 
 use crate::domain::browser::{BrowserDto, InputRequest};
 use crate::domain::error::GatewayError;
-use sintra_browser::{Access, BrowserError, BrowserService, TabId};
+use sintra_browser::{Access, BrowserEngine, BrowserError, BrowserService, TabId};
 use std::sync::Arc;
 
 /// `/browser` use cases, as the owner who holds the gateway token.
@@ -22,6 +22,7 @@ impl BrowserAdminService {
         let Some(browser) = &self.browser else {
             return BrowserDto {
                 enabled: false,
+                engine: BrowserEngine::default(),
                 running: false,
                 headless: true,
                 max_tabs: 0,
@@ -31,6 +32,7 @@ impl BrowserAdminService {
         let config = &browser.settings().config;
         BrowserDto {
             enabled: true,
+            engine: config.engine,
             running: browser.running().await,
             headless: config.headless && config.cdp_url.is_none(),
             max_tabs: config.max_tabs,
