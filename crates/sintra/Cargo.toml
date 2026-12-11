@@ -12,6 +12,7 @@ name = "sintra"
 path = "src/main.rs"
 
 [dependencies]
+sintra-metrics.workspace = true
 sintra-agent.workspace = true
 sintra-catalog.workspace = true
 sintra-channels.workspace = true

@@ -10,6 +10,8 @@ repository.workspace = true
 [dependencies]
 sintra-shared.workspace = true
 sintra-config.workspace = true
+sintra-metrics.workspace = true
+metrics.workspace = true
 reqwest.workspace = true
 async-trait.workspace = true
 backon.workspace = true

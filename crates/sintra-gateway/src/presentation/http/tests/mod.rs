@@ -5,6 +5,7 @@ mod chat;
 mod chatgpt;
 mod extensions;
 mod memory;
+mod metrics;
 mod recordings;
 mod sounds;
 mod users;
@@ -51,6 +52,8 @@ impl ModelSource for Offline {
 pub(super) struct Fixture {
     pub(super) dir: TempDir,
     gateway: Gateway,
+    /// The metrics store the gateway reads.
+    pub(super) metrics: Arc<sintra_metrics::Registry>,
 }
 
 impl Fixture {
@@ -109,6 +112,7 @@ impl Fixture {
             Arc::new(InMemoryStore::new()),
             store.clone(),
         ));
+        let metrics = sintra_metrics::Registry::new(24);
         let services = GatewayServices {
             auth: TokenAuth::new(GatewayToken::new(TOKEN).unwrap()),
             status: StatusService::new(
@@ -157,11 +161,13 @@ impl Fixture {
             sounds: SoundService::new(sound_fetcher(dir.path()), secrets),
             recordings: RecordingService::new(Some(recordings::library(dir.path())), None),
             browser: BrowserAdminService::new(None),
+            metrics: crate::MetricsService::new(metrics.clone(), sintra_metrics::Hub::new(), true),
             users,
         };
         Self {
             dir,
             gateway: Gateway::new(services, None),
+            metrics,
         }
     }
 

@@ -2,6 +2,7 @@
 //! spoken, interruptions, and chat mode running out.
 
 use super::Room;
+use super::latency::Heard;
 use super::stream::ReplyState;
 use sintra_voice::domain::speech::StreamId;
 use sintra_voice::{Conversation, ConversationNotice, ConversationPolicy, is_speech};
@@ -25,6 +26,8 @@ struct Asked {
     user: u64,
     text: String,
     at: Instant,
+    /// Timing of the phrase, for the turn's trace; none for a carried part.
+    heard: Option<Heard>,
 }
 
 /// The agent turn whose reply the room streams.
@@ -132,6 +135,7 @@ impl Room {
                         user,
                         text,
                         at: now,
+                        heard: None,
                     });
                     if talk.carry.is_some() {
                         turn.state.carry();
@@ -149,7 +153,7 @@ impl Room {
 
     /// The request to send for `user`: joined to the one they cut off
     /// before its reply began.
-    pub(super) fn ask(&self, user: u64, text: String) -> String {
+    pub(super) fn ask(&self, user: u64, text: String, heard: Heard) -> String {
         let now = Instant::now();
         let mut talk = self.talk();
         let text = match talk.carry.take() {
@@ -162,6 +166,7 @@ impl Room {
             user,
             text: text.clone(),
             at: now,
+            heard: Some(heard),
         });
         text
     }
@@ -175,7 +180,12 @@ impl Room {
         let mut talk = self.talk();
         talk.turns += 1;
         let id = talk.turns;
-        let request = talk.asked.take().filter(|a| a.user == user).map(|a| a.text);
+        let request = talk.asked.take().filter(|a| a.user == user).map(|a| {
+            if let Some(heard) = a.heard {
+                heard.record();
+            }
+            a.text
+        });
         talk.turn = Some(ActiveTurn {
             id,
             user,

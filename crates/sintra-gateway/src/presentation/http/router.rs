@@ -2,8 +2,8 @@
 
 use crate::presentation::http::server::GatewayServices;
 use crate::presentation::http::{
-    auth, browser, chatgpt, extensions, handlers, memory, recognition, recordings, sounds, users,
-    voices, watches,
+    auth, browser, chatgpt, extensions, handlers, memory, metrics, recognition, recordings, sounds,
+    users, voices, watches,
 };
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -122,13 +122,22 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         .route("/recordings/{id}/play", post(recordings::play))
         .route("/recordings/{id}/audio/{layer}", get(recordings::audio))
         .route("/recordings/{id}/peaks/{layer}", get(recordings::peaks))
+        .route("/metrics/series", get(metrics::series))
+        .route("/metrics/summary", get(metrics::summary))
+        .route("/metrics/live", get(metrics::live))
+        .route("/metrics/stream", get(metrics::stream))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(
             services.clone(),
             auth::require_token,
         ));
+    let prometheus = get(metrics::prometheus).route_layer(middleware::from_fn_with_state(
+        services.clone(),
+        auth::require_token,
+    ));
     let mut app = Router::new()
         .route("/healthz", get(handlers::health))
+        .route("/metrics", prometheus)
         .nest("/api/v1", api);
     if let Some(dir) = web_dir {
         let spa = ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")));

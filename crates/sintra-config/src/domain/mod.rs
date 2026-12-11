@@ -11,6 +11,7 @@ pub mod host;
 pub mod llm;
 pub mod mcp;
 pub mod memory;
+pub mod metrics;
 pub mod persona;
 pub mod profile;
 pub mod recording;

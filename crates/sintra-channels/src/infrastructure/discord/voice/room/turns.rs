@@ -2,6 +2,7 @@
 //! turn, or a step in the conversation (chat mode, stopping a reply).
 
 use super::Room;
+use super::latency::Heard;
 use super::speakers::{ARMED_FOR, TAIL_MARGIN};
 use super::watch::Outcome;
 use crate::domain::event::{ConversationKind, InboundEvent, Modality, RoomMember, VoiceMeta};
@@ -86,7 +87,8 @@ impl Room {
                 self.fast(user, intent.into(), locale).await;
             }
             Reaction::Route(VoiceDecision::Agent { text, addressed }) => {
-                let text = self.ask(user, text);
+                let heard = Heard::new(now, &info, end_of_turn);
+                let text = self.ask(user, text, heard);
                 self.agent_turn(user, text, addressed, locale).await;
             }
             Reaction::Hush => self.interrupt(user).await,

@@ -47,6 +47,7 @@ pub struct Pending {
 impl Pending {
     /// The `Final` event with `text`, timed from the end of the turn.
     fn into_final(self, text: String) -> SpeechToCore {
+        crate::application::stats::final_ms("cloud", self.decided.elapsed());
         let decode_ms = self.decided.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
         SpeechToCore::Final {
             stream: self.stream,

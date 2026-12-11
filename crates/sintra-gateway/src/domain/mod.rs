@@ -8,6 +8,7 @@ pub mod config_view;
 pub mod error;
 pub mod extensions;
 pub mod memory;
+pub mod metrics;
 pub mod parse;
 pub mod recognition;
 pub mod recordings;

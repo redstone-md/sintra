@@ -153,7 +153,11 @@ impl Agent {
         if let Style::Spoken { room: Some(room) } = style {
             system.push(Message::text(Role::System, room));
         }
-        if let Some(personal) = gather(&self.contexts, ctx, text).await {
+        let context =
+            sintra_metrics::Trace::current().map(|t| t.span(sintra_metrics::Stage::Context, None));
+        let personal = gather(&self.contexts, ctx, text).await;
+        drop(context);
+        if let Some(personal) = personal {
             system.push(Message::text(Role::System, personal));
         }
         let budget = self

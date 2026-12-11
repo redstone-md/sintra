@@ -473,8 +473,12 @@ big-endian length and the `postcard` encoding of `CoreToSpeech` or
 version mismatch gets an `Error` and the connection closes. Version 2 added
 `voice` and `speed` to `Synthesize`; postcard has no optional trailing fields,
 so a version 1 core and a version 2 engine refuse each other at `Hello`.
-`sintra` and `sintra-speech` ship together, so upgrade both. `Health` answers
-with the open streams and uptime.
+Version 3 added `Stats`: every two seconds the core asks for them and the
+engine answers with its counters and timings since the last answer
+(recognition and synthesis times, real-time factor, busy time per stage; see
+[metrics.md](metrics.md)), never text or audio. `sintra` and
+`sintra-speech` ship together, so upgrade both. `Health` answers with the
+open streams and uptime.
 
 Backpressure: each stream queues two seconds of frames. When the speech
 process falls behind, new frames are dropped and the core gets `Dropped` with

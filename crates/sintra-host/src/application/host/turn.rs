@@ -8,11 +8,12 @@ use sintra_agent::{MAX_MESSAGE_CHARS, TurnError};
 use sintra_channels::{InboundEvent, Modality, OutboundMessage};
 use sintra_identity::Assurance;
 use sintra_llm::{Message, ProviderChain};
+use sintra_metrics::{InFlight, Stage, Trace};
 use sintra_shared::Origin;
 use sintra_tools::ToolContext;
 use sintra_voice::strip_markup;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How often the typing indicator is renewed; platforms drop it after about five seconds.
 const TYPING_EVERY: Duration = Duration::from_secs(4);
@@ -26,6 +27,7 @@ impl ChannelHost {
             principal,
             event,
             proactive,
+            arrived,
         } = job;
         let text = event.text.trim();
         let length = text.chars().count();
@@ -83,11 +85,20 @@ impl ChannelHost {
             command => {
                 // Never closed, so acquiring cannot fail.
                 let slot = self.inner.turns.acquire().await;
+                let running = InFlight::enter("host.turns_running");
                 let typing = self.show_typing(&event);
                 let output = match command {
                     Some(command) => Some(self.inner.commands.execute(&command, &key, &ctx).await),
-                    None => self.run_turn(&key, &ctx, &event, proactive).await,
+                    None => {
+                        let voice = event.modality == Modality::Voice;
+                        let trace = Trace::begin(event.channel.as_str(), voice);
+                        trace.record(Stage::Queue, None, arrived, Instant::now());
+                        trace
+                            .scope(self.run_turn(&key, &ctx, &event, proactive))
+                            .await
+                    }
                 };
+                drop(running);
                 typing.abort();
                 // Delivery needs no slot; a slow send must not hold up other conversations.
                 drop(slot);

@@ -5,6 +5,7 @@ mod events;
 mod expressive;
 mod health;
 mod inputs;
+mod latency;
 mod memory;
 mod music;
 mod pipe;
@@ -129,6 +130,11 @@ impl Room {
         let health = health::spawn(Arc::downgrade(&room));
         room.lock_tasks().extend([events, health]);
         tracing::info!(guild = %guild, channel = %channel, "joined a voice channel");
+        metrics::gauge!("voice.rooms").increment(1.0);
+        sintra_metrics::emit(sintra_metrics::Activity::Room {
+            room: room.feed_id(),
+            open: true,
+        });
         Ok(room)
     }
 
@@ -156,6 +162,11 @@ impl Room {
             tracing::debug!(guild = %self.guild, %error, "voice connection already gone");
         }
         tracing::info!(guild = %self.guild, "left the voice channel");
+        metrics::gauge!("voice.rooms").decrement(1.0);
+        sintra_metrics::emit(sintra_metrics::Activity::Room {
+            room: self.feed_id(),
+            open: false,
+        });
     }
 
     /// Runs a command other than join and leave, which the hub handles.

@@ -44,7 +44,8 @@ impl From<GatewayError> for ApiError {
             GatewayError::InvalidConfig(_) => StatusCode::UNPROCESSABLE_ENTITY,
             GatewayError::InvalidSecretName
             | GatewayError::EmptySecret
-            | GatewayError::InvalidMessage { .. } => StatusCode::BAD_REQUEST,
+            | GatewayError::InvalidMessage { .. }
+            | GatewayError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
             GatewayError::Llm(_) | GatewayError::Speech(_) => StatusCode::SERVICE_UNAVAILABLE,
             GatewayError::UnknownVoice(_) => StatusCode::NOT_FOUND,
             GatewayError::Cancelled => StatusCode::CONFLICT,

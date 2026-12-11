@@ -18,6 +18,7 @@ use sintra_identity::{
 };
 use sintra_shared::{ChannelId, ConversationId, Locale};
 use std::sync::Arc;
+use std::time::Instant;
 use tokio::sync::Semaphore;
 
 /// Channel turns running at once across all conversations; more wait for a slot.
@@ -30,6 +31,8 @@ struct Job {
     /// Nobody asked just now: a watch noticed a change. Such a turn skips
     /// commands and the timer phrases, and its note may be long.
     proactive: bool,
+    /// When the host got it, for the turn's queue stage.
+    arrived: Instant,
 }
 
 impl Job {
@@ -38,6 +41,7 @@ impl Job {
             principal,
             event,
             proactive: false,
+            arrived: Instant::now(),
         }
     }
 

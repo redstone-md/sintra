@@ -56,6 +56,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         options.secrets.clone(),
         options.acl.clone(),
     )?;
+    let metrics = crate::metrics::start(&runtime.store.get().metrics);
     let history = runtime.history(options.db.clone())?;
     // Entered before anything that spawns, such as the speech client.
     let tokio = tokio::runtime::Builder::new_multi_thread()
@@ -160,6 +161,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         sounds: SoundService::new(runtime.sounds.fetcher.clone(), runtime.secrets.clone()),
         recordings: RecordingService::new(runtime.recordings.clone(), rooms),
         browser: BrowserAdminService::new(browser.clone()),
+        metrics,
         users,
     };
     let runners = Runners {

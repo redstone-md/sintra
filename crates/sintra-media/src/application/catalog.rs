@@ -60,7 +60,18 @@ impl MusicCatalog {
         };
         let mut first_error = None;
         for (source, asked) in plan {
-            match source.search(&asked, limit).await {
+            let started = std::time::Instant::now();
+            let found = source.search(&asked, limit).await;
+            let labels = [
+                ("source", format!("{:?}", source.kind()).to_lowercase()),
+                (
+                    "outcome",
+                    if found.is_ok() { "ok" } else { "error" }.to_owned(),
+                ),
+            ];
+            metrics::histogram!("music.search_ms", &labels)
+                .record(started.elapsed().as_secs_f64() * 1000.0);
+            match found {
                 Ok(tracks) if !tracks.is_empty() => {
                     return Ok(match kind {
                         RequestKind::Specific => rank(&asked.text, tracks),

@@ -6,6 +6,7 @@ use crate::domain::channels::ChannelsConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::mcp::McpConfig;
 use crate::domain::memory::MemoryConfig;
+use crate::domain::metrics::MetricsConfig;
 use crate::domain::profile::Profile;
 use crate::domain::recording::RecordingConfig;
 use crate::domain::scheduler::SchedulerConfig;
@@ -88,6 +89,9 @@ pub struct Config {
     /// Voice-room recordings.
     #[serde(default)]
     pub recording: RecordingConfig,
+    /// Load and latency metrics.
+    #[serde(default)]
+    pub metrics: MetricsConfig,
 }
 
 impl Config {
@@ -119,11 +123,12 @@ impl Config {
     /// Copies the settings the dashboard does not edit from `current`, so a
     /// save from the dashboard keeps them: the speech loopback, the soundpad
     /// directory and length cap, `[speech]`, yt-dlp, the default music request,
-    /// the Discord voice switches, `[watch]`, `[browser]`, `[recording]` and
-    /// `[mcp]`, which has its own endpoints.
+    /// the Discord voice switches, `[watch]`, `[browser]`, `[recording]`,
+    /// `[metrics]` and `[mcp]`, which has its own endpoints.
     pub fn keep_file_only(&mut self, current: &Config) {
         self.mcp = current.mcp.clone();
         self.recording = current.recording.clone();
+        self.metrics = current.metrics.clone();
         self.watch = current.watch.clone();
         self.browser = current.browser.clone();
         self.voice.speech_loopback = current.voice.speech_loopback;
@@ -161,6 +166,7 @@ impl Config {
         self.browser.validate().map_err(ConfigError::Invalid)?;
         self.mcp.validate().map_err(ConfigError::Invalid)?;
         self.recording.validate().map_err(ConfigError::Invalid)?;
+        self.metrics.validate().map_err(ConfigError::Invalid)?;
         unique(self.voice.listen.iter(), "voice.listen")?;
         self.voice
             .validate_conversation()

@@ -284,6 +284,20 @@ dashboard keeps it.
 Who may start, list and play recordings is `recording.*` in `acl.toml`; the
 example grants it to the owner only.
 
+## `[metrics]`
+
+Load and latency measured in memory for the Monitoring page
+([metrics.md](metrics.md)). Read at start.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Sample load each second and record latencies; `false` turns the sampler, the store and the endpoints off |
+| `retention_hours` | `24` | Hours of minute buckets kept in memory, 1 to 24; the last 15 minutes are always kept per second |
+| `prometheus` | `false` | Serve `GET /metrics` in the Prometheus text format, behind the gateway token |
+
+Nothing is written to disk; series start empty at each start. No message
+text is recorded.
+
 ## `[mcp]`
 
 MCP servers whose tools the agent uses: transports, keys, discovery and the

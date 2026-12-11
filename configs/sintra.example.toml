@@ -263,6 +263,13 @@ snapshot_max_chars = 6000
 # executable = "/usr/bin/chromium"   # found on PATH when unset
 # cdp_url = "http://127.0.0.1:9222"  # attach to a browser you run instead
 
+# Load and latency for the dashboard's Monitoring page (docs/metrics.md).
+# Kept in memory only; nothing records what people say.
+[metrics]
+enabled = true
+retention_hours = 24             # history kept in memory (1-24)
+prometheus = false               # serve GET /metrics behind the gateway token
+
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to
 # Sintra there is set in acl.toml (see configs/acl.example.toml).

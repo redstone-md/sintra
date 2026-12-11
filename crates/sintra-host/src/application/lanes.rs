@@ -56,6 +56,7 @@ impl<T> ConversationLanes<T> {
         };
         if lane.waiting.len() < MAX_WAITING {
             lane.waiting.push_back(job);
+            waiting(1.0);
             return Admission::Queued;
         }
         let first = !std::mem::replace(&mut lane.told_busy, true);
@@ -82,8 +83,9 @@ impl<T> ConversationLanes<T> {
     pub(crate) fn next(&self, key: &str) -> Option<T> {
         let mut lanes = self.lock();
         let job = lanes.get_mut(key)?.waiting.pop_front();
-        if job.is_none() {
-            lanes.remove(key);
+        match job {
+            Some(_) => waiting(-1.0),
+            None => drop(lanes.remove(key)),
         }
         job
     }
@@ -91,17 +93,27 @@ impl<T> ConversationLanes<T> {
     /// Drops the jobs waiting in the lane of `key` and returns how many there
     /// were; the running one is left to its runner.
     pub(crate) fn clear_waiting(&self, key: &str) -> usize {
-        self.lock()
+        let dropped = self
+            .lock()
             .get_mut(key)
-            .map_or(0, |lane| std::mem::take(&mut lane.waiting).len())
+            .map_or(0, |lane| std::mem::take(&mut lane.waiting).len());
+        waiting(-(dropped as f64));
+        dropped
     }
 
     /// Drops the lane of `key` with its waiting jobs, after its runner died.
     pub(crate) fn abandon(&self, key: &str) {
-        self.lock().remove(key);
+        if let Some(lane) = self.lock().remove(key) {
+            waiting(-(lane.waiting.len() as f64));
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, HashMap<String, Lane<T>>> {
         self.lanes.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Moves the gauge of turns waiting behind a running one, across lanes.
+fn waiting(delta: f64) {
+    metrics::gauge!("host.turns_waiting").increment(delta);
 }

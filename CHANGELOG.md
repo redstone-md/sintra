@@ -29,6 +29,24 @@ follow [Semantic Versioning](https://semver.org/).
 - Dashboard **Recordings** page: the rooms Sintra is in with start and stop,
   every recording with participants, length and size, a multitrack player
   with waveform, mute, solo and volume per layer, downloads and deletion.
+- Metrics and monitoring ([docs/metrics.md](docs/metrics.md)): a new
+  `sintra-metrics` crate keeps load and latency in bounded in-memory rings:
+  CPU and memory of the machine and of each process group (Sintra, the
+  speech engine, Chrome, ffmpeg, yt-dlp, MCP servers), p50/p90/p99 of each
+  turn stage (end of turn, recognition, queue, context, LLM, tools,
+  synthesis), the voice delay to the first reply audio and its critical
+  path, LLM first token, total time, tokens per second, errors and
+  fallbacks per provider and model, tool and music search times, and the
+  speech engine's recognition and synthesis timings. No message text is
+  recorded. `[metrics]` enabled, retention_hours and prometheus.
+- `/api/v1/metrics/series`, `/summary`, `/live` and `/stream` (server-sent
+  events: a live snapshot, typed activity events and a tick each second);
+  optional Prometheus `GET /metrics` behind the gateway token.
+- Dashboard **Monitoring** page (System): turns, voice rooms, top consumers
+  and live events now; CPU and memory by process; latency percentiles,
+  providers, tools, where the wait goes, speech engine busy time, errors and
+  fallbacks; waterfalls of recent turns. Overview gets CPU and voice delay
+  sparkline tiles.
 - Dashboard **Users** page and `/api/v1/users` ([docs/users.md](docs/users.md)):
   add, edit and remove people of `acl.toml` with display names, roles, linked
   accounts, language and time zone; see which tools each role gets and edit
@@ -110,6 +128,9 @@ follow [Semantic Versioning](https://semver.org/).
   waits for it.
 
 ### Changed
+- Speech protocol version 3: the core asks the engine for its timings
+  every two seconds (`Stats`). `sintra` and `sintra-speech` must be
+  upgraded together.
 - Expressive speech sounds natural: moods change only pace (±8% at most)
   and loudness, no longer pitch. Pitch was shifted by replaying the audio
   faster or slower, which moved the formants (a chipmunk or robot voice);

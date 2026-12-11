@@ -1,0 +1,23 @@
+[package]
+name = "sintra-metrics"
+description = "Metrics of Sintra: in-memory time series of load and latency, turn traces and the live activity feed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hdrhistogram.workspace = true
+metrics.workspace = true
+serde.workspace = true
+sysinfo.workspace = true
+tokio = { workspace = true, features = ["sync", "time", "rt"] }
+tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+
+[lints]
+workspace = true

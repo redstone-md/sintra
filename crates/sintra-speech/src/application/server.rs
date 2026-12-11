@@ -151,6 +151,12 @@ impl SpeechServer {
                     }
                 }
                 CoreToSpeech::Cancel { id } => synthesis.cancel(id),
+                CoreToSpeech::Stats => {
+                    out.send(SpeechToCore::Stats {
+                        samples: crate::application::stats::drain(),
+                    })
+                    .await?;
+                }
                 CoreToSpeech::Health => {
                     out.send(SpeechToCore::Health {
                         streams: streams.live.len() as u32,

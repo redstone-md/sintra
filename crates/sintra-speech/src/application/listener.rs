@@ -14,6 +14,7 @@
 use crate::application::engines::Engines;
 use crate::application::final_pass::{FinalQueue, Pending};
 use crate::application::second_pass::{UtteranceAudio, final_result};
+use crate::application::stats;
 use crate::domain::pcm::{samples_to_ms, to_f32, to_i16};
 use crate::domain::ports::{Recognition, Recognized, VoiceDetector};
 use sintra_shared::Locale;
@@ -97,6 +98,7 @@ impl Listener {
 
     /// Feeds one frame and reports events through `emit`.
     pub fn push(&mut self, pcm: &[i16], emit: &mut dyn FnMut(SpeechToCore)) {
+        let started = Instant::now();
         let samples = to_f32(pcm);
         self.vad.accept(&samples);
         let speaking = self.vad.is_speech();
@@ -116,6 +118,7 @@ impl Listener {
         let excess = self.preroll.len().saturating_sub(PREROLL_SAMPLES);
         self.preroll.drain(..excess);
         self.position += samples.len() as u64;
+        stats::busy("listen", started.elapsed());
     }
 
     /// Finishes a turn in progress, for a closing stream.
@@ -180,7 +183,10 @@ impl Listener {
         let pass = second_pass
             .zip(u.audio.as_ref())
             .map(|(t, a)| (t.as_ref(), a));
+        let second = pass.is_some();
         let result = final_result(pass, u.recognition.as_mut());
+        stats::busy("final", decided.elapsed());
+        stats::final_ms(if second { "second" } else { "local" }, decided.elapsed());
         let decode_ms = decided.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
         if result.text.is_empty() {
             return;

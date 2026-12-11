@@ -8,6 +8,7 @@ pub mod chatgpt_auth;
 pub mod config;
 pub mod mcp;
 pub mod memory;
+pub mod metrics;
 pub mod parse;
 pub mod provider_test;
 pub mod recognition;

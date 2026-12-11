@@ -63,9 +63,12 @@ pub enum GatewayError {
     /// The memory refused the request or its storage failed.
     #[error("{}", .0.message())]
     Memory(sintra_shared::DomainError),
-    /// No MCP server or skill has this name.
+    /// No MCP server or skill has this name, or metrics are off.
     #[error("{0}")]
     NotFound(String),
+    /// A query string value is out of range.
+    #[error("{0}")]
+    InvalidQuery(String),
     /// Installing, reading or removing a skill failed.
     #[error(transparent)]
     Skill(#[from] sintra_skills::SkillError),

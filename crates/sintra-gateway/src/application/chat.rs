@@ -63,7 +63,10 @@ impl ChatService {
                 CommandOutput::Answer(reply) => reply,
                 CommandOutput::Cancelled => return Err(GatewayError::Cancelled),
             },
-            None => self.turn(&key, &ctx, message).await?,
+            None => {
+                let trace = sintra_metrics::Trace::begin("dashboard", false);
+                trace.scope(self.turn(&key, &ctx, message)).await?
+            }
         };
         Ok(ChatResponse {
             session,
