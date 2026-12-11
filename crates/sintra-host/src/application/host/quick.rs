@@ -1,7 +1,10 @@
-//! Timer phrases answered without the LLM, typed or spoken: "поставь
-//! таймер на 5 минут", "сколько осталось на таймере", "cancel the timer".
+//! Phrases answered without the LLM: timer phrases, typed or spoken
+//! ("поставь таймер на 5 минут", "cancel the timer"), and the history note
+//! every such answer leaves for the conversation's next turn.
 
 use super::ChannelHost;
+use crate::domain::speaker_labels::SpeakerLabels;
+use sintra_channels::{InboundEvent, Modality, RoomMember};
 use sintra_scheduler::TimerAction;
 use sintra_tools::ToolContext;
 use sintra_voice::{TimerGrammar, TimerIntent};
@@ -20,5 +23,25 @@ impl ChannelHost {
             TimerIntent::Cancel { name } => TimerAction::Cancel { name },
         };
         Some(scheduler.timer(&ctx.requester(), action).await)
+    }
+
+    /// Notes `event` and its `reply` for the next turn of its conversation,
+    /// a voice phrase under its speaker's label as voice turns write it.
+    pub(super) fn note_quick(&self, event: &InboundEvent, reply: &str) {
+        let key = Self::history_key(&event.channel, &event.conversation);
+        let request = match event.modality {
+            Modality::Text => event.text.trim().to_owned(),
+            Modality::Voice => {
+                let speaker = RoomMember {
+                    sender: event.sender.clone(),
+                    name: event.sender_name.clone(),
+                };
+                let labels = SpeakerLabels::new(&self.inner.directory, &event.channel, [&speaker]);
+                format!("[{}] {}", labels.of(&event.sender), event.text.trim())
+            }
+        };
+        self.inner
+            .commands
+            .note_quick_command(&key, &request, reply);
     }
 }

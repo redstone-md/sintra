@@ -15,6 +15,11 @@ pub trait InboundSink: Send + Sync {
     /// an adapter's receive loop never waits for the LLM.
     async fn push(&self, event: InboundEvent);
 
+    /// Records `event`, a request the adapter answered itself with `reply`
+    /// and no agent turn, such as a fast music command, so later turns of
+    /// its conversation know what was done.
+    async fn answered(&self, _event: InboundEvent, _reply: &str) {}
+
     /// Whether events from `sender` would be answered. Adapters ask before
     /// costly per-event work, such as a group's member count, so senders the
     /// host ignores cost no platform call.

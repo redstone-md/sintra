@@ -99,3 +99,24 @@ async fn talking_over_a_voice_reply_cancels_the_turn_and_keeps_what_was_heard() 
     assert_eq!(saved[1].role, Role::Assistant);
     assert_eq!(saved[1].content, "Жил-был кот. [interrupted]");
 }
+
+/// A fast command left no trace, so the model denied starting the music.
+#[tokio::test]
+async fn the_next_turn_sees_a_fast_command_sintra_ran() {
+    use sintra_channels::InboundSink;
+    let s = setup(false);
+    s.host
+        .answered(spoken("включи джаз"), "Ищу «джаз», сейчас включу.")
+        .await;
+    s.host.handle(spoken("зачем ты включила музыку")).await;
+    let saved = s.history.history("telegram:room").await.unwrap();
+    let texts: Vec<&str> = saved.iter().map(|m| m.content.as_str()).collect();
+    assert_eq!(
+        texts[..3],
+        [
+            "[Alex] включи джаз",
+            "[quick command] Ищу «джаз», сейчас включу.",
+            "[Alex] зачем ты включила музыку",
+        ]
+    );
+}

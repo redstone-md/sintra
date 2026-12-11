@@ -4,6 +4,7 @@
 mod choices;
 mod history;
 mod memory;
+mod quick;
 mod reminders;
 mod reports;
 mod turns;
@@ -11,6 +12,7 @@ mod turns;
 pub use turns::TurnGuard;
 
 use choices::ModelChoices;
+use quick::QuickNotes;
 use turns::RunningTurns;
 
 use crate::domain::chain_source::ChainSource;
@@ -56,6 +58,7 @@ pub struct CommandService {
     memory: Option<Arc<MemoryService>>,
     shared: Option<Arc<SharedContext>>,
     states: Vec<Arc<dyn ConversationState>>,
+    quick: QuickNotes,
 }
 
 impl CommandService {
@@ -78,6 +81,7 @@ impl CommandService {
             memory: None,
             shared: None,
             states: Vec::new(),
+            quick: QuickNotes::default(),
         }
     }
 
@@ -132,6 +136,7 @@ impl CommandService {
     /// speaker's other conversations see of it.
     pub async fn forget(&self, key: &str) -> Result<(), HistoryError> {
         self.history.remove(key).await?;
+        self.quick.take(key);
         self.agent.forget(key);
         for state in &self.states {
             state.forget(key).await;

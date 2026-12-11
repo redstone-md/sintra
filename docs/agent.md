@@ -129,6 +129,14 @@ reply cancels the turn. The part they heard is then stored with
 Voice requests reach the model as `[Name] text`
 ([voice.md](voice.md#conversation)).
 
+A phrase answered without the model (a fast music or volume command, typed or
+spoken, or a timer phrase) is reported to the host through
+`InboundSink::answered`. `CommandService::note_quick_command` keeps it with
+`record_quick_command` until the conversation's next turn loads its history:
+the request, then Sintra's answer marked `[quick command]`, which the system
+prompt explains. It is not written to the store at once, because a turn
+running then would save over it.
+
 ### Context budget and summaries
 
 Each turn sizes its history from the context window of the model about to

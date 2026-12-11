@@ -67,6 +67,7 @@ impl ChannelHost {
             && skill_turn.is_none()
             && let Some(reply) = self.quick_timer(&ctx, text).await
         {
+            self.note_quick(&event, &reply);
             self.reply(&event, reply).await;
             return;
         }

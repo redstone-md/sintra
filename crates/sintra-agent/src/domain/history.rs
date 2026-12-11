@@ -55,3 +55,19 @@ pub fn record_interrupted(history: &mut Vec<Message>, request: &str, heard: &str
     };
     history.push(Message::text(Role::Assistant, reply));
 }
+
+/// Starts the reply of a command Sintra ran without the model; the system
+/// prompt explains it.
+const QUICK_COMMAND: &str = "[quick command]";
+
+/// Records a command answered without the model, such as «включи джаз» on
+/// the fast path, with what Sintra said back, so a later turn knows the
+/// music was started by Sintra and does not deny it.
+pub fn record_quick_command(history: &mut Vec<Message>, request: &str, reply: &str) {
+    history.push(Message::text(Role::User, request));
+    let reply = match reply.trim() {
+        "" => QUICK_COMMAND.to_owned(),
+        reply => format!("{QUICK_COMMAND} {reply}"),
+    };
+    history.push(Message::text(Role::Assistant, reply));
+}

@@ -9,12 +9,13 @@ use std::sync::Arc;
 
 impl CommandService {
     /// The history of `key` for a turn, with a background summary swapped
-    /// in when one is ready.
+    /// in when one is ready and the quick commands since the last turn added.
     pub async fn load_history(&self, key: &str) -> Result<Vec<Message>, HistoryError> {
         let mut history = self.history.history(key).await?;
         if self.agent.take_ready_summary(key, &mut history) {
             tracing::debug!(%key, "using a background summary");
         }
+        history.extend(self.quick.take(key));
         Ok(history)
     }
 

@@ -232,6 +232,9 @@ follow [Semantic Versioning](https://semver.org/).
   a personal pronoun or conjunction in the query, and objects such as
   «вотчер», «будильник» or «лайк» now send the phrase to the agent
   ([docs/music.md](docs/music.md)).
+- Fast commands left no trace in the history, so the model denied music
+  Sintra had started. The phrase and Sintra's answer, marked
+  `[quick command]`, now join the conversation before its next turn.
 - Tool calls a model writes as DSML with doubled bars or a short
   `<｜DSML｜calls>` opener are run instead of being posted as text.
 - Replies were cut into clauses, and Supertonic sentences split, after

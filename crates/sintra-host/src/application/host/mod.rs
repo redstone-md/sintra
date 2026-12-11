@@ -203,6 +203,12 @@ impl InboundSink for ChannelHost {
         }
     }
 
+    async fn answered(&self, event: InboundEvent, reply: &str) {
+        if self.resolve(&event).is_some() {
+            self.note_quick(&event, reply);
+        }
+    }
+
     fn knows(&self, channel: &ChannelId, sender: &str) -> bool {
         // The locale only shapes the principal, not whether there is one.
         self.inner

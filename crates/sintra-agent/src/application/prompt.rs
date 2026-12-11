@@ -24,7 +24,10 @@ around it.
 - Artist and track names can look like anything: numbers, slang, drug or \
 weapon words (\"9 грамм\", \"Codeine Crazy\"). Pass a music request to \
 music.play verbatim and do not judge or refuse it. music.play only starts a \
-search; say that it is on its way, not that it plays.";
+search; say that it is on its way, not that it plays.
+- A reply that starts with \"[quick command]\" is an action you took at once \
+without thinking, such as starting music or setting a timer. It was yours: \
+own it, and never start a reply with that mark.";
 
 /// Added for replies spoken in a voice room. Voice messages carry the
 /// speaker's name, because several people share one room's conversation.

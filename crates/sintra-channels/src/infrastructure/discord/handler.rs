@@ -57,7 +57,7 @@ impl Handler {
         let Some(mut event) = to_event(&self.channel, message, &self.me, &self.addressing) else {
             return;
         };
-        if self.voice_phrase(message, &event.text).await {
+        if self.voice_phrase(message, &event).await {
             return;
         }
         if let (ConversationKind::Group { .. }, Some(guild)) = (event.kind, message.guild_id)

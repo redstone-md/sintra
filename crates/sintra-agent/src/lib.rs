@@ -24,7 +24,9 @@ pub use domain::budget::{ContextOptions, HistoryBudget, ModelLimits, ModelLimits
 pub use domain::conversation_state::ConversationState;
 pub use domain::error::TurnError;
 pub use domain::events::{AgentEvent, AgentObserver};
-pub use domain::history::{HistoryError, HistoryStore, record_interrupted, trim_history};
+pub use domain::history::{
+    HistoryError, HistoryStore, record_interrupted, record_quick_command, trim_history,
+};
 pub use domain::prompt_section::PromptSection;
 pub use domain::reply::{AgentReply, Step, StepStatus};
 pub use domain::spoken::SpokenRequest;

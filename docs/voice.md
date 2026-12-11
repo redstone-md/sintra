@@ -479,7 +479,8 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
    armed state (wake word or bare name within 8 s) and the room's
    `Conversation`. A fast command runs on the
    room if `acl.toml` gives a plain allow for its capability with the room
-   size as audience. A command from a chat, a slash command or a tool runs
+   size as audience; the phrase and the report join the room's history
+   ([agent.md](agent.md)), so the model knows it started the music. A command from a chat, a slash command or a tool runs
    only in the voice channel the caller sits in, checked against that
    channel's audience; titles and "what's playing" are spoken back. Any other
    phrase becomes an `InboundEvent` with `Modality::Voice`, the voice channel

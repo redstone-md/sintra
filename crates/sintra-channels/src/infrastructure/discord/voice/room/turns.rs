@@ -84,7 +84,7 @@ impl Room {
                     .await;
             }
             Reaction::Route(VoiceDecision::Fast(intent)) => {
-                self.fast(user, intent.into(), locale).await;
+                self.fast(user, text, intent.into(), locale).await;
             }
             Reaction::Route(VoiceDecision::Agent { text, addressed }) => {
                 let heard = Heard::new(now, &info, end_of_turn);
@@ -107,8 +107,9 @@ impl Room {
         }
     }
 
-    /// Runs a fast command if the ACL allows it for everyone listening.
-    async fn fast(&self, user: u64, command: VoiceCommand, locale: Locale) {
+    /// Runs a fast command if the ACL allows it for everyone listening, and
+    /// leaves the phrase and the report in the room's history.
+    async fn fast(&self, user: u64, text: String, command: VoiceCommand, locale: Locale) {
         let audience = self.audience();
         if !self
             .settings
@@ -125,22 +126,33 @@ impl Room {
             locale,
             reply: super::Reply::Speak,
         };
-        match self.execute(command, requester).await {
-            Ok(report) if report.worth_saying() => {
-                self.say(&report.text(locale), locale, Some(user)).await;
-            }
+        let report = self.execute(command, requester).await;
+        let said = match &report {
+            Ok(report) => report.text(locale),
+            Err(error) => error.message().to_owned(),
+        };
+        let event = self.event(user, text, true, locale);
+        self.live.sink.answered(event, &said).await;
+        match report {
+            Ok(report) if report.worth_saying() => self.say(&said, locale, Some(user)).await,
             // Nothing to say: the follow-up window starts now.
             Ok(_) => self.speech_ended(),
-            Err(error) => self.say(error.message(), locale, Some(user)).await,
+            Err(_) => self.say(&said, locale, Some(user)).await,
         }
     }
 
     /// Hands the phrase to the host for an agent turn; the reply streams
     /// back through the adapter's `reply_stream` with the voice handle.
     async fn agent_turn(&self, user: u64, text: String, addressed: bool, locale: Locale) {
+        let event = self.event(user, text, addressed, locale);
+        self.live.sink.push(event).await;
+    }
+
+    /// `user`'s phrase as an event of the room's conversation.
+    fn event(&self, user: u64, text: String, addressed: bool, locale: Locale) -> InboundEvent {
         let present = self.present();
         let audience = present.len().max(1);
-        let event = InboundEvent {
+        InboundEvent {
             channel: self.live.channel.clone(),
             conversation: ConversationId::new(self.channel.get().to_string()),
             kind: ConversationKind::Group {
@@ -158,8 +170,7 @@ impl Room {
                 earlier: Vec::new(),
             }),
             reply_handle: Some(voice_handle(self.guild, self.channel, user)),
-        };
-        self.live.sink.push(event).await;
+        }
     }
 
     /// The people in the channel besides bots, for the model to know who

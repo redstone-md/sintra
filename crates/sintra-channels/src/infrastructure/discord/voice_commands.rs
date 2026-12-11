@@ -4,6 +4,7 @@
 use super::commands;
 use super::error::domain_error;
 use super::handler::Handler;
+use crate::domain::event::InboundEvent;
 use crate::domain::voice_menu::VOICE_MENU;
 use serenity::all::{
     CommandInteraction, CreateAllowedMentions, CreateMessage, EditInteractionResponse, Message,
@@ -53,13 +54,15 @@ impl Handler {
     }
 
     /// Runs a play request typed in plain words ("Синтра, включи джаз") at
-    /// once, as speech would, so it never depends on the LLM. `text` is the
-    /// message already addressed to the assistant. False, and the message
-    /// goes to the agent, when it is no play request or the ACL refuses it.
-    pub(super) async fn voice_phrase(&self, message: &Message, text: &str) -> bool {
+    /// once, as speech would, so it never depends on the LLM, and leaves it
+    /// in the conversation's history. `event` holds the message already
+    /// addressed to the assistant. False, and the message goes to the
+    /// agent, when it is no play request or the ACL refuses it.
+    pub(super) async fn voice_phrase(&self, message: &Message, event: &InboundEvent) -> bool {
         let Some(hub) = &self.voice else {
             return false;
         };
+        let text = event.text.as_str();
         let Some(query) = hub.typed_play(text) else {
             return false;
         };
@@ -77,6 +80,7 @@ impl Handler {
         else {
             return false;
         };
+        self.sink.answered(event.clone(), &reply).await;
         self.answer(message, reply).await;
         true
     }
