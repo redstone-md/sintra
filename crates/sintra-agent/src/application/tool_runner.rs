@@ -4,7 +4,7 @@ use crate::domain::reply::{Step, StepStatus};
 use serde_json::Value;
 use sintra_identity::Decision;
 use sintra_llm::{INVALID_JSON, ToolCall};
-use sintra_metrics::{Stage, Trace};
+use sintra_metrics::{Activity, Stage, Trace, emit};
 use sintra_tools::{ToolContext, ToolRegistry};
 use std::sync::Arc;
 use std::time::Instant;
@@ -65,6 +65,13 @@ impl ToolRunner {
         let labels = [("tool", call.name.clone()), ("outcome", outcome.to_owned())];
         metrics::histogram!("tool.call_ms", &labels)
             .record(started.elapsed().as_secs_f64() * 1000.0);
+        if result.is_err() {
+            // The tool name only: the error text may quote the arguments.
+            emit(Activity::Error {
+                component: "tool".to_owned(),
+                kind: call.name.clone(),
+            });
+        }
         match result {
             Ok(output) => {
                 let content = truncate(&output.content, self.max_output);
