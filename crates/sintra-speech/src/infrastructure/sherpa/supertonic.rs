@@ -11,10 +11,10 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-/// Flow-matching steps per sentence. Four keep first audio near 230 ms on a
-/// Ryzen 5 3600X (500 ms on the 4-core Xeon test host); five, the model's
-/// default, add a quarter.
-const STEPS: i32 = 4;
+/// Flow-matching steps per sentence. Four left Russian speech grainy (UTMOS
+/// 2.9-3.2 against 3.9-4.2 at eight); eight cost about 1.8 times as much,
+/// RTF 0.25-0.29 on the 4-core test host, near 0.12 on a Ryzen 5 3600X.
+const STEPS: i32 = 8;
 
 /// The loaded Supertonic model, shared by every speaker.
 pub struct SupertonicModel {
