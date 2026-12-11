@@ -18,6 +18,8 @@
     "cancel": "Cancel",
     "cancelLabel": "Cancel job {{id}}",
     "cancelFailed": "The job was not cancelled",
+    "cancelTitle": "Cancel this job?",
+    "cancelConfirm": "Cancel job",
     "kinds": { "timer": "Timer", "alarm": "Alarm", "reminder": "Reminder", "task": "Agent task" },
     "states": { "active": "Active", "done": "Done", "missed": "Missed", "cancelled": "Cancelled" },
     "deliver": { "here": "Same chat", "dm": "Direct message", "voice": "Voice room", "telegram": "Telegram", "discord": "Discord" },
@@ -36,6 +38,8 @@
       "cancel": "Stop",
       "cancelLabel": "Stop watching {{label}}",
       "cancelFailed": "The watch was not stopped",
+      "cancelTitle": "Stop watching this page?",
+      "cancelConfirm": "Stop watching",
       "states": { "active": "Watching", "expired": "Expired", "failed": "Failed", "cancelled": "Stopped" }
     }
   },

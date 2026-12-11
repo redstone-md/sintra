@@ -8,6 +8,8 @@
     "envWins": "{{env}} is set in the environment of the Sintra process and takes precedence over the file.",
     "badName": "Use capital letters, digits and _, for example GROQ_API_KEY.",
     "remove": "Remove stored key",
+    "removeTitle": "Remove {{env}}?",
+    "removeText": "The key is deleted from the secrets file and cannot be read back; you will need to paste it again.",
     "status": {
       "env": "env",
       "file": "stored"
@@ -19,6 +21,8 @@
     "placeholder": "Paste the bot token",
     "replacePlaceholder": "Paste a new token to replace it",
     "remove": "Remove stored token",
+    "removeTitle": "Remove {{env}}?",
+    "removeText": "The token is deleted from the secrets file and cannot be read back; you will need to paste it again.",
     "missing": "missing"
   },
   "channels": {

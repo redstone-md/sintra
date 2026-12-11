@@ -15,6 +15,8 @@
     "edit": "Edit",
     "remove": "Remove",
     "removed": "Removed {{name}}.",
+    "removeTitle": "Remove {{name}}?",
+    "removeText": "The sound file is deleted from the soundpad folder.",
     "trimmed": "cut to the limit",
     "source": {
       "local": "local",

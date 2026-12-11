@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useClient } from "@/features/auth/session-context"
 import type { Watch } from "@/shared/api/watch-schema"
 import { notifyError, notifySuccess } from "@/shared/lib/notify"
+import { ConfirmAction } from "@/shared/ui/confirm-action"
 import { StatusDot, type Tone } from "@/shared/ui/status-dot"
 
 const STATE_TONE = {
@@ -89,16 +90,23 @@ export function WatchTable({ watches, onChanged }: { watches: Watch[]; onChanged
             </TableCell>
             <TableCell className="text-right">
               {watch.state === "active" && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={busy !== null}
-                  aria-label={t("schedule.watches.cancelLabel", { label: watch.label })}
-                  title={t("schedule.watches.cancel")}
-                  onClick={() => cancel(watch.id)}
+                <ConfirmAction
+                  destructive
+                  title={t("schedule.watches.cancelTitle")}
+                  description={watch.label}
+                  confirmLabel={t("schedule.watches.cancelConfirm")}
+                  onConfirm={() => cancel(watch.id)}
                 >
-                  {busy === watch.id ? <Spinner /> : <XIcon />}
-                </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={busy !== null}
+                    aria-label={t("schedule.watches.cancelLabel", { label: watch.label })}
+                    title={t("schedule.watches.cancel")}
+                  >
+                    {busy === watch.id ? <Spinner /> : <XIcon />}
+                  </Button>
+                </ConfirmAction>
               )}
             </TableCell>
           </TableRow>
