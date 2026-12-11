@@ -59,3 +59,15 @@ pub trait Synthesizer: Send + Sync {
     /// `sink` sentence by sentence.
     fn speak(&self, text: &str, speed: f32, sink: ChunkSink) -> Result<(), String>;
 }
+
+/// Keeps a copy of the audio each stream receives (`speech.capture_dir`).
+pub trait Recorder: Send + Sync {
+    /// Starts recording a newly opened stream; none when it cannot.
+    fn start(&self, stream: u64) -> Option<Box<dyn Recording>>;
+}
+
+/// One stream's recording; it is saved when dropped.
+pub trait Recording: Send {
+    /// Adds one 16 kHz frame.
+    fn push(&mut self, frame: &[i16]);
+}

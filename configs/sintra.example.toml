@@ -197,6 +197,10 @@ end_of_turn_ms = 500
 # Bias recognition toward [voice] names (0-20, 0 off); above 6 it starts to
 # replace ordinary words with the name.
 name_boost = 5
+# Save the first two minutes of every voice stream as WAV in this directory,
+# to replay with `sintra-speech diagnose` (docs/voice-troubleshooting.md).
+# Records everyone who speaks: turn it on only to chase a problem.
+# capture_dir = "captures"
 # `sintra serve` starts sintra-speech and restarts it if it exits. Set false
 # when it runs as its own service or on another machine ([speech] tcp).
 spawn = true

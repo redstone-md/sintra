@@ -13,6 +13,7 @@ use crate::application::final_pass::FinalPass;
 use crate::application::listener::Listener;
 use crate::application::streams::{Input, StreamHandle, Streams, error, push};
 use crate::application::synthesis::{Request, SynthesisQueue};
+use crate::domain::ports::Recorder;
 use sintra_shared::Locale;
 use sintra_speech_protocol::{
     CoreToSpeech, EndpointListener, PROTOCOL_VERSION, ReadHalf, SpeechToCore, StreamId, WriteHalf,
@@ -31,15 +32,22 @@ const OUT_QUEUE: usize = 256;
 pub struct SpeechServer {
     engines: Arc<Engines>,
     final_pass: Option<Arc<FinalPass>>,
+    recorder: Option<Arc<dyn Recorder>>,
     started: Instant,
 }
 
 impl SpeechServer {
-    /// A server over loaded engines and, when configured, a final pass.
-    pub fn new(engines: Arc<Engines>, final_pass: Option<Arc<FinalPass>>) -> Arc<Self> {
+    /// A server over loaded engines and, when configured, a final pass and
+    /// a recorder of every stream's audio.
+    pub fn new(
+        engines: Arc<Engines>,
+        final_pass: Option<Arc<FinalPass>>,
+        recorder: Option<Arc<dyn Recorder>>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             engines,
             final_pass,
+            recorder,
             started: Instant::now(),
         })
     }
@@ -197,13 +205,19 @@ impl SpeechServer {
             .with_final_queue(final_queue);
         let (input, mut rx) = mpsc::channel::<Input>(STREAM_QUEUE);
         let out = out.clone();
+        let mut recording = self.recorder.as_ref().and_then(|r| r.start(stream));
         tokio::task::spawn_blocking(move || {
             let mut emit = |event| {
                 let _ = out.blocking_send(event);
             };
             while let Some(input) = rx.blocking_recv() {
                 match input {
-                    Input::Audio(pcm) => listener.push(&pcm, &mut emit),
+                    Input::Audio(pcm) => {
+                        if let Some(r) = recording.as_mut() {
+                            r.push(&pcm);
+                        }
+                        listener.push(&pcm, &mut emit);
+                    }
                     Input::Locale(locale) => listener.set_locale(locale),
                 }
             }

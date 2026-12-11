@@ -1,7 +1,9 @@
 //! `sintra-speech serve`.
 
 use crate::application::server::SpeechServer;
+use crate::domain::ports::Recorder;
 use crate::domain::settings::Settings;
+use crate::infrastructure::capture::CaptureDir;
 use crate::infrastructure::memory::rss_mib;
 use crate::infrastructure::models::store::ModelStore;
 use crate::infrastructure::sherpa::load_engines;
@@ -35,7 +37,11 @@ pub fn run(
     );
     super::runtime()?.block_on(async move {
         // The gRPC channel of a final pass needs the runtime to exist.
-        let server = SpeechServer::new(engines, super::cloud::final_pass(config_path)?);
+        let recorder = settings.capture_dir.clone().map(|dir| {
+            tracing::warn!(dir = %dir.display(), "recording every voice stream for diagnosis (speech.capture_dir)");
+            Arc::new(CaptureDir(dir)) as Arc<dyn Recorder>
+        });
+        let server = SpeechServer::new(engines, super::cloud::final_pass(config_path)?, recorder);
         let unix = Endpoint::Unix(settings.socket.clone());
         let unix_listener = unix.bind().await?;
         tracing::info!(endpoint = %unix, "listening");

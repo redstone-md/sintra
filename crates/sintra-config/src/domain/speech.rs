@@ -111,6 +111,11 @@ pub struct SpeechConfig {
     /// audio of every finished utterance to NVIDIA.
     #[serde(default)]
     pub final_recognizer: FinalRecognizerKind,
+    /// Directory where `sintra-speech serve` saves the first two minutes of
+    /// every voice stream it receives, for `sintra-speech diagnose`; unset
+    /// (the default) records nothing. Relative paths are beside the config.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture_dir: Option<PathBuf>,
     /// `[speech.nvidia]`, used when `final_recognizer = "nvidia"`.
     #[serde(default, skip_serializing_if = "NvidiaSttConfig::is_default")]
     pub nvidia: NvidiaSttConfig,
@@ -166,6 +171,7 @@ impl Default for SpeechConfig {
             spawn: true,
             binary: None,
             final_recognizer: FinalRecognizerKind::Local,
+            capture_dir: None,
             nvidia: NvidiaSttConfig::default(),
         }
     }

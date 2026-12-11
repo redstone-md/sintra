@@ -60,6 +60,8 @@ pub struct Settings {
     pub names: Vec<String>,
     /// Bias per name token; 0 turns it off.
     pub name_boost: f32,
+    /// Where `serve` records each stream's audio for diagnosis, when set.
+    pub capture_dir: Option<PathBuf>,
 }
 
 impl Settings {
@@ -141,6 +143,7 @@ impl Settings {
             end_of_turn: speech.end_of_turn_ms as f32 / 1000.0,
             names: DEFAULT_NAMES.iter().map(|n| n.to_string()).collect(),
             name_boost: f32::from(speech.name_boost),
+            capture_dir: speech.capture_dir.as_ref().map(|d| base.join(d)),
         })
     }
 
