@@ -475,6 +475,13 @@ in order with 6 s each until one plays, because directory entries are often
 dead. Volume starts at 50 % (under the ceiling) and applies to every queued
 track.
 
+While a room is recorded ([recording.md](recording.md)), the receive tick
+also hands each speaker's decoded 48 kHz voice to the recorder (one call in
+`receive.rs`), speech and sound clips are handed over as they start playing,
+and raw-PCM music inputs are tapped as songbird reads them. Recordings play
+back as `SourceKind::Local` tracks decoded by ffmpeg. «Синтра, начни запись»
+and «стоп запись» are fast-path phrases, checked before the music grammar.
+
 ## Timers and spoken announcements
 
 Timer phrases spoken to Sintra («Синтра, поставь таймер на 5 минут», "Sintra,

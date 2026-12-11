@@ -68,6 +68,11 @@ Works now:
   the agent, `/sound bruh` or «Синтра, звук бадум-тсс»; new ones come from
   MyInstants, Freesound, a link or a file, levelled to the voice
   ([docs/soundpad.md](docs/soundpad.md)).
+- **Recording:** «Синтра, начни запись» or `/record start` records a voice
+  room as one Ogg Opus layer per person plus Sintra, music and effects, and a
+  mix; everyone in the room is told, and anyone can stop it. Recordings play
+  in the dashboard as a multitrack with mute, solo and volume per layer, or
+  back into the room ([docs/recording.md](docs/recording.md)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply
@@ -309,6 +314,7 @@ crates/
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-soundpad/         # meme sounds: index, matching, loudness, internet sources
+├── sintra-recording/        # voice-room recordings: layers, mix, manifest, retention
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-browser/          # built-in browser: Chrome over DevTools, tabs, snapshots, live view
@@ -339,6 +345,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Timers, alarms and reminders](docs/scheduler.md)
 - [Watches](docs/watch.md)
 - [Soundpad](docs/soundpad.md)
+- [Recording](docs/recording.md)
 - [Built-in browser](docs/browser.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
