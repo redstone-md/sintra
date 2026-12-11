@@ -105,6 +105,22 @@ follow [Semantic Versioning](https://semver.org/).
 - `[voice] sounds_dir` is now `soundpad_dir` (the old key still works) and
   defaults to `~/.local/share/sintra/sounds`; its files are matched by the
   soundpad index instead of by English effect name.
+- Dashboard settings are grouped into eight categories (Assistant, Models,
+  Voice, Speech engine, Media, Automation, Channels, System) shown as tabs,
+  each a masonry grid of small cards; every field kept its place in the
+  draft and the save bar. A category has its own link,
+  `#/settings/<category>`. New cards list every key and token with its
+  status, explain where access is set (`acl.toml`), link the pages that
+  manage the rest, and switch the theme and language.
+- The Overview is a bento grid: the gateway as the hero tile, the LLM chain,
+  providers, speech (voices, rate, final transcripts), channels, MCP,
+  soundpad, browser, coming-up jobs, listening and active watches. The
+  Schedule, Browser, Memory, MCP, Skills, Soundpad and Phrase playground
+  pages use the same bento and masonry grids.
+- The dashboard animates: pages fade in, tiles and cards reveal in a short
+  stagger, cards that grow push their neighbours smoothly, counters count
+  up, live states pulse and the save bar slides in. Everything follows the
+  system's reduced-motion setting.
 
 ### Fixed
 - Voice: a custom name answered only verbatim, so «алё, васян» was ignored

@@ -1,8 +1,5 @@
 {
   "settings": {
-    "tabs": {
-      "voices": "Voices"
-    },
     "voices": {
       "title": "Voices",
       "description": "Piper voices that speak Sintra's replies, downloaded on demand into {{dir}}. People can pick their own voice by saying «Синтра, говори голосом Ирины» or \"Sintra, switch to the male voice\".",

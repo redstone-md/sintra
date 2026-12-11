@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import { DownloadIcon, Volume2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { ItemGroup } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
 import { useClient } from "@/features/auth/session-context"
 import { EditDialog } from "@/features/soundpad/edit-dialog"
@@ -15,7 +14,9 @@ import type { Sound, Sounds } from "@/shared/api/sounds-schema"
 import { notifyError, notifySuccess } from "@/shared/lib/notify"
 import { useResource } from "@/shared/lib/use-resource"
 import { EmptyState } from "@/shared/ui/empty-state"
+import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
 import { LoadError } from "@/shared/ui/load-error"
+import { MasonryGrid } from "@/shared/ui/masonry-grid"
 import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 
@@ -60,17 +61,18 @@ export function SoundpadPage() {
           </Button>
         }
       />
-      <div className="grid items-start gap-4 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          {resource.state === "loading" && <PageSkeleton blocks={["h-16", "h-16", "h-16"]} />}
-          {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
-          {ready && <SoundList sounds={ready} player={player} onChanged={reload} />}
-        </div>
-        <div className="flex flex-col gap-4">
+      {/* Ways to add a sound side by side above the collection, which packs as masonry. */}
+      <BentoGrid>
+        <BentoTile size="wide">
           <InternetCard freesound={ready?.freesound ?? false} player={player} onAdded={reload} />
+        </BentoTile>
+        <BentoTile size="wide">
           <UploadCard onUploaded={reload} />
-        </div>
-      </div>
+        </BentoTile>
+      </BentoGrid>
+      {resource.state === "loading" && <PageSkeleton blocks={["h-16", "h-16", "h-16"]} />}
+      {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
+      {ready && <SoundList sounds={ready} player={player} onChanged={reload} />}
     </Page>
   )
 }
@@ -97,7 +99,7 @@ function SoundList({ sounds, player, onChanged }: { sounds: Sounds; player: Play
   return (
     <div className="flex flex-col gap-2">
       <p className="font-mono text-xs break-all text-muted-foreground">{t("soundpad.dir", { dir: sounds.dir })}</p>
-      <ItemGroup className="gap-2">
+      <MasonryGrid>
         {sounds.sounds.map((sound) => (
           <SoundItem
             key={sound.id}
@@ -108,7 +110,7 @@ function SoundList({ sounds, player, onChanged }: { sounds: Sounds; player: Play
             onRemove={() => void remove(sound)}
           />
         ))}
-      </ItemGroup>
+      </MasonryGrid>
       <EditDialog sound={editing} onClose={() => setEditing(null)} onSaved={onChanged} />
     </div>
   )

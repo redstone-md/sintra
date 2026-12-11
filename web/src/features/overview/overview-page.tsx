@@ -4,30 +4,42 @@ import { BotMessageSquareIcon, SettingsIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useClient } from "@/features/auth/session-context"
+import { BrowserStat, ProvidersStat, SoundpadStat, SpeechStat } from "@/features/overview/stat-tiles"
 import { ChannelsCard } from "@/features/overview/channels-card"
+import { GatewayTile } from "@/features/overview/gateway-tile"
+import { LIVE_TILES } from "@/features/overview/live-tiles"
 import { McpCard } from "@/features/overview/mcp-card"
-import { OverviewCards } from "@/features/overview/overview-cards"
 import { ProviderTable } from "@/features/overview/provider-table"
 import { UpcomingCard } from "@/features/overview/upcoming-card"
 import { VoiceCard } from "@/features/overview/voice-card"
-import type { Schedule } from "@/shared/api/schedule-schema"
-import type { ConfigView, Status } from "@/shared/api/schema"
-import type { Voices } from "@/shared/api/voices-schema"
+import { WatchesCard } from "@/features/overview/watches-card"
+import type { GatewayClient } from "@/shared/api/client"
 import { useResource } from "@/shared/lib/use-resource"
 import { LoadError } from "@/shared/ui/load-error"
 import { Page, PageHeader } from "@/shared/ui/page"
+import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 
-// Voices and the schedule only add detail: when either fails the page still shows.
+// Everything but the status and the configuration only adds detail: when one fails the page still shows.
 const optional = <T,>(request: Promise<T>) => request.catch(() => null)
+
+function loadOverview(client: GatewayClient) {
+  return Promise.all([
+    client.status(),
+    client.config(),
+    optional(client.voices()),
+    optional(client.schedule()),
+    optional(client.watches()),
+    optional(client.recognition()),
+    optional(client.sounds()),
+    optional(client.browser.view()),
+  ])
+}
 
 export function OverviewPage() {
   const { t } = useTranslation()
   const client = useClient()
-  const load = useCallback(
-    () => Promise.all([client.status(), client.config(), optional(client.voices()), optional(client.schedule())]),
-    [client],
-  )
+  const load = useCallback(() => loadOverview(client), [client])
   const [resource, reload] = useResource(load)
 
   return (
@@ -52,30 +64,65 @@ export function OverviewPage() {
           </>
         }
       />
-      {resource.state === "loading" && <PageSkeleton tiles={4} blocks={["h-72"]} />}
+      {resource.state === "loading" && <PageSkeleton tiles={4} blocks={["h-72", "h-48"]} />}
       {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
       {resource.state === "ready" && <OverviewBody data={resource.data} />}
     </Page>
   )
 }
 
-type OverviewData = [Status, ConfigView, Voices | null, Schedule | null]
+type OverviewData = Awaited<ReturnType<typeof loadOverview>>
 
-function OverviewBody({ data: [status, config, voices, schedule] }: { data: OverviewData }) {
+/**
+ * A bento of status tiles: the gateway as the hero, the LLM chain as the big
+ * tile, small counters around them, then what is coming up.
+ */
+function OverviewBody({ data }: { data: OverviewData }) {
+  const [status, config, voices, schedule, watches, recognition, sounds, browser] = data
   return (
-    <>
-      <OverviewCards status={status} config={config} voices={voices} />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">
-          <ProviderTable providers={config.llm.providers} />
+    <BentoGrid>
+      <BentoTile size="wide">
+        <GatewayTile status={status} />
+      </BentoTile>
+      <BentoTile>
+        <ProvidersStat config={config} />
+      </BentoTile>
+      <BentoTile>
+        <SpeechStat voices={voices} recognition={recognition} />
+      </BentoTile>
+      <BentoTile size="lg">
+        <ProviderTable providers={config.llm.providers} />
+      </BentoTile>
+      <BentoTile>
+        <ChannelsCard initial={status.channels} />
+      </BentoTile>
+      <BentoTile>
+        <McpCard servers={status.mcp} />
+      </BentoTile>
+      <BentoTile>
+        <SoundpadStat sounds={sounds} />
+      </BentoTile>
+      <BentoTile>
+        <BrowserStat browser={browser} />
+      </BentoTile>
+      {LIVE_TILES.map((tile) => (
+        <BentoTile key={tile.id} size={tile.size}>
+          {tile.render()}
+        </BentoTile>
+      ))}
+      {schedule && (
+        <BentoTile size="wide">
           <UpcomingCard schedule={schedule} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <ChannelsCard initial={status.channels} />
-          <McpCard servers={status.mcp} />
-          <VoiceCard config={config} />
-        </div>
-      </div>
-    </>
+        </BentoTile>
+      )}
+      <BentoTile>
+        <VoiceCard config={config} />
+      </BentoTile>
+      {watches && (
+        <BentoTile>
+          <WatchesCard watches={watches} />
+        </BentoTile>
+      )}
+    </BentoGrid>
   )
 }

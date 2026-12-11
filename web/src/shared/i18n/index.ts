@@ -22,6 +22,8 @@ import enTools from "@/shared/i18n/tools.en.json"
 import ruTools from "@/shared/i18n/tools.ru.json"
 import enRecognition from "@/shared/i18n/recognition.en.json"
 import ruRecognition from "@/shared/i18n/recognition.ru.json"
+import enLayout from "@/shared/i18n/layout.en.json"
+import ruLayout from "@/shared/i18n/layout.ru.json"
 import enVoices from "@/shared/i18n/voices.en.json"
 import ruVoices from "@/shared/i18n/voices.ru.json"
 
@@ -39,9 +41,10 @@ type MemoryStrings = typeof enMemory
 type Shell = typeof enShell
 type SoundpadStrings = typeof enSoundpad
 type BrowserStrings = typeof enBrowser
+type LayoutStrings = typeof enLayout
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, the browser and the app shell live in their own files
+// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, the browser, the page layouts and the app shell live in their own files
 // per language to keep each file short.
 function withConnections(
   base: Strings,
@@ -56,6 +59,7 @@ function withConnections(
   shell: Shell,
   soundpad: SoundpadStrings,
   browser: BrowserStrings,
+  layout: LayoutStrings,
 ) {
   return {
     ...base,
@@ -67,6 +71,7 @@ function withConnections(
     memory: memory.memory,
     soundpad: soundpad.soundpad,
     browser: browser.browser,
+    layout: layout.layout,
     nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav, ...browser.nav },
     intent: { ...base.intent, ...voices.intent },
     settings: {
@@ -79,13 +84,6 @@ function withConnections(
       persona: memory.settings.persona,
       memory: memory.settings.memory,
       context: memory.settings.context,
-      tabs: {
-        ...base.settings.tabs,
-        ...tools.settings.tabs,
-        ...voices.settings.tabs,
-        ...recognition.settings.tabs,
-        ...memory.settings.tabs,
-      },
     },
   }
 }
@@ -112,6 +110,7 @@ void i18n.use(initReactI18next).init({
         enShell,
         enSoundpad,
         enBrowser,
+        enLayout,
       ),
     },
     ru: {
@@ -128,6 +127,7 @@ void i18n.use(initReactI18next).init({
         ruShell,
         ruSoundpad,
         ruBrowser,
+        ruLayout,
       ),
     },
   },

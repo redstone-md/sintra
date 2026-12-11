@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SessionProvider } from "@/features/auth/session"
 import { initTheme } from "@/shared/lib/theme"
+import { MotionProvider } from "@/shared/ui/motion"
 
 initTheme()
 
@@ -17,10 +18,12 @@ if (!root) throw new Error("#root is missing from index.html")
 createRoot(root).render(
   <StrictMode>
     <SessionProvider>
-      <TooltipProvider>
-        <App />
-        <Toaster position="bottom-right" closeButton />
-      </TooltipProvider>
+      <MotionProvider>
+        <TooltipProvider>
+          <App />
+          <Toaster position="bottom-right" closeButton />
+        </TooltipProvider>
+      </MotionProvider>
     </SessionProvider>
   </StrictMode>,
 )
