@@ -11,6 +11,22 @@ use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System};
 const SCAN_EVERY: u32 = 10;
 /// Parent links followed when looking for an ancestor.
 const MAX_DEPTH: usize = 16;
+/// Names of the built-in browser's processes: Chrome's, and Firefox's with
+/// geckodriver, whose child processes are named by their role.
+const BROWSER_NAMES: &[&str] = &[
+    "chrom",
+    "headless_shell",
+    "firefox",
+    "geckodriver",
+    "web content",
+    "isolated web",
+    "webextensions",
+    "privileged cont",
+    "rdd process",
+    "socket process",
+    "utility process",
+    "forkserver",
+];
 
 /// Reads load with `sysinfo`.
 pub struct ProcessLoad {
@@ -141,7 +157,7 @@ fn group_of(name: &str) -> &'static str {
         "ffmpeg"
     } else if has(&["yt-dlp", "yt_dlp"]) {
         "yt-dlp"
-    } else if has(&["chrom", "headless_shell"]) {
+    } else if has(BROWSER_NAMES) {
         "browser"
     } else if has(&["node", "npx", "npm", "uv", "python", "deno", "bun"]) {
         "mcp"
