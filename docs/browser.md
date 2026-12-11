@@ -145,6 +145,11 @@ browser.drag {"from": {"selector": "cg-board", "fx": 0.5625, "fy": 0.8125},
               "to":   {"selector": "cg-board", "fx": 0.5625, "fy": 0.5625}}
 ```
 
+A board in the browser is for games with friends on sites that allow it. To
+play chess on Lichess by itself, Sintra uses the Bot API from a BOT account
+([lichess.md](lichess.md)): a program playing from a normal account breaks
+Lichess's rules.
+
 On an 8×8 board seen from white, square `file` `rank` (a=0 … h=7, 1 … 8) has
 its centre at `fx = (file + 0.5) / 8`, `fy = (8 - rank + 0.5) / 8`; seen from
 black both are mirrored. `browser.inspect` cuts its report at

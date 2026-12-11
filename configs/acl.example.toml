@@ -39,6 +39,8 @@ accounts = ["telegram:555000111"]
 # soundpad, so the member rule below leaves it out. `recording.*` (start, stop,
 # list and play voice-room recordings) is left out too: recording people is
 # the owner's call; [recording] anyone_can_stop lets anyone in the room stop.
+# `lichess.*` plays chess from Sintra's Lichess BOT account; members may use
+# it, but `lichess.upgrade` (irreversible) works for the owner only.
 [[rules]]
 roles = ["owner"]
 allow = ["*"]
@@ -48,7 +50,7 @@ roles = ["member"]
 allow = [
   "time.*", "music.*", "voice.*", "weather.*", "calc", "currency.*", "web.*", "note.*", "list.*",
   "timer.*", "alarm.*", "reminder.*", "message.send",
-  "sound.play", "sound.list", "sound.search",
+  "sound.play", "sound.list", "sound.search", "lichess.*",
   # Each person reaches only their own memory and profile.
   "memory.*", "profile.set",
 ]

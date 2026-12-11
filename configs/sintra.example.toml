@@ -272,6 +272,18 @@ snapshot_max_chars = 6000
 # executable = "/usr/bin/chromium"   # found on PATH when unset; "/usr/bin/firefox-esr" for Firefox
 # cdp_url = "http://127.0.0.1:9222"  # attach to a Chrome you run instead (engine = "chrome" only)
 
+# Chess on Lichess through the official Bot API (docs/lichess.md). Needs
+# LICHESS_TOKEN (scope bot:play) in the environment or sintra.secrets.toml,
+# and a BOT account: a normal account is upgraded once with lichess.upgrade,
+# which is irreversible and works only before its first game.
+[lichess]
+enabled = false
+reply_to = "last"                # "last": where lichess.* was last used; "dm": the owner's DMs
+auto_accept = false              # accept challenges from the players below without asking
+# Known players: Lichess username = acl.toml person id. Challenges from anyone
+# else are left unanswered.
+# players = { "AlexChess" = "alex" }
+
 # Load and latency for the dashboard's Monitoring page (docs/metrics.md).
 # Kept in memory only; nothing records what people say.
 [metrics]

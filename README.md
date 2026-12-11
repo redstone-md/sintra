@@ -186,6 +186,11 @@ Built, not yet tried on a live Discord server:
   tricks on either engine: when a site shows a CAPTCHA or Cloudflare check,
   you pass it once in the dashboard's live view
   ([docs/browser.md](docs/browser.md)).
+- **Lichess:** Sintra plays chess on Lichess from her own BOT account through
+  the official Bot API, never from a normal account in the browser. Known
+  players' challenges are announced or accepted, and when it is her move she
+  gets a turn, plays and says the opponent's move and her reply in the chat
+  or voice room ([docs/lichess.md](docs/lichess.md)).
 
 Planned:
 
@@ -334,6 +339,7 @@ crates/
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-browser/          # built-in browser: Chrome over DevTools or Firefox over BiDi, tabs, snapshots, live view
+├── sintra-lichess/          # Lichess Bot API: challenges, games, moves, turns on Sintra's move
 ├── sintra-memory/           # long-term facts and profiles per person
 ├── sintra-metrics/          # load and latency series, turn traces, live activity feed
 ├── sintra-config/           # sintra.toml schema and hardware profiles
@@ -365,6 +371,7 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Soundpad](docs/soundpad.md)
 - [Recording](docs/recording.md)
 - [Built-in browser](docs/browser.md)
+- [Lichess](docs/lichess.md)
 - [Metrics and monitoring](docs/metrics.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)

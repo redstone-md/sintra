@@ -7,6 +7,18 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Lichess through the official Bot API ([docs/lichess.md](docs/lichess.md)):
+  a new `sintra-lichess` crate and `[lichess]` section, `LICHESS_TOKEN`
+  stored from the dashboard (Settings → Automation → Lichess) or the
+  environment, and the `lichess.*` tools to accept, decline and send
+  challenges, list games, read a game as FEN and SAN moves with whose turn
+  it is, move in SAN or UCI (checked with `shakmaty`), resign, handle draws,
+  chat and, for the owner with a confirmation, upgrade the account to BOT.
+  A normal account is refused with the upgrade explained. The account's
+  event stream announces known players' challenges (`auto_accept` accepts
+  them), and each game's stream gives Sintra a turn on her move, announced
+  in the conversation where Lichess was last used, spoken in voice rooms.
+  Requests go one at a time and wait out `429` answers.
 - `browser.drag` and `browser.inspect`, and `fx`,`fy` fractions of an
   element's box for `browser.click`
   ([docs/browser.md](docs/browser.md#boards-and-canvas-apps)): boards whose

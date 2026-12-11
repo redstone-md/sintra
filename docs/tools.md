@@ -40,7 +40,9 @@ make the agent speak up when it changes ([watch.md](watch.md)). With
 games, web apps and pages that need scripts or a sign-in, with clicks, drags
 and element boxes for boards and canvas apps
 ([browser.md](browser.md#boards-and-canvas-apps)); like `watch.*` they are outside `web.*` and
-owner-only in the example policy.
+owner-only in the example policy. With `[lichess] enabled` the `lichess.*`
+tools play chess on Lichess from a BOT account through the Bot API
+([lichess.md](lichess.md)); the example policy gives them to members too.
 
 Third parties receive only what a request needs: the search query, the page
 address, a place name or coordinates, nothing about the person asking. Results
