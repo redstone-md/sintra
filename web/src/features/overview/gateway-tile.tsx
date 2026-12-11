@@ -1,15 +1,24 @@
 import { useTranslation } from "react-i18next"
-import { ServerIcon } from "lucide-react"
+import { ArrowRightIcon, ServerIcon } from "lucide-react"
+import { useReducedMotion } from "motion/react"
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { BorderBeam } from "@/components/ui/border-beam"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { NumberTicker } from "@/components/ui/number-ticker"
+import { ChannelList } from "@/features/channels/channel-list"
 import type { Status } from "@/shared/api/schema"
 import { formatUptime } from "@/shared/lib/format"
 import { StatusDot } from "@/shared/ui/status-dot"
 
-/** The hero tile: the gateway is up, which build and profile, and the live counts. */
+/**
+ * The hero tile: the gateway is up, which build and profile, the live counts
+ * and every chat channel. A slow beam runs round its border while it is
+ * online; it is left out when the system asks for less motion.
+ */
 export function GatewayTile({ status }: { status: Status }) {
   const { t, i18n } = useTranslation()
+  const reduced = useReducedMotion()
   const enabled = status.channels.filter((c) => c.enabled)
   const connected = enabled.filter((c) => c.state === "connected").length
   const mcpUp = status.mcp.filter((s) => s.state === "connected").length
@@ -20,30 +29,45 @@ export function GatewayTile({ status }: { status: Status }) {
     { label: t("overviewCards.mcp"), value: <Count value={mcpUp} total={status.mcp.length} /> },
   ]
   return (
-    <Card className="bg-linear-to-br from-card to-muted/40">
+    <Card className="relative overflow-hidden bg-linear-to-br from-card via-card to-primary/5">
       <CardHeader>
-        <CardDescription>{t("overviewCards.gateway")}</CardDescription>
-        <CardTitle className="flex items-center gap-3 text-3xl font-semibold tracking-tight">
-          <StatusDot tone="live" className="size-2.5" />
+        <CardDescription className="flex items-center gap-2">
+          <ServerIcon className="size-4" aria-hidden />
+          {t("overviewCards.gateway")}
+        </CardDescription>
+        <CardTitle className="flex items-center gap-3 text-4xl font-semibold tracking-tight">
+          <StatusDot tone="live" className="size-3" />
           {t("overview.online")}
         </CardTitle>
         <CardAction>
-          <ServerIcon className="size-4 text-muted-foreground" aria-hidden />
+          <span className="rounded-md border bg-background/60 px-2 py-1 font-mono text-xs text-muted-foreground">
+            {status.name} v{status.version}
+          </span>
         </CardAction>
       </CardHeader>
-      <CardContent className="@container mt-auto flex flex-col gap-4">
-        <p className="font-mono text-xs text-muted-foreground">
-          {status.name} v{status.version}
-        </p>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @md:grid-cols-4">
+      <CardContent className="@container">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border @md:grid-cols-4">
           {facts.map(({ label, value }) => (
-            <div key={label} className="flex min-w-0 flex-col gap-0.5">
+            <div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card p-3">
               <dt className="truncate text-xs text-muted-foreground">{label}</dt>
-              <dd className="truncate text-sm font-medium tabular-nums">{value}</dd>
+              <dd className="truncate text-base font-semibold tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
       </CardContent>
+      <CardFooter className="flex-col items-stretch gap-2 border-t-0 bg-transparent">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium">{t("overviewCards.channels")}</span>
+          <Button variant="ghost" size="sm" asChild>
+            <a href="#/channels">
+              {t("dash.overview.allChannels")}
+              <ArrowRightIcon />
+            </a>
+          </Button>
+        </div>
+        <ChannelList channels={status.channels} />
+      </CardFooter>
+      {!reduced && <BorderBeam duration={9} size={120} colorFrom="var(--primary)" colorTo="var(--chart-3)" />}
     </Card>
   )
 }
