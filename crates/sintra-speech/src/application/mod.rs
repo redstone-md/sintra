@@ -8,5 +8,6 @@ pub mod permits;
 pub mod second_pass;
 pub mod server;
 pub mod stats;
+mod streams;
 pub mod synthesis;
 pub mod voice_bank;
