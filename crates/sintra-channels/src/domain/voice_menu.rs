@@ -75,6 +75,21 @@ pub const VOICE_MENU: &[MenuCommand] = &[
         }),
     },
     none("sounds", "List the soundpad", "Список звуков саундпада"),
+    MenuCommand {
+        name: "record",
+        description: text(
+            "Record the voice channel, or play a recording back",
+            "Записать голосовой канал или включить запись",
+        ),
+        argument: Some(MenuArgument {
+            name: "action",
+            required: true,
+            description: text(
+                "start, stop, list, or play [number] [speaker]",
+                "start, stop, list или play [номер] [участник]",
+            ),
+        }),
+    },
 ];
 
 #[cfg(test)]

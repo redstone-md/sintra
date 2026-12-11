@@ -749,3 +749,32 @@ optional. `DELETE /api/v1/sounds/{id}` answers with the removed sound.
 `422` for an invalid name, extension, URL or a file that is not audio,
 `404` for an unknown id, `502` when a source fails or a download is refused
 (a private address, too large, not audio).
+
+## Recordings
+
+Voice-room recordings ([recording.md](recording.md)). Every endpoint answers
+`502` when `[recording] enabled` is off.
+
+`GET /api/v1/recordings` returns `{ "dir", "max_minutes", "keep_days",
+"max_total_mb", "used_bytes", "rooms", "recordings" }`. `recordings` are
+manifests, newest first ([recording.md](recording.md#files)); `rooms` are the
+voice rooms Sintra is in: `{ "key": "<guild>:<channel>", "guild", "channel",
+"people", "recording"? }`, empty without Discord voice.
+
+`GET /api/v1/recordings/{id}` returns one manifest; `DELETE` deletes a
+finished recording (`422` while it runs) and answers with its manifest.
+
+`GET /api/v1/recordings/{id}/audio/{layer}` serves a layer, by its id, or
+`mix` as `audio/ogg; codecs=opus` with range requests (`206`), so the player
+can seek; `?download=1` adds `Content-Disposition: attachment`.
+`GET /api/v1/recordings/{id}/peaks/{layer}` returns the waveform: one byte
+per `peak_ms` (100 ms), 0 to 255.
+
+`POST /api/v1/recordings/rooms/{room}/start` starts recording a room, with the
+spoken and posted notice ([recording.md](recording.md#consent)), and answers
+`{ "id" }`. `POST /api/v1/recordings/rooms/{room}/stop` answers with the final
+manifest. `POST /api/v1/recordings/{id}/play` with `{ "room", "layer"? }`
+queues the mix or a layer in that room and answers `{ "id": "<title>" }`.
+
+`404` for an unknown recording, layer or room; `422` for a recording that
+runs or cannot start (already recording); `502` without Discord voice.

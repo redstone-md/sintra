@@ -10,6 +10,7 @@ pub mod extensions;
 pub mod memory;
 pub mod parse;
 pub mod recognition;
+pub mod recordings;
 pub mod schedule;
 pub mod sounds;
 pub mod status;

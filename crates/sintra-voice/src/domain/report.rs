@@ -1,5 +1,6 @@
 //! What a voice command did, said back in the requester's language.
 
+use crate::domain::recording::RecordingReport;
 use sintra_shared::Locale;
 
 /// The result of a [`VoiceCommand`](crate::VoiceCommand).
@@ -73,6 +74,8 @@ pub enum VoiceReport {
     NoSound(String),
     /// The soundpad's sound names.
     Sounds(Vec<String>),
+    /// A recording command's result.
+    Recording(RecordingReport),
 }
 
 impl VoiceReport {
@@ -231,6 +234,7 @@ impl VoiceReport {
                 "Саундпад пуст: добавьте звуки в панели или командой `sintra sounds seed`.",
             ),
             Self::Sounds(names) => names.join(", "),
+            Self::Recording(report) => report.text(locale),
         }
     }
 
@@ -238,6 +242,9 @@ impl VoiceReport {
     /// are audible by themselves, so speaking them would only interrupt; a
     /// search is announced once, when it plays or fails.
     pub fn worth_saying(&self) -> bool {
+        if let Self::Recording(report) = self {
+            return report.worth_saying();
+        }
         matches!(
             self,
             Self::Playing(_)

@@ -19,6 +19,7 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Skills | Skills with tier, on/off and lock state; New skill and Edit open a side editor (name, description, on/off switch, instructions with a Markdown preview); builtin and installed skills open read-only with "Copy to workspace to edit"; duplicate; delete after a confirmation; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
 | Users | People of `acl.toml` with roles, linked accounts, language and time zone; add and edit in a side form, remove after a confirmation (never the last owner); unknown accounts that wrote recently with Add as person and Link to…; the guests switch. The Roles and access tab shows each role's holders and which tools it gets, and edits the ordered rules. Saves apply without a restart. See [users.md](users.md) |
 | Soundpad | Sounds with a play preview, source, length and licence; rename, aliases and tags, removal; internet search (MyInstants, Freesound with a key) with previews and an Add button, a pasted link, a file upload, and the starter pack button. See [soundpad.md](soundpad.md) |
+| Recordings | Voice rooms Sintra is in with Record and Stop buttons, storage used against `[recording] max_total_mb` with the time and age limits, and the recordings as cards (room, start, length, size, status, speakers, layer and marker counts). Opening one shows the multitrack player: every layer plays in step with mute, solo and volume, a waveform drawn from the peak file that seeks on click or with the arrow keys, downloads of each layer and the mix, and Play in a room (the mix, or the one soloed layer). Removal asks first in a confirmation dialog. See [recording.md](recording.md) |
 
 ### Settings categories
 
@@ -66,7 +67,7 @@ field is a plain input.
 ## Layout
 
 The sidebar groups the pages (Overview; Assistant: Chat, Memory, Schedule,
-Phrase playground; Extensions: MCP servers, Skills, Soundpad, Browser; System: Settings) and
+Phrase playground; Extensions: MCP servers, Skills, Soundpad, Recordings, Browser; System: Settings) and
 collapses to icons; on a phone it opens as a sheet. The header shows
 breadcrumbs, a gateway badge (`GET /api/v1/status` every 15 seconds: online,
 connecting or unreachable), the command menu, and the theme and language
@@ -146,6 +147,7 @@ web/src/
 │   ├── memory/     # person picker, profile form, fact table
 │   ├── overview/   # bento tiles: gateway hero, counters, provider table, upcoming jobs, watches, channels, MCP, listening; live-tiles slot
 │   ├── playground/ # phrase form and parse result
+│   ├── recordings/ # rooms card, recording cards, multitrack player, waveform
 │   ├── skills/     # skill list, install and active cards; editor/ side sheet with Markdown preview; domain/ draft rules
 │   ├── users/      # people list, person sheet, unknown accounts, guests, role cards and rule editor; domain/ drafts
 │   └── settings/
@@ -185,7 +187,7 @@ wiring are hand-written.
 | Toasts | sonner | shadcn/ui | `npx shadcn@latest add sonner` |
 | Sign-in page | login-03 | shadcn/ui | `npx shadcn@latest add @shadcn/login-03` |
 | Settings category tabs | tabs (line), select | shadcn/ui | installed earlier |
-| Bento grid (Overview, Models, Schedule, Browser, Memory, Skills, Soundpad) | custom | composed from CSS grid and `card`; pattern of Magic UI `bento-grid` and dashboard-01 | Magic UI's bento card is a marketing block (hover CTA, fixed row height, hard-coded colours), so only the grid idea is used |
+| Bento grid (Overview, Models, Schedule, Browser, Memory, Skills, Soundpad, Recordings) | custom | composed from CSS grid and `card`; pattern of Magic UI `bento-grid` and dashboard-01 | Magic UI's bento card is a marketing block (hover CTA, fixed row height, hard-coded colours), so only the grid idea is used |
 | Masonry grid (settings, MCP, skills, sounds, playground) | custom | CSS multi-column layout (`columns-*`, `break-inside-avoid`) | Dice UI `masonry` and React Bits `Masonry` position items with JavaScript; plain CSS needs no dependency |
 | Settings and info cards | card (SettingsCard wrapper) | shadcn/ui | installed earlier |
 | Reveal on load, smooth reflow | blur-fade | Magic UI | `npx shadcn@latest add @magicui/blur-fade` (adds `motion`) |
@@ -201,6 +203,8 @@ wiring are hand-written.
 | Preset picker, model picker | command, dialog, popover | shadcn/ui | `npx shadcn@latest add command dialog popover` |
 | Provider editor | sheet, select, field, input-group | shadcn/ui | `npx shadcn@latest add select` (sheet and field already installed; input-group comes with command) |
 | Listening modes, sources, filters | checkbox, switch | shadcn/ui | `npx shadcn@latest add checkbox switch` |
+| Multitrack player (Recordings) | custom | composed from `button`, `slider`, `tooltip`, `badge`, `select`, `separator` | searches for a waveform, an audio player and a mixer found only single-track players (AI Elements `audio-player`, shadcnblocks `audio-app-2`); none mutes, solos or syncs layers |
+| Waveform (Recordings) | custom | SVG bars from the recorder's peak file, theme tokens | the free waveform items decode audio in the browser; the peak file is already on the server |
 | Volume ceiling | slider | shadcn/ui | `npx shadcn@latest add slider` |
 | Voice list, downloads, previews | table, badge, button, spinner, tooltip, skeleton, alert | shadcn/ui | installed earlier |
 | Default voice and speed | card, field, select, slider | shadcn/ui | installed earlier |

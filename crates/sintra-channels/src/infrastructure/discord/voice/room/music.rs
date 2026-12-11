@@ -133,6 +133,7 @@ impl Room {
             let gain = self.mix().gain();
             // Not `enqueue`: it runs yt-dlp for metadata while holding the
             // call lock, which would stall speech, ducking and voice ticks.
+            let input = self.tap_music(input);
             call.enqueue_with_preload(Track::new(input).volume(gain), preload)
         };
         let _ = handle.add_event(

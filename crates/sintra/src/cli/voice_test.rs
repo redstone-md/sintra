@@ -9,8 +9,8 @@ use sintra_config::Config;
 use sintra_shared::Locale;
 use sintra_voice::application::audio::{resample, to_stereo_i16};
 use sintra_voice::{
-    FastIntent, SocketSpeech, VoiceChange, VoiceCommand, VoiceDecision, VoiceReport, VoiceTrial,
-    VoiceWish, VolumeChange, clauses,
+    FastIntent, RecordAction, RecordingReport, SocketSpeech, VoiceChange, VoiceCommand,
+    VoiceDecision, VoiceReport, VoiceTrial, VoiceWish, VolumeChange, clauses,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -198,6 +198,15 @@ fn rehearse(intent: FastIntent, ceiling: u8) -> VoiceReport {
         VoiceCommand::Voices => VoiceReport::Voices(Vec::new()),
         VoiceCommand::Sound { name, .. } => VoiceReport::SoundPlayed(name),
         VoiceCommand::Sounds => VoiceReport::Sounds(Vec::new()),
+        VoiceCommand::Record(action) => VoiceReport::Recording(match action {
+            RecordAction::Start => RecordingReport::Started,
+            RecordAction::Stop => RecordingReport::Stopped {
+                seconds: 0,
+                layers: 0,
+            },
+            RecordAction::List => RecordingReport::List(Vec::new()),
+            RecordAction::Play { .. } => RecordingReport::Playing(String::new()),
+        }),
     }
 }
 

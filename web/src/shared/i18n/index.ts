@@ -19,6 +19,8 @@ import ruSchedule from "@/shared/i18n/schedule.ru.json"
 import enShell from "@/shared/i18n/shell.en.json"
 import enSoundpad from "@/shared/i18n/soundpad.en.json"
 import ruSoundpad from "@/shared/i18n/soundpad.ru.json"
+import enRecordings from "@/shared/i18n/recordings.en.json"
+import ruRecordings from "@/shared/i18n/recordings.ru.json"
 import ruShell from "@/shared/i18n/shell.ru.json"
 import enTools from "@/shared/i18n/tools.en.json"
 import ruTools from "@/shared/i18n/tools.ru.json"
@@ -44,11 +46,12 @@ type Extensions = typeof enExtensions
 type MemoryStrings = typeof enMemory
 type Shell = typeof enShell
 type SoundpadStrings = typeof enSoundpad
+type RecordingStrings = typeof enRecordings
 type BrowserStrings = typeof enBrowser
 type LayoutStrings = typeof enLayout
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, the browser, the page layouts and the app shell live in their own files
+// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, recordings, the browser, the page layouts and the app shell live in their own files
 // per language to keep each file short.
 function withConnections(
   base: Strings,
@@ -62,6 +65,7 @@ function withConnections(
   memory: MemoryStrings,
   shell: Shell,
   soundpad: SoundpadStrings,
+  recordings: RecordingStrings,
   browser: BrowserStrings,
   layout: LayoutStrings,
 ) {
@@ -74,9 +78,10 @@ function withConnections(
     ...extensions,
     memory: memory.memory,
     soundpad: soundpad.soundpad,
+    recordings: recordings.recordings,
     browser: browser.browser,
     layout: layout.layout,
-    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav, ...browser.nav },
+    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav, ...recordings.nav, ...browser.nav },
     intent: { ...base.intent, ...voices.intent },
     settings: {
       ...base.settings,
@@ -118,6 +123,7 @@ void i18n.use(initReactI18next).init({
         enMemory,
         enShell,
         enSoundpad,
+        enRecordings,
         enBrowser,
         enLayout,
       ), enUsers, enChat),
@@ -135,6 +141,7 @@ void i18n.use(initReactI18next).init({
         ruMemory,
         ruShell,
         ruSoundpad,
+        ruRecordings,
         ruBrowser,
         ruLayout,
       ), ruUsers, ruChat),

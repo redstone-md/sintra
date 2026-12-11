@@ -4,6 +4,7 @@
 
 use super::Room;
 use super::inputs;
+use sintra_recording::LayerKey;
 use sintra_voice::{VoiceReport, next_id};
 use songbird::tracks::Track;
 use std::time::Instant;
@@ -21,6 +22,7 @@ impl Room {
             .and_then(|pad| pad.resolve(name))
             .map_or_else(|| name.to_owned(), |sound| sound.name);
         if over {
+            self.record_clip(LayerKey::Effects, &clip.pcm, clip.rate);
             // inputs::speech hands songbird 48 kHz, whatever the clip's rate.
             let track = Track::new(inputs::speech(&clip.pcm, clip.rate)).volume(1.0);
             let _handle = self.call.lock().await.play(track);

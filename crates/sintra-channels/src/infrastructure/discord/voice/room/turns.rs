@@ -109,8 +109,8 @@ impl Room {
     async fn fast(&self, user: u64, command: VoiceCommand, locale: Locale) {
         let audience = self.audience();
         if !self
-            .live
-            .permits(UserId::new(user), command.capability(), audience)
+            .settings
+            .permits(&self.live, UserId::new(user), &command, audience)
         {
             tracing::info!(
                 capability = command.capability(),

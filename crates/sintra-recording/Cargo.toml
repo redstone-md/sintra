@@ -1,0 +1,27 @@
+[package]
+name = "sintra-recording"
+description = "Voice-room recordings of Sintra: one Ogg Opus layer per speaker, Sintra's speech, music and effects on a shared timeline, a mix, a manifest and retention."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-shared.workspace = true
+async-trait.workspace = true
+jiff.workspace = true
+ogg.workspace = true
+opus2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true

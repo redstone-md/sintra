@@ -13,6 +13,7 @@ pub mod mcp;
 pub mod memory;
 pub mod persona;
 pub mod profile;
+pub mod recording;
 pub mod scheduler;
 pub mod secret;
 pub mod speech;

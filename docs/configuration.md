@@ -265,6 +265,25 @@ does not edit it.
 | `allow_eval` | `false` | Offer `browser.eval`, which runs the model's JavaScript in a page |
 | `snapshot_max_chars` | `6000` | Longest page snapshot the model gets, 1000 to 50000 |
 
+## `[recording]`
+
+Voice-room recordings ([recording.md](recording.md)). Read at start; the
+dashboard does not edit it, and saving the general configuration from the
+dashboard keeps it.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Allow recordings: the commands, tools and the dashboard's Recordings page |
+| `dir` | unset | Recordings folder, relative to `sintra.toml`; unset: `$XDG_DATA_HOME/sintra/recordings` or `~/.local/share/sintra/recordings` |
+| `max_minutes` | `120` | A recording stops by itself after this long, 1 to 720 |
+| `keep_days` | `30` | Finished recordings older than this are deleted, 0 to 3650; 0 keeps them |
+| `max_total_mb` | `2048` | Folder size cap, 16 to 1048576; the oldest finished recordings go first, and a running one stops when it alone is over |
+| `anyone_can_stop` | `true` | Anyone in the room may stop a recording, whatever `acl.toml` grants for `recording.stop` |
+| `nickname_indicator` | `true` | Put 🔴 before Sintra's nickname in the guild while it records |
+
+Who may start, list and play recordings is `recording.*` in `acl.toml`; the
+example grants it to the owner only.
+
 ## `[mcp]`
 
 MCP servers whose tools the agent uses: transports, keys, discovery and the

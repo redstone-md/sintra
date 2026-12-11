@@ -141,10 +141,7 @@ impl Handler {
     ) -> Option<String> {
         let sender = user.get().to_string();
         let audience = hub.audience(user);
-        if !self
-            .sink
-            .permits(&self.channel, &sender, command.capability(), audience)
-        {
+        if !hub.permits(user, &command, audience) {
             tracing::info!(
                 capability = command.capability(),
                 "voice command denied by acl.toml"

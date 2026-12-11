@@ -57,6 +57,9 @@ pub enum GatewayError {
     /// The soundpad refused the request or a download failed.
     #[error("{}", .0.message())]
     Sound(sintra_shared::DomainError),
+    /// A recording or voice room refused the request.
+    #[error("{}", .0.message())]
+    Recording(sintra_shared::DomainError),
     /// The memory refused the request or its storage failed.
     #[error("{}", .0.message())]
     Memory(sintra_shared::DomainError),

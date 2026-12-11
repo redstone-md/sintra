@@ -22,6 +22,7 @@ sintra-llm.workspace = true
 sintra-mcp.workspace = true
 sintra-skills.workspace = true
 sintra-soundpad.workspace = true
+sintra-recording.workspace = true
 sintra-media.workspace = true
 sintra-memory.workspace = true
 sintra-shared.workspace = true

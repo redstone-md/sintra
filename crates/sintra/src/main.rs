@@ -4,6 +4,7 @@ mod cli;
 mod extensions;
 mod legacy_owner;
 mod model_limits;
+mod recording;
 mod runtime;
 mod scheduler;
 mod soundpad;

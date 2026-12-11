@@ -1,8 +1,12 @@
 //! What the voice side needs besides the Discord connection.
 
+use super::live::Live;
+use serenity::all::UserId;
 use sintra_media::MusicCatalog;
+use sintra_recording::RecordingLibrary;
 use sintra_voice::{
-    ConversationPolicy, SoundBank, SpeechPort, VoiceMemory, VoicePreferences, VoiceRouter,
+    ConversationPolicy, RecordAction, SoundBank, SpeechPort, VoiceCommand, VoiceMemory,
+    VoicePreferences, VoiceRouter,
 };
 use std::sync::Arc;
 use std::time::Duration;
@@ -37,10 +41,38 @@ pub struct VoiceSettings {
     pub preferences: Arc<VoicePreferences>,
     /// Sound effects for expressive replies.
     pub sounds: Arc<SoundBank>,
+    /// Recordings of rooms; `None` when `[recording] enabled` is off.
+    pub recording: Option<RecordingSettings>,
+}
+
+/// `[recording]` as rooms use it.
+pub struct RecordingSettings {
+    /// The recordings folder.
+    pub library: RecordingLibrary,
+    /// Anyone in the room may stop a recording.
+    pub anyone_can_stop: bool,
+    /// Show 🔴 in Sintra's nickname while recording.
+    pub nickname_indicator: bool,
 }
 
 impl VoiceSettings {
     /// What [`Self::silence_tail`] adds to the configured end-of-turn
     /// silence: Silero's window and speech padding need this much more.
     pub const TAIL_MARGIN: Duration = super::room::TAIL_MARGIN;
+
+    /// Whether `user` may run `command` heard by `audience` people.
+    /// Stopping a recording is open to everyone in the room when
+    /// `[recording] anyone_can_stop` is on: a person who did not agree to
+    /// be recorded must be able to end it.
+    pub(crate) fn permits(
+        &self,
+        live: &Live,
+        user: UserId,
+        command: &VoiceCommand,
+        audience: usize,
+    ) -> bool {
+        let open = matches!(command, VoiceCommand::Record(RecordAction::Stop))
+            && self.recording.as_ref().is_some_and(|r| r.anyone_can_stop);
+        open || live.permits(user, command.capability(), audience)
+    }
 }

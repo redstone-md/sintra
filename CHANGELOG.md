@@ -7,6 +7,28 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Voice-room recording ([docs/recording.md](docs/recording.md)): a new
+  `sintra-recording` crate writes one Ogg Opus layer per speaker (labelled
+  with the display name and `acl.toml` person), Sintra's speech, music and
+  effects on one 48 kHz timeline, plus a mix, waveform peaks and a JSON
+  manifest with turn and interruption markers. Audio is encoded as it
+  arrives with bounded memory; a crash leaves playable files that the next
+  start closes as `interrupted`. `[recording]` sets the folder,
+  `max_minutes`, `keep_days`, `max_total_mb`, `anyone_can_stop` and the 🔴
+  nickname indicator.
+- Recording consent: a start is spoken in the room (RU/EN by the room's
+  language) and posted in the channel's chat, people who join are told, and
+  anyone in the room may stop it. Start and stop by voice («Синтра, начни
+  запись», «стоп запись»), `/record start|stop|list|play`, the tools
+  `recording.start`, `recording.stop`, `recording.list`, `recording.play`
+  (capability `recording.*`, owner only in the example `acl.toml`) and the
+  dashboard.
+- Recordings play back into a voice room as queued tracks decoded by
+  ffmpeg, and through `/api/v1/recordings` (list, manifest, delete, audio
+  with range requests, peaks, start, stop and play in a room).
+- Dashboard **Recordings** page: the rooms Sintra is in with start and stop,
+  every recording with participants, length and size, a multitrack player
+  with waveform, mute, solo and volume per layer, downloads and deletion.
 - Dashboard **Users** page and `/api/v1/users` ([docs/users.md](docs/users.md)):
   add, edit and remove people of `acl.toml` with display names, roles, linked
   accounts, language and time zone; see which tools each role gets and edit

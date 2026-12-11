@@ -12,6 +12,8 @@ sintra-shared.workspace = true
 async-trait.workspace = true
 serde.workspace = true
 sintra-voice.workspace = true
+sintra-recording = { workspace = true, optional = true }
+jiff = { workspace = true, optional = true }
 sintra-media.workspace = true
 tokio-util.workspace = true
 reqwest-serenity = { workspace = true, optional = true }
@@ -33,7 +35,7 @@ default = []
 telegram = ["dep:teloxide", "dep:tokio", "dep:tracing"]
 # Discord adapter: text over the serenity gateway, voice and music with
 # songbird (DAVE through davey); rustls only.
-discord = ["dep:serenity", "dep:songbird", "dep:symphonia", "dep:reqwest-serenity", "dep:tokio", "dep:tracing"]
+discord = ["dep:serenity", "dep:songbird", "dep:sintra-recording", "dep:jiff", "dep:symphonia", "dep:reqwest-serenity", "dep:tokio", "dep:tracing"]
 
 [lints]
 workspace = true

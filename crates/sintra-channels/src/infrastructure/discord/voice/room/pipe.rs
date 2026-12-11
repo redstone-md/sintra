@@ -4,8 +4,9 @@
 use songbird::input::{
     AudioStream, AudioStreamError, AuxMetadata, ChildContainer, Compose, RawAdapter, YoutubeDl,
 };
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Read};
-use std::process::{ChildStderr, Command, Stdio};
+use std::process::{Child, ChildStderr, Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -77,7 +78,11 @@ impl Drop for Watched {
 /// Reads a program's stderr to its end in a thread and logs a warning with
 /// its last lines when it wrote any while the track was still wanted. Both
 /// programs run quiet, so anything written is an error.
-fn watch_stderr(program: &'static str, stderr: Option<ChildStderr>, unwanted: Arc<AtomicBool>) {
+pub(super) fn watch_stderr(
+    program: &'static str,
+    stderr: Option<ChildStderr>,
+    unwanted: Arc<AtomicBool>,
+) {
     let Some(stderr) = stderr else {
         return;
     };
@@ -99,6 +104,43 @@ fn watch_stderr(program: &'static str, stderr: Option<ChildStderr>, unwanted: Ar
             tracing::warn!(program, stderr = %tail, "music decoder failed while playing");
         }
     });
+}
+
+/// ffmpeg decoding `input` from `start` into the raw PCM songbird mixes.
+pub(super) fn decoder(input: &OsStr, start: Duration) -> Command {
+    let mut decoder = Command::new("ffmpeg");
+    decoder.args(["-hide_banner", "-nostats", "-loglevel", "error"]);
+    if !start.is_zero() {
+        // On a pipe ffmpeg decodes up to the position and drops it, which
+        // is far quicker than real time and needs no seekable source.
+        decoder.args(["-ss", &format!("{:.3}", start.as_secs_f64())]);
+    }
+    decoder.arg("-i").arg(input).args([
+        "-vn",
+        "-f",
+        "f32le",
+        "-acodec",
+        "pcm_f32le",
+        "-ac",
+        "2",
+        "-ar",
+        "48000",
+        "pipe:1",
+    ]);
+    decoder
+}
+
+/// Songbird's input over programs whose last one writes the raw PCM of
+/// [`decoder`]; `unwanted` marks the track as no longer played.
+pub(super) fn raw_stream(
+    children: Vec<Child>,
+    unwanted: Arc<AtomicBool>,
+) -> AudioStream<Box<dyn MediaSource>> {
+    let children = ChildContainer::new(children);
+    let source = ReadOnlySource::new(Watched { children, unwanted });
+    AudioStream {
+        input: Box::new(RawAdapter::new(source, MUSIC_RATE, MUSIC_CHANNELS)),
+    }
 }
 
 #[async_trait::async_trait]
@@ -136,28 +178,7 @@ impl Compose for FfmpegYtDlp {
             let _ = download.kill();
             return Err(Self::fail("yt-dlp did not expose its output"));
         };
-        let mut decoder = Command::new("ffmpeg");
-        decoder.args(["-hide_banner", "-nostats", "-loglevel", "error"]);
-        if !self.start.is_zero() {
-            // On a pipe ffmpeg decodes up to the position and drops it, which
-            // is far quicker than real time and needs no seekable source.
-            decoder.args(["-ss", &format!("{:.3}", self.start.as_secs_f64())]);
-        }
-        let decoder = decoder
-            .args([
-                "-i",
-                "pipe:0",
-                "-vn",
-                "-f",
-                "f32le",
-                "-acodec",
-                "pcm_f32le",
-                "-ac",
-                "2",
-                "-ar",
-                "48000",
-                "pipe:1",
-            ])
+        let decoder = decoder("pipe:0".as_ref(), self.start)
             .stdin(Stdio::from(stdout))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -173,12 +194,7 @@ impl Compose for FfmpegYtDlp {
         };
         watch_stderr("ffmpeg", decoder.stderr.take(), unwanted.clone());
         // The last child is the byte source; killing it closes yt-dlp's pipe too.
-        let children = ChildContainer::new(vec![download, decoder]);
-        let source = ReadOnlySource::new(Watched { children, unwanted });
-        let pcm = RawAdapter::new(source, MUSIC_RATE, MUSIC_CHANNELS);
-        Ok(AudioStream {
-            input: Box::new(pcm),
-        })
+        Ok(raw_stream(vec![download, decoder], unwanted))
     }
 
     fn should_create_async(&self) -> bool {

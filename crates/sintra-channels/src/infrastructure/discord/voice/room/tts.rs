@@ -6,6 +6,7 @@ use super::inputs;
 use super::speech_queue::Tts;
 use super::stream::ReplyState;
 use serenity::all::{CreateAllowedMentions, CreateMessage, UserId};
+use sintra_recording::LayerKey;
 use sintra_shared::DomainError;
 use sintra_shared::Locale;
 use sintra_voice::domain::speech::{CoreToSpeech, SynthesisId};
@@ -161,6 +162,12 @@ impl Room {
             }
             self.duck(true).await;
             let clip = shape(&utterance.pcm, utterance.sample_rate, &utterance.prosody);
+            let layer = if utterance.text.is_empty() {
+                LayerKey::Effects
+            } else {
+                LayerKey::Sintra
+            };
+            self.record_clip(layer, &clip.pcm, clip.rate);
             let input = inputs::speech(&clip.pcm, clip.rate);
             let track = Track::new(input).volume(1.0);
             let handle = self.call.lock().await.play(track);
@@ -185,6 +192,7 @@ impl Room {
         };
         if let Some(handle) = playing {
             let _ = handle.stop();
+            self.record_cut();
         }
         self.cancel(unfinished).await;
         self.duck(false).await;
