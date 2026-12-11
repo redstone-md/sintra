@@ -18,6 +18,7 @@ import { PlaygroundPage } from "@/features/playground/playground-page"
 import { SchedulePage } from "@/features/schedule/schedule-page"
 import { SettingsPage } from "@/features/settings/settings-page"
 import { SkillsPage } from "@/features/skills/skills-page"
+import { RecordingsPage } from "@/features/recordings/recordings-page"
 import { SoundpadPage } from "@/features/soundpad/soundpad-page"
 import { useRoute, type Route } from "@/shared/lib/use-route"
 
@@ -33,6 +34,7 @@ const PAGES = {
   mcp: <McpPage />,
   skills: <SkillsPage />,
   soundpad: <SoundpadPage />,
+  recordings: <RecordingsPage />,
   browser: <BrowserPage />,
   settings: <SettingsPage />,
 } satisfies Record<Route, React.ReactNode>
