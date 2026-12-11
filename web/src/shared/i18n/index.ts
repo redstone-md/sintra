@@ -4,6 +4,8 @@ import enBrowser from "@/shared/i18n/browser.en.json"
 import ruBrowser from "@/shared/i18n/browser.ru.json"
 import enChat from "@/shared/i18n/chat.en.json"
 import ruChat from "@/shared/i18n/chat.ru.json"
+import enDash from "@/shared/i18n/dashboard.en.json"
+import ruDash from "@/shared/i18n/dashboard.ru.json"
 import enChatgpt from "@/shared/i18n/chatgpt.en.json"
 import ruChatgpt from "@/shared/i18n/chatgpt.ru.json"
 import enConnections from "@/shared/i18n/connections.en.json"
@@ -98,8 +100,8 @@ function withConnections(
 }
 
 // Users and the chat have their own files; merged on top so the shared function above stays as it is.
-function withUsers<T extends { nav: object }>(base: T, users: typeof enUsers, chat: typeof enChat) {
-  return { ...base, chat: chat.chat, users: users.users, confirm: users.confirm, nav: { ...base.nav, ...users.nav } }
+function withUsers<T extends { nav: object }>(base: T, users: typeof enUsers, chat: typeof enChat, dash: typeof enDash) {
+  return { ...base, dash: dash.dash, chat: chat.chat, users: users.users, confirm: users.confirm, nav: { ...base.nav, ...users.nav, ...dash.nav } }
 }
 
 function initialLanguage(): "ru" | "en" {
@@ -126,7 +128,7 @@ void i18n.use(initReactI18next).init({
         enRecordings,
         enBrowser,
         enLayout,
-      ), enUsers, enChat),
+      ), enUsers, enChat, enDash),
     },
     ru: {
       translation: withUsers(withConnections(
@@ -144,7 +146,7 @@ void i18n.use(initReactI18next).init({
         ruRecordings,
         ruBrowser,
         ruLayout,
-      ), ruUsers, ruChat),
+      ), ruUsers, ruChat, ruDash),
     },
   },
   lng: initialLanguage(),
