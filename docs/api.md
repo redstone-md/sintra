@@ -153,12 +153,15 @@ to 64 KiB.
     "weather": { "default_location": "Moscow" },
     "key_sources": { "BRAVE_API_KEY": "file", "TAVILY_API_KEY": null }
   },
-  "browser": { "engine": "chrome" }
+  "browser": { "engine": "chrome" },
+  "lichess": { "enabled": false, "token_name": "LICHESS_TOKEN", "token_source": null }
 }
 ```
 
 - `profile`: `pi4`, `pi5`, `desktop`, `server` or `auto` (as configured; the engine resolves `auto` when it starts).
 - `kind`: `openai-compatible` or `anthropic`.
+- `lichess`: read-only; `[lichess]` is kept from the file on save. The token
+  is stored through `/secrets` under `token_name`.
 - `preset`: the catalogue preset the provider was created from, or `null`.
 - `api_key_env`: name of the key, or `null` for keyless endpoints.
 - `key_source`: `env` (process environment, wins), `file` (secrets file) or

@@ -6,7 +6,8 @@ use crate::domain::config_view::{
 };
 use crate::domain::error::GatewayError;
 use sintra_config::{
-    ChannelKind, Config, ConfigError, ConfigStore, ProviderConfig, SearchProvider, SecretStore,
+    ChannelKind, Config, ConfigError, ConfigStore, LichessConfig, ProviderConfig, SearchProvider,
+    SecretStore,
 };
 use std::sync::Arc;
 
@@ -63,6 +64,11 @@ impl ConfigService {
             memory: config.memory,
             browser: BrowserEngineDto {
                 engine: config.browser.engine,
+            },
+            lichess: ChannelDto {
+                enabled: config.lichess.enabled,
+                token_name: LichessConfig::TOKEN,
+                token_source: self.secrets.source(LichessConfig::TOKEN),
             },
         }
     }

@@ -4,8 +4,8 @@
 
 use async_trait::async_trait;
 use sintra_browser::{
-    BrowserEngine, BrowserError, BrowserService, BrowserSettings, Click, Element, LiveInput,
-    NavigationGuard, TabId, TabOwner, WaitFor, browser_installed,
+    BrowserEngine, BrowserError, BrowserService, BrowserSettings, Element, LiveInput,
+    NavigationGuard, TabId, TabOwner, Target, WaitFor, browser_installed,
 };
 use sintra_config::BrowserConfig;
 use std::sync::Arc;
@@ -87,7 +87,7 @@ async fn play(engine: BrowserEngine) {
         .click(
             &room,
             None,
-            &Click::On {
+            &Target::On {
                 element: Element::Ref(1),
                 offset: None,
             },
@@ -122,7 +122,7 @@ async fn play(engine: BrowserEngine) {
         matches!(refused, Err(BrowserError::Refused(_))),
         "{refused:?}"
     );
-    let router = Click::On {
+    let router = Target::On {
         element: Element::Selector("a".into()),
         offset: None,
     };

@@ -3,6 +3,7 @@
 //! BiDi. The use cases drive pages only through these traits.
 
 use crate::domain::error::BrowserError;
+use crate::domain::pointer::PointerStep;
 use crate::domain::target::Point;
 use async_trait::async_trait;
 use std::sync::Arc;
@@ -46,8 +47,10 @@ pub trait PageDriver: Send + Sync + std::fmt::Debug {
     /// The title and address, empty when the page cannot say.
     async fn title_and_url(&self) -> (String, String);
 
-    /// A left click at a viewport point in CSS pixels.
-    async fn click(&self, point: Point) -> Result<(), BrowserError>;
+    /// Runs pointer `steps` with the left button as trusted input, points
+    /// in viewport CSS pixels: CDP `Input.dispatchMouseEvent` on Chrome,
+    /// `input.performActions` on Firefox.
+    async fn pointer(&self, steps: &[PointerStep]) -> Result<(), BrowserError>;
 
     /// Types `text`, any script included, into the focused element.
     async fn insert_text(&self, text: &str) -> Result<(), BrowserError>;

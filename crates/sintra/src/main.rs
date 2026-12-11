@@ -3,6 +3,7 @@
 mod cli;
 mod extensions;
 mod legacy_owner;
+mod lichess;
 mod metrics;
 mod model_limits;
 mod recording;

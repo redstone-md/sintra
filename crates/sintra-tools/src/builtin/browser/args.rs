@@ -3,7 +3,7 @@
 use crate::builtin::common::args;
 use crate::domain::tool::ToolContext;
 use serde_json::Value;
-use sintra_browser::{BrowserError, Element, Point, TabId, TabOwner, WaitFor};
+use sintra_browser::{BrowserError, Drag, Element, Point, TabId, TabOwner, Target, WaitFor};
 use std::time::Duration;
 
 /// Default `browser.wait` timeout for text or a selector.
@@ -34,11 +34,41 @@ pub(super) fn element(args: &Value) -> Result<Option<Element>, BrowserError> {
     Element::from_parts(r#ref, args::optional_text(args, "selector"))
 }
 
-/// The `x` and `y` arguments, when both are given.
-pub(super) fn point(args: &Value) -> Option<Point> {
-    let x = args.get("x").and_then(Value::as_f64)?;
-    let y = args.get("y").and_then(Value::as_f64)?;
+/// The point named by `x` and `y`, or `fx` and `fy`, when both are given.
+fn pair(args: &Value, x: &str, y: &str) -> Option<Point> {
+    let x = args.get(x).and_then(Value::as_f64)?;
+    let y = args.get(y).and_then(Value::as_f64)?;
     Some(Point { x, y })
+}
+
+/// A click or drag end: `ref` or `selector` with an optional `x,y` or
+/// `fx,fy` inside it, or a viewport `x,y`.
+pub(super) fn target(args: &Value) -> Result<Target, BrowserError> {
+    Target::from_parts(element(args)?, pair(args, "x", "y"), pair(args, "fx", "fy"))
+}
+
+/// The `from`, `to` and `steps` arguments of `browser.drag`.
+pub(super) fn drag(args: &Value) -> Result<Drag, BrowserError> {
+    let end = |key: &str| {
+        let value = args
+            .get(key)
+            .filter(|v| v.is_object())
+            .ok_or_else(|| BrowserError::Invalid(format!("{key} is required")))?;
+        target(value)
+    };
+    let steps = args
+        .get("steps")
+        .and_then(Value::as_u64)
+        .map(|n| u32::try_from(n).unwrap_or(u32::MAX));
+    Drag::new(end("from")?, end("to")?, steps)
+}
+
+/// The `selector` of `browser.inspect`, length-checked like any selector.
+pub(super) fn inspected(args: &Value) -> Result<String, BrowserError> {
+    match Element::from_parts(None, Some(required(args, "selector")?))? {
+        Some(Element::Selector(selector)) => Ok(selector),
+        _ => Err(BrowserError::Invalid("selector is required".into())),
+    }
 }
 
 /// The `pixels` argument of `browser.scroll`.

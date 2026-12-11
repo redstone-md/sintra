@@ -66,7 +66,9 @@ own everyday browser with `cdp_url` if you want Sintra to use that one.
 |---|---|---|---|
 | `browser.open` | `browser.open` | act | Opens an address in the conversation's current tab (or a new one with `new_tab`) and returns the snapshot |
 | `browser.snapshot` | `browser.snapshot` | read | The page again as text with numbered elements |
-| `browser.click` | `browser.click` | act | Clicks `ref`, a CSS `selector`, or `x`,`y` (viewport pixels; with a ref, an offset inside it, e.g. a canvas square) |
+| `browser.click` | `browser.click` | act | Clicks `ref`, a CSS `selector`, or `x`,`y` (viewport pixels). With a ref or selector, `x`,`y` are pixels inside the element and `fx`,`fy` fractions of its box (`0.5`,`0.5` is the centre) |
+| `browser.drag` | `browser.drag` | act | Presses at `from`, moves to `to` in `steps` moves (default 10, at most 50) and releases; each end takes the same fields as `browser.click` |
+| `browser.inspect` | `browser.inspect` | read | Boxes of the elements a `selector` matches and of their visible children: tag, id, classes, label, own text, box and centre in viewport pixels |
 | `browser.type` | `browser.type` | act | Replaces the content of `ref`/`selector` (or types into the focused field) with `text`, optionally pressing Enter |
 | `browser.press` | `browser.press` | act | One key: `Enter`, `Escape`, `Tab`, `ArrowUp`, `Backspace`, a character |
 | `browser.scroll` | `browser.scroll` | act | Scrolls by `pixels` (default 600) or brings `ref`/`selector` into view |
@@ -76,7 +78,7 @@ own everyday browser with `cdp_url` if you want Sintra to use that one.
 | `browser.eval` | `browser.eval` | sensitive | Runs a JavaScript expression in the page; only offered with `allow_eval = true` |
 
 Every action returns a fresh snapshot, so the model sees the result in the
-same step. Output is marked untrusted, like web pages. All tools take an
+same step; `browser.inspect` returns boxes instead. Output is marked untrusted, like web pages. All tools take an
 optional `tab` (such as `t2`); without it they act on the conversation's
 most recently used tab.
 
@@ -113,9 +115,45 @@ address and not read. The text is cut at `snapshot_max_chars`; when the page
 is longer than the window the header says how far it is scrolled. Refs are
 valid until the next snapshot.
 
+An element of at least 120×120 pixels with eight or more absolutely
+positioned children is marked as a layer, for example
+`[3] clickable {layer cg-board.orient-white at 40,120 480x480, 32 positioned items: read with browser.inspect}`.
+Boards such as lichess's chessground have no element per square: pieces are
+`<piece>` nodes placed by CSS transforms, so the text says nothing about
+where they are.
+
 When the title, a frame (`challenges.cloudflare.com`, hCaptcha, reCAPTCHA) or
 the text look like a human check, the snapshot starts with a note telling the
 model not to try and to ask the owner to pass it in the live view.
+
+## Boards and canvas apps
+
+Board games and canvas apps often react only to pointer events: a press, the
+moves while the button is held and a release, never a `click` event. Every
+click and drag is sent as trusted input, the same a person produces: CDP
+`Input.dispatchMouseEvent` on Chrome (`mouseMoved` with the left button held
+during a drag), WebDriver BiDi `input.performActions` on Firefox. Nothing is
+dispatched from page scripts.
+
+```text
+browser.snapshot                     -> [3] clickable {layer cg-board.orient-white at 40,120 480x480, ...}
+browser.inspect {"selector": "cg-board"}
+  cg-board.orient-white box=40,120 480x480 centre=280,360
+    piece.white.pawn box=280,480 60x60 centre=310,510
+    ...
+browser.drag {"from": {"selector": "cg-board", "fx": 0.5625, "fy": 0.8125},
+              "to":   {"selector": "cg-board", "fx": 0.5625, "fy": 0.5625}}
+```
+
+A board in the browser is for games with friends on sites that allow it. To
+play chess on Lichess by itself, Sintra uses the Bot API from a BOT account
+([lichess.md](lichess.md)): a program playing from a normal account breaks
+Lichess's rules.
+
+On an 8×8 board seen from white, square `file` `rank` (a=0 … h=7, 1 … 8) has
+its centre at `fx = (file + 0.5) / 8`, `fy = (8 - rank + 0.5) / 8`; seen from
+black both are mirrored. `browser.inspect` cuts its report at
+`snapshot_max_chars` and reads at most 400 elements of five matches.
 
 ## Live view
 

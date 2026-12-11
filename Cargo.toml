@@ -33,6 +33,7 @@ sintra-soundpad = { path = "crates/sintra-soundpad" }
 sintra-browser = { path = "crates/sintra-browser" }
 sintra-recording = { path = "crates/sintra-recording" }
 sintra-metrics = { path = "crates/sintra-metrics" }
+sintra-lichess = { path = "crates/sintra-lichess" }
 
 # Used now
 anyhow = "1.0.105"
@@ -161,6 +162,10 @@ which = "8.0.7"
 metrics = { version = "0.25.1", default-features = false }
 hdrhistogram = { version = "7.6.0", default-features = false }
 sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
+# Lichess: chess rules for moves given as SAN or UCI, FEN and legal moves.
+# GPL-3.0-or-later like Sintra. 0.30.0 is the last release whose MSRV
+# (1.88) fits the workspace's rust-version.
+shakmaty = "0.30.0"
 # Scheduler: cron expressions evaluated in IANA zones through jiff.
 croner = { version = "5.0.1", default-features = false, features = ["std", "jiff"] }
 

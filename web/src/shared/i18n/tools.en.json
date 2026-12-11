@@ -43,6 +43,14 @@
         "keyNames": "Key names",
         "keyNamesHint": "Comma-separated names starting with {{prefix}}. Several keys are used in turn; a rate-limited key hands over to the next."
       }
+    },
+    "lichess": {
+      "title": "Lichess",
+      "description": "Chess on Lichess through the official Bot API, from a BOT account. The other [lichess] settings are in sintra.toml.",
+      "on": "On: Sintra follows the account's challenges and games.",
+      "off": "Off: set [lichess] enabled = true in sintra.toml and restart.",
+      "tokenHint": "A personal API token with the bot:play scope. A normal account must first be upgraded to BOT (irreversible, only before its first game) with lichess.upgrade.",
+      "guide": "Setup guide"
     }
   }
 }

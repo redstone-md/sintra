@@ -71,6 +71,24 @@
     if (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-selected") === "true") line += " selected";
     return line;
   };
+  // A layer of absolutely positioned children, such as a chessground board
+  // of <piece> nodes, has no text or controls to list; the model reads it
+  // with browser.inspect.
+  const MIN_LAYER = 120;
+  const MIN_ITEMS = 8;
+  const layer = (el, rect) => {
+    if (rect.width < MIN_LAYER || rect.height < MIN_LAYER || el.children.length < MIN_ITEMS) return null;
+    let placed = 0;
+    for (const child of el.children) {
+      const position = getComputedStyle(child).position;
+      if (position === "absolute" || position === "fixed") placed += 1;
+    }
+    if (placed < MIN_ITEMS) return null;
+    const tag = el.tagName.toLowerCase();
+    const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean)[0] : "";
+    const selector = el.id ? `#${el.id}` : cls ? `${tag}.${cls}` : tag;
+    return `{layer ${selector} at ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}, ${placed} positioned items: read with browser.inspect}`;
+  };
   const block = (style) => !style.display.startsWith("inline") && style.display !== "contents";
   const walk = (node) => {
     if (parts.length > MAX_PARTS) return;
@@ -89,14 +107,16 @@
     }
     const rect = el.getBoundingClientRect();
     const sized = rect.width > 0 && rect.height > 0;
+    const positioned = sized && layer(el, rect);
     if (sized && interactive(el)) {
       refs.push(el);
-      parts.push(`[${refs.length}] ${describe(el)}`);
+      parts.push(`[${refs.length}] ${describe(el)}` + (positioned ? ` ${positioned}` : ""));
       if (block(style)) parts.push("\n");
       return;
     }
     const heading = /^H[1-6]$/.test(el.tagName);
     if (block(style)) parts.push("\n");
+    if (positioned) parts.push(positioned, "\n");
     if (heading) parts.push("#");
     for (const child of el.childNodes) walk(child);
     if (el.shadowRoot) for (const child of el.shadowRoot.childNodes) walk(child);

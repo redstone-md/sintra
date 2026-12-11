@@ -1,9 +1,10 @@
-//! Clicks, typing, keys and scrolling, sent as real input events so pages
-//! and games react as they do to a person.
+//! Clicks, drags, typing, keys and scrolling, sent as real input events so
+//! pages and games react as they do to a person.
 
 use super::{Page, js_literal};
 use crate::domain::error::BrowserError;
-use crate::domain::target::{Click, Element, LiveInput, Point};
+use crate::domain::pointer::{Drag, PointerStep};
+use crate::domain::target::{Element, LiveInput, Offset, Point, Target};
 use serde::Deserialize;
 use std::time::Duration;
 
@@ -30,24 +31,46 @@ struct Bounds {
 
 impl Page {
     /// Clicks an element or a point.
-    pub async fn click(&self, click: &Click) -> Result<(), BrowserError> {
-        let point = match click {
-            Click::At(point) => *point,
-            Click::On { element, offset } => {
-                let b = self.locate(element).await?;
-                match offset {
-                    Some(o) => Point {
-                        x: b.x + o.x.min(b.width),
-                        y: b.y + o.y.min(b.height),
-                    },
-                    None => Point {
-                        x: b.x + b.width / 2.0,
-                        y: b.y + b.height / 2.0,
-                    },
-                }
-            }
-        };
+    pub async fn click(&self, target: &Target) -> Result<(), BrowserError> {
+        let point = self.point(target, true).await?;
         self.click_at(point).await
+    }
+
+    /// Presses on `drag.from`, moves to `drag.to` in steps and releases
+    /// there. Only the start scrolls into view, so both points are read in
+    /// the same scroll position.
+    pub async fn drag(&self, drag: &Drag) -> Result<(), BrowserError> {
+        let from = self.point(&drag.from, true).await?;
+        let to = self.point(&drag.to, false).await?;
+        self.driver
+            .pointer(&PointerStep::drag(from, to, drag.steps))
+            .await?;
+        self.settle().await;
+        Ok(())
+    }
+
+    /// The viewport point of `target`, scrolling its element into view
+    /// when `scroll` is set.
+    async fn point(&self, target: &Target, scroll: bool) -> Result<Point, BrowserError> {
+        let (element, offset) = match target {
+            Target::At(point) => return Ok(*point),
+            Target::On { element, offset } => (element, offset),
+        };
+        let b = self.locate(element, scroll).await?;
+        Ok(match offset {
+            Some(Offset::Pixels(o)) => Point {
+                x: b.x + o.x.min(b.width),
+                y: b.y + o.y.min(b.height),
+            },
+            Some(Offset::Fraction(f)) => Point {
+                x: b.x + f.x * b.width,
+                y: b.y + f.y * b.height,
+            },
+            None => Point {
+                x: b.x + b.width / 2.0,
+                y: b.y + b.height / 2.0,
+            },
+        })
     }
 
     /// Types `text` into `element`, or into the focused field, replacing
@@ -59,7 +82,7 @@ impl Page {
         submit: bool,
     ) -> Result<(), BrowserError> {
         if let Some(element) = element {
-            self.click(&Click::On {
+            self.click(&Target::On {
                 element: element.clone(),
                 offset: None,
             })
@@ -84,7 +107,7 @@ impl Page {
     /// Scrolls `element` into view, or the page by `dy` pixels.
     pub async fn scroll(&self, element: Option<&Element>, dy: f64) -> Result<(), BrowserError> {
         match element {
-            Some(element) => self.locate(element).await.map(drop)?,
+            Some(element) => self.locate(element, true).await.map(drop)?,
             None => {
                 let (width, height) = self.viewport().await?;
                 let centre = Point {
@@ -116,7 +139,7 @@ impl Page {
     }
 
     async fn click_at(&self, point: Point) -> Result<(), BrowserError> {
-        self.driver.click(point).await?;
+        self.driver.pointer(&PointerStep::click(point)).await?;
         self.settle().await;
         Ok(())
     }
@@ -127,14 +150,15 @@ impl Page {
         Ok(())
     }
 
-    async fn locate(&self, element: &Element) -> Result<Bounds, BrowserError> {
+    async fn locate(&self, element: &Element, scroll: bool) -> Result<Bounds, BrowserError> {
         let (by_ref, by_selector) = match element {
             Element::Ref(n) => (n.to_string(), "null".to_owned()),
             Element::Selector(selector) => ("null".to_owned(), js_literal(selector)),
         };
         let script = LOCATE_JS
             .replace("__REF__", &by_ref)
-            .replace("__SELECTOR__", &by_selector);
+            .replace("__SELECTOR__", &by_selector)
+            .replace("__SCROLL__", if scroll { "true" } else { "false" });
         let found: Option<String> =
             self.isolated(&script)
                 .await

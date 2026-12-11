@@ -2,6 +2,7 @@
 
 use super::{bidi_error, keys, remote_value};
 use crate::domain::error::BrowserError;
+use crate::domain::pointer::PointerStep;
 use crate::domain::ports::{PageDriver, World};
 use crate::domain::settings::VIEWPORT;
 use crate::domain::target::Point;
@@ -100,18 +101,13 @@ impl PageDriver for FirefoxPage {
         pair.unwrap_or_default()
     }
 
-    async fn click(&self, point: Point) -> Result<(), BrowserError> {
-        // Input actions take whole CSS pixels.
-        let (x, y) = (point.x.round() as i64, point.y.round() as i64);
+    async fn pointer(&self, steps: &[PointerStep]) -> Result<(), BrowserError> {
+        let actions: Vec<Value> = steps.iter().map(|step| pointer_action(*step)).collect();
         self.act(json!({
             "type": "pointer",
             "id": "mouse",
             "parameters": { "pointerType": "mouse" },
-            "actions": [
-                { "type": "pointerMove", "x": x, "y": y, "origin": "viewport" },
-                { "type": "pointerDown", "button": 0 },
-                { "type": "pointerUp", "button": 0 },
-            ],
+            "actions": actions,
         }))
         .await
     }
@@ -165,5 +161,22 @@ impl PageDriver for FirefoxPage {
         if let Err(error) = self.send("browsingContext.close", json!({})).await {
             tracing::debug!(%error, "cannot close a tab");
         }
+    }
+}
+
+/// One pointer step as a WebDriver action.
+fn pointer_action(step: PointerStep) -> Value {
+    match step {
+        // Input actions take whole CSS pixels.
+        PointerStep::Move(Point { x, y }) => json!({
+            "type": "pointerMove", "x": x.round() as i64, "y": y.round() as i64,
+            "origin": "viewport", "duration": 0,
+        }),
+        PointerStep::Down => json!({ "type": "pointerDown", "button": 0 }),
+        PointerStep::Up => json!({ "type": "pointerUp", "button": 0 }),
+        PointerStep::Pause(pause) => json!({
+            "type": "pause",
+            "duration": u64::try_from(pause.as_millis()).unwrap_or(u64::MAX),
+        }),
     }
 }

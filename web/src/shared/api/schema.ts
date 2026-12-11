@@ -115,6 +115,8 @@ export const configSchema = z.object({
   }),
   tools: toolsSchema,
   browser: z.object({ engine: browserEngineSchema }),
+  /** `[lichess]`, read-only: on or off in sintra.toml, and where its token was found. */
+  lichess: channelConfigSchema,
 })
 
 const volumeSchema = z.union([
@@ -167,7 +169,7 @@ export type ToolsView = ConfigView["tools"]
 export type ProviderInput = Omit<Provider, "key_source">
 export type ChannelInput = { enabled: boolean }
 export type ToolsInput = Omit<ToolsView, "key_sources">
-export type ConfigInput = Omit<ConfigView, "path" | "llm" | "channels" | "tools"> & {
+export type ConfigInput = Omit<ConfigView, "path" | "llm" | "channels" | "tools" | "lichess"> & {
   llm: { providers: ProviderInput[] }
   channels: Record<ChannelId, ChannelInput>
   tools: ToolsInput

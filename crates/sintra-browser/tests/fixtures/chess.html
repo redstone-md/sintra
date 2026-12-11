@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Pointer board</title>
+<style>
+  /* Like chessground: squares are not elements, pieces are placed by transforms. */
+  body { margin: 0; padding: 40px; font-family: sans-serif; }
+  cg-container { display: block; position: relative; width: 480px; height: 480px; }
+  cg-board {
+    position: absolute; inset: 0; display: block; cursor: pointer;
+    background: conic-gradient(#b58863 25%, #f0d9b5 0 50%, #b58863 0 75%, #f0d9b5 0) 0 0 / 120px 120px;
+  }
+  piece { position: absolute; top: 0; left: 0; width: 60px; height: 60px; pointer-events: none; }
+  piece.white { background: radial-gradient(#fff 45%, transparent 50%); }
+  piece.black { background: radial-gradient(#222 45%, transparent 50%); }
+  piece.dragging { z-index: 2; }
+</style>
+</head>
+<body>
+  <h1>Pointer board</h1>
+  <p id="moves">Moves:</p>
+  <p id="clicks">Clicks: 0</p>
+  <cg-container><cg-board class="orient-white"></cg-board></cg-container>
+  <script>
+    // Moves happen only on pointer events, as on lichess: a press on a piece
+    // and a release on another square after the pointer moved (a drag), or a
+    // press on a piece and then a press on the destination. A click event
+    // alone never moves anything.
+    const SIZE = 60;
+    const board = document.querySelector("cg-board");
+    const pieces = new Map();
+    const files = "abcdefgh";
+    const place = (piece, square) => {
+      const file = files.indexOf(square[0]);
+      const rank = Number(square[1]);
+      piece.style.transform = `translate(${file * SIZE}px, ${(8 - rank) * SIZE}px)`;
+    };
+    const add = (color, role, square) => {
+      const piece = document.createElement("piece");
+      piece.className = `${color} ${role}`;
+      board.appendChild(piece);
+      pieces.set(square, piece);
+      place(piece, square);
+    };
+    for (const f of files) {
+      add("white", "pawn", f + "2");
+      add("black", "pawn", f + "7");
+    }
+    add("white", "king", "e1");
+    add("black", "king", "e8");
+    const squareAt = (event) => {
+      const r = board.getBoundingClientRect();
+      const file = Math.floor((event.clientX - r.left) / SIZE);
+      const rank = 8 - Math.floor((event.clientY - r.top) / SIZE);
+      return file >= 0 && file < 8 && rank >= 1 && rank <= 8 ? files[file] + rank : null;
+    };
+    const played = [];
+    const move = (from, to) => {
+      const piece = pieces.get(from);
+      if (!piece || from === to) return;
+      const taken = pieces.get(to);
+      if (taken) taken.remove();
+      pieces.delete(from);
+      pieces.set(to, piece);
+      place(piece, to);
+      played.push(from + to);
+      document.getElementById("moves").textContent = "Moves: " + played.join(" ");
+    };
+    let selected = null;
+    let drag = null;
+    board.addEventListener("pointerdown", (event) => {
+      const square = squareAt(event);
+      if (!square) return;
+      if (selected && square !== selected) {
+        move(selected, square);
+        selected = null;
+        return;
+      }
+      if (pieces.has(square)) {
+        selected = square;
+        drag = { from: square, moved: false };
+      }
+    });
+    board.addEventListener("pointermove", (event) => {
+      if (!drag || !(event.buttons & 1)) return;
+      drag.moved = true;
+      pieces.get(drag.from).classList.add("dragging");
+    });
+    board.addEventListener("pointerup", (event) => {
+      if (!drag) return;
+      const { from, moved } = drag;
+      drag = null;
+      pieces.get(from).classList.remove("dragging");
+      const square = squareAt(event);
+      if (moved && square && square !== from) {
+        move(from, square);
+        selected = null;
+      }
+    });
+    let clicks = 0;
+    board.addEventListener("click", () => {
+      clicks += 1;
+      document.getElementById("clicks").textContent = "Clicks: " + clicks;
+    });
+  </script>
+</body>
+</html>

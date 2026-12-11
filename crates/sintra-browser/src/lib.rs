@@ -15,11 +15,12 @@ pub mod infrastructure;
 
 pub use application::service::BrowserService;
 pub use domain::error::BrowserError;
+pub use domain::pointer::Drag;
 pub use domain::policy::NavigationPolicy;
 pub use domain::ports::NavigationGuard;
 pub use domain::settings::BrowserSettings;
 pub use domain::snapshot::PageSnapshot;
 pub use domain::tab::{Access, TabId, TabOwner, TabView};
-pub use domain::target::{Click, Element, LiveInput, Point, WaitFor};
+pub use domain::target::{Element, LiveInput, Offset, Point, Target, WaitFor};
 pub use infrastructure::engine::browser_installed;
 pub use sintra_config::BrowserEngine;

@@ -170,6 +170,7 @@ export function keySourcesOf(view: ConfigView): KeySources {
   const sources: KeySources = {}
   for (const p of view.llm.providers) if (p.api_key_env) sources[p.api_key_env] = p.key_source
   for (const id of CHANNELS) sources[view.channels[id].token_name] = view.channels[id].token_source
+  sources[view.lichess.token_name] = view.lichess.token_source
   Object.assign(sources, view.tools.key_sources)
   return sources
 }

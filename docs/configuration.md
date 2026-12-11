@@ -24,6 +24,7 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 | `NVIDIA_API_KEY` | — | Also the key of cloud final transcripts when `[speech] final_recognizer = "nvidia"`; read by `sintra-speech` at start ([`[speech]`](#speech)) |
 | `TELEGRAM_BOT_TOKEN`, `DISCORD_BOT_TOKEN` | — | Bot tokens of the [channels](#channels); win over the secrets file |
 | `BRAVE_API_KEY*`, `TAVILY_API_KEY*` | — | Web search keys named in [`[tools.web]`](#toolsweb); win over the secrets file |
+| `LICHESS_TOKEN` | — | Lichess personal API token with the `bot:play` scope ([`[lichess]`](#lichess)); wins over the secrets file and is never logged |
 | `FREESOUND_API_KEY` | — | Free [Freesound](https://freesound.org/apiv2/apply) API key for soundpad searches ([soundpad.md](soundpad.md#from-the-internet)); wins over the secrets file |
 | `GITHUB_TOKEN` | — | Optional, for `sintra skills install`: higher GitHub API limits and private repositories ([skills.md](skills.md)) |
 | `XDG_DATA_HOME` | `~/.local/share` | Installed skills go to `$XDG_DATA_HOME/sintra/skills` |
@@ -267,7 +268,22 @@ edits only `engine`, which applies at the next start, and keeps the rest.
 | `allowed_hosts` | `[]` | Hosts opened even though private or local, such as `127.0.0.1` or `game.lan`; a name covers its subdomains |
 | `blocked_hosts` | `[]` | Hosts never opened, with their subdomains; wins over `allowed_hosts` |
 | `allow_eval` | `false` | Offer `browser.eval`, which runs the model's JavaScript in a page |
-| `snapshot_max_chars` | `6000` | Longest page snapshot the model gets, 1000 to 50000 |
+| `snapshot_max_chars` | `6000` | Longest page snapshot or `browser.inspect` report the model gets, 1000 to 50000 |
+
+## `[lichess]`
+
+Chess on Lichess through the official Bot API ([lichess.md](lichess.md)).
+Read at start; the dashboard shows whether it is on and stores
+`LICHESS_TOKEN` (Settings → Automation → Lichess), and keeps the section on
+save.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Offer the `lichess.*` tools and follow the account's challenges and games |
+| `base_url` | `https://lichess.org` | The Lichess server; another address only for tests |
+| `reply_to` | `last` | Where challenges, the opponent's moves and Sintra's replies are announced: `last`, the conversation where a `lichess.*` tool was last used (the owner's DMs until one is, and again after a restart), or `dm`, the owner's DMs |
+| `players` | `{}` | Known players: Lichess username = `acl.toml` person id. Their challenges are announced; others are left to expire |
+| `auto_accept` | `false` | Accept challenges from `players` without asking |
 
 ## `[recording]`
 

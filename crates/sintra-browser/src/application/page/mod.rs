@@ -4,6 +4,7 @@
 //! page neither sees them nor changes what they read.
 
 mod input;
+mod inspect;
 mod read;
 
 use crate::domain::error::BrowserError;

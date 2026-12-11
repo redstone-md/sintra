@@ -51,26 +51,38 @@ pub struct Point {
     pub y: f64,
 }
 
-/// Where a click lands.
+/// A point inside an element's box.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Offset {
+    /// CSS pixels from the top-left corner.
+    Pixels(Point),
+    /// Fractions of the width and height, 0 to 1: `0.5, 0.5` is the
+    /// centre, as for a square of a board.
+    Fraction(Point),
+}
+
+/// Where a pointer action lands.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Click {
-    /// The centre of an element, or `offset` from its top-left corner, as on
-    /// a canvas board.
+pub enum Target {
+    /// The centre of an element, or a point inside it, as on a canvas
+    /// board.
     On {
         /// The element.
         element: Element,
-        /// A point inside it.
-        offset: Option<Point>,
+        /// A point inside it; the centre when `None`.
+        offset: Option<Offset>,
     },
     /// A point of the viewport.
     At(Point),
 }
 
-impl Click {
-    /// The click from optional parts: an element, a point, or both.
+impl Target {
+    /// The target from optional parts: an element with an optional pixel
+    /// `point` or `fraction` inside it, or a viewport `point`.
     pub fn from_parts(
         element: Option<Element>,
         point: Option<Point>,
+        fraction: Option<Point>,
     ) -> Result<Self, BrowserError> {
         if let Some(p) = point
             && !(p.x.is_finite() && p.y.is_finite() && p.x >= 0.0 && p.y >= 0.0)
@@ -79,10 +91,26 @@ impl Click {
                 "x and y must be non-negative numbers".into(),
             ));
         }
-        match (element, point) {
-            (Some(element), offset) => Ok(Self::On { element, offset }),
-            (None, Some(point)) => Ok(Self::At(point)),
-            (None, None) => Err(BrowserError::Invalid(
+        if let Some(f) = fraction
+            && !((0.0..=1.0).contains(&f.x) && (0.0..=1.0).contains(&f.y))
+        {
+            return Err(BrowserError::Invalid(
+                "fx and fy must be from 0 to 1".into(),
+            ));
+        }
+        match (element, point, fraction) {
+            (_, Some(_), Some(_)) => {
+                Err(BrowserError::Invalid("give x,y or fx,fy, not both".into()))
+            }
+            (Some(element), point, fraction) => Ok(Self::On {
+                element,
+                offset: point.map(Offset::Pixels).or(fraction.map(Offset::Fraction)),
+            }),
+            (None, Some(point), None) => Ok(Self::At(point)),
+            (None, None, Some(_)) => {
+                Err(BrowserError::Invalid("fx,fy need a ref or selector".into()))
+            }
+            (None, None, None) => Err(BrowserError::Invalid(
                 "give ref, selector or x and y".into(),
             )),
         }
