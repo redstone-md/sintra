@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { METRICS_TILES } from "@/features/metrics/live/tiles"
 import type { BentoSize } from "@/shared/ui/bento-grid"
 
 /**
@@ -9,4 +10,4 @@ import type { BentoSize } from "@/shared/ui/bento-grid"
  */
 export type LiveTile = { id: string; size: BentoSize; render: () => ReactNode }
 
-export const LIVE_TILES: LiveTile[] = []
+export const LIVE_TILES: LiveTile[] = [...METRICS_TILES]

@@ -2,6 +2,7 @@ import { z } from "zod"
 import { noContent } from "@/shared/api/http"
 import { SoundsClient } from "@/shared/api/sounds-client"
 import { BrowserClient } from "@/shared/api/browser-client"
+import { MetricsClient } from "@/features/metrics/api/metrics-client"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
@@ -60,10 +61,13 @@ export { ApiError } from "@/shared/api/http"
 export class GatewayClient extends SoundsClient {
   /** `/api/v1/browser`, in its own client to keep this one short. */
   readonly browser: BrowserClient
+  /** `/api/v1/metrics`: load, latency and the live feed. */
+  readonly metrics: MetricsClient
 
   constructor(token: string, baseUrl = "") {
     super(token, baseUrl)
     this.browser = new BrowserClient(token, baseUrl)
+    this.metrics = new MetricsClient(token, baseUrl)
   }
 
   /** Gateway status; `signal` cancels the request. */

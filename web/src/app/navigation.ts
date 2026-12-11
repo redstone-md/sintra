@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 import {
+  ActivityIcon,
   AlarmClockIcon,
   BotMessageSquareIcon,
   BrainIcon,
@@ -28,6 +29,7 @@ export const NAVIGATION: readonly NavEntry[] = [
   { route: "skills", icon: SparklesIcon, group: "extensions" },
   { route: "soundpad", icon: Volume2Icon, group: "extensions" },
   { route: "browser", icon: GlobeIcon, group: "extensions" },
+  { route: "monitoring", icon: ActivityIcon, group: "system" },
   { route: "settings", icon: SettingsIcon, group: "system" },
 ]
 
