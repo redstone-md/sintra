@@ -48,24 +48,27 @@ impl ProcessLoad {
         self.readings = self.readings.wrapping_add(1);
     }
 
-    /// This process, its descendants, and speech engines started elsewhere.
+    /// This process, its descendants, and, when it started no speech engine
+    /// itself, one that a service manager runs.
     fn scan(&self) -> Vec<(Pid, &'static str)> {
         let processes = self.system.processes();
-        processes
-            .iter()
-            .filter(|(_, p)| p.thread_kind().is_none())
-            .filter_map(|(pid, process)| {
-                let name = process.name().to_string_lossy();
-                if *pid == self.me {
-                    return Some((*pid, "sintra"));
-                }
-                if descends(processes, process, self.me) {
-                    return Some((*pid, group_of(&name)));
-                }
-                name.starts_with("sintra-speech")
-                    .then_some((*pid, "sintra-speech"))
-            })
-            .collect()
+        let mut ours = Vec::new();
+        let mut services = Vec::new();
+        for (pid, process) in processes.iter().filter(|(_, p)| p.thread_kind().is_none()) {
+            let name = process.name().to_string_lossy();
+            if *pid == self.me {
+                ours.push((*pid, "sintra"));
+            } else if descends(processes, process, self.me) {
+                ours.push((*pid, group_of(&name)));
+            } else if name.starts_with("sintra-speech") && is_service(processes, process) {
+                services.push((*pid, "sintra-speech"));
+            }
+        }
+        // Engines other Sintra instances started are theirs, not ours.
+        if !ours.iter().any(|(_, group)| *group == "sintra-speech") {
+            ours.extend(services);
+        }
+        ours
     }
 }
 
@@ -113,6 +116,19 @@ fn descends(processes: &HashMap<Pid, Process>, process: &Process, ancestor: Pid)
         }
     }
     false
+}
+
+/// Whether a service manager (or nothing) started `process`, rather than
+/// another program such as a second Sintra.
+fn is_service(processes: &HashMap<Pid, Process>, process: &Process) -> bool {
+    const MANAGERS: [&str; 6] = ["systemd", "init", "launchd", "supervisord", "runsv", "tini"];
+    match process.parent().and_then(|pid| processes.get(&pid)) {
+        None => true,
+        Some(parent) => {
+            let name = parent.name().to_string_lossy();
+            MANAGERS.iter().any(|m| name.starts_with(m))
+        }
+    }
 }
 
 /// The group of a child process by its executable name.
