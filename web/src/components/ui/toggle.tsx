@@ -41,4 +41,6 @@ function Toggle({
   )
 }
 
+// toggle-group shares the variants, as shadcn ships them.
+// oxlint-disable-next-line react/only-export-components
 export { Toggle, toggleVariants }
