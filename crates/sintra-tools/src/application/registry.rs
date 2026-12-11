@@ -40,6 +40,15 @@ impl ToolRegistry {
         &self.gate
     }
 
+    /// Name and capability of every registered tool, by name. Tools of
+    /// dynamic sources such as MCP servers are left out.
+    pub fn capabilities(&self) -> Vec<(String, String)> {
+        self.tools
+            .iter()
+            .map(|(name, tool)| (name.clone(), tool.capability().to_owned()))
+            .collect()
+    }
+
     /// Looks a tool up by name.
     pub fn get(&self, name: &str) -> Option<Arc<dyn Tool>> {
         self.tools

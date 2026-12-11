@@ -48,6 +48,12 @@ impl Agent {
         }
     }
 
+    /// Name and capability of every built-in tool, for the dashboard's view
+    /// of what each role may use.
+    pub fn tool_capabilities(&self) -> Vec<(String, String)> {
+        self.runner.tools().capabilities()
+    }
+
     /// Adds a block to the system prompt of every turn.
     pub fn with_section(mut self, section: Arc<dyn PromptSection>) -> Self {
         self.sections.push(section);

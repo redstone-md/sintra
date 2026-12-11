@@ -14,5 +14,6 @@ pub mod schedule;
 pub mod sounds;
 pub mod status;
 pub mod token;
+pub mod users;
 pub mod voices;
 pub mod watch;

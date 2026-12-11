@@ -75,4 +75,7 @@ pub enum GatewayError {
         /// Limit in characters.
         max_chars: usize,
     },
+    /// `acl.toml` rejected the change or could not be read or written.
+    #[error(transparent)]
+    Acl(#[from] sintra_identity::PolicyError),
 }

@@ -6,13 +6,14 @@ mod chatgpt;
 mod extensions;
 mod memory;
 mod sounds;
+mod users;
 mod voices;
 
 use crate::{
     BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
     Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
     ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
-    SoundService, StatusService, TokenAuth, VoiceService, WatchService,
+    SoundService, StatusService, TokenAuth, UsersService, VoiceService, WatchService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -21,7 +22,7 @@ use sintra_agent::{Agent, AgentOptions, SessionStore, SqliteHistory};
 use sintra_catalog::{CatalogError, ModelCatalog, ModelSource, ProviderModels};
 use sintra_config::{ChatgptAuthStore, ConfigStore, SecretStore};
 use sintra_host::{ChannelDelivery, CommandService};
-use sintra_identity::{Acl, AclPolicy, Directory, ToolGate};
+use sintra_identity::{Acl, AclPolicy, AclStore, Directory, ToolGate, UnknownAccounts};
 use sintra_llm::{ChatgptOAuth, ChatgptSession, LiveChain, ProviderFactory};
 use sintra_memory::{InMemoryStore, MemoryService};
 use sintra_scheduler::{
@@ -76,7 +77,7 @@ impl Fixture {
         ));
         let mcp = sintra_mcp::McpManager::new(store.clone(), secrets.clone()).unwrap();
         let skills = Arc::new(sintra_skills::SkillCatalog::new(
-            None,
+            Some(dir.path().join("workspace")),
             Some(dir.path().join("skills")),
         ));
         let installer = sintra_skills::SkillInstaller::new(
@@ -93,6 +94,16 @@ impl Fixture {
         let directory = Acl::from_toml("[[people]]\nid = \"alex\"\nroles = [\"owner\"]\n")
             .unwrap()
             .directory;
+        let gate = ToolGate::new(AclPolicy::from_toml(owner).unwrap());
+        let users = UsersService::new(
+            AclStore::new(dir.path().join("acl.toml"), directory.clone(), gate.clone()),
+            gate,
+            Arc::new(UnknownAccounts::new()),
+            vec![crate::CapabilityDto {
+                name: "time.now".into(),
+                capability: "time.now".into(),
+            }],
+        );
         let memory = Arc::new(MemoryService::new(
             Arc::new(InMemoryStore::new()),
             store.clone(),
@@ -144,6 +155,7 @@ impl Fixture {
             skills: SkillService::new(skills, installer, active),
             sounds: SoundService::new(sound_fetcher(dir.path()), secrets),
             browser: BrowserAdminService::new(None),
+            users,
         };
         Self {
             dir,

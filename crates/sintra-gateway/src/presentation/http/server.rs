@@ -16,6 +16,7 @@ use crate::application::secrets::SecretService;
 use crate::application::skills::SkillService;
 use crate::application::sounds::SoundService;
 use crate::application::status::StatusService;
+use crate::application::users::UsersService;
 use crate::application::voices::VoiceService;
 use crate::application::watch::WatchService;
 use crate::presentation::http::router;
@@ -58,6 +59,8 @@ pub struct GatewayServices {
     pub mcp: McpService,
     /// `/skills`.
     pub skills: SkillService,
+    /// `/users`.
+    pub users: UsersService,
     /// `/sounds`.
     pub sounds: SoundService,
     /// `/browser`.
