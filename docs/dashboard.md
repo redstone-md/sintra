@@ -16,7 +16,8 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
 | Browser | The built-in browser from `/api/v1/browser`: running or not, headless or headed, tabs in use of `max_tabs`; a field to open a page in a new tab; every tab with its id, title, address, owning conversation and idle time, with Live view and Close; the live view of the chosen tab (a screenshot per second while the page is visible, pause button) where a click on the frame clicks the page, keys and the wheel go to the page while the frame has focus, and a field types longer text. A notice shows when `[browser] enabled` is off. See [browser.md](browser.md) |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
-| Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
+| Skills | Skills with tier, on/off and lock state; New skill and Edit open a side editor (name, description, on/off switch, instructions with a Markdown preview); builtin and installed skills open read-only with "Copy to workspace to edit"; duplicate; delete after a confirmation; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
+| Users | People of `acl.toml` with roles, linked accounts, language and time zone; add and edit in a side form, remove after a confirmation (never the last owner); unknown accounts that wrote recently with Add as person and Link to…; the guests switch. The Roles and access tab shows each role's holders and which tools it gets, and edits the ordered rules. Saves apply without a restart. See [users.md](users.md) |
 | Soundpad | Sounds with a play preview, source, length and licence; rename, aliases and tags, removal; internet search (MyInstants, Freesound with a key) with previews and an Add button, a pasted link, a file upload, and the starter pack button. See [soundpad.md](soundpad.md) |
 | Recordings | Voice rooms Sintra is in with Record and Stop buttons, storage used against `[recording] max_total_mb` with the time and age limits, and the recordings as cards (room, start, length, size, status, speakers, layer and marker counts). Opening one shows the multitrack player: every layer plays in step with mute, solo and volume, a waveform drawn from the peak file that seeks on click or with the arrow keys, downloads of each layer and the mix, and Play in a room (the mix, or the one soloed layer). Removal asks first. See [recording.md](recording.md) |
 
@@ -147,6 +148,8 @@ web/src/
 │   ├── overview/   # bento tiles: gateway hero, counters, provider table, upcoming jobs, watches, channels, MCP, listening; live-tiles slot
 │   ├── playground/ # phrase form and parse result
 │   ├── recordings/ # rooms card, recording cards, multitrack player, waveform
+│   ├── skills/     # skill list, install and active cards; editor/ side sheet with Markdown preview; domain/ draft rules
+│   ├── users/      # people list, person sheet, unknown accounts, guests, role cards and rule editor; domain/ drafts
 │   └── settings/
 │       ├── domain/     # the config draft and list helpers
 │       ├── keys/       # write-only key and bot token field, key status badge
@@ -202,7 +205,6 @@ wiring are hand-written.
 | Listening modes, sources, filters | checkbox, switch | shadcn/ui | `npx shadcn@latest add checkbox switch` |
 | Multitrack player (Recordings) | custom | composed from `button`, `slider`, `tooltip`, `badge`, `select`, `separator` | searches for a waveform, an audio player and a mixer found only single-track players (AI Elements `audio-player`, shadcnblocks `audio-app-2`); none mutes, solos or syncs layers |
 | Waveform (Recordings) | custom | SVG bars from the recorder's peak file, theme tokens | the free waveform items decode audio in the browser; the peak file is already on the server |
-| Remove confirmation (Recordings) | popover | shadcn/ui | installed earlier |
 | Volume ceiling | slider | shadcn/ui | `npx shadcn@latest add slider` |
 | Voice list, downloads, previews | table, badge, button, spinner, tooltip, skeleton, alert | shadcn/ui | installed earlier |
 | Default voice and speed | card, field, select, slider | shadcn/ui | installed earlier |
@@ -221,6 +223,11 @@ wiring are hand-written.
 | MCP server cards and tool list | card, badge, item, switch, spinner, alert, empty, skeleton | shadcn/ui | installed earlier |
 | MCP server form | sheet, field, input, select, switch, textarea, button, spinner | shadcn/ui | installed earlier |
 | Skill list and install | card, item, badge, input, field, dialog, spinner, empty, skeleton | shadcn/ui | installed earlier |
+| Skill editor | sheet, field, input, textarea, switch, tabs, markdown (prompt-kit, loaded on demand) | shadcn/ui, prompt-kit | installed earlier |
+| Users page: people, unknown accounts, guests | item, badge, button, dropdown-menu, switch, checkbox, input-group, alert, tabs, SettingsCard, MasonryGrid | shadcn/ui | installed earlier |
+| Person form | sheet, field, input, select, checkbox, alert | shadcn/ui | installed earlier |
+| Role cards, rule editor | SettingsCard, badge, collapsible, item, select, textarea, input | shadcn/ui | installed earlier |
+| Confirmation before deleting | alert-dialog (ConfirmAction wrapper) | shadcn/ui | `npx shadcn@latest add alert-dialog` |
 | Browser page: tab list, live view, open form | card, item, badge, button, input, alert, spinner, empty, skeleton | shadcn/ui | installed earlier |
 | Live view frame | custom | an `img` of the polled screenshot inside a focusable box | no curated remote-screen component; click, key and wheel forwarding is wiring |
 | Save bar | custom | composed from button, spinner and alert | no curated sticky save bar for this stack fits a whole-form draft |
@@ -257,3 +264,6 @@ Changes to installed components, kept small:
   by the pages, the owner menu and the token form.
 - The chat screen is loaded on demand, so Markdown and highlighting stay out of
   the first download.
+
+The latest page-by-page review, with fixed and open defects, is in
+[ux-audit.md](ux-audit.md).

@@ -56,7 +56,7 @@ impl Provider for Named {
     }
 }
 
-struct Fixed(Arc<ProviderChain>);
+pub(super) struct Fixed(pub(super) Arc<ProviderChain>);
 
 impl ChainSource for Fixed {
     fn current(&self) -> Arc<ProviderChain> {

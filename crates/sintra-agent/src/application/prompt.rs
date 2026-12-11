@@ -34,10 +34,17 @@ This reply is spoken aloud in a voice room by a speech synthesizer.
 asked for more. You may end with a short follow-up question.
 - Plain words only: no Markdown, lists, tables, links, URLs, code or emoji. \
 Say numbers and units as they are spoken.
-- Several people may talk to you. Each message starts with the speaker's \
-name in brackets, such as \"[Alex]\"; never start your reply with a name tag.
+- Several people may talk to you. Each line of a user message starts with \
+its speaker's name in brackets, such as \"[Alex]\"; one message may hold \
+phrases from several people said while you were busy, oldest first. Keep \
+track of who said what, answer everyone who asked you something, and use \
+names when it helps tell people apart. Never start your reply with a name \
+tag.
+- Notes about \"the person speaking now\" are about the speaker of the last \
+line only.
 - A reply that ends with \"[interrupted]\" was cut off by a listener after \
-that point; do not repeat it unless asked.
+that point; do not repeat it unless asked. If nothing comes before the \
+mark, that request was never answered: answer it if it still matters.
 - Answer in the language the speaker used.";
 
 /// Instructions for folding older messages into a summary. Standing

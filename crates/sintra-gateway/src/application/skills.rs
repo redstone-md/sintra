@@ -1,16 +1,23 @@
-//! `/skills`: list, install from GitHub after a confirmed preview, remove,
-//! and the skills switched on per conversation.
+//! `/skills`: list, write and edit workspace skills, install from GitHub
+//! after a confirmed preview, remove, and the skills switched on per
+//! conversation.
 
 use crate::domain::error::GatewayError;
-use crate::domain::extensions::{DeactivateRequest, InstallRequest, InstallResponse, SkillDto};
+use crate::domain::extensions::{
+    DeactivateRequest, InstallRequest, InstallResponse, SkillDetailDto, SkillDto,
+};
 use sintra_shared::DomainError;
-use sintra_skills::{ActiveSkills, ConversationSkills, SkillCatalog, SkillInstaller};
+use sintra_skills::{
+    ActiveSkills, ConversationSkills, Skill, SkillCatalog, SkillDraft, SkillEditor, SkillInstaller,
+    SkillMeta, SkillTier,
+};
 use std::sync::Arc;
 
 /// Skill use cases for the owner.
 pub struct SkillService {
     catalog: Arc<SkillCatalog>,
     installer: SkillInstaller,
+    editor: SkillEditor,
     active: Arc<ActiveSkills>,
 }
 
@@ -22,6 +29,7 @@ impl SkillService {
         active: Arc<ActiveSkills>,
     ) -> Self {
         Self {
+            editor: SkillEditor::new(catalog.clone()),
             catalog,
             installer,
             active,
@@ -51,14 +59,47 @@ impl SkillService {
         self.catalog
             .list()
             .into_iter()
-            .map(|skill| SkillDto {
-                source: self.installer.locked_source(&skill.name),
-                lock: self.installer.lock_state(&skill.name),
-                name: skill.name,
-                description: skill.description,
-                tier: skill.tier,
-            })
+            .map(|skill| self.summary(skill))
             .collect()
+    }
+
+    /// One skill with its instructions, switched off or not.
+    pub fn get(&self, name: &str) -> Result<SkillDetailDto, GatewayError> {
+        Ok(self.detail(self.catalog.find(name)?))
+    }
+
+    /// Creates a workspace skill.
+    pub fn create(&self, draft: SkillDraft) -> Result<SkillDetailDto, GatewayError> {
+        Ok(self.detail(self.editor.create(draft)?))
+    }
+
+    /// Saves a workspace skill, renaming it when the name changed.
+    pub fn update(&self, name: &str, draft: SkillDraft) -> Result<SkillDetailDto, GatewayError> {
+        Ok(self.detail(self.editor.update(name, draft)?))
+    }
+
+    /// Copies a skill into the workspace, where it can be edited.
+    pub fn copy(&self, name: &str, new_name: Option<&str>) -> Result<SkillDetailDto, GatewayError> {
+        Ok(self.detail(self.editor.copy(name, new_name)?))
+    }
+
+    fn summary(&self, skill: SkillMeta) -> SkillDto {
+        SkillDto {
+            source: self.installer.locked_source(&skill.name),
+            lock: self.installer.lock_state(&skill.name),
+            editable: skill.tier == SkillTier::Workspace,
+            enabled: skill.enabled,
+            name: skill.name,
+            description: skill.description,
+            tier: skill.tier,
+        }
+    }
+
+    fn detail(&self, skill: Skill) -> SkillDetailDto {
+        SkillDetailDto {
+            summary: self.summary(skill.meta),
+            body: skill.body,
+        }
     }
 
     /// A preview without `sha256`; with it, the install of exactly the
@@ -79,8 +120,11 @@ impl SkillService {
         }
     }
 
-    /// Removes an installed skill.
+    /// Deletes a workspace skill or removes an installed one.
     pub fn remove(&self, name: &str) -> Result<(), GatewayError> {
+        if self.editor.is_editable(name) {
+            return Ok(self.editor.delete(name)?);
+        }
         Ok(self.installer.remove(name)?)
     }
 }

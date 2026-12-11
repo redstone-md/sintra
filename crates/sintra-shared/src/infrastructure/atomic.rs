@@ -7,7 +7,7 @@ use std::path::Path;
 /// Writes `contents` to a temporary file beside `path`, then renames it over
 /// `path`. On Unix the new file gets `mode`, or the old file's mode, or 0644;
 /// elsewhere it keeps the old file's permissions.
-pub(crate) fn write_atomic(path: &Path, contents: &str, mode: Option<u32>) -> std::io::Result<()> {
+pub fn write_atomic(path: &Path, contents: &str, mode: Option<u32>) -> std::io::Result<()> {
     let dir = match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent,
         _ => Path::new("."),

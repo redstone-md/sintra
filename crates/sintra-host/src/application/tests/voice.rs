@@ -56,6 +56,8 @@ pub(super) fn spoken(text: &str) -> sintra_channels::InboundEvent {
         locale: Locale::Ru,
         addressed: true,
         room_size: 2,
+        present: Vec::new(),
+        earlier: Vec::new(),
     });
     event.reply_handle = Some("voice:room".into());
     event
@@ -66,9 +68,9 @@ async fn a_voice_reply_streams_to_the_room_with_the_speaker_named() {
     let s = setup(false);
     s.host.handle(spoken("Привет")).await;
     let stream = s.channel.streams.lock().unwrap()[0].clone();
-    // System prompt, voice prompt and the request.
-    assert_eq!(*stream.deltas.lock().unwrap(), ["seen 3"]);
-    assert_eq!(stream.finished.lock().unwrap().as_deref(), Some("seen 3"));
+    // System prompt, voice prompt, who is in the room and the request.
+    assert_eq!(*stream.deltas.lock().unwrap(), ["seen 4"]);
+    assert_eq!(stream.finished.lock().unwrap().as_deref(), Some("seen 4"));
     assert!(s.channel.texts().is_empty(), "nothing is sent whole");
     let saved = s.history.history("telegram:room").await.unwrap();
     assert_eq!(saved[0].content, "[Alex] Привет");

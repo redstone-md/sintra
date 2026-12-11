@@ -44,11 +44,24 @@ to 64 KiB.
 | `PUT /api/v1/mcp/servers/{name}` | Add, replace or rename an MCP server |
 | `DELETE /api/v1/mcp/servers/{name}` | Remove an MCP server |
 | `POST /api/v1/mcp/test` | Connect to an MCP entry once and list its tools |
-| `GET /api/v1/skills` | Installed and builtin skills |
+| `GET /api/v1/skills` | Workspace, installed and builtin skills |
+| `POST /api/v1/skills` | Create a workspace skill |
+| `GET /api/v1/skills/{name}` | One skill with its instructions |
+| `PUT /api/v1/skills/{name}` | Save or rename a workspace skill |
+| `POST /api/v1/skills/{name}/copy` | Copy any skill into the workspace |
 | `POST /api/v1/skills/install` | Preview or install a skill from GitHub |
-| `DELETE /api/v1/skills/{name}` | Remove an installed skill |
+| `DELETE /api/v1/skills/{name}` | Delete a workspace skill or remove an installed one |
 | `GET /api/v1/skills/active` | Skills switched on, by conversation |
 | `POST /api/v1/skills/active/deactivate` | Switch a skill, or all, off in one conversation |
+| `GET /api/v1/users` | People, guests, role names and unlisted accounts of `acl.toml` |
+| `POST /api/v1/users/people` | Add a person |
+| `PUT /api/v1/users/people/{id}` | Change a person's name, roles, accounts, language or time zone |
+| `DELETE /api/v1/users/people/{id}` | Remove a person |
+| `PUT /api/v1/users/guests` | Answer unknown senders with roles, or `null` to ignore them |
+| `POST /api/v1/users/reload` | Apply `acl.toml` as it is on disk |
+| `DELETE /api/v1/users/unknown/{account}` | Drop an account from the unlisted list |
+| `GET /api/v1/users/roles` | Rules and the tools each role gets |
+| `PUT /api/v1/users/roles` | Replace the rules |
 | `GET /api/v1/sounds` | The soundpad: folder, length cap, whether Freesound is set up, sounds |
 | `GET /api/v1/sounds/search?q=` | Local matches and internet results |
 | `POST /api/v1/sounds/fetch` | Download a search result, a link or the best match of a query |
@@ -668,7 +681,17 @@ answers:
 
 `GET /api/v1/skills` returns skills with `name`, `description`, `tier`
 (`workspace`, `user` or `builtin`), `source` (from `skills.lock`, or `null`)
-and `lock` (`unlocked`, `verified` or `modified`).
+`lock` (`unlocked`, `verified` or `modified`), `enabled` and `editable`
+(workspace skills only).
+
+`GET /api/v1/skills/{name}` adds `body`, the Markdown after the frontmatter.
+`POST /api/v1/skills` and `PUT /api/v1/skills/{name}` take
+`{ "name", "description", "body", "enabled" }` and answer with the skill
+(`201` on create). A new name in `PUT` renames the directory. `422` for an
+invalid name, an empty or too long description (1024 characters) or empty
+instructions; `409` when the name is taken; `403` for a builtin or installed
+skill. `POST /api/v1/skills/{name}/copy` with `{ "name": "copy-name" }`, or
+`{}` to keep the name and override the original, answers `201`.
 
 `POST /api/v1/skills/install` with `{ "source": "owner/repo/path" }` downloads
 and validates the skill and returns a preview without installing:
@@ -684,14 +707,18 @@ and validates the skill and returns a preview without installing:
 Repeating the request with `"sha256"` from the preview installs it and
 answers with `"installed": true`. `409` when the files changed since the
 preview, `422` for an invalid source or `SKILL.md`, `413` when it is too
-large, `502` when GitHub fails. `DELETE /api/v1/skills/{name}` answers `204`,
-or `404` unless it is a skill in the user directory.
+large, `502` when GitHub fails. `DELETE /api/v1/skills/{name}` answers `204`
+for a workspace or installed skill, `404` for a builtin.
 
 `GET /api/v1/skills/active` lists the conversations with skills switched on,
 oldest skill first: `[{ "conversation": "discord:123", "skills": ["rude"] }]`.
 `POST /api/v1/skills/active/deactivate` with `{ "conversation": "discord:123",
 "name": "rude" }` switches that skill off there, or every skill there without
 `name`, and answers with the same list ([skills.md](skills.md#active-skills)).
+
+## Users
+
+The `/users` endpoints are described in [users.md](users.md#api).
 
 ## Soundpad
 

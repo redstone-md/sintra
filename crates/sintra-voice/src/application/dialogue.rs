@@ -37,6 +37,14 @@ pub enum Reaction {
 }
 
 impl VoiceRouter {
+    /// Whether words over a reply from someone other than the person being
+    /// answered are for Sintra: they call it by name or say stop. In a
+    /// group anything else is likely said to someone else.
+    pub fn stops_reply(&self, text: &str) -> bool {
+        let addressed = self.addressing.resolve_spoken(text);
+        (self.modes.addressed && addressed.by_name) || is_hush(&addressed.text)
+    }
+
     /// Decides on a phrase within `conversation` and updates it: a request
     /// engages its speaker, cues open or close chat mode, and filler in a
     /// follow-up window is dropped.

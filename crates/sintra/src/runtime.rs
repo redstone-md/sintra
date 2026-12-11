@@ -41,6 +41,11 @@ pub struct Runtime {
     pub chain: Arc<LiveChain>,
     pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
+    /// The gate every tool call and command passes. One instance, so a save
+    /// of `acl.toml` from the dashboard reaches all of them.
+    pub gate: ToolGate,
+    /// Where `acl.toml` is read from and the dashboard saves it.
+    pub acl_path: PathBuf,
     pub extensions: Extensions,
     /// models.dev, for the dashboard's model lists and the agent's context
     /// windows.
@@ -85,6 +90,7 @@ impl Runtime {
                 Acl::owner_only()
             }
         };
+        let gate = ToolGate::new(acl.policy.clone());
         let extensions = Extensions::load(&store, &secrets)?;
         let catalog = Arc::new(ModelCatalog::new(
             Box::new(ModelsDev::new()?),
@@ -99,6 +105,8 @@ impl Runtime {
             chain,
             chatgpt,
             acl,
+            gate,
+            acl_path,
             extensions,
             catalog,
             sounds,
@@ -130,7 +138,7 @@ impl Runtime {
         let memory = memory.service.clone();
         // `[memory] enabled` applies at start, like `[tools] groups`.
         let remembers = self.store.get().memory.enabled;
-        let gate = ToolGate::new(self.acl.policy.clone());
+        let gate = self.gate.clone();
         let mut tools = ToolRegistry::new(gate.clone());
         register_builtin(&mut tools);
         let everyday = Everyday {
@@ -198,7 +206,7 @@ impl Runtime {
         let directory = self.acl.directory.clone();
         let service = MemoryService::new(Arc::new(history.memory()), self.store.clone())
             .with_timezone_fallback(Arc::new(move |person| {
-                directory.person(person).and_then(|p| p.timezone.clone())
+                directory.person(person).and_then(|p| p.timezone)
             }));
         Memory {
             service: Arc::new(service),

@@ -1,7 +1,7 @@
 //! `acl.toml` as a whole: the rule policy and the directory of people.
 
 use crate::domain::account::Account;
-use crate::domain::acl_file::RawAcl;
+use crate::domain::acl_file::AclFile;
 use crate::domain::directory::{Directory, GUEST_PREFIX, Person};
 use crate::domain::error::PolicyError;
 use crate::domain::policy::AclPolicy;
@@ -52,7 +52,7 @@ impl Acl {
     /// Parses and validates TOML text. Unknown keys, empty or repeated person
     /// ids, malformed accounts and an account listed twice are rejected.
     pub fn from_toml(text: &str) -> Result<Self, PolicyError> {
-        let raw = RawAcl::parse(text)?;
+        let raw = AclFile::parse(text)?;
         let mut directory = Directory::new();
         let mut ids = HashSet::new();
         for person in raw.people {
@@ -84,6 +84,7 @@ impl Acl {
             }
             let entry = Person {
                 id: PrincipalId::new(id),
+                name: display_name(person.name.as_deref()),
                 roles: roles(person.roles),
                 locale: person.locale,
                 timezone: person.timezone.map(|zone| zone.trim().to_owned()),
@@ -98,6 +99,13 @@ impl Acl {
             directory,
         })
     }
+}
+
+/// A display name without surrounding spaces; blank means none.
+fn display_name(name: Option<&str>) -> Option<String> {
+    name.map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(str::to_owned)
 }
 
 fn roles(names: Vec<String>) -> Vec<Role> {

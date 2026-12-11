@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-export const routes = ["overview", "chat", "schedule", "memory", "playground", "mcp", "skills", "soundpad", "recordings", "browser", "settings"] as const
+export const routes = ["overview", "chat", "schedule", "memory", "playground", "mcp", "skills", "soundpad", "recordings", "browser", "users", "settings"] as const
 export type Route = (typeof routes)[number]
 
 /** Path segments after `#/`, such as `["settings", "voice"]`. */

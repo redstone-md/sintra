@@ -12,6 +12,7 @@ pub mod recordings;
 pub mod router;
 pub mod server;
 pub mod sounds;
+pub mod users;
 pub mod voices;
 pub mod watches;
 

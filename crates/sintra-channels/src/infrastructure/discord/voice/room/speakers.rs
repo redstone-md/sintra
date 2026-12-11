@@ -1,5 +1,7 @@
-//! Who is talking: SSRC to Discord user, and each user's audio stream.
+//! Who is talking: each Discord user's audio stream, and the streams that
+//! still name their speaker after they ended.
 
+use super::ssrcs::Ssrcs;
 use sintra_voice::SpeakerPipeline;
 use sintra_voice::domain::speech::{FRAME_SAMPLES, StreamId};
 use std::collections::HashMap;
@@ -164,22 +166,20 @@ impl Speaker {
     }
 }
 
+/// How long a replaced or closed stream still names its speaker: the
+/// engine finishes the turn it was hearing after the stream is closed.
+const RETIRED_FOR: Duration = Duration::from_secs(60);
+
 /// Speakers of one room.
 #[derive(Default)]
 pub(super) struct Speakers {
-    ssrcs: HashMap<u32, u64>,
+    pub ssrcs: Ssrcs,
     users: HashMap<u64, Speaker>,
+    /// Streams no longer current, with their speaker and when they ended.
+    retired: Vec<(StreamId, u64, Instant)>,
 }
 
 impl Speakers {
-    pub fn map(&mut self, ssrc: u32, user: u64) {
-        self.ssrcs.insert(ssrc, user);
-    }
-
-    pub fn user_of(&self, ssrc: u32) -> Option<u64> {
-        self.ssrcs.get(&ssrc).copied()
-    }
-
     pub fn get_mut(&mut self, user: u64) -> Option<&mut Speaker> {
         self.users.get_mut(&user)
     }
@@ -188,12 +188,37 @@ impl Speakers {
         self.users.entry(user).or_insert(speaker)
     }
 
-    /// The user behind a stream id.
+    /// The user behind a current stream id.
     pub fn by_stream(&mut self, stream: StreamId) -> Option<(u64, &mut Speaker)> {
         self.users
             .iter_mut()
             .find(|(_, s)| s.stream == stream)
             .map(|(user, s)| (*user, s))
+    }
+
+    /// The user a stream belongs or belonged to: a final transcript can
+    /// come after its stream was replaced or its speaker left, and must
+    /// still be theirs, never someone else's.
+    pub fn owner_of(&mut self, stream: StreamId) -> Option<u64> {
+        if let Some((user, _)) = self.by_stream(stream) {
+            return Some(user);
+        }
+        let now = Instant::now();
+        self.retired
+            .retain(|(_, _, at)| now.saturating_duration_since(*at) < RETIRED_FOR);
+        self.retired
+            .iter()
+            .find(|(id, _, _)| *id == stream)
+            .map(|(_, user, _)| *user)
+    }
+
+    /// Gives `user` a new stream; returns the old one if the engine may still
+    /// hold it and it should be closed.
+    pub fn restream(&mut self, user: u64, stream: StreamId, now: Instant) -> Option<StreamId> {
+        let speaker = self.users.get_mut(&user)?;
+        let old = speaker.stream;
+        self.retired.push((old, user, now));
+        speaker.restream(stream)
     }
 
     /// Everyone not in `talking`, for the silence tail.
@@ -209,16 +234,16 @@ impl Speakers {
 
     /// Removes a user; returns their stream if it was open.
     pub fn remove(&mut self, user: u64) -> Option<StreamId> {
-        self.ssrcs.retain(|_, u| *u != user);
-        self.users
-            .remove(&user)
-            .filter(|s| s.allowed)
-            .map(|s| s.stream)
+        self.ssrcs.forget(user);
+        let speaker = self.users.remove(&user).filter(|s| s.allowed)?;
+        self.retired.push((speaker.stream, user, Instant::now()));
+        Some(speaker.stream)
     }
 
     /// Removes everyone; returns the open streams.
     pub fn drain_streams(&mut self) -> Vec<StreamId> {
         self.ssrcs.clear();
+        self.retired.clear();
         self.users
             .drain()
             .filter(|(_, s)| s.allowed)
@@ -236,62 +261,5 @@ fn rms(samples: &[i16]) -> f64 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{BARGE_TICKS, RETRY_AFTER, Speaker};
-    use std::time::{Duration, Instant};
-
-    const TAIL: Duration = Duration::from_millis(1_200);
-
-    #[test]
-    fn loud_ticks_trigger_barge_in_once_and_silence_has_a_tail() {
-        let now = Instant::now();
-        let mut speaker = Speaker::new(1, true, TAIL, now);
-        let loud = vec![8_000i16; 1920];
-        let fired: Vec<bool> = (0..BARGE_TICKS + 2)
-            .map(|_| speaker.hear(&loud, now).1)
-            .collect();
-        assert_eq!(fired.iter().filter(|f| **f).count(), 1);
-        assert_eq!(
-            speaker
-                .quiet(now + Duration::from_millis(100))
-                .unwrap()
-                .len(),
-            320
-        );
-        assert!(speaker.quiet(now + Duration::from_secs(2)).is_none());
-        assert!(speaker.quiet(now + Duration::from_secs(3)).is_none());
-        let mut stranger = Speaker::new(2, false, TAIL, now);
-        assert!(stranger.hear(&loud, now).0.is_empty());
-    }
-
-    /// The tail must outlast the configured end-of-turn silence, or the
-    /// engine never sees the turn end and merges it with the next phrase.
-    #[test]
-    fn the_tail_outlasts_a_long_end_of_turn() {
-        let end_of_turn = Duration::from_millis(2_000);
-        let now = Instant::now();
-        let mut speaker = Speaker::new(1, true, end_of_turn + super::TAIL_MARGIN, now);
-        speaker.hear(&[0i16; 1920], now);
-        assert!(
-            speaker
-                .quiet(now + end_of_turn + Duration::from_millis(500))
-                .is_some()
-        );
-        assert!(speaker.quiet(now + Duration::from_secs(4)).is_none());
-    }
-
-    #[test]
-    fn a_failed_stream_goes_quiet_and_is_retried_once() {
-        let now = Instant::now();
-        let mut speaker = Speaker::new(1, true, TAIL, now);
-        assert!(speaker.fail(now));
-        assert!(!speaker.fail(now), "logged once per stream");
-        assert!(speaker.hear(&[9_000i16; 1920], now).0.is_empty());
-        assert!(speaker.quiet(now).is_none());
-        assert!(!speaker.wants_stream(now));
-        assert!(speaker.wants_stream(now + RETRY_AFTER));
-        assert_eq!(speaker.restream(5), Some(1));
-        assert_eq!(speaker.stream, 5);
-        assert!(!speaker.wants_stream(now + RETRY_AFTER));
-    }
-}
+#[path = "speakers_tests.rs"]
+mod tests;

@@ -26,6 +26,8 @@ import enRecognition from "@/shared/i18n/recognition.en.json"
 import ruRecognition from "@/shared/i18n/recognition.ru.json"
 import enLayout from "@/shared/i18n/layout.en.json"
 import ruLayout from "@/shared/i18n/layout.ru.json"
+import enUsers from "@/shared/i18n/users.en.json"
+import ruUsers from "@/shared/i18n/users.ru.json"
 import enVoices from "@/shared/i18n/voices.en.json"
 import ruVoices from "@/shared/i18n/voices.ru.json"
 
@@ -93,6 +95,11 @@ function withConnections(
   }
 }
 
+// Users have their own files; merged on top so the shared function above stays as it is.
+function withUsers<T extends { nav: object }>(base: T, users: typeof enUsers) {
+  return { ...base, users: users.users, confirm: users.confirm, nav: { ...base.nav, ...users.nav } }
+}
+
 function initialLanguage(): "ru" | "en" {
   const saved = localStorage.getItem(STORAGE_KEY)
   if (saved === "ru" || saved === "en") return saved
@@ -102,7 +109,7 @@ function initialLanguage(): "ru" | "en" {
 void i18n.use(initReactI18next).init({
   resources: {
     en: {
-      translation: withConnections(
+      translation: withUsers(withConnections(
         en,
         enConnections,
         enChatgpt,
@@ -117,10 +124,10 @@ void i18n.use(initReactI18next).init({
         enRecordings,
         enBrowser,
         enLayout,
-      ),
+      ), enUsers),
     },
     ru: {
-      translation: withConnections(
+      translation: withUsers(withConnections(
         ru,
         ruConnections,
         ruChatgpt,
@@ -135,7 +142,7 @@ void i18n.use(initReactI18next).init({
         ruRecordings,
         ruBrowser,
         ruLayout,
-      ),
+      ), ruUsers),
     },
   },
   lng: initialLanguage(),
