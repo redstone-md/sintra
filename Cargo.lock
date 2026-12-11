@@ -429,6 +429,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "btoi"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3b5ab9db53bcda568284df0fd39f6eac24ad6f7ba7ff1168b9e76eba6576b976"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4254,7 +4263,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6e4d69d0fa3e7f6f9cf6b53a0e83e4fc99ba3586f65ce166cff30bd13bb4ad2"
 dependencies = [
  "heck 0.5.0",
- "itertools 0.10.5",
+ "itertools 0.14.0",
  "log",
  "multimap",
  "petgraph",
@@ -4275,7 +4284,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
 dependencies = [
  "anyhow",
- "itertools 0.10.5",
+ "itertools 0.14.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -5522,6 +5531,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "shakmaty"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41cef923c4ad8bf68e6f52a3091499108b8fec71ea8c4ba27d1acfb263f53241"
+dependencies = [
+ "arrayvec",
+ "bitflags 2.13.2",
+ "btoi",
+ "nohash-hasher",
+ "serde",
+]
+
+[[package]]
 name = "sharded-slab"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5617,6 +5639,7 @@ name = "sintra"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "clap",
  "hound",
@@ -5630,6 +5653,7 @@ dependencies = [
  "sintra-gateway",
  "sintra-host",
  "sintra-identity",
+ "sintra-lichess",
  "sintra-llm",
  "sintra-mcp",
  "sintra-media",
@@ -5824,6 +5848,28 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "toml_edit",
+]
+
+[[package]]
+name = "sintra-lichess"
+version = "0.2.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "backon",
+ "futures-util",
+ "reqwest 0.13.5",
+ "rustls 0.23.48",
+ "serde",
+ "serde_json",
+ "shakmaty",
+ "sintra-config",
+ "sintra-identity",
+ "sintra-shared",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -6086,6 +6132,7 @@ dependencies = [
  "sintra-browser",
  "sintra-config",
  "sintra-identity",
+ "sintra-lichess",
  "sintra-llm",
  "sintra-media",
  "sintra-memory",

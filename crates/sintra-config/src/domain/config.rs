@@ -3,6 +3,7 @@
 use crate::domain::agent::AgentConfig;
 use crate::domain::browser::BrowserConfig;
 use crate::domain::channels::ChannelsConfig;
+use crate::domain::lichess::LichessConfig;
 use crate::domain::llm::LlmConfig;
 use crate::domain::mcp::McpConfig;
 use crate::domain::memory::MemoryConfig;
@@ -83,6 +84,9 @@ pub struct Config {
     /// The built-in browser.
     #[serde(default)]
     pub browser: BrowserConfig,
+    /// Lichess through the Bot API.
+    #[serde(default)]
+    pub lichess: LichessConfig,
     /// MCP servers.
     #[serde(default)]
     pub mcp: McpConfig,
@@ -131,6 +135,7 @@ impl Config {
         self.recording = current.recording.clone();
         self.metrics = current.metrics.clone();
         self.watch = current.watch.clone();
+        self.lichess = current.lichess.clone();
         let engine = self.browser.engine;
         self.browser = current.browser.clone();
         self.browser.engine = engine;
@@ -167,6 +172,7 @@ impl Config {
         self.scheduler.validate().map_err(ConfigError::Invalid)?;
         self.watch.validate().map_err(ConfigError::Invalid)?;
         self.browser.validate().map_err(ConfigError::Invalid)?;
+        self.lichess.validate().map_err(ConfigError::Invalid)?;
         self.mcp.validate().map_err(ConfigError::Invalid)?;
         self.recording.validate().map_err(ConfigError::Invalid)?;
         self.metrics.validate().map_err(ConfigError::Invalid)?;

@@ -8,6 +8,7 @@ pub mod config;
 pub mod context_budget;
 pub mod data_dir;
 pub mod host;
+pub mod lichess;
 pub mod llm;
 pub mod mcp;
 pub mod memory;

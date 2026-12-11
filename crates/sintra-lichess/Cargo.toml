@@ -1,0 +1,32 @@
+[package]
+name = "sintra-lichess"
+description = "Lichess for Sintra through the official Bot API: challenges, games, moves and chat of a BOT account, and agent turns when it is Sintra's move."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sintra-config.workspace = true
+sintra-identity.workspace = true
+sintra-shared.workspace = true
+async-trait.workspace = true
+backon.workspace = true
+futures-util.workspace = true
+reqwest = { workspace = true, features = ["form"] }
+serde.workspace = true
+serde_json.workspace = true
+shakmaty.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+rustls.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net"] }
+
+[lints]
+workspace = true
