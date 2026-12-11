@@ -176,7 +176,7 @@ socket = "sintra-speech.sock"
 locales = ["ru", "en"]
 default_locale = "ru"
 # Silence that ends a turn, in milliseconds (100-3000).
-end_of_turn_ms = 500
+end_of_turn_ms = 700
 # Models per language; unset ones use the profile's defaults
 # (`sintra-speech models list` shows the catalog).
 # stt = { ru = "zipformer-ru-small", en = "zipformer-en-20m" }

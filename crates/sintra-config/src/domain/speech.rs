@@ -133,8 +133,10 @@ fn default_locale() -> Locale {
     Locale::Ru
 }
 
+/// 700 ms: at 500 ms a natural pause split one in three read sentences
+/// into two turns, and the agent got half a request (docs/speech.md).
 fn default_end_of_turn() -> u32 {
-    500
+    700
 }
 
 fn default_name_boost() -> u8 {

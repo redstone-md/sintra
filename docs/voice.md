@@ -122,7 +122,8 @@ Cortex-A72 is several times slower per core, so expect higher numbers.
 | "Okay Sintra, play some jazz." (amy-low) | 's centra play some jass | play "jass" | 436 ms | 86 ms |
 | "Sintra, play some jazz." (ljspeech) | y some jas | ignored: name missed | 561 ms | — |
 
-"Final after last speech" includes the 500 ms `end_of_turn_ms`; the decode
+"Final after last speech" includes the 500 ms `end_of_turn_ms` of that
+measurement (the default is now 700 ms); the decode
 itself takes 0-35 ms. The models load in 3.3 s; the engine holds 293-369 MB
 with both languages loaded and synthesizes at an RTF of 0.07-0.15 on 2
 threads (short replies cost relatively more). Recognition runs at an RTF of 0.05-0.06 per stream on one thread
@@ -207,7 +208,7 @@ End of speech to first audio, estimates until M0 measures them:
 
 | Stage | Fast path | LLM reply |
 |---|---|---|
-| End-of-turn silence (VAD) | 300-500 ms | 300-500 ms |
+| End-of-turn silence (VAD) | 700 ms (1.2 s after a conjunction) | 700 ms |
 | Final transcript (streaming STT) | 50-150 ms | 50-150 ms |
 | LLM time to first token | — | 200-800 ms |
 | First clause synthesized (Piper, 2 threads) | 300-500 ms earcon or short phrase | 500-750 ms |
@@ -468,7 +469,7 @@ Code: `sintra-channels/src/infrastructure/discord/voice/`.
 3. Every 20 ms `VoiceTick` feeds each listed speaker's packet through their
    `SpeakerPipeline` and sends the 320-sample frames. Discord sends nothing
    while a person is quiet, so silence frames follow their last packet for
-   `[speech] end_of_turn_ms` plus 700 ms (1.2 s at the default 500 ms), long
+   `[speech] end_of_turn_ms` plus 700 ms (1.4 s at the default 700 ms), long
    enough for the engine's VAD to close the turn at any allowed setting.
    A stream the engine refuses or loses (`Error` with the stream id, for
    example over the 16 streams of one connection) gets no more audio; a new

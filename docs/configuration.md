@@ -191,7 +191,7 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `tts_memory_mb` | from `profile`: 300 `pi4`, 600 `pi5`, 1500 `desktop`, 4000 `server` | RAM for loaded voices; the least recently used one is unloaded past it. A medium voice takes about 95 MB, a `high` one 150 MB, each Supertonic speaker is counted as 190 MB (they share one model); at least the voice being loaded stays |
 | `stt_threads` | from `profile` | ONNX threads per recognition stream and per second-pass decode (1-16) |
 | `tts_threads` | from `profile` | ONNX threads for synthesis (1-16) |
-| `end_of_turn_ms` | `500` | Silence that ends a turn (100-3000); Discord voice sends this plus 700 ms of silence after each speaker's last packet |
+| `end_of_turn_ms` | `700` | Silence that ends a turn (100-3000); Discord voice sends this plus 700 ms of silence after each speaker's last packet |
 | `name_boost` | `5` | How strongly recognition favors `[voice] names` (0-20, `0` off). Above about 6 ordinary words start to turn into the name. Second-pass models scale their own tuned boost by `name_boost / 5` |
 | `spawn` | `true` | `sintra serve` and `sintra voice-test` start `sintra-speech` on `socket` and restart it with backoff (1 s up to 60 s). Ignored with `tcp`; nothing is started while another engine answers on the socket |
 | `binary` | next to `sintra`, else `sintra-speech` on PATH | Engine executable for `spawn`; relative paths are beside the config |
