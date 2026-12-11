@@ -184,3 +184,23 @@ async fn a_final_pass_receives_the_whole_utterance_and_gives_the_final() {
     // Pre-roll, speech and the frame that ended it: 2020 ms at 16 kHz.
     assert_eq!((stream, text.as_str()), (4, "32320 samples"));
 }
+
+/// A pause just long enough to end a turn used to leave the end of that turn
+/// in the next one's pre-roll, so its last word opened the next transcript.
+#[test]
+fn the_next_turn_does_not_repeat_the_end_of_the_previous_one() {
+    let mut listener = Listener::new(5, engines(), None, true).unwrap();
+    let mut events = run(&mut listener, 50, 8000);
+    events.extend(run(&mut listener, 10, 0));
+    events.extend(run(&mut listener, 50, 8000));
+    events.extend(run(&mut listener, 1, 0));
+    let turns: Vec<_> = events
+        .iter()
+        .filter_map(|e| match e {
+            SpeechToCore::Final { info, .. } => Some((info.start_ms, info.end_ms)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(turns.len(), 2);
+    assert!(turns[1].0 >= turns[0].1, "{turns:?}");
+}

@@ -115,6 +115,11 @@ impl Listener {
         self.preroll.extend(samples.iter().copied());
         let excess = self.preroll.len().saturating_sub(PREROLL_SAMPLES);
         self.preroll.drain(..excess);
+        // The turn just ended took this audio; the next turn's pre-roll must
+        // not repeat it, or its last word opens the next transcript.
+        if was_speaking && !speaking {
+            self.preroll.clear();
+        }
         self.position += samples.len() as u64;
     }
 
