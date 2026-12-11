@@ -12,7 +12,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command"
-import { hrefOf, NAVIGATION } from "@/app/navigation"
+import { hrefOf, NAV_GROUPS, NAVIGATION } from "@/app/navigation"
+import { CATEGORIES } from "@/features/settings/categories"
 import { THEME_ICONS } from "@/shared/ui/theme-icons"
 import { LANGUAGES, setLanguage } from "@/shared/i18n"
 import { DOCS_URL } from "@/shared/lib/docs"
@@ -20,7 +21,7 @@ import { setTheme, THEMES } from "@/shared/lib/theme"
 
 type CommandMenuProps = { open: boolean; onOpenChange: (open: boolean) => void; onSignOut: () => void }
 
-/** ⌘K / Ctrl+K: jump to a page, switch theme or language, sign out. */
+/** ⌘K / Ctrl+K: jump to a page or a settings category, switch theme or language, sign out. */
 export function CommandMenu({ open, onOpenChange, onSignOut }: CommandMenuProps) {
   const { t } = useTranslation()
 
@@ -51,15 +52,29 @@ export function CommandMenu({ open, onOpenChange, onSignOut }: CommandMenuProps)
         <CommandInput placeholder={t("shell.searchPlaceholder")} />
         <CommandList>
           <CommandEmpty>{t("shell.searchEmpty")}</CommandEmpty>
-          <CommandGroup heading={t("shell.pages")}>
-            {NAVIGATION.map(({ route, icon: Icon }) => (
+          {NAV_GROUPS.map((group) => (
+            <CommandGroup key={group ?? "home"} heading={group ? t(`dash.groups.${group}`) : t("shell.pages")}>
+              {NAVIGATION.filter((entry) => entry.group === group).map(({ route, icon: Icon }) => (
+                <CommandItem
+                  key={route}
+                  value={`page ${route} ${t(`nav.${route}`)}`}
+                  onSelect={run(() => (window.location.hash = hrefOf(route)))}
+                >
+                  <Icon />
+                  {t(`nav.${route}`)}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))}
+          <CommandGroup heading={t("nav.settings")}>
+            {CATEGORIES.map(({ id, icon: Icon }) => (
               <CommandItem
-                key={route}
-                value={`page ${route} ${t(`nav.${route}`)}`}
-                onSelect={run(() => (window.location.hash = hrefOf(route)))}
+                key={id}
+                value={`settings ${id} ${t(`layout.categories.${id}.title`)}`}
+                onSelect={run(() => (window.location.hash = hrefOf("settings", id)))}
               >
                 <Icon />
-                {t(`nav.${route}`)}
+                {t("nav.settings")} · {t(`layout.categories.${id}.title`)}
               </CommandItem>
             ))}
           </CommandGroup>

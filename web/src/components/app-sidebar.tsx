@@ -1,53 +1,37 @@
 import * as React from "react"
-import { useTranslation } from "react-i18next"
-import { AudioLinesIcon } from "lucide-react"
 
+import { InstanceSwitcher } from "@/components/instance-switcher"
 import { NavMain } from "@/components/nav-main"
+import { NavSecondary } from "@/components/nav-secondary"
 import { NavUser } from "@/components/nav-user"
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarRail,
-} from "@/components/ui/sidebar"
-import { hrefOf } from "@/app/navigation"
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from "@/components/ui/sidebar"
+import type { GatewayHealth } from "@/app/shell/use-gateway-status"
+import type { NavCounts } from "@/app/shell/use-nav-counts"
 import type { Route } from "@/shared/lib/use-route"
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   route: Route
-  version: string | null
+  sub: string
+  health: GatewayHealth
+  counts: NavCounts
+  onSearch: () => void
   onSignOut: () => void
 }
 
-export function AppSidebar({ route, version, onSignOut, ...props }: AppSidebarProps) {
-  const { t } = useTranslation()
+/**
+ * Inset sidebar (sidebar-08) that collapses to icons (sidebar-07): the
+ * instance on top, the grouped pages with live counts, then search, docs and
+ * the owner's menu. On a phone the same content opens as a sheet.
+ */
+export function AppSidebar({ route, sub, health, counts, onSearch, onSignOut, ...props }: AppSidebarProps) {
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip={t("app.name")}>
-              <a href={hrefOf("overview")}>
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <AudioLinesIcon className="size-4" />
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{t("app.name")}</span>
-                  <span className="truncate font-mono text-xs text-muted-foreground">
-                    {version ? `v${version}` : t("app.tagline")}
-                  </span>
-                </div>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <InstanceSwitcher health={health} />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain route={route} />
+        <NavMain route={route} sub={sub} counts={counts} />
+        <NavSecondary className="mt-auto" onSearch={onSearch} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser onSignOut={onSignOut} />
