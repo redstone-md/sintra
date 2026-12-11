@@ -5,6 +5,9 @@
 pub mod domain;
 pub mod infrastructure;
 
+pub use domain::abbreviations::{
+    ABBREVIATIONS, Abbreviation, abbreviation, abbreviation_at_end, ends_sentence, sentences,
+};
 pub use domain::error::{DomainError, ErrorKind};
 pub use domain::ids::{ChannelId, ConversationId, PrincipalId, SessionKey};
 pub use domain::locale::Locale;

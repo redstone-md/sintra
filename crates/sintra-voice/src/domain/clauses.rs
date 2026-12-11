@@ -1,7 +1,7 @@
 //! Splitting a reply into clauses, so synthesis of the first one starts
 //! while the model is still writing the rest.
 
-use sintra_shared::MarkupScanner;
+use sintra_shared::{MarkupScanner, ends_sentence};
 
 /// Clauses shorter than this are joined to the next, so synthesis is not
 /// started for a lone "Ok.".
@@ -11,6 +11,8 @@ const MIN_CLAUSE: usize = 24;
 /// breaks, dropping Markdown marks. A sentence end counts once the next
 /// character is a space, so "3.5" or "v1.2" is not cut, and never inside
 /// square brackets, so an expressive tag such as `[пауза 1.5 с]` stays whole.
+/// A full stop waits for the next word: after «ул.», «т. е.» or an initial
+/// the sentence goes on, and a cut there dropped the voice's pitch mid-phrase.
 #[derive(Debug, Default)]
 pub struct ClauseSplitter {
     current: String,
@@ -18,6 +20,8 @@ pub struct ClauseSplitter {
     at_end: bool,
     /// Inside `[...]`, where nothing is cut.
     in_tag: bool,
+    /// A full stop and a space were seen; the next character decides.
+    after_stop: bool,
 }
 
 impl ClauseSplitter {
@@ -28,8 +32,18 @@ impl ClauseSplitter {
             if matches!(c, '*' | '_' | '`' | '#') {
                 continue;
             }
-            if self.at_end && !self.in_tag && c.is_whitespace() && self.long_enough() {
-                out.push(self.take());
+            if self.after_stop && !c.is_whitespace() {
+                self.after_stop = false;
+                if ends_sentence(&self.current, Some(c)) && self.long_enough() {
+                    out.push(self.take());
+                }
+            }
+            if self.at_end && !self.in_tag && c.is_whitespace() {
+                if self.current.ends_with('.') {
+                    self.after_stop = true;
+                } else if self.long_enough() {
+                    out.push(self.take());
+                }
             }
             match c {
                 '[' => self.in_tag = true,
@@ -57,6 +71,7 @@ impl ClauseSplitter {
 
     fn take(&mut self) -> String {
         self.at_end = false;
+        self.after_stop = false;
         // The LLM chain already holds tool-call markup back; this is the
         // last filter before a speech synthesizer would read tags aloud.
         let clause = MarkupScanner::strip(&self.current).trim().to_owned();
@@ -89,6 +104,14 @@ mod tests {
         );
         assert!(clauses("  ").is_empty());
         assert_eq!(clauses("Готово.<｜end▁of▁sentence｜>"), ["Готово."]);
+        // Abbreviations and initials do not end a clause.
+        assert_eq!(
+            clauses("Встретимся на ул. Тверской у дома. Это стихи А. С. Пушкина."),
+            [
+                "Встретимся на ул. Тверской у дома.",
+                "Это стихи А. С. Пушкина."
+            ]
+        );
     }
 
     /// The first clause goes to synthesis while the model still writes.
