@@ -2,6 +2,7 @@
 //! spoken, interruptions, and chat mode running out.
 
 use super::Room;
+use super::latency::Heard;
 use super::stream::ReplyState;
 use sintra_voice::domain::speech::StreamId;
 use sintra_voice::{Conversation, ConversationNotice, ConversationPolicy, is_speech};
@@ -16,11 +17,17 @@ const CARRY_FOR: Duration = Duration::from_secs(30);
 /// How long a loud stretch counts toward a one-word interruption.
 const LOUD_FOR: Duration = Duration::from_secs(3);
 
+/// People in a room, besides bots, from which side talk no longer
+/// interrupts a reply.
+const GROUP: usize = 3;
+
 /// A request sent for an agent turn.
 struct Asked {
     user: u64,
     text: String,
     at: Instant,
+    /// Timing of the phrase, for the turn's trace; none for a carried part.
+    heard: Option<Heard>,
 }
 
 /// The agent turn whose reply the room streams.
@@ -95,6 +102,13 @@ impl Room {
         if !self.may_interrupt(user) {
             return;
         }
+        // In a group people talk to each other over the reply; only the
+        // person answered stops it with any words, others by calling
+        // Sintra or saying stop, or one side remark would cut it off.
+        let answered = self.answering() == Some(user);
+        if !answered && self.audience() >= GROUP && !self.settings.router.stops_reply(text) {
+            return;
+        }
         let words = text.split_whitespace().count();
         let loud = self
             .talk()
@@ -113,15 +127,22 @@ impl Room {
         {
             let mut talk = self.talk();
             if let Some(turn) = talk.turn.take() {
-                turn.state.interrupt();
-                turn.cancel.cancel();
+                // Decided before the cancel: the host reads it as soon as
+                // the turn ends. A request someone else cut off stays in
+                // the history for the next turn to see.
                 if turn.user == user && turn.state.heard_nothing() {
                     talk.carry = turn.request.map(|text| Asked {
                         user,
                         text,
                         at: now,
+                        heard: None,
                     });
+                    if talk.carry.is_some() {
+                        turn.state.carry();
+                    }
                 }
+                turn.state.interrupt();
+                turn.cancel.cancel();
             }
             talk.loud = None;
             talk.conversation.interrupt(user, now);
@@ -132,7 +153,7 @@ impl Room {
 
     /// The request to send for `user`: joined to the one they cut off
     /// before its reply began.
-    pub(super) fn ask(&self, user: u64, text: String) -> String {
+    pub(super) fn ask(&self, user: u64, text: String, heard: Heard) -> String {
         let now = Instant::now();
         let mut talk = self.talk();
         let text = match talk.carry.take() {
@@ -145,6 +166,7 @@ impl Room {
             user,
             text: text.clone(),
             at: now,
+            heard: Some(heard),
         });
         text
     }
@@ -158,7 +180,12 @@ impl Room {
         let mut talk = self.talk();
         talk.turns += 1;
         let id = talk.turns;
-        let request = talk.asked.take().filter(|a| a.user == user).map(|a| a.text);
+        let request = talk.asked.take().filter(|a| a.user == user).map(|a| {
+            if let Some(heard) = a.heard {
+                heard.record();
+            }
+            a.text
+        });
         talk.turn = Some(ActiveTurn {
             id,
             user,

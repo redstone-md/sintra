@@ -39,6 +39,12 @@ pub trait InboundSink: Send + Sync {
     fn locale(&self, _channel: &ChannelId, _sender: &str) -> Option<sintra_shared::Locale> {
         None
     }
+
+    /// `acl.toml` person id of a listed `sender`, such as `alex`; `None`
+    /// for guests and strangers. Labels a recording's layers.
+    fn person(&self, _channel: &ChannelId, _sender: &str) -> Option<String> {
+        None
+    }
 }
 
 /// A messaging or voice platform adapter.

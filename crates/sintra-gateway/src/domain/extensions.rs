@@ -51,6 +51,29 @@ pub struct SkillDto {
     pub source: Option<String>,
     /// Whether the files still match the lock.
     pub lock: LockState,
+    /// Whether the model may use it.
+    pub enabled: bool,
+    /// Whether the dashboard edits it in place: workspace skills only.
+    pub editable: bool,
+}
+
+/// `GET /skills/{name}`: a skill with its instructions.
+#[derive(Debug, Clone, Serialize)]
+pub struct SkillDetailDto {
+    /// What the list shows.
+    #[serde(flatten)]
+    pub summary: SkillDto,
+    /// `SKILL.md` without the frontmatter.
+    pub body: String,
+}
+
+/// `POST /skills/{name}/copy`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CopyRequest {
+    /// Name of the copy; the same name overrides a builtin or installed skill.
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 /// `POST /skills/install`.

@@ -2,6 +2,7 @@
 //! to synthesis as soon as it is complete.
 
 use super::Room;
+use super::latency::TurnTiming;
 use crate::domain::stream::ReplyStream;
 use sintra_shared::Locale;
 use sintra_voice::{ClauseSplitter, Markup, VoiceStyle, strip_markup};
@@ -16,13 +17,20 @@ use tokio_util::sync::CancellationToken;
 pub(crate) struct ReplyState {
     heard: Mutex<String>,
     interrupted: AtomicBool,
+    /// Created with the reply, inside the host's turn, so it joins its trace.
+    pub timing: TurnTiming,
+    /// The asker cut it off before it began; the room joins the request to
+    /// their next phrase, so the host must not keep it as well.
+    carried: AtomicBool,
 }
 
 impl ReplyState {
     /// A clause started playing.
     pub fn hear(&self, clause: &str) {
         let mut heard = self.heard.lock().unwrap_or_else(|p| p.into_inner());
-        if !heard.is_empty() {
+        if heard.is_empty() {
+            self.timing.audio();
+        } else {
             heard.push(' ');
         }
         heard.push_str(clause);
@@ -31,6 +39,12 @@ impl ReplyState {
     /// A listener talked over the reply.
     pub fn interrupt(&self) {
         self.interrupted.store(true, Ordering::SeqCst);
+    }
+
+    /// The request goes on with the asker's next phrase. Set before
+    /// [`interrupt`](Self::interrupt), which the host reacts to.
+    pub fn carry(&self) {
+        self.carried.store(true, Ordering::SeqCst);
     }
 
     pub fn interrupted(&self) -> bool {
@@ -67,7 +81,8 @@ impl ReplyStream for SpokenReply {
     }
 
     fn heard(&self) -> Option<String> {
-        self.state.interrupted().then(|| {
+        let kept = self.state.interrupted() && !self.state.carried.load(Ordering::SeqCst);
+        kept.then(|| {
             self.state
                 .heard
                 .lock()
@@ -113,6 +128,7 @@ async fn speak(
         }
         let (clauses, end) = match piece {
             Piece::Text(text) => {
+                state.timing.text();
                 written.push_str(&text);
                 (splitter.push(&text), false)
             }

@@ -33,7 +33,18 @@ impl EventHandler for Receiver {
         match ctx {
             EventContext::SpeakingStateUpdate(speaking) => {
                 if let Some(user) = speaking.user_id {
-                    room.speakers().map(speaking.ssrc, user.0);
+                    let before = room
+                        .speakers()
+                        .ssrcs
+                        .map(speaking.ssrc, user.0, Instant::now());
+                    if let Some(before) = before {
+                        tracing::debug!(
+                            ssrc = speaking.ssrc,
+                            before,
+                            user = user.0,
+                            "an SSRC changed hands"
+                        );
+                    }
                 }
                 if speaking.speaking.contains(SpeakingState::MICROPHONE) {
                     room.watch().announced(speaking.ssrc, Instant::now());
@@ -42,8 +53,10 @@ impl EventHandler for Receiver {
             EventContext::VoiceTick(tick) => room.on_tick(tick).await,
             // Discord replays announcements on every connection, for people
             // talking or not; those are not watched for missing audio.
-            EventContext::DriverConnect(_) | EventContext::DriverReconnect(_) => {
-                room.watch().connected(Instant::now());
+            EventContext::DriverConnect(connect) | EventContext::DriverReconnect(connect) => {
+                let now = Instant::now();
+                room.speakers().ssrcs.connected(connect.server, now);
+                room.watch().connected(now);
             }
             EventContext::ClientDisconnect(gone) => {
                 let stream = room.speakers().remove(gone.user_id.0);
@@ -75,39 +88,48 @@ impl Room {
                 continue;
             };
             self.watch().decoded(*ssrc);
-            let Some(user) = self.speakers().user_of(*ssrc) else {
+            // Without a fresh announcement the voice is held, never guessed.
+            let Some(user) = self.speakers().ssrcs.user_of(*ssrc) else {
+                self.speakers().ssrcs.hold(*ssrc, pcm, now);
                 if self.watch().unmapped(*ssrc) {
                     tracing::warn!(guild = %self.guild, ssrc, "voice from an SSRC Discord never mapped to a user; it is not recognized");
                 }
                 continue;
             };
+            self.record_voice(user, pcm);
             talking.push(user);
             if self.speakers().get_mut(user).is_none() {
                 self.admit(user, now, &mut outgoing);
             }
             let mut speakers = self.speakers();
-            let Some(speaker) = speakers.get_mut(user) else {
+            let Some(wants_stream) = speakers.get_mut(user).map(|s| s.wants_stream(now)) else {
                 continue;
             };
             // A stream closed for silence, or refused by the engine a while
             // ago, is asked for again under a new id.
-            if speaker.wants_stream(now) {
+            if wants_stream {
                 let stream = next_id();
-                if let Some(old) = speaker.restream(stream) {
+                if let Some(old) = speakers.restream(user, stream, now) {
                     outgoing.push(CoreToSpeech::Close { stream: old });
                 }
                 outgoing.push(self.open_message(user, stream));
             }
-            let (frames, loud) = speaker.hear(pcm, now);
-            if loud {
-                barge = barge.or(Some(user));
-            }
+            let held = speakers.ssrcs.release(*ssrc, now);
+            let Some(speaker) = speakers.get_mut(user) else {
+                continue;
+            };
             let stream = speaker.stream;
-            outgoing.extend(
-                frames
-                    .into_iter()
-                    .map(|pcm| CoreToSpeech::Audio { stream, pcm }),
-            );
+            for packet in held.iter().map(Vec::as_slice).chain([pcm.as_slice()]) {
+                let (frames, loud) = speaker.hear(packet, now);
+                if loud {
+                    barge = barge.or(Some(user));
+                }
+                outgoing.extend(
+                    frames
+                        .into_iter()
+                        .map(|pcm| CoreToSpeech::Audio { stream, pcm }),
+                );
+            }
         }
         {
             let mut speakers = self.speakers();

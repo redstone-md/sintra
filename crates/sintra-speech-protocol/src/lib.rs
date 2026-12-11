@@ -19,5 +19,6 @@ pub use domain::messages::{
     CoreToSpeech, FRAME_SAMPLES, ListenOptions, MAX_SPEED, MIN_SPEED, PROTOCOL_VERSION,
     SAMPLE_RATE, SpeechToCore, StreamId, SynthesisId, TranscriptInfo,
 };
+pub use domain::stats::StatSample;
 pub use infrastructure::codec::{FrameError, MAX_FRAME_BYTES, read_frame, write_frame};
 pub use infrastructure::endpoint::{Endpoint, EndpointListener, ReadHalf, WriteHalf};

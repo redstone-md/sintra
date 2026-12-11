@@ -14,16 +14,20 @@ pub struct SkillDocument {
     pub description: String,
     /// The Markdown after the frontmatter.
     pub body: String,
+    /// `enabled`, `true` when missing.
+    pub enabled: bool,
 }
 
 #[derive(Deserialize)]
 struct Front {
     name: Option<String>,
     description: Option<String>,
+    enabled: Option<bool>,
 }
 
 /// Parses `text`; `fallback_name` is the skill's directory name. Other
-/// frontmatter keys (license, allowed-tools, metadata) are ignored.
+/// frontmatter keys (license, allowed-tools, metadata) are ignored;
+/// `enabled: false` is Sintra's own key for a switched-off skill.
 pub fn parse(text: &str, fallback_name: &str) -> Result<SkillDocument, SkillError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let (front, body) = split(text);
@@ -33,6 +37,7 @@ pub fn parse(text: &str, fallback_name: &str) -> Result<SkillDocument, SkillErro
         None => Front {
             name: None,
             description: None,
+            enabled: None,
         },
     };
     let name = front
@@ -57,7 +62,19 @@ pub fn parse(text: &str, fallback_name: &str) -> Result<SkillDocument, SkillErro
         name,
         description,
         body: body.trim().to_owned(),
+        enabled: front.enabled.unwrap_or(true),
     })
+}
+
+/// The frontmatter keys as written, so an edit keeps the ones Sintra does
+/// not use (license, allowed-tools, metadata). Empty when there is none or
+/// it is not a mapping.
+pub fn front_fields(text: &str) -> yaml_serde::Mapping {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    split(text)
+        .0
+        .and_then(|yaml| yaml_serde::from_str(yaml).ok())
+        .unwrap_or_default()
 }
 
 fn split(text: &str) -> (Option<&str>, &str) {

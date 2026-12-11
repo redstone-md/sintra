@@ -77,7 +77,14 @@ export const skillSchema = z.object({
   tier: z.enum(["workspace", "user", "builtin"]),
   source: z.string().nullable(),
   lock: z.enum(["unlocked", "verified", "modified"]),
+  enabled: z.boolean(),
+  editable: z.boolean(),
 })
+
+export const skillDetailSchema = skillSchema.extend({ body: z.string() })
+
+/** What the editor sends to create or save a workspace skill. */
+export type SkillDraft = { name: string; description: string; body: string; enabled: boolean }
 
 export const activeSkillsSchema = z.array(z.object({ conversation: z.string(), skills: z.array(z.string()) }))
 
@@ -103,5 +110,6 @@ export type McpServer = z.infer<typeof mcpServerSchema>
 export type McpView = z.infer<typeof mcpSchema>
 export type Probe = z.infer<typeof probeSchema>
 export type Skill = z.infer<typeof skillSchema>
+export type SkillDetail = z.infer<typeof skillDetailSchema>
 export type Install = z.infer<typeof installSchema>
 export type ActiveSkills = z.infer<typeof activeSkillsSchema>

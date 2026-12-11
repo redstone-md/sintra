@@ -57,12 +57,18 @@ pub enum GatewayError {
     /// The soundpad refused the request or a download failed.
     #[error("{}", .0.message())]
     Sound(sintra_shared::DomainError),
+    /// A recording or voice room refused the request.
+    #[error("{}", .0.message())]
+    Recording(sintra_shared::DomainError),
     /// The memory refused the request or its storage failed.
     #[error("{}", .0.message())]
     Memory(sintra_shared::DomainError),
-    /// No MCP server or skill has this name.
+    /// No MCP server or skill has this name, or metrics are off.
     #[error("{0}")]
     NotFound(String),
+    /// A query string value is out of range.
+    #[error("{0}")]
+    InvalidQuery(String),
     /// Installing, reading or removing a skill failed.
     #[error(transparent)]
     Skill(#[from] sintra_skills::SkillError),
@@ -75,4 +81,7 @@ pub enum GatewayError {
         /// Limit in characters.
         max_chars: usize,
     },
+    /// `acl.toml` rejected the change or could not be read or written.
+    #[error(transparent)]
+    Acl(#[from] sintra_identity::PolicyError),
 }

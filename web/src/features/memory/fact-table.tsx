@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useClient } from "@/features/auth/session-context"
 import { ApiError } from "@/shared/api/client"
 import { notifySuccess } from "@/shared/lib/notify"
+import { ConfirmAction } from "@/shared/ui/confirm-action"
 import { EmptyState } from "@/shared/ui/empty-state"
 import type { Fact } from "@/shared/api/memory-schema"
 
@@ -121,16 +122,23 @@ export function FactTable({ id, facts, onChanged }: { id: string; facts: Fact[];
                     >
                       {fact.pinned ? <PinOffIcon /> : <PinIcon />}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={busy !== null}
-                      title={t("memory.forget")}
-                      aria-label={t("memory.forgetLabel", { number: index + 1 })}
-                      onClick={() => run(fact.id, () => client.forgetFact(id, fact.id), t("toast.factForgotten"))}
+                    <ConfirmAction
+                      destructive
+                      title={t("memory.forgetTitle")}
+                      description={fact.text}
+                      confirmLabel={t("memory.forget")}
+                      onConfirm={() => run(fact.id, () => client.forgetFact(id, fact.id), t("toast.factForgotten"))}
                     >
-                      {busy === fact.id ? <Spinner /> : <XIcon />}
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={busy !== null}
+                        title={t("memory.forget")}
+                        aria-label={t("memory.forgetLabel", { number: index + 1 })}
+                      >
+                        {busy === fact.id ? <Spinner /> : <XIcon />}
+                      </Button>
+                    </ConfirmAction>
                   </TableCell>
                 </TableRow>
               ))}

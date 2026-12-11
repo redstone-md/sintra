@@ -16,8 +16,8 @@ use sintra_scheduler::{Scheduler, Watcher};
 use sintra_shared::StateStore;
 use sintra_tools::{
     Everyday, PublicAddressGuard, ToolRegistry, register_browser, register_builtin,
-    register_everyday, register_memory, register_schedule, register_sound, register_voice,
-    register_watch,
+    register_everyday, register_memory, register_recording, register_schedule, register_sound,
+    register_voice, register_watch,
 };
 use sintra_voice::VoiceControl;
 use std::path::{Path, PathBuf};
@@ -41,12 +41,19 @@ pub struct Runtime {
     pub chain: Arc<LiveChain>,
     pub chatgpt: Arc<ChatgptSession>,
     pub acl: Acl,
+    /// The gate every tool call and command passes. One instance, so a save
+    /// of `acl.toml` from the dashboard reaches all of them.
+    pub gate: ToolGate,
+    /// Where `acl.toml` is read from and the dashboard saves it.
+    pub acl_path: PathBuf,
     pub extensions: Extensions,
     /// models.dev, for the dashboard's model lists and the agent's context
     /// windows.
     pub catalog: Arc<ModelCatalog>,
     /// The soundpad, its tones and its internet sources.
     pub sounds: Sounds,
+    /// Voice-room recordings, unless `[recording] enabled` is off.
+    pub recordings: Option<sintra_recording::RecordingLibrary>,
     /// The built-in browser when `[browser] enabled`; it starts Chrome on
     /// first use.
     pub browser: Option<Arc<BrowserService>>,
@@ -83,6 +90,7 @@ impl Runtime {
                 Acl::owner_only()
             }
         };
+        let gate = ToolGate::new(acl.policy.clone());
         let extensions = Extensions::load(&store, &secrets)?;
         let catalog = Arc::new(ModelCatalog::new(
             Box::new(ModelsDev::new()?),
@@ -90,15 +98,19 @@ impl Runtime {
         ));
         let sounds = crate::soundpad::sounds(&store.get(), config, secrets.clone())?;
         let browser = browser(&store);
+        let recordings = crate::recording::library(&store.get(), config);
         Ok(Self {
             store,
             secrets,
             chain,
             chatgpt,
             acl,
+            gate,
+            acl_path,
             extensions,
             catalog,
             sounds,
+            recordings,
             browser,
         })
     }
@@ -126,7 +138,7 @@ impl Runtime {
         let memory = memory.service.clone();
         // `[memory] enabled` applies at start, like `[tools] groups`.
         let remembers = self.store.get().memory.enabled;
-        let gate = ToolGate::new(self.acl.policy.clone());
+        let gate = self.gate.clone();
         let mut tools = ToolRegistry::new(gate.clone());
         register_builtin(&mut tools);
         let everyday = Everyday {
@@ -141,6 +153,9 @@ impl Runtime {
         self.extensions.register(&mut tools, &skills);
         register_sound(&mut tools, self.sounds.fetcher.clone(), voice.clone());
         if let Some(voice) = voice {
+            if let Some(recordings) = &self.recordings {
+                register_recording(&mut tools, recordings.clone(), voice.clone());
+            }
             register_voice(&mut tools, voice);
         }
         if let Some(scheduler) = scheduler {
@@ -191,7 +206,7 @@ impl Runtime {
         let directory = self.acl.directory.clone();
         let service = MemoryService::new(Arc::new(history.memory()), self.store.clone())
             .with_timezone_fallback(Arc::new(move |person| {
-                directory.person(person).and_then(|p| p.timezone.clone())
+                directory.person(person).and_then(|p| p.timezone)
             }));
         Memory {
             service: Arc::new(service),

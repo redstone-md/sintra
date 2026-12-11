@@ -49,7 +49,8 @@
     "pin": "Закрепить: всегда в подсказке",
     "unpin": "Открепить",
     "forget": "Забыть",
-    "forgetLabel": "Забыть факт {{number}}"
+    "forgetLabel": "Забыть факт {{number}}",
+    "forgetTitle": "Забыть этот факт?"
   },
   "settings": {
     "persona": {

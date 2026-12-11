@@ -7,6 +7,7 @@ pub mod events;
 pub mod history;
 pub mod prompt_section;
 pub mod reply;
+pub mod spoken;
 pub mod turn_context;
 
 /// Longest message a person may send to the agent, in characters.

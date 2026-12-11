@@ -263,6 +263,13 @@ snapshot_max_chars = 6000
 # executable = "/usr/bin/chromium"   # found on PATH when unset
 # cdp_url = "http://127.0.0.1:9222"  # attach to a browser you run instead
 
+# Load and latency for the dashboard's Monitoring page (docs/metrics.md).
+# Kept in memory only; nothing records what people say.
+[metrics]
+enabled = true
+retention_hours = 24             # history kept in memory (1-24)
+prometheus = false               # serve GET /metrics behind the gateway token
+
 # Chat platforms. Each needs its bot token, read from the environment or from
 # sintra.secrets.toml: TELEGRAM_BOT_TOKEN and DISCORD_BOT_TOKEN. Who may talk to
 # Sintra there is set in acl.toml (see configs/acl.example.toml).
@@ -274,6 +281,19 @@ enabled = false
 voice = true                 # join voice channels, listen and play music
 voice_auto_join = false      # follow the owner from acl.toml into voice channels
 voice_idle_minutes = 5       # leave after this long alone in a voice channel
+
+# Recordings of Discord voice rooms (see docs/recording.md): one Ogg Opus
+# layer per speaker, Sintra, music and effects, plus a mix. Everyone in the
+# room is told when a recording starts. Who may start one is recording.* in
+# acl.toml (owner only by default).
+[recording]
+enabled = true
+# dir = "recordings"         # beside this file; default ~/.local/share/sintra/recordings
+max_minutes = 120            # a recording stops by itself after this long (1-720)
+keep_days = 30               # delete finished recordings after this many days; 0 keeps them
+max_total_mb = 2048          # folder size cap; the oldest go first
+anyone_can_stop = true       # anyone in the room may stop a recording
+nickname_indicator = true    # 🔴 before Sintra's nickname while recording
 
 # MCP servers whose tools the agent may call, named mcp.<server>.<tool> (see
 # docs/mcp.md). Their capability is mcp.<server> unless set; allow it to roles

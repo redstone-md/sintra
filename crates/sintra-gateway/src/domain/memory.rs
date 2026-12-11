@@ -17,6 +17,8 @@ pub struct PeopleDto {
 pub struct PersonDto {
     /// The principal id: an `acl.toml` person id or a guest id.
     pub id: String,
+    /// The display name `acl.toml` sets.
+    pub name: Option<String>,
     /// Stored facts.
     pub facts: usize,
     /// Whether a profile field is set.

@@ -6,10 +6,14 @@
 
 pub mod application;
 pub mod domain;
+pub mod infrastructure;
 
 pub use application::acl::Acl;
+pub use application::acl_store::AclStore;
 pub use application::gate::ToolGate;
+pub use application::unknown::{MAX_UNKNOWN, UnknownAccount, UnknownAccounts};
 pub use domain::account::Account;
+pub use domain::acl_file::{AclFile, GuestsEntry, PersonEntry, RuleEntry};
 pub use domain::assurance::Assurance;
 pub use domain::directory::{Directory, GUEST_PREFIX, Person};
 pub use domain::error::PolicyError;

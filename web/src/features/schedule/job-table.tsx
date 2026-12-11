@@ -10,6 +10,7 @@ import { useClient } from "@/features/auth/session-context"
 import { byRelevance, formatRunTime } from "@/features/schedule/domain/when"
 import type { Job } from "@/shared/api/schedule-schema"
 import { notifyError, notifySuccess } from "@/shared/lib/notify"
+import { ConfirmAction } from "@/shared/ui/confirm-action"
 import { StatusDot, type Tone } from "@/shared/ui/status-dot"
 
 const STATE_TONE = {
@@ -85,16 +86,23 @@ export function JobTable({ jobs, onChanged }: { jobs: Job[]; onChanged: () => vo
             </TableCell>
             <TableCell className="text-right">
               {job.state === "active" && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={busy !== null}
-                  aria-label={t("schedule.cancelLabel", { id: job.id })}
-                  title={t("schedule.cancel")}
-                  onClick={() => cancel(job.id)}
+                <ConfirmAction
+                  destructive
+                  title={t("schedule.cancelTitle")}
+                  description={job.detail ?? t(`schedule.kinds.${job.kind}`)}
+                  confirmLabel={t("schedule.cancelConfirm")}
+                  onConfirm={() => cancel(job.id)}
                 >
-                  {busy === job.id ? <Spinner /> : <XIcon />}
-                </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={busy !== null}
+                    aria-label={t("schedule.cancelLabel", { id: job.id })}
+                    title={t("schedule.cancel")}
+                  >
+                    {busy === job.id ? <Spinner /> : <XIcon />}
+                  </Button>
+                </ConfirmAction>
               )}
             </TableCell>
           </TableRow>

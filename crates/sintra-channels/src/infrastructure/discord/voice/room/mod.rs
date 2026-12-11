@@ -5,16 +5,21 @@ mod events;
 mod expressive;
 mod health;
 mod inputs;
+mod latency;
 mod memory;
 mod music;
 mod pipe;
 mod receive;
+mod recording;
+mod replay;
 mod requests;
 mod sounds;
 mod speakers;
 mod speech_queue;
+mod ssrcs;
 mod stream;
 mod talk;
+mod taps;
 mod tts;
 mod turns;
 mod voices;
@@ -36,6 +41,7 @@ use talk::Talk;
 use tokio::task::JoinHandle;
 use watch::Watch;
 
+pub(crate) use recording::list_report;
 pub(crate) use requests::{Reply, Requester};
 pub(crate) use speakers::TAIL_MARGIN;
 
@@ -55,6 +61,8 @@ pub(crate) struct Room {
     /// Play requests whose search has not finished.
     requests: requests::Requests,
     watch: Mutex<Watch>,
+    /// The recording running here.
+    recording: Mutex<Option<recording::Active>>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// A handle to itself for songbird event handlers.
     me: Weak<Room>,
@@ -91,6 +99,7 @@ impl Room {
                 talk: Mutex::new(Talk::new(policy)),
                 requests,
                 watch: Mutex::default(),
+                recording: Mutex::default(),
                 tasks: Mutex::new(vec![player]),
                 me: me.clone(),
             }
@@ -121,6 +130,11 @@ impl Room {
         let health = health::spawn(Arc::downgrade(&room));
         room.lock_tasks().extend([events, health]);
         tracing::info!(guild = %guild, channel = %channel, "joined a voice channel");
+        metrics::gauge!("voice.rooms").increment(1.0);
+        sintra_metrics::emit(sintra_metrics::Activity::Room {
+            room: room.feed_id(),
+            open: true,
+        });
         Ok(room)
     }
 
@@ -128,6 +142,9 @@ impl Room {
     pub async fn close(&self) {
         // First, so tracks ending below do not save an emptied room.
         self.memory.close();
+        let _ = self
+            .stop_recording(sintra_recording::StopReason::RoomClosed)
+            .await;
         self.requests.clear();
         for task in self.lock_tasks().drain(..) {
             task.abort();
@@ -145,6 +162,11 @@ impl Room {
             tracing::debug!(guild = %self.guild, %error, "voice connection already gone");
         }
         tracing::info!(guild = %self.guild, "left the voice channel");
+        metrics::gauge!("voice.rooms").decrement(1.0);
+        sintra_metrics::emit(sintra_metrics::Activity::Room {
+            room: self.feed_id(),
+            open: false,
+        });
     }
 
     /// Runs a command other than join and leave, which the hub handles.
@@ -164,6 +186,7 @@ impl Room {
                 | VoiceCommand::Voices
                 | VoiceCommand::Sound { .. }
                 | VoiceCommand::Sounds
+                | VoiceCommand::Record(_)
         );
         let report = match command {
             VoiceCommand::Play(query) => self.play(query, requester).await,
@@ -182,6 +205,7 @@ impl Room {
             VoiceCommand::Voices => Ok(self.settings.preferences.list(requester.locale)),
             VoiceCommand::Sound { name, over } => Ok(self.play_sound(&name, over).await),
             VoiceCommand::Sounds => Ok(VoiceReport::Sounds(self.settings.sounds.names())),
+            VoiceCommand::Record(action) => self.record(action, &requester).await,
         };
         if changes {
             self.remember().await;

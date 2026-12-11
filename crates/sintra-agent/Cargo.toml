@@ -8,6 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+sintra-metrics.workspace = true
+metrics.workspace = true
 sintra-identity.workspace = true
 sintra-llm.workspace = true
 sintra-memory.workspace = true

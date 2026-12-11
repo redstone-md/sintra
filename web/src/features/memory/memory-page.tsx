@@ -31,13 +31,13 @@ export function MemoryPage() {
         actions={
           people.length > 0 && (
             <Select value={current ?? undefined} onValueChange={setChosen}>
-              <SelectTrigger aria-label={t("memory.person")} className="w-full sm:w-64">
+              <SelectTrigger aria-label={t("memory.person")} className="w-44 sm:w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
                 {people.map((person) => (
                   <SelectItem key={person.id} value={person.id}>
-                    <span className="font-mono">{person.id}</span>
+                    <span className={person.name ? undefined : "font-mono"}>{person.name ?? person.id}</span>
                     <Badge variant="secondary">{t("memory.factCount", { count: person.facts })}</Badge>
                     {!person.listed && <Badge variant="outline">{t("memory.unlisted")}</Badge>}
                   </SelectItem>

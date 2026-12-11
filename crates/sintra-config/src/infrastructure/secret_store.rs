@@ -1,7 +1,7 @@
 //! Provider keys entered in the dashboard, kept out of `sintra.toml`.
 
 use crate::domain::secret::{SecretName, SecretSource};
-use crate::infrastructure::atomic::write_atomic;
+use sintra_shared::write_atomic;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{PoisonError, RwLock};

@@ -4,10 +4,11 @@
 use super::hub::VoiceHub;
 use super::live::Live;
 use super::room::{Reply, Requester, Room};
+use super::settings::VoiceSettings;
 use async_trait::async_trait;
 use serenity::all::{ChannelId, GuildId, UserId};
 use sintra_shared::{DomainError, ErrorKind, Locale, Origin};
-use sintra_voice::{VoiceCommand, VoiceControl, VoicePreferences, VoiceReport};
+use sintra_voice::{RecordAction, VoiceCommand, VoiceControl, VoicePreferences, VoiceReport};
 use std::sync::Arc;
 
 fn say(locale: Locale, en: &str, ru: &str) -> DomainError {
@@ -34,6 +35,7 @@ impl VoiceHub {
 
 /// Fails unless `user` may run `command` heard by everyone in `channel`.
 fn check(
+    settings: &VoiceSettings,
     live: &Live,
     user: UserId,
     command: &VoiceCommand,
@@ -41,7 +43,8 @@ fn check(
     locale: Locale,
 ) -> Result<(), DomainError> {
     let audience = live.humans_in(guild, channel).len().max(1);
-    permit(live, user, command, audience, locale)
+    let allowed = settings.permits(live, user, command, audience);
+    permit(allowed, command, locale)
 }
 
 /// Fails unless `user` may run a command that affects only themselves.
@@ -51,17 +54,11 @@ fn check_alone(
     command: &VoiceCommand,
     locale: Locale,
 ) -> Result<(), DomainError> {
-    permit(live, user, command, 1, locale)
+    permit(live.permits(user, command.capability(), 1), command, locale)
 }
 
-fn permit(
-    live: &Live,
-    user: UserId,
-    command: &VoiceCommand,
-    audience: usize,
-    locale: Locale,
-) -> Result<(), DomainError> {
-    if live.permits(user, command.capability(), audience) {
+fn permit(allowed: bool, command: &VoiceCommand, locale: Locale) -> Result<(), DomainError> {
+    if allowed {
         return Ok(());
     }
     tracing::info!(
@@ -147,13 +144,17 @@ impl VoiceControl for VoiceHub {
                 check_alone(&live, user, &command, locale)?;
                 return Ok(VoiceReport::Sounds(self.sounds().names()));
             }
+            VoiceCommand::Record(RecordAction::List) => {
+                check_alone(&live, user, &command, locale)?;
+                return Ok(self.recording_list());
+            }
             _ => {}
         }
         // Every command acts on the caller's own voice channel, so its
         // audience is what the ACL is checked against, whatever audience
         // the text conversation the command came from had.
         let here = live.locate(user, None).ok_or_else(not_in_voice)?;
-        check(&live, user, &command, here, locale)?;
+        check(&self.inner.settings, &live, user, &command, here, locale)?;
         match command {
             VoiceCommand::Join => {
                 self.join(here.0, here.1).await?;
@@ -164,7 +165,9 @@ impl VoiceControl for VoiceHub {
                 self.leave(room.guild).await;
                 Ok(VoiceReport::Left)
             }
-            command @ (VoiceCommand::Play(_) | VoiceCommand::Sound { .. }) => {
+            command @ (VoiceCommand::Play(_)
+            | VoiceCommand::Sound { .. }
+            | VoiceCommand::Record(RecordAction::Start)) => {
                 let room = match self.room_for(&live, user).await {
                     Some(room) => room,
                     None => self.join(here.0, here.1).await?,

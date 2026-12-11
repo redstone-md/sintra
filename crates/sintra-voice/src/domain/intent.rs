@@ -1,5 +1,6 @@
 //! Commands the fast path understands.
 
+use crate::domain::recording::RecordAction;
 use crate::domain::voice_choice::VoiceChange;
 use serde::{Deserialize, Serialize};
 use sintra_media::MusicQuery;
@@ -81,6 +82,8 @@ pub enum FastIntent {
     Voice(VoiceChange),
     /// Play a soundpad sound: «звук бадум-тсс».
     Sound(String),
+    /// Start, stop or play a recording: «начни запись».
+    Record(RecordAction),
 }
 
 #[cfg(test)]

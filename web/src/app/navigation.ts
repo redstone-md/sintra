@@ -1,14 +1,17 @@
 import type { LucideIcon } from "lucide-react"
 import {
+  ActivityIcon,
   AlarmClockIcon,
   BotMessageSquareIcon,
   BrainIcon,
+  DiscIcon,
   GlobeIcon,
   LayoutDashboardIcon,
   MessageSquareTextIcon,
   PlugIcon,
   SettingsIcon,
   SparklesIcon,
+  UsersIcon,
   Volume2Icon,
 } from "lucide-react"
 
@@ -27,7 +30,10 @@ export const NAVIGATION: readonly NavEntry[] = [
   { route: "mcp", icon: PlugIcon, group: "extensions" },
   { route: "skills", icon: SparklesIcon, group: "extensions" },
   { route: "soundpad", icon: Volume2Icon, group: "extensions" },
+  { route: "recordings", icon: DiscIcon, group: "extensions" },
   { route: "browser", icon: GlobeIcon, group: "extensions" },
+  { route: "monitoring", icon: ActivityIcon, group: "system" },
+  { route: "users", icon: UsersIcon, group: "system" },
   { route: "settings", icon: SettingsIcon, group: "system" },
 ]
 

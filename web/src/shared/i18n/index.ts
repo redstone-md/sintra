@@ -2,6 +2,8 @@ import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 import enBrowser from "@/shared/i18n/browser.en.json"
 import ruBrowser from "@/shared/i18n/browser.ru.json"
+import enChat from "@/shared/i18n/chat.en.json"
+import ruChat from "@/shared/i18n/chat.ru.json"
 import enChatgpt from "@/shared/i18n/chatgpt.en.json"
 import ruChatgpt from "@/shared/i18n/chatgpt.ru.json"
 import enConnections from "@/shared/i18n/connections.en.json"
@@ -17,6 +19,8 @@ import ruSchedule from "@/shared/i18n/schedule.ru.json"
 import enShell from "@/shared/i18n/shell.en.json"
 import enSoundpad from "@/shared/i18n/soundpad.en.json"
 import ruSoundpad from "@/shared/i18n/soundpad.ru.json"
+import enRecordings from "@/shared/i18n/recordings.en.json"
+import ruRecordings from "@/shared/i18n/recordings.ru.json"
 import ruShell from "@/shared/i18n/shell.ru.json"
 import enTools from "@/shared/i18n/tools.en.json"
 import ruTools from "@/shared/i18n/tools.ru.json"
@@ -24,6 +28,8 @@ import enRecognition from "@/shared/i18n/recognition.en.json"
 import ruRecognition from "@/shared/i18n/recognition.ru.json"
 import enLayout from "@/shared/i18n/layout.en.json"
 import ruLayout from "@/shared/i18n/layout.ru.json"
+import enUsers from "@/shared/i18n/users.en.json"
+import ruUsers from "@/shared/i18n/users.ru.json"
 import enVoices from "@/shared/i18n/voices.en.json"
 import ruVoices from "@/shared/i18n/voices.ru.json"
 
@@ -40,11 +46,12 @@ type Extensions = typeof enExtensions
 type MemoryStrings = typeof enMemory
 type Shell = typeof enShell
 type SoundpadStrings = typeof enSoundpad
+type RecordingStrings = typeof enRecordings
 type BrowserStrings = typeof enBrowser
 type LayoutStrings = typeof enLayout
 
 // Keys, bot tokens, channels, the ChatGPT sign-in, the tools settings, the voices,
-// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, the browser, the page layouts and the app shell live in their own files
+// speech recognition, the schedule, memory, MCP servers, skills, the soundpad, recordings, the browser, the page layouts and the app shell live in their own files
 // per language to keep each file short.
 function withConnections(
   base: Strings,
@@ -58,6 +65,7 @@ function withConnections(
   memory: MemoryStrings,
   shell: Shell,
   soundpad: SoundpadStrings,
+  recordings: RecordingStrings,
   browser: BrowserStrings,
   layout: LayoutStrings,
 ) {
@@ -70,9 +78,10 @@ function withConnections(
     ...extensions,
     memory: memory.memory,
     soundpad: soundpad.soundpad,
+    recordings: recordings.recordings,
     browser: browser.browser,
     layout: layout.layout,
-    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav, ...browser.nav },
+    nav: { ...base.nav, ...extensions.nav, ...memory.nav, ...soundpad.nav, ...recordings.nav, ...browser.nav },
     intent: { ...base.intent, ...voices.intent },
     settings: {
       ...base.settings,
@@ -88,6 +97,11 @@ function withConnections(
   }
 }
 
+// Users and the chat have their own files; merged on top so the shared function above stays as it is.
+function withUsers<T extends { nav: object }>(base: T, users: typeof enUsers, chat: typeof enChat) {
+  return { ...base, chat: chat.chat, users: users.users, confirm: users.confirm, nav: { ...base.nav, ...users.nav } }
+}
+
 function initialLanguage(): "ru" | "en" {
   const saved = localStorage.getItem(STORAGE_KEY)
   if (saved === "ru" || saved === "en") return saved
@@ -97,7 +111,7 @@ function initialLanguage(): "ru" | "en" {
 void i18n.use(initReactI18next).init({
   resources: {
     en: {
-      translation: withConnections(
+      translation: withUsers(withConnections(
         en,
         enConnections,
         enChatgpt,
@@ -109,12 +123,13 @@ void i18n.use(initReactI18next).init({
         enMemory,
         enShell,
         enSoundpad,
+        enRecordings,
         enBrowser,
         enLayout,
-      ),
+      ), enUsers, enChat),
     },
     ru: {
-      translation: withConnections(
+      translation: withUsers(withConnections(
         ru,
         ruConnections,
         ruChatgpt,
@@ -126,9 +141,10 @@ void i18n.use(initReactI18next).init({
         ruMemory,
         ruShell,
         ruSoundpad,
+        ruRecordings,
         ruBrowser,
         ruLayout,
-      ),
+      ), ruUsers, ruChat),
     },
   },
   lng: initialLanguage(),

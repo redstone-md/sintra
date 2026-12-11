@@ -1,6 +1,7 @@
 //! Answers music and volume commands in milliseconds, before the LLM is called.
 
 use crate::application::grammar::{Grammar, LexiconGrammar};
+use crate::application::recording_phrases;
 use crate::application::timer::TimerGrammar;
 use crate::application::voice_phrases;
 use crate::domain::intent::FastIntent;
@@ -29,6 +30,9 @@ impl FastPath {
     pub fn parse(&self, text: &str) -> Option<FastIntent> {
         if TimerGrammar.parse(text).is_some() {
             return None;
+        }
+        if let Some(action) = recording_phrases::parse(text) {
+            return Some(FastIntent::Record(action));
         }
         if let Some(change) = voice_phrases::parse(text) {
             return Some(FastIntent::Voice(change));

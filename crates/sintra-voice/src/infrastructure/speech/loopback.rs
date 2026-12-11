@@ -80,6 +80,7 @@ impl SpeechPort for LoopbackSpeech {
             }
             CoreToSpeech::Hello { .. }
             | CoreToSpeech::Health
+            | CoreToSpeech::Stats
             | CoreToSpeech::SetLocale { .. }
             | CoreToSpeech::Cancel { .. } => {}
         }

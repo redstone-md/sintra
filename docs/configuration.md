@@ -265,6 +265,39 @@ does not edit it.
 | `allow_eval` | `false` | Offer `browser.eval`, which runs the model's JavaScript in a page |
 | `snapshot_max_chars` | `6000` | Longest page snapshot the model gets, 1000 to 50000 |
 
+## `[recording]`
+
+Voice-room recordings ([recording.md](recording.md)). Read at start; the
+dashboard does not edit it, and saving the general configuration from the
+dashboard keeps it.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Allow recordings: the commands, tools and the dashboard's Recordings page |
+| `dir` | unset | Recordings folder, relative to `sintra.toml`; unset: `$XDG_DATA_HOME/sintra/recordings` or `~/.local/share/sintra/recordings` |
+| `max_minutes` | `120` | A recording stops by itself after this long, 1 to 720 |
+| `keep_days` | `30` | Finished recordings older than this are deleted, 0 to 3650; 0 keeps them |
+| `max_total_mb` | `2048` | Folder size cap, 16 to 1048576; the oldest finished recordings go first, and a running one stops when it alone is over |
+| `anyone_can_stop` | `true` | Anyone in the room may stop a recording, whatever `acl.toml` grants for `recording.stop` |
+| `nickname_indicator` | `true` | Put 🔴 before Sintra's nickname in the guild while it records |
+
+Who may start, list and play recordings is `recording.*` in `acl.toml`; the
+example grants it to the owner only.
+
+## `[metrics]`
+
+Load and latency measured in memory for the Monitoring page
+([metrics.md](metrics.md)). Read at start.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Sample load each second and record latencies; `false` turns the sampler, the store and the endpoints off |
+| `retention_hours` | `24` | Hours of minute buckets kept in memory, 1 to 24; the last 15 minutes are always kept per second |
+| `prometheus` | `false` | Serve `GET /metrics` in the Prometheus text format, behind the gateway token |
+
+Nothing is written to disk; series start empty at each start. No message
+text is recorded.
+
 ## `[mcp]`
 
 MCP servers whose tools the agent uses: transports, keys, discovery and the
@@ -385,6 +418,7 @@ account is known, so channel messages are ignored and logged at `info` as
 ```toml
 [[people]]
 id = "alex"                       # stable id across channels
+name = "Лёша"                     # name in shared voice rooms; optional
 roles = ["owner"]
 locale = "ru"                     # ru or en; default: the language of each message
 timezone = "Europe/Moscow"        # IANA zone for reminders and alarms; optional
@@ -397,6 +431,7 @@ roles = ["guest"]
 | Key | Description |
 |---|---|
 | `people[].id` | Non-empty, unique, must not start with `guest:` |
+| `people[].name` | How voice turns label the person (`[Лёша] …`) whatever their Discord nickname; optional, default the display name ([voice.md](voice.md#several-people-in-a-room)) |
 | `people[].roles` | Roles the rules refer to |
 | `people[].locale` | Reply language for notices; optional |
 | `people[].timezone` | IANA zone for the person's alarms, reminders and cron jobs; optional, an unknown name falls back to `[scheduler] timezone` with a warning |

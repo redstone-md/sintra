@@ -18,6 +18,8 @@
     "cancel": "Отменить",
     "cancelLabel": "Отменить задание {{id}}",
     "cancelFailed": "Задание не отменено",
+    "cancelTitle": "Отменить это задание?",
+    "cancelConfirm": "Отменить задание",
     "kinds": { "timer": "Таймер", "alarm": "Будильник", "reminder": "Напоминание", "task": "Задача агента" },
     "states": { "active": "Активно", "done": "Выполнено", "missed": "Пропущено", "cancelled": "Отменено" },
     "deliver": { "here": "Тот же чат", "dm": "Личные сообщения", "voice": "Голосовой канал", "telegram": "Telegram", "discord": "Discord" },
@@ -38,6 +40,8 @@
       "cancel": "Остановить",
       "cancelLabel": "Перестать следить: {{label}}",
       "cancelFailed": "Наблюдение не остановлено",
+      "cancelTitle": "Перестать следить за страницей?",
+      "cancelConfirm": "Перестать следить",
       "states": { "active": "Следит", "expired": "Истекло", "failed": "Ошибка", "cancelled": "Остановлено" }
     }
   },

@@ -1,14 +1,14 @@
 //! The access policy loaded from `acl.toml`.
 
-use crate::domain::acl_file::{RawAcl, RawRule};
+use crate::domain::acl_file::{AclFile, RuleEntry};
 use crate::domain::assurance::Assurance;
 use crate::domain::error::PolicyError;
 use crate::domain::request::{AccessRequest, Decision};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Who must confirm a call that a rule allows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Confirm {
     /// Nobody: run immediately.
@@ -31,7 +31,7 @@ pub struct Rule {
 }
 
 impl Rule {
-    fn compile(raw: RawRule) -> Result<Self, PolicyError> {
+    fn compile(raw: RuleEntry) -> Result<Self, PolicyError> {
         let mut builder = GlobSetBuilder::new();
         for pattern in &raw.allow {
             let glob = Glob::new(pattern).map_err(|e| PolicyError::Pattern {
@@ -74,8 +74,8 @@ impl Rule {
     }
 }
 
-/// Rules of [`AclPolicy::owner_only`].
-const OWNER_ONLY: &str = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
+/// Rules of [`AclPolicy::owner_only`], also written into a new `acl.toml`.
+pub const OWNER_ONLY: &str = "[[rules]]\nroles = [\"owner\"]\nallow = [\"*\"]\n";
 
 /// Ordered rules; the first rule that matches decides, and no match means deny.
 #[derive(Debug, Clone, Default)]
@@ -92,7 +92,7 @@ impl AclPolicy {
     }
 
     /// Compiles parsed rules in order.
-    pub(crate) fn compile(rules: Vec<RawRule>) -> Result<Self, PolicyError> {
+    pub(crate) fn compile(rules: Vec<RuleEntry>) -> Result<Self, PolicyError> {
         let rules = rules
             .into_iter()
             .map(Rule::compile)
@@ -102,7 +102,7 @@ impl AclPolicy {
 
     /// Only the owner may use tools: the policy when `acl.toml` is missing.
     pub fn owner_only() -> Self {
-        let raw = RawAcl::parse(OWNER_ONLY).unwrap_or_default();
+        let raw = AclFile::parse(OWNER_ONLY).unwrap_or_default();
         Self::compile(raw.rules).unwrap_or_default()
     }
 

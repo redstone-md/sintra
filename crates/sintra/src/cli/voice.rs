@@ -1,7 +1,7 @@
 //! Builds the Discord voice hub from `[voice]`, `[music]`,
 //! `[channels.discord]` and `acl.toml`.
 
-use sintra_channels::discord::{VoiceHub, VoiceSettings};
+use sintra_channels::discord::{RecordingSettings, VoiceHub, VoiceSettings};
 use sintra_config::Config;
 use sintra_identity::Acl;
 use sintra_media::{
@@ -26,6 +26,7 @@ pub fn hub(
     acl: &Acl,
     state: Arc<dyn StateStore>,
     sounds: Arc<SoundBank>,
+    recordings: Option<sintra_recording::RecordingLibrary>,
 ) -> anyhow::Result<Option<VoiceHub>> {
     let discord = &config.channels.discord;
     if !discord.voice {
@@ -76,6 +77,11 @@ pub fn hub(
         memory,
         preferences,
         sounds,
+        recording: recordings.map(|library| RecordingSettings {
+            library,
+            anyone_can_stop: config.recording.anyone_can_stop,
+            nickname_indicator: config.recording.nickname_indicator,
+        }),
     })))
 }
 

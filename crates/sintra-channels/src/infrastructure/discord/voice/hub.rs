@@ -52,13 +52,13 @@ pub(crate) fn parse_voice_handle(handle: &str) -> Option<VoiceTarget> {
 /// Shared voice state. Cheap to clone.
 #[derive(Clone)]
 pub struct VoiceHub {
-    inner: Arc<Inner>,
+    pub(super) inner: Arc<Inner>,
 }
 
-struct Inner {
-    settings: Arc<VoiceSettings>,
+pub(super) struct Inner {
+    pub(super) settings: Arc<VoiceSettings>,
     live: RwLock<Option<Live>>,
-    rooms: Mutex<HashMap<GuildId, Arc<Room>>>,
+    pub(super) rooms: Mutex<HashMap<GuildId, Arc<Room>>>,
 }
 
 impl VoiceHub {
@@ -209,6 +209,7 @@ impl VoiceHub {
         let (Some(guild), Some(channel)) = (state.guild_id, state.channel_id) else {
             return;
         };
+        self.arrived(old, state, (guild, channel)).await;
         if !self.inner.settings.follow.contains(&state.user_id.get()) {
             return;
         }

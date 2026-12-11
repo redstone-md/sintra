@@ -50,6 +50,7 @@ pub use domain::expressive::{
 };
 pub use domain::intent::{FastIntent, VolumeChange};
 pub use domain::listen::ListenModes;
+pub use domain::recording::{RecordAction, RecordingNotice, RecordingReport};
 pub use domain::report::VoiceReport;
 pub use domain::snapshot::{Rejoin, SavedTrack, VoiceSnapshot};
 pub use domain::speech::{SpeechLink, SpeechPort, next_id};

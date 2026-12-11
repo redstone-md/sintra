@@ -2,7 +2,8 @@
 
 use crate::presentation::http::server::GatewayServices;
 use crate::presentation::http::{
-    auth, browser, chatgpt, extensions, handlers, memory, recognition, sounds, voices, watches,
+    auth, browser, chatgpt, extensions, handlers, memory, metrics, recognition, recordings, sounds,
+    users, voices, watches,
 };
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -74,14 +75,33 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
             put(extensions::save_server).delete(extensions::remove_server),
         )
         .route("/mcp/test", post(extensions::test_server))
-        .route("/skills", get(extensions::skills))
+        .route(
+            "/skills",
+            get(extensions::skills).post(extensions::create_skill),
+        )
         .route("/skills/install", post(extensions::install_skill))
         .route("/skills/active", get(extensions::active_skills))
         .route(
             "/skills/active/deactivate",
             post(extensions::deactivate_skill),
         )
-        .route("/skills/{name}", delete(extensions::remove_skill))
+        .route(
+            "/skills/{name}",
+            get(extensions::skill)
+                .put(extensions::update_skill)
+                .delete(extensions::remove_skill),
+        )
+        .route("/skills/{name}/copy", post(extensions::copy_skill))
+        .route("/users", get(users::list))
+        .route("/users/people", post(users::create))
+        .route(
+            "/users/people/{id}",
+            put(users::update).delete(users::remove),
+        )
+        .route("/users/guests", put(users::guests))
+        .route("/users/reload", post(users::reload))
+        .route("/users/unknown/{account}", delete(users::dismiss))
+        .route("/users/roles", get(users::roles).put(users::set_rules))
         .route("/sounds", get(sounds::list))
         .route("/sounds/search", get(sounds::search))
         .route("/sounds/fetch", post(sounds::fetch))
@@ -92,13 +112,32 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         )
         .route("/sounds/{id}", put(sounds::update).delete(sounds::remove))
         .route("/sounds/{id}/audio", get(sounds::audio))
+        .route("/recordings", get(recordings::list))
+        .route("/recordings/rooms/{room}/start", post(recordings::start))
+        .route("/recordings/rooms/{room}/stop", post(recordings::stop))
+        .route(
+            "/recordings/{id}",
+            get(recordings::get).delete(recordings::remove),
+        )
+        .route("/recordings/{id}/play", post(recordings::play))
+        .route("/recordings/{id}/audio/{layer}", get(recordings::audio))
+        .route("/recordings/{id}/peaks/{layer}", get(recordings::peaks))
+        .route("/metrics/series", get(metrics::series))
+        .route("/metrics/summary", get(metrics::summary))
+        .route("/metrics/live", get(metrics::live))
+        .route("/metrics/stream", get(metrics::stream))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(
             services.clone(),
             auth::require_token,
         ));
+    let prometheus = get(metrics::prometheus).route_layer(middleware::from_fn_with_state(
+        services.clone(),
+        auth::require_token,
+    ));
     let mut app = Router::new()
         .route("/healthz", get(handlers::health))
+        .route("/metrics", prometheus)
         .nest("/api/v1", api);
     if let Some(dir) = web_dir {
         let spa = ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")));

@@ -11,7 +11,10 @@ pub trait ReplyStream: Send + Sync {
     /// and providers that answer in one piece.
     fn finish(&self, reply: &str);
 
-    /// What the listener heard before cutting the reply off, when the
-    /// stream cancelled the turn because someone talked over it.
+    /// What the listeners heard before someone cut the reply off, possibly
+    /// nothing, when the stream cancelled the turn because someone talked
+    /// over it. `None` when it was not cut off, or when the asker cut it off
+    /// before it began and the channel joins the request to their next
+    /// phrase instead, so it is not kept twice.
     fn heard(&self) -> Option<String>;
 }

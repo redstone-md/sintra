@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { seconds } from "@/features/soundpad/format"
 import type { Sound } from "@/shared/api/sounds-schema"
+import { ConfirmAction } from "@/shared/ui/confirm-action"
 
 type PlayButtonProps = {
   label: string
@@ -74,15 +75,17 @@ export function SoundItem({ sound, playing, onToggle, onEdit, onRemove }: SoundI
         >
           <PencilIcon />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("soundpad.remove")}
-          title={t("soundpad.remove")}
-          onClick={onRemove}
+        <ConfirmAction
+          destructive
+          title={t("soundpad.removeTitle", { name: sound.name })}
+          description={t("soundpad.removeText")}
+          confirmLabel={t("soundpad.remove")}
+          onConfirm={onRemove}
         >
-          <Trash2Icon />
-        </Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t("soundpad.remove")} title={t("soundpad.remove")}>
+            <Trash2Icon />
+          </Button>
+        </ConfirmAction>
       </ItemActions>
     </Item>
   )

@@ -24,6 +24,7 @@ Settings: [`[tools]` in configuration.md](configuration.md#tools) or the
 | `notes` | `list.add`, `list.show`, `list.remove`, `list.clear` | same as the name | act (`list.show`: read) | nobody: `sintra.db` |
 | `clock` | `time.world` | `time.world` | read | Open-Meteo geocoding |
 | `sound` | `sound.play`, `sound.list`, `sound.search`, `sound.fetch` | same as the name | act (`list`, `search`: read) | MyInstants, Freesound, the link's site |
+| voice | `recording.start`, `recording.stop`, `recording.list`, `recording.play` | same as the name | act (`list`: read) | nobody: files on the device |
 | `[memory]` | `memory.remember`, `memory.recall`, `memory.forget`, `memory.list`, `profile.set` | same as the name | act (`recall`, `list`: read) | nobody: `sintra.db` |
 
 `time.now` (the asker's profile time zone, else the local time, or a named
@@ -209,3 +210,21 @@ Tools over the [soundpad](soundpad.md):
 Search and fetch results come from the internet and reach the model inside
 `<untrusted>` tags. The example `acl.toml` gives members `sound.play`,
 `sound.list` and `sound.search`; `sound.fetch` stays with the owner.
+
+## Recordings
+
+Tools over [voice-room recordings](recording.md), registered with Discord
+voice and `[recording] enabled`:
+
+- `recording.start` records the asker's voice channel, joining it first;
+  everyone there is told by voice and in the channel's chat.
+- `recording.stop` stops it.
+- `recording.list` returns the recent recordings: number, id, room, start,
+  minutes and layers (speaker names come from Discord and reach the model
+  inside `<untrusted>` tags).
+- `recording.play {"recording", "layer"}` queues the newest recording, a
+  number from the list or an id, as the mix or one layer by speaker name or
+  id, in the asker's voice room.
+
+The example `acl.toml` grants `recording.*` to the owner only;
+`[recording] anyone_can_stop` lets anyone in the room stop a recording.

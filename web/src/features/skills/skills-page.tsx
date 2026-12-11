@@ -1,13 +1,13 @@
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { SparklesIcon, Trash2Icon } from "lucide-react"
+import { PlusIcon, SparklesIcon } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { useClient } from "@/features/auth/session-context"
 import { ActiveSkillsCard } from "@/features/skills/active-card"
+import { SkillSheet, type SkillOpen } from "@/features/skills/editor/skill-sheet"
 import { InstallCard } from "@/features/skills/install-card"
+import { SkillItem } from "@/features/skills/skill-item"
 import type { Skill } from "@/shared/api/extensions-schema"
 import { useResource } from "@/shared/lib/use-resource"
 import { notifyError, notifySuccess } from "@/shared/lib/notify"
@@ -18,16 +18,28 @@ import { MasonryGrid } from "@/shared/ui/masonry-grid"
 import { Page, PageHeader } from "@/shared/ui/page"
 import { PageSkeleton } from "@/shared/ui/page-skeleton"
 
-/** Skills from the workspace, the data directory and the builtins; install and remove. */
+/** Skills from the workspace, the data directory and the builtins: write, edit, install and remove. */
 export function SkillsPage() {
   const { t } = useTranslation()
   const client = useClient()
   const load = useCallback(() => client.skills(), [client])
   const [resource, reload] = useResource(load)
+  // Lives above the list, which unmounts while the list reloads after a save.
+  const [open, setOpen] = useState<SkillOpen>(null)
+  const names = resource.state === "ready" ? resource.data.map((s) => s.name) : []
 
   return (
     <Page>
-      <PageHeader title={t("skills.title")} description={t("skills.hint")} />
+      <PageHeader
+        title={t("skills.title")}
+        description={t("skills.hint")}
+        actions={
+          <Button onClick={() => setOpen("new")}>
+            <PlusIcon />
+            {t("skills.new")}
+          </Button>
+        }
+      />
       {/* The two tools side by side above the collection, which packs as masonry. */}
       <BentoGrid>
         <BentoTile size="wide">
@@ -39,18 +51,19 @@ export function SkillsPage() {
       </BentoGrid>
       {resource.state === "loading" && <PageSkeleton blocks={["h-20", "h-20", "h-20"]} />}
       {resource.state === "error" && <LoadError error={resource.error} onRetry={reload} />}
-      {resource.state === "ready" && <SkillList skills={resource.data} onChanged={reload} />}
+      {resource.state === "ready" && <SkillList skills={resource.data} onChanged={reload} onOpen={setOpen} />}
+      <SkillSheet open={open} taken={names} onChanged={reload} onClose={() => setOpen(null)} />
     </Page>
   )
 }
 
-function SkillList({ skills, onChanged }: { skills: Skill[]; onChanged: () => void }) {
+type SkillListProps = { skills: Skill[]; onChanged: () => void; onOpen: (open: SkillOpen) => void }
+
+function SkillList({ skills, onChanged, onOpen }: SkillListProps) {
   const { t } = useTranslation()
   const client = useClient()
+  const names = skills.map((s) => s.name)
 
-  if (skills.length === 0) {
-    return <EmptyState framed icon={SparklesIcon} title={t("skills.emptyTitle")} description={t("skills.emptyText")} />
-  }
   const remove = async (name: string) => {
     try {
       await client.removeSkill(name)
@@ -60,38 +73,34 @@ function SkillList({ skills, onChanged }: { skills: Skill[]; onChanged: () => vo
       notifyError(e)
     }
   }
+  const duplicate = async (name: string) => {
+    let copy = `${name}-copy`
+    for (let n = 2; names.includes(copy); n++) copy = `${name}-copy-${n}`
+    try {
+      await client.skillEditor.copy(name, copy)
+      onChanged()
+      onOpen({ name: copy })
+    } catch (e) {
+      notifyError(e)
+    }
+  }
   return (
-    <MasonryGrid>
-      {skills.map((skill) => (
-        <Item key={skill.name} variant="outline" className="bg-card">
-          <ItemContent className="min-w-0">
-            <ItemTitle className="flex flex-wrap items-center gap-2">
-              <span className="font-mono">{skill.name}</span>
-              <Badge variant="secondary">{t(`skills.tier.${skill.tier}`)}</Badge>
-              {skill.lock !== "unlocked" && (
-                <Badge variant={skill.lock === "verified" ? "outline" : "destructive"}>
-                  {t(`skills.lock.${skill.lock}`)}
-                </Badge>
-              )}
-            </ItemTitle>
-            <ItemDescription className="line-clamp-3">{skill.description}</ItemDescription>
-            {skill.source && <p className="font-mono text-xs break-all text-muted-foreground">{skill.source}</p>}
-          </ItemContent>
-          {skill.tier === "user" && (
-            <ItemActions>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("skills.remove")}
-                title={t("skills.remove")}
-                onClick={() => void remove(skill.name)}
-              >
-                <Trash2Icon />
-              </Button>
-            </ItemActions>
-          )}
-        </Item>
-      ))}
-    </MasonryGrid>
+    <>
+      {skills.length === 0 ? (
+        <EmptyState framed icon={SparklesIcon} title={t("skills.emptyTitle")} description={t("skills.emptyText")} />
+      ) : (
+        <MasonryGrid>
+          {skills.map((skill) => (
+            <SkillItem
+              key={skill.name}
+              skill={skill}
+              onOpen={() => onOpen({ name: skill.name })}
+              onDuplicate={() => void duplicate(skill.name)}
+              onRemove={() => void remove(skill.name)}
+            />
+          ))}
+        </MasonryGrid>
+      )}
+    </>
   )
 }

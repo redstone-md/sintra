@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sintra_browser::BrowserError;
 use sintra_catalog::CatalogError;
+use sintra_identity::PolicyError;
 use sintra_llm::AuthError;
 use sintra_scheduler::{ScheduleError, WatchError};
 use sintra_shared::ErrorKind;
@@ -43,7 +44,8 @@ impl From<GatewayError> for ApiError {
             GatewayError::InvalidConfig(_) => StatusCode::UNPROCESSABLE_ENTITY,
             GatewayError::InvalidSecretName
             | GatewayError::EmptySecret
-            | GatewayError::InvalidMessage { .. } => StatusCode::BAD_REQUEST,
+            | GatewayError::InvalidMessage { .. }
+            | GatewayError::InvalidQuery(_) => StatusCode::BAD_REQUEST,
             GatewayError::Llm(_) | GatewayError::Speech(_) => StatusCode::SERVICE_UNAVAILABLE,
             GatewayError::UnknownVoice(_) => StatusCode::NOT_FOUND,
             GatewayError::Cancelled => StatusCode::CONFLICT,
@@ -74,13 +76,16 @@ impl From<GatewayError> for ApiError {
                 _ => StatusCode::INTERNAL_SERVER_ERROR,
             },
             GatewayError::Skill(ref skill) => skill_status(skill),
-            GatewayError::Sound(ref sound) => match sound.kind() {
-                ErrorKind::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
-                ErrorKind::NotFound => StatusCode::NOT_FOUND,
-                ErrorKind::Unavailable => StatusCode::BAD_GATEWAY,
-                _ => StatusCode::INTERNAL_SERVER_ERROR,
-            },
+            GatewayError::Sound(ref sound) | GatewayError::Recording(ref sound) => {
+                match sound.kind() {
+                    ErrorKind::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+                    ErrorKind::NotFound => StatusCode::NOT_FOUND,
+                    ErrorKind::Unavailable => StatusCode::BAD_GATEWAY,
+                    _ => StatusCode::INTERNAL_SERVER_ERROR,
+                }
+            }
             GatewayError::Browser(ref browser) => browser_status(browser),
+            GatewayError::Acl(ref acl) => acl_status(acl),
             GatewayError::WeakToken { .. } | GatewayError::Storage(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }
@@ -92,13 +97,26 @@ impl From<GatewayError> for ApiError {
 fn skill_status(error: &SkillError) -> StatusCode {
     match error {
         SkillError::NotFound(_) | SkillError::NotRemovable(_) => StatusCode::NOT_FOUND,
+        SkillError::Disabled(_) | SkillError::NotEditable(_) => StatusCode::FORBIDDEN,
+        SkillError::Exists(_) => StatusCode::CONFLICT,
         SkillError::InvalidName(_) | SkillError::Invalid(_) | SkillError::InvalidSource(_) => {
             StatusCode::UNPROCESSABLE_ENTITY
         }
         SkillError::AlreadyInstalled(_) | SkillError::Changed => StatusCode::CONFLICT,
         SkillError::Download(_) => StatusCode::BAD_GATEWAY,
         SkillError::TooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-        SkillError::NoDataDir | SkillError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        SkillError::NoDataDir | SkillError::NoWorkspace | SkillError::Io(_) => {
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
+    }
+}
+
+fn acl_status(error: &PolicyError) -> StatusCode {
+    match error {
+        PolicyError::UnknownPerson(_) => StatusCode::NOT_FOUND,
+        PolicyError::LastOwner => StatusCode::CONFLICT,
+        PolicyError::Read { .. } | PolicyError::Write { .. } => StatusCode::INTERNAL_SERVER_ERROR,
+        _ => StatusCode::UNPROCESSABLE_ENTITY,
     }
 }
 

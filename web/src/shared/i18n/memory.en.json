@@ -47,7 +47,8 @@
     "pin": "Pin: always in the prompt",
     "unpin": "Unpin",
     "forget": "Forget",
-    "forgetLabel": "Forget fact {{number}}"
+    "forgetLabel": "Forget fact {{number}}",
+    "forgetTitle": "Forget this fact?"
   },
   "settings": {
     "persona": {

@@ -46,3 +46,10 @@ export function formatDuration(ms: number, locale: string): string {
     maximumFractionDigits: 1,
   }).format(seconds ? ms / 1000 : ms)
 }
+
+/** How long ago an RFC 3339 time was, by its largest whole unit: "5 minutes ago", "2 часа назад". */
+export function formatRelative(iso: string, locale: string): string {
+  const seconds = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000))
+  const [unit, size] = UNITS.find(([, s]) => seconds >= s) ?? UNITS[UNITS.length - 1]
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-Math.floor(seconds / size), unit)
+}

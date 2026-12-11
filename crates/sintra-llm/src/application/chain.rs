@@ -3,6 +3,7 @@
 
 use crate::application::cooldown::Cooldowns;
 use crate::application::leaks::repair;
+use crate::application::meter::{CallMeter, fallback};
 use crate::domain::error::ProviderError;
 use crate::domain::leaked::guard::MarkupGuard;
 use crate::domain::provider::{Completion, CompletionRequest, OnDelta, Provider};
@@ -130,6 +131,7 @@ impl ProviderChain {
             if emitted.load(Ordering::Relaxed) || !error.is_retryable() {
                 return Err(error);
             }
+            fallback(provider, &error);
             tracing::warn!(
                 provider = provider.name(),
                 kind = error.kind(),
@@ -158,6 +160,19 @@ async fn attempt(
     on_delta: Option<&OnDelta<'_>>,
     emitted: &AtomicBool,
 ) -> Result<Completion, ProviderError> {
+    let meter = CallMeter::start(provider);
+    let result = deliver(provider, request, on_delta, emitted, &meter).await;
+    meter.finish(&result);
+    result
+}
+
+async fn deliver(
+    provider: &dyn Provider,
+    request: &CompletionRequest,
+    on_delta: Option<&OnDelta<'_>>,
+    emitted: &AtomicBool,
+    meter: &CallMeter,
+) -> Result<Completion, ProviderError> {
     let Some(sink) = on_delta else {
         return provider.complete(request).await;
     };
@@ -166,6 +181,7 @@ async fn attempt(
     let guard = Mutex::new(MarkupGuard::default());
     let pass = |text: String| {
         if !text.is_empty() {
+            meter.first_token();
             emitted.store(true, Ordering::Relaxed);
             sink(&text);
         }

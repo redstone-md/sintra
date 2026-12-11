@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useClient } from "@/features/auth/session-context"
 import { ApiError } from "@/shared/api/client"
 import type { KeySource } from "@/shared/api/schema"
+import { ConfirmAction } from "@/shared/ui/confirm-action"
 
 type KeyFieldProps = {
   env: string
@@ -90,16 +91,18 @@ export function KeyField({ env, source, onStored, id = "provider-key", noun = "k
         {!validName ? t("keys.badName") : source === "env" ? t("keys.envWins", { env }) : t("keys.hint")}
       </FieldDescription>
       {source === "file" && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-fit! text-destructive"
-          disabled={busy}
-          onClick={() => run(() => client.deleteSecret(env), false)}
+        <ConfirmAction
+          destructive
+          title={t(`${noun}.removeTitle`, { env })}
+          description={t(`${noun}.removeText`)}
+          confirmLabel={t(`${noun}.remove`)}
+          onConfirm={() => run(() => client.deleteSecret(env), false)}
         >
-          <Trash2Icon />
-          {t(`${noun}.remove`)}
-        </Button>
+          <Button variant="ghost" size="sm" className="w-fit! text-destructive" disabled={busy}>
+            <Trash2Icon />
+            {t(`${noun}.remove`)}
+          </Button>
+        </ConfirmAction>
       )}
       {error && <FieldError>{error}</FieldError>}
     </Field>

@@ -50,7 +50,12 @@ export function StatCard({ label, icon: Icon, value, footer, hint, href, classNa
       </CardHeader>
       <CardFooter className="mt-auto flex-col items-start gap-1 border-t-0 bg-transparent pt-0 text-sm">
         <div className="flex min-w-0 items-center gap-2 font-medium">{footer}</div>
-        {hint && <div className="max-w-full truncate text-muted-foreground">{hint}</div>}
+        {/* Up to two lines; anything longer is clamped and shown whole on hover. */}
+        {hint && (
+          <div className="line-clamp-2 max-w-full break-words text-muted-foreground" title={typeof hint === "string" ? hint : undefined}>
+            {hint}
+          </div>
+        )}
       </CardFooter>
     </Card>
   )

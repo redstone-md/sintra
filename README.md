@@ -68,6 +68,11 @@ Works now:
   the agent, `/sound bruh` or «Синтра, звук бадум-тсс»; new ones come from
   MyInstants, Freesound, a link or a file, levelled to the voice
   ([docs/soundpad.md](docs/soundpad.md)).
+- **Recording:** «Синтра, начни запись» or `/record start` records a voice
+  room as one Ogg Opus layer per person plus Sintra, music and effects, and a
+  mix; everyone in the room is told, and anyone can stop it. Recordings play
+  in the dashboard as a multitrack with mute, solo and volume per layer, or
+  back into the room ([docs/recording.md](docs/recording.md)).
 - **A voice turn without Discord:** `sintra voice-test ru.wav` feeds a recording
   through the Discord audio path and shows the transcript, whether Sintra was
   addressed, the fast command and the spoken reply
@@ -88,7 +93,9 @@ Works now:
 - **Access control first:** people and their Telegram and Discord accounts are
   listed in `acl.toml`, strangers are ignored; roles, identity assurance and
   audience limits are checked before every tool call; denied tools are hidden
-  from the model.
+  from the model. The dashboard's Users page adds people, links accounts
+  (including ones that just wrote), edits roles and rules and applies them
+  without a restart ([docs/users.md](docs/users.md)).
 - **Everyday helpers:** web search (SearXNG, Brave, Tavily or DuckDuckGo
   without a key) and reading pages behind a private-network guard, weather
   from Open-Meteo, a calculator with units, currency rates, personal notes
@@ -113,8 +120,9 @@ Works now:
   until `tools.search` finds them ([docs/mcp.md](docs/mcp.md)).
 - **Skills:** `SKILL.md` skills in the Claude and OpenClaw format, listed in the
   prompt and loaded on demand, `/use <skill>`, installed from GitHub with a
-  SHA-256 lock. A loaded skill stays on in its conversation until someone
-  turns it off ([docs/skills.md](docs/skills.md)).
+  SHA-256 lock, or written and edited on the dashboard with a Markdown
+  preview. A loaded skill stays on in its conversation until someone turns it
+  off ([docs/skills.md](docs/skills.md)).
 - **Web dashboard:** every setting in the browser, served by the same binary:
   the LLM chain from 25 ready-made provider presets, models with their
   capabilities and prices from models.dev, keys, voice and music, Telegram
@@ -122,6 +130,12 @@ Works now:
   memory and profile, the persona, plus a phrase
   playground; light and dark themes, Russian and English, and a Ctrl+K
   command menu.
+- **Live monitoring:** CPU and memory by process (Sintra, the speech
+  engine, Chrome, ffmpeg, yt-dlp, MCP servers), p50/p90/p99 of every stage
+  of a reply, LLM providers and tools compared, errors and fallbacks, what
+  runs right now and a waterfall of each recent turn, streamed to the
+  dashboard every second; optional Prometheus `/metrics`. No message text is
+  recorded ([docs/metrics.md](docs/metrics.md)).
 - **Builds for a Raspberry Pi 4:** `sintra` and `sintra-speech` cross-compile
   for 64-bit Raspberry Pi OS; voice audio stays in memory and is never written
   to disk.
@@ -309,10 +323,12 @@ crates/
 ├── sintra-host/             # channel messages to agent turns, channel supervisor
 ├── sintra-media/            # music sources, routing, genre dictionary
 ├── sintra-soundpad/         # meme sounds: index, matching, loudness, internet sources
+├── sintra-recording/        # voice-room recordings: layers, mix, manifest, retention
 ├── sintra-voice/            # addressing by name, fast-path command grammars
 ├── sintra-scheduler/        # timers, alarms, reminders, scheduled agent tasks, watches
 ├── sintra-browser/          # built-in browser: Chrome over DevTools, tabs, snapshots, live view
 ├── sintra-memory/           # long-term facts and profiles per person
+├── sintra-metrics/          # load and latency series, turn traces, live activity feed
 ├── sintra-config/           # sintra.toml schema and hardware profiles
 ├── sintra-catalog/          # provider presets and the models.dev catalogue
 ├── sintra-gateway/          # HTTP API and static files for the web dashboard
@@ -334,12 +350,15 @@ web/                         # web dashboard (React, shadcn/ui), built to static
 - [Web dashboard](docs/dashboard.md)
 - [MCP servers](docs/mcp.md)
 - [Skills](docs/skills.md)
+- [Users and roles](docs/users.md)
 - [Getting started](docs/getting-started.md)
 - [Chat channels](docs/channels.md)
 - [Timers, alarms and reminders](docs/scheduler.md)
 - [Watches](docs/watch.md)
 - [Soundpad](docs/soundpad.md)
+- [Recording](docs/recording.md)
 - [Built-in browser](docs/browser.md)
+- [Metrics and monitoring](docs/metrics.md)
 - [Feature parity with picoclaw](docs/parity/README.md)
 - [Configuration](docs/configuration.md)
 - [Decisions (ADR)](docs/adr/)

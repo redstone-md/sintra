@@ -1,0 +1,142 @@
+{
+  "nav": {
+    "monitoring": "Monitoring"
+  },
+  "pages": {
+    "monitoring": "Load and latency as they happen: what runs now, where CPU, memory and time go, and how long each stage of a reply takes."
+  },
+  "metrics": {
+    "window": {
+      "label": "Time window",
+      "15m": "15 min",
+      "1h": "1 hour",
+      "24h": "24 hours"
+    },
+    "status": {
+      "connecting": "Connecting",
+      "live": "Live",
+      "paused": "Paused",
+      "offline": "Reconnecting",
+      "disabled": "Off"
+    },
+    "disabled": "Metrics are turned off. Set [metrics] enabled = true in sintra.toml.",
+    "noData": "No data in this window yet.",
+    "sections": {
+      "now": "Now",
+      "load": "Load",
+      "latency": "Latency",
+      "time": "Where time goes",
+      "turns": "Recent turns"
+    },
+    "now": {
+      "turns": "Turns in progress",
+      "noTurns": "Nothing is running.",
+      "rooms": "Voice rooms",
+      "noRooms": "No voice room is open.",
+      "speaking": "Speaking: {{names}}",
+      "quiet": "Nobody is talking",
+      "music": "Music playing",
+      "waiting": "Waiting turns",
+      "running": "Running turns",
+      "inFlight": "LLM calls in flight",
+      "events": "Live events",
+      "noEvents": "Events appear here as they happen.",
+      "title": "Turns and rooms"
+    },
+    "event": {
+      "stageStart": "Turn {{turn}}: {{stage}} started",
+      "stageEnd": "Turn {{turn}}: {{stage}} took {{ms}}",
+      "turn": "Turn {{turn}} finished in {{ms}}",
+      "roomOpen": "Joined a voice room",
+      "roomClose": "Left a voice room",
+      "speaking": "{{speaker}} started talking",
+      "silent": "{{speaker}} stopped talking",
+      "musicOn": "Music started",
+      "musicOff": "Music stopped",
+      "fallback": "{{provider}} / {{model}} failed ({{kind}}), next provider",
+      "job": "Background job: {{kind}}",
+      "error": "{{component}} error: {{kind}}"
+    },
+    "stage": {
+      "endpoint": "End of turn",
+      "stt": "Recognition",
+      "queue": "Queue",
+      "context": "Context",
+      "llm": "LLM",
+      "tool": "Tool",
+      "synthesis": "Synthesis",
+      "playback": "Playback",
+      "turn": "Turn",
+      "other": "Other",
+      "listen": "Listening (VAD + streaming STT)",
+      "final": "Final recognition",
+      "tts": "Speech synthesis"
+    },
+    "load": {
+      "cpu": "CPU by process",
+      "cpuHint": "Share of the whole machine; grey is everything else on it.",
+      "memory": "Memory by process",
+      "memoryHint": "Resident memory of Sintra and the processes it started.",
+      "system": "Rest of the system",
+      "top": "Top consumers now",
+      "topHint": "CPU share and memory per process group, this second.",
+      "load1": "Load average (1 min)"
+    },
+    "group": {
+      "sintra": "sintra",
+      "sintra-speech": "sintra-speech",
+      "browser": "Browser",
+      "ffmpeg": "ffmpeg",
+      "yt-dlp": "yt-dlp",
+      "mcp": "MCP servers",
+      "other": "Other children"
+    },
+    "latency": {
+      "e2e": "Voice: end of speech to first reply audio",
+      "e2eHint": "The delay a speaker feels, per agent turn.",
+      "stage": "Stage latency",
+      "stageHint": "p50, p90 and p99 of the chosen stage.",
+      "path": "Where the wait goes",
+      "pathHint": "Median time of each stage before the first audio, stacked.",
+      "providers": "LLM providers",
+      "providersHint": "Median time to first token and to the whole answer, per model, over the window.",
+      "firstToken": "First token",
+      "total": "Whole answer",
+      "requests": "{{count}} calls",
+      "errors": "Errors and fallbacks",
+      "errorsHint": "Failed LLM calls by error kind, and how often the chain moved on.",
+      "fallbacks": "Fallbacks",
+      "noErrors": "No failures in this window.",
+      "tools": "Tool calls",
+      "toolsHint": "Median and p90 per tool over the window.",
+      "failed": "Failed calls"
+    },
+    "time": {
+      "speech": "Speech engine busy time",
+      "speechHint": "Percent of one core per stage; synthesis and recognition per model are in the latency charts.",
+      "waiting": "Time spent waiting",
+      "waitingHint": "Average LLM calls and tool calls running at once, by provider and tool.",
+      "llm": "LLM {{name}}",
+      "tool": "Tool {{name}}"
+    },
+    "turns": {
+      "hint": "The last turns as waterfalls; the tick on an LLM bar is its first token.",
+      "none": "No turn finished yet.",
+      "voice": "voice",
+      "text": "text",
+      "firstAudio": "first audio {{ms}}"
+    },
+    "tile": {
+      "cpu": "CPU now",
+      "cpuHint": "sintra {{core}} · speech {{speech}}",
+      "voice": "Voice reply delay",
+      "voiceHint": "p50 over 15 min",
+      "noTurns": "no voice turns yet"
+    },
+    "percentile": {
+      "p50": "p50",
+      "p90": "p90",
+      "p99": "p99"
+    }
+  }
+}

@@ -24,7 +24,7 @@ impl LegacyOwner {
     /// `None` when `acl.toml` lists no owner. An old id that a listed person
     /// uses is that person's and is left alone.
     pub fn new(directory: &Directory) -> Option<Self> {
-        let owner = directory.owner()?.id.clone();
+        let owner = directory.owner()?.id;
         let legacy = LEGACY_IDS
             .map(PrincipalId::new)
             .into_iter()

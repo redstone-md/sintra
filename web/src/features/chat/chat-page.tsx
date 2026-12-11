@@ -13,7 +13,8 @@ import { useChat } from "@/features/chat/use-chat"
 import { EmptyState } from "@/shared/ui/empty-state"
 import { Page, PageHeader } from "@/shared/ui/page"
 
-const SUGGESTIONS = ["Который час?", "Что ты умеешь?", "What time is it in Tokyo?"]
+// Keys of the starter prompts in the chat strings; the text follows the dashboard language.
+const SUGGESTIONS = ["time", "skills", "tokyo"] as const
 
 export function ChatPage() {
   const { t } = useTranslation()
@@ -50,11 +51,14 @@ export function ChatPage() {
               description={t("chat.emptyText")}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  {SUGGESTIONS.map((s) => (
-                    <Button key={s} variant="outline" size="sm" className="rounded-full" onClick={() => submit(s)}>
-                      {s}
-                    </Button>
-                  ))}
+                  {SUGGESTIONS.map((key) => {
+                    const text = t(`chat.suggestions.${key}`)
+                    return (
+                      <Button key={key} variant="outline" size="sm" className="rounded-full" onClick={() => submit(text)}>
+                        {text}
+                      </Button>
+                    )
+                  })}
                 </div>
               }
             />

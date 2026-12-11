@@ -14,6 +14,7 @@ sintra-llm.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true
 sintra-soundpad.workspace = true
+sintra-recording.workspace = true
 sintra-config.workspace = true
 sintra-memory.workspace = true
 sintra-scheduler.workspace = true

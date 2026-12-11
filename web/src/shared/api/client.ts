@@ -2,6 +2,10 @@ import { z } from "zod"
 import { noContent } from "@/shared/api/http"
 import { SoundsClient } from "@/shared/api/sounds-client"
 import { BrowserClient } from "@/shared/api/browser-client"
+import { RecordingsClient } from "@/shared/api/recordings-client"
+import { MetricsClient } from "@/features/metrics/api/metrics-client"
+import { SkillEditorClient } from "@/shared/api/skill-editor-client"
+import { UsersClient } from "@/shared/api/users-client"
 import { chatReplySchema, providerTestSchema, type ChatReply, type ProviderTest } from "@/shared/api/agent-schema"
 import { modelListSchema, presetsSchema, type ModelList, type Preset } from "@/shared/api/catalog-schema"
 import {
@@ -60,10 +64,22 @@ export { ApiError } from "@/shared/api/http"
 export class GatewayClient extends SoundsClient {
   /** `/api/v1/browser`, in its own client to keep this one short. */
   readonly browser: BrowserClient
+  /** `/api/v1/recordings`. */
+  readonly recordings: RecordingsClient
+  /** `/api/v1/metrics`: load, latency and the live feed. */
+  readonly metrics: MetricsClient
+  /** `/api/v1/users`: people and roles of acl.toml. */
+  readonly users: UsersClient
+  /** Writing and editing workspace skills. */
+  readonly skillEditor: SkillEditorClient
 
   constructor(token: string, baseUrl = "") {
     super(token, baseUrl)
     this.browser = new BrowserClient(token, baseUrl)
+    this.recordings = new RecordingsClient(token, baseUrl)
+    this.metrics = new MetricsClient(token, baseUrl)
+    this.users = new UsersClient(token, baseUrl)
+    this.skillEditor = new SkillEditorClient(token, baseUrl)
   }
 
   /** Gateway status; `signal` cancels the request. */

@@ -1,8 +1,8 @@
 //! The ChatGPT sign-in, kept in its own file beside `sintra.toml`.
 
 use crate::domain::chatgpt::ChatgptTokens;
-use crate::infrastructure::atomic::write_atomic;
 use crate::infrastructure::secret_store::SecretError;
+use sintra_shared::write_atomic;
 use std::path::{Path, PathBuf};
 
 /// Reads and writes `chatgpt-auth.json` with mode 0600. The file is read on

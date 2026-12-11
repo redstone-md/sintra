@@ -12,6 +12,8 @@
     "heavy": "Each npx or uvx server is a separate Node.js or Python process of 50–100 MB or more. On a Raspberry Pi prefer HTTP servers or native binaries.",
     "edit": "Edit",
     "remove": "Remove",
+    "removeTitle": "Remove server {{name}}?",
+    "removeText": "The server is stopped and removed from the config; its tools are no longer offered to the model.",
     "test": "Test",
     "tools": "Tools ({{count}})",
     "noTools": "No tools listed yet. Tools appear after the server connects.",
@@ -72,9 +74,9 @@
   },
   "skills": {
     "title": "Skills",
-    "hint": "SKILL.md instructions the assistant loads on demand with skills.read. The prompt lists only names and descriptions. Ask for one directly with /use <skill>.",
+    "hint": "SKILL.md instructions the assistant loads on demand with skills.read. The prompt lists only names and descriptions. Ask for one directly with /use <skill>. Saved skills apply from the next reply.",
     "emptyTitle": "No skills",
-    "emptyText": "Put skills in skills/ beside sintra.toml or install one from GitHub.",
+    "emptyText": "Write one with New skill, put one in skills/ beside sintra.toml or install one from GitHub.",
     "tier": {
       "workspace": "workspace",
       "user": "installed",
@@ -107,6 +109,36 @@
       "offLabel": "Switch off {{name}} in {{conversation}}",
       "allOff": "Switch all off",
       "switchedOff": "Switched off {{name}}."
+    },
+    "new": "New skill",
+    "edit": "Edit",
+    "view": "View",
+    "duplicate": "Duplicate",
+    "off": "off",
+    "removeTitle": "Delete {{name}}?",
+    "removeWorkspace": "Its folder in skills/ is deleted. A builtin or installed skill of the same name takes its place again.",
+    "removeInstalled": "The installed files and their skills.lock entry are deleted. You can install it again from GitHub.",
+    "editor": {
+      "newTitle": "New skill",
+      "editTitle": "Edit {{name}}",
+      "hint": "Saved as SKILL.md in skills/ beside sintra.toml. The assistant sees the name and description in every prompt and loads the instructions when a request matches.",
+      "name": "Name",
+      "nameHint": "Letters and digits joined by single hyphens, up to 64 characters, such as dinner-menu.",
+      "nameInvalid": "Use letters and digits joined by single hyphens, up to 64 characters; install and active are reserved.",
+      "nameTaken": "A skill with this name exists.",
+      "description": "When to use it",
+      "descriptionHint": "The assistant picks skills by this text.",
+      "enabled": "On",
+      "enabledHint": "Off hides the skill from the assistant and stops it where it was on.",
+      "body": "Instructions",
+      "write": "Write",
+      "preview": "Preview",
+      "bodyPlaceholder": "# Dinner menu\n\n1. Ask about allergies.\n2. …",
+      "emptyBody": "Nothing written yet.",
+      "readOnly": "Builtin and installed skills are read-only. Copy it to the workspace to change it: the copy takes its place.",
+      "copyToEdit": "Copy to workspace to edit",
+      "copied": "Copied {{name}} to the workspace.",
+      "saved": "Saved {{name}}."
     }
   }
 }

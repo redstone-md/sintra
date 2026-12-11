@@ -7,14 +7,17 @@ use anyhow::Context;
 use sintra_gateway::{
     BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
     Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
-    ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
-    SoundService, StatusService, TokenAuth, VoiceService, WatchService,
+    ProviderTestService, RecognitionService, RecordingService, ScheduleService, SecretService,
+    SkillService, SoundService, StatusService, TokenAuth, UsersService, VoiceService, WatchService,
 };
 use sintra_host::{
     ChannelHost, ChannelRegistry, ChannelStatusBoard, ChannelSupervisor, CommandService,
+    MODEL_CAPABILITY,
 };
-use sintra_identity::ToolGate;
-use sintra_scheduler::{SchedulerRunner, WatchRunner};
+use sintra_identity::AclStore;
+use sintra_scheduler::{
+    MESSAGE_OTHERS_CAPABILITY, OTHERS_CAPABILITY, SchedulerRunner, WatchRunner,
+};
 use sintra_shared::StateStore;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -53,6 +56,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         options.secrets.clone(),
         options.acl.clone(),
     )?;
+    let metrics = crate::metrics::start(&runtime.store.get().metrics);
     let history = runtime.history(options.db.clone())?;
     // Entered before anything that spawns, such as the speech client.
     let tokio = tokio::runtime::Builder::new_multi_thread()
@@ -94,7 +98,7 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             )?,
             runtime.chain.clone(),
             history,
-            ToolGate::new(runtime.acl.policy.clone()),
+            runtime.gate.clone(),
         )
         .with_scheduler(scheduler.clone())
         .with_memory(memory.service.clone())
@@ -107,7 +111,18 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         runtime.acl.directory.clone(),
         registry.clone(),
     );
+    let users = UsersService::new(
+        AclStore::new(
+            runtime.acl_path.clone(),
+            runtime.acl.directory.clone(),
+            runtime.gate.clone(),
+        ),
+        runtime.gate.clone(),
+        host.unknown_accounts(),
+        capabilities(&commands),
+    );
     let watch_runner = crate::watch::runner(watcher.clone(), host.clone());
+    let rooms = recording_rooms(&voice);
     let supervisor = ChannelSupervisor::new(
         store.clone(),
         runtime.secrets.clone(),
@@ -144,7 +159,10 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
             active_skills,
         ),
         sounds: SoundService::new(runtime.sounds.fetcher.clone(), runtime.secrets.clone()),
+        recordings: RecordingService::new(runtime.recordings.clone(), rooms),
         browser: BrowserAdminService::new(browser.clone()),
+        metrics,
+        users,
     };
     let runners = Runners {
         jobs: runner,
@@ -152,6 +170,22 @@ pub fn run(options: ServeOptions) -> anyhow::Result<()> {
         browser,
     };
     tokio.block_on(serve(options, services, supervisor, runners))
+}
+
+/// Built-in tools and the grants that are not tools, for the dashboard's
+/// view of what each role may use.
+fn capabilities(commands: &CommandService) -> Vec<sintra_gateway::CapabilityDto> {
+    let tools = commands.agent().tool_capabilities().into_iter();
+    let grants = [
+        MODEL_CAPABILITY,
+        OTHERS_CAPABILITY,
+        MESSAGE_OTHERS_CAPABILITY,
+    ]
+    .map(|grant| (grant.to_owned(), grant.to_owned()));
+    tools
+        .chain(grants)
+        .map(|(name, capability)| sintra_gateway::CapabilityDto { name, capability })
+        .collect()
 }
 
 /// The Discord voice hub, when Discord is compiled in and its voice is on.
@@ -166,6 +200,7 @@ fn voice_hub(
         &runtime.acl,
         state,
         runtime.sounds.bank.clone(),
+        runtime.recordings.clone(),
     )
 }
 
@@ -189,6 +224,21 @@ fn voice_control(
 fn voice_control(
     _voice: &Option<channels::VoiceHub>,
 ) -> Option<Arc<dyn sintra_voice::VoiceControl>> {
+    None
+}
+
+/// The hub as the port the dashboard's recordings use.
+#[cfg(feature = "discord")]
+fn recording_rooms(
+    voice: &Option<channels::VoiceHub>,
+) -> Option<Arc<dyn sintra_recording::RecordingRooms>> {
+    voice.clone().map(|hub| Arc::new(hub) as _)
+}
+
+#[cfg(not(feature = "discord"))]
+fn recording_rooms(
+    _voice: &Option<channels::VoiceHub>,
+) -> Option<Arc<dyn sintra_recording::RecordingRooms>> {
     None
 }
 

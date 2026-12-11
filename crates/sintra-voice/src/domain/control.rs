@@ -2,6 +2,7 @@
 //! the port the voice platform implements to run them.
 
 use crate::domain::intent::{FastIntent, VolumeChange};
+use crate::domain::recording::RecordAction;
 use crate::domain::report::VoiceReport;
 use crate::domain::voice_choice::VoiceChange;
 use async_trait::async_trait;
@@ -50,6 +51,8 @@ pub enum VoiceCommand {
     },
     /// List the soundpad.
     Sounds,
+    /// Start, stop, list or play recordings of the room.
+    Record(RecordAction),
 }
 
 impl From<FastIntent> for VoiceCommand {
@@ -67,6 +70,7 @@ impl From<FastIntent> for VoiceCommand {
                 room: false,
             },
             FastIntent::Sound(name) => Self::Sound { name, over: true },
+            FastIntent::Record(action) => Self::Record(action),
         }
     }
 }
@@ -89,6 +93,7 @@ impl VoiceCommand {
             Self::Voices => "voice.list_voices",
             Self::Sound { .. } => "sound.play",
             Self::Sounds => "sound.list",
+            Self::Record(action) => action.capability(),
         }
     }
 
@@ -112,6 +117,7 @@ impl VoiceCommand {
                 over: true,
             },
             "sounds" => Self::Sounds,
+            "record" => Self::Record(RecordAction::from_typed(argument?)?),
             "voice" => match argument {
                 None => Self::Voices,
                 Some(argument) => Self::Voice {

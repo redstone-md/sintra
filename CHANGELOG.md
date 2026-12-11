@@ -7,6 +7,61 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Voice-room recording ([docs/recording.md](docs/recording.md)): a new
+  `sintra-recording` crate writes one Ogg Opus layer per speaker (labelled
+  with the display name and `acl.toml` person), Sintra's speech, music and
+  effects on one 48 kHz timeline, plus a mix, waveform peaks and a JSON
+  manifest with turn and interruption markers. Audio is encoded as it
+  arrives with bounded memory; a crash leaves playable files that the next
+  start closes as `interrupted`. `[recording]` sets the folder,
+  `max_minutes`, `keep_days`, `max_total_mb`, `anyone_can_stop` and the 🔴
+  nickname indicator.
+- Recording consent: a start is spoken in the room (RU/EN by the room's
+  language) and posted in the channel's chat, people who join are told, and
+  anyone in the room may stop it. Start and stop by voice («Синтра, начни
+  запись», «стоп запись»), `/record start|stop|list|play`, the tools
+  `recording.start`, `recording.stop`, `recording.list`, `recording.play`
+  (capability `recording.*`, owner only in the example `acl.toml`) and the
+  dashboard.
+- Recordings play back into a voice room as queued tracks decoded by
+  ffmpeg, and through `/api/v1/recordings` (list, manifest, delete, audio
+  with range requests, peaks, start, stop and play in a room).
+- Dashboard **Recordings** page: the rooms Sintra is in with start and stop,
+  every recording with participants, length and size, a multitrack player
+  with waveform, mute, solo and volume per layer, downloads and deletion.
+- Metrics and monitoring ([docs/metrics.md](docs/metrics.md)): a new
+  `sintra-metrics` crate keeps load and latency in bounded in-memory rings:
+  CPU and memory of the machine and of each process group (Sintra, the
+  speech engine, Chrome, ffmpeg, yt-dlp, MCP servers), p50/p90/p99 of each
+  turn stage (end of turn, recognition, queue, context, LLM, tools,
+  synthesis), the voice delay to the first reply audio and its critical
+  path, LLM first token, total time, tokens per second, errors and
+  fallbacks per provider and model, tool and music search times, and the
+  speech engine's recognition and synthesis timings. No message text is
+  recorded. `[metrics]` enabled, retention_hours and prometheus.
+- `/api/v1/metrics/series`, `/summary`, `/live` and `/stream` (server-sent
+  events: a live snapshot, typed activity events and a tick each second);
+  optional Prometheus `GET /metrics` behind the gateway token.
+- Dashboard **Monitoring** page (System): turns, voice rooms, top consumers
+  and live events now; CPU and memory by process; latency percentiles,
+  providers, tools, where the wait goes, speech engine busy time, errors and
+  fallbacks; waterfalls of recent turns. Overview gets CPU and voice delay
+  sparkline tiles.
+- Dashboard **Users** page and `/api/v1/users` ([docs/users.md](docs/users.md)):
+  add, edit and remove people of `acl.toml` with display names, roles, linked
+  accounts, language and time zone; see which tools each role gets and edit
+  the ordered rules; turn guests on or off. Saves keep the file's comments,
+  leave `acl.toml.bak`, refuse to remove the last owner and apply without a
+  restart. Accounts that wrote but are not listed are shown (never the message
+  text) with Add as person and Link to….
+- Skill editor on the Skills page and `/api/v1/skills` create, update and
+  copy ([docs/skills.md](docs/skills.md#writing-and-editing-skills-on-the-dashboard)):
+  write workspace skills with a Markdown preview, duplicate, delete, and copy
+  builtin or installed skills to the workspace to change them.
+  `enabled: false` in the frontmatter switches a skill off.
+- Confirmation dialogs before deleting skills, people and MCP servers.
+- `people[].name` in `acl.toml`: the name voice turns use for a person in
+  shared rooms.
 - Soundpad ([docs/soundpad.md](docs/soundpad.md)): Sintra's own folder of
   meme sounds with an index of names, Russian and English aliases, tags,
   source, licence and loudness (`soundpad.toml`). Sounds are decoded by
@@ -73,6 +128,9 @@ follow [Semantic Versioning](https://semver.org/).
   waits for it.
 
 ### Changed
+- Speech protocol version 3: the core asks the engine for its timings
+  every two seconds (`Stats`). `sintra` and `sintra-speech` must be
+  upgraded together.
 - Expressive speech sounds natural: moods change only pace (±8% at most)
   and loudness, no longer pitch. Pitch was shifted by replaying the audio
   faster or slower, which moved the formants (a chipmunk or robot voice);
@@ -101,6 +159,19 @@ follow [Semantic Versioning](https://semver.org/).
   system's reduced-motion setting.
 
 ### Fixed
+- Voice rooms with several people: phrases said to Sintra while it is busy
+  are answered with the next turn instead of being dropped as busy or rate
+  limited, each line under its speaker's name; a reply cut off by someone
+  else stays in the history as far as it was heard (or as unanswered), next
+  to the interrupter's words; with three or more people, side talk no longer
+  stops a reply, only the name or a stop word does
+  ([docs/voice.md](docs/voice.md#several-people-in-a-room)).
+- Voice attribution: speakers are labelled with `people[].name` from
+  `acl.toml` or their Discord display name, with a short id when two share
+  a name, and the model is told who is in the room and who speaks now.
+  Audio is attributed only through a fresh SSRC announcement (held up to
+  2 s, never guessed after a voice server change), and late transcripts of
+  a replaced or closed stream stay with their speaker.
 - Voice: a custom name answered only verbatim, so «алё, васян» was ignored
   with «вася» in `[voice] names`. Russian names now answer to their
   colloquial calls (васян, вась, васек, васька; алис for Алиса) and know
@@ -130,6 +201,12 @@ follow [Semantic Versioning](https://semver.org/).
   on a 0-10 scale as 30 %); «тише» at a low level moves by at most half the
   level and never reaches 0 % (only mute does); a level above
   `[voice] volume_ceiling` is answered with the limit instead of a silent cut.
+- Dashboard ([docs/ux-audit.md](docs/ux-audit.md)): forgetting a fact,
+  cancelling a job or a watch, removing a sound and removing a stored key or
+  bot token ask first; the chat suggestions follow the dashboard language;
+  the soundpad file picker is translated and shows the chosen name; the
+  overview tile subtitles wrap to two lines with the full text on hover;
+  page header actions stay on the title row on phones.
 
 ### Added
 - `profile = "server"` for many-core machines with 16 GB or more: 16 parallel
