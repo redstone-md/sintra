@@ -7,6 +7,7 @@ pub mod fast_path;
 pub mod grammar;
 pub mod interpreter;
 pub mod memory;
+pub mod recording_phrases;
 pub mod router;
 pub mod timer;
 pub mod trial;
