@@ -115,10 +115,13 @@ impl RecordingReport {
         }
     }
 
-    /// Whether a spoken request should hear it. A start is announced by
-    /// the room itself, to everyone.
+    /// Whether a spoken request should hear it. A start and a stop are
+    /// announced to the whole room, so saying them again would repeat.
     pub fn worth_saying(&self) -> bool {
-        !matches!(self, Self::Started | Self::Playing(_))
+        !matches!(
+            self,
+            Self::Started | Self::Stopped { .. } | Self::Playing(_)
+        )
     }
 }
 
