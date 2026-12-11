@@ -180,6 +180,9 @@ follow [Semantic Versioning](https://semver.org/).
   audit. A configured removed voice falls back to the default with a warning.
 
 ### Fixed
+- The log no longer fills with `WS Invalid message` warnings from the
+  browser driver: newer Chrome sends DevTools events chromiumoxide does not
+  know, which it skips anyway.
 - Voice rooms with several people: phrases said to Sintra while it is busy
   are answered with the next turn instead of being dropped as busy or rate
   limited, each line under its speaker's name; a reply cut off by someone
