@@ -3,9 +3,14 @@ import { useEffect, useState } from "react"
 export const routes = ["overview", "chat", "schedule", "memory", "playground", "mcp", "skills", "soundpad", "browser", "settings"] as const
 export type Route = (typeof routes)[number]
 
+/** Path segments after `#/`, such as `["settings", "voice"]`. */
+export function hashSegments(): string[] {
+  return window.location.hash.replace(/^#\/?/, "").split("/")
+}
+
 function current(): Route {
-  const hash = window.location.hash.replace(/^#\/?/, "")
-  return (routes as readonly string[]).includes(hash) ? (hash as Route) : "overview"
+  const [page] = hashSegments()
+  return (routes as readonly string[]).includes(page) ? (page as Route) : "overview"
 }
 
 /** Hash routing: the gateway serves one index.html, so routes live after `#/`. */

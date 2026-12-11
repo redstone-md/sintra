@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import type { GatewayHealth } from "@/app/shell/use-gateway-status"
 import { StatusDot, type Tone } from "@/shared/ui/status-dot"
 
-const TONE = { checking: "pending", online: "success", offline: "danger" } as const satisfies Record<
+const TONE = { checking: "pending", online: "live", offline: "danger" } as const satisfies Record<
   GatewayHealth["state"],
   Tone
 >

@@ -78,12 +78,6 @@
     "first": "Первый: {{name}}"
   },
   "settingsNav": {
-    "label": "Разделы настроек",
-    "groups": {
-      "assistant": "Ассистент",
-      "speech": "Речь и музыка",
-      "connections": "Подключения",
-      "system": "Система"
-    }
+    "label": "Категории настроек"
   }
 }

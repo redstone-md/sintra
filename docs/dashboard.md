@@ -8,29 +8,35 @@ the API. Node.js is needed only to build it; the Pi runs the Rust binary alone.
 | Screen | Shows |
 |---|---|
 | Sign in | Asks for `SINTRA_GATEWAY_TOKEN`; the token is kept in the browser's localStorage. Language and theme can be switched before signing in |
-| Overview | Four status cards (gateway version, profile and uptime; chat channels connected; LLM providers with a key; installed voices and speaking rate), the LLM fallback chain with key status, the next active scheduled jobs, the live state of each chat channel, MCP servers with their state, listening modes, volume ceiling and music sources. Voices and the schedule are optional: if either request fails the rest still shows |
+| Overview | A bento grid: the gateway as the hero tile (online, version, profile, uptime, channels and MCP servers connected), LLM providers with a key, speech (installed voices, speaking rate, who writes final transcripts), the LLM fallback chain with key status as the big tile, the live state of each chat channel, MCP servers with their state, soundpad (sounds stored, Freesound), browser (running, tabs in use), the next active scheduled jobs, listening modes, names, volume ceiling and music sources, and active watches. Everything but the status and the configuration is optional: if a request fails its tile is left out or shows "Not available". Other features can add live tiles through `features/overview/live-tiles.ts` |
 | Chat | Talks to the agent through `/api/v1/chat` as the owner: Markdown replies, provider, model, tokens and time under each reply, tool calls with their status, arguments and result; New chat forgets the session |
-| Schedule | Every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, browser tab, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
-| Memory | People from `acl.toml` and anyone with stored memory; for the chosen person the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
+| Schedule | Four counters (active jobs, next run, active watches, scheduler on or off), then every timer, alarm, reminder and agent task from `/api/v1/schedule`: kind, text and repeat rule, recipient and who made it, next run in the job's zone, where it reports, state; active jobs can be cancelled. A notice shows when `[scheduler] enabled` is off. Below, the Watches card from `/api/v1/watches`: label, browser tab, address and path, interval and changes, the instruction, owner and where it speaks, end time and state; active watches can be stopped |
+| Memory | People from `acl.toml` and anyone with stored memory; for the chosen person, as a bento of a narrow and a wide tile, the profile (name to use, home city, time zone with the `acl.toml` zone as a hint, tone, language, «ты»/«вы», reply length) saved with its own button, and the facts with key, source and date, pin and forget, and a row to add one. See [memory.md](memory.md) |
+| Settings | Eight categories, described below |
 | Phrase playground | Sends a phrase to `/api/v1/parse` and shows whether it was addressed and which fast command it triggers |
-| Settings: providers | The LLM fallback chain: reorder, remove, edit; add from a preset or a custom endpoint; pick a model from models.dev with its capabilities; override its context window; store or remove a key; Test sends the current values, saved or not, to `/api/v1/providers/test` |
-| Settings: voice | Listening modes, names Sintra answers to, volume ceiling |
-| Settings: voices | Every catalog voice per language with speaker, gender, quality, size, dataset licence (non-commercial flagged) and installed state; Download runs in the background and shows its percentage; Preview speaks the language's sample sentence at the chosen speed; the default voice per language and a speed slider are saved with their own button through `PUT /api/v1/speech/voices/settings` and apply at the engine's next start |
-| Settings: recognition | Final transcripts on this machine or from NVIDIA's hosted Whisper large-v3, with a warning that utterance audio leaves the machine, the `NVIDIA_API_KEY` field (write-only, like provider keys) with a link to get a free key, the language sent (the speaker's or detected) and the time limit; saved through `PUT /api/v1/speech/recognition`, applied at the engine's next start |
-| Settings: music | Enabled sources; Spotify shows a policy warning |
-| Settings: channels | Telegram and Discord: the Connect switch, the bot token (store or remove), the live state with the error reason, and a link to the setup guide |
-| Settings: tools | Everyday tool groups (switch on or off, applied after a restart), the home location, web search providers in order (reorder, switch off), the SearXNG URL, and the search key names with their status (store or remove a key) |
-| Settings: schedule | `[scheduler]`: on or off, grace period, active jobs per person, default time zone; applied after a restart |
 | Browser | The built-in browser from `/api/v1/browser`: running or not, headless or headed, tabs in use of `max_tabs`; a field to open a page in a new tab; every tab with its id, title, address, owning conversation and idle time, with Live view and Close; the live view of the chosen tab (a screenshot per second while the page is visible, pause button) where a click on the frame clicks the page, keys and the wheel go to the page while the frame has focus, and a field types longer text. A notice shows when `[browser] enabled` is off. See [browser.md](browser.md) |
 | MCP | Servers with state, transport, tool count, last error and retry time; add or edit a server in a side form (stdio or HTTP, args, env, headers, `${NAME}` secrets stored at once, hidden, deferred, timeout, capability, risk); Test connects to the unsaved form; each card lists the server's tools with a switch to disable one; remove. See [mcp.md](mcp.md) |
 | Skills | Skills with tier, source and lock state; install from a GitHub path or URL after a confirmation dialog with the preview and its SHA-256; remove installed ones; the skills switched on in each conversation, with a button to switch one off. See [skills.md](skills.md) |
 | Soundpad | Sounds with a play preview, source, length and licence; rename, aliases and tags, removal; internet search (MyInstants, Freesound with a key) with previews and an Add button, a pasted link, a file upload, and the starter pack button. See [soundpad.md](soundpad.md) |
-| Settings: persona | `[agent.persona]` (name, character, default tone), `[memory]` (on or off, remember without being asked, facts per person, prompt budget, matching facts per reply, the shared context across conversations and its group rule) and the conversation context of `[agent]` (history budget, auto or fixed, share of the window, window of an unknown model, messages kept, background summary threshold, messages kept word for word, characters of switched-on skills) |
-| Settings: general | Hardware profile (`pi4`, `pi5`, `desktop`, `server` or `auto`) and the path of `sintra.toml` |
 
-Settings sections are listed beside the form in four groups (Assistant, Speech
-and music, Connections, System); on a narrow screen the list becomes a select
-above the form. All sections edit one draft. A save bar sticks to the bottom
+### Settings categories
+
+Settings are split into eight categories, shown as tabs on wide screens and a
+select on narrow ones; `#/settings/<category>` opens one directly. Each
+category is a masonry grid of cards, one card per group of related fields.
+
+| Category | Cards and the keys they edit |
+|---|---|
+| Assistant | Persona (`[agent.persona]` name, character, default tone); Long-term memory (`[memory]` enabled, auto_remember, max_facts_per_person, prompt_budget_chars, prompt_facts); Conversation context (`[agent]` context_budget auto or fixed tokens, context_percent, default_context_window, active_skills_chars); Shared context (`[memory]` shared_context, shared_context_messages, shared_context_hours, shared_context_chars, shared_context_in_groups); History and summaries (`[agent]` history_messages, soft_compact_percent, summary_keep_messages) |
+| Models | LLM fallback chain (`[[llm.providers]]`: reorder, remove, edit in a side sheet with presets, the models.dev picker, context window, key, ChatGPT sign-in, Test); Keys and tokens (every key and bot token the configuration names, with its status) |
+| Voice | Listening (`[voice]` listen modes, names); Conversation (follow_up_seconds, follow_up_scope, chat_idle_minutes, barge_in_ms, barge_in_scope); Volume (volume_ceiling); Expressive speech (expressive, expressive_sounds); After a restart (restore, restore_max_age_minutes) |
+| Speech engine | Hardware profile (`profile`); Voices (default voice per language and speaking rate, own Save through `PUT /api/v1/speech/voices/settings`); Speech recognition (final transcripts local or NVIDIA, language sent, time limit, own Save through `PUT /api/v1/speech/recognition`, with the warning that audio leaves the machine); NVIDIA key (`NVIDIA_API_KEY`, write-only); Voice library (every catalog voice with speaker, gender, quality, size, licence with non-commercial flagged, Download with progress, Preview at the chosen rate) |
+| Media | Music sources (`[music] sources`, Spotify warning); a link to the Soundpad page |
+| Automation | Everyday tools (`[tools] groups`, applied after a restart); Web search (`[tools.web]` provider order and switches, SearXNG URL); Scheduler (`[scheduler]` enabled, grace_seconds, max_jobs_per_person, timezone); Weather (`[tools.weather] default_location`); Search keys (Brave and Tavily key names, each with its stored key); links to the Schedule, Browser, MCP and Skills pages |
+| Channels | Telegram and Discord (Connect switch, bot token, live state with the error reason, setup guide link); Who may talk to Sintra (where `acl.toml` sets access) |
+| System | Configuration file (path of `sintra.toml`); Interface (theme and language of the dashboard, kept in the browser) |
+
+All categories but the voices and recognition cards edit one draft. A save bar sticks to the bottom
 of the window while the draft differs from the saved configuration; a
 successful save shows a toast; Save sends `PUT /api/v1/config` and shows the validation
 message on 422. Keys and bot tokens are the exception: they are stored at once
@@ -59,8 +65,7 @@ field is a plain input.
 ## Layout
 
 The sidebar groups the pages (Overview; Assistant: Chat, Memory, Schedule,
-Phrase playground; Extensions: MCP servers, Skills, Soundpad; System: Settings) and
-Phrase playground; Extensions: MCP servers, Skills, Browser; System: Settings) and
+Phrase playground; Extensions: MCP servers, Skills, Soundpad, Browser; System: Settings) and
 collapses to icons; on a phone it opens as a sheet. The header shows
 breadcrumbs, a gateway badge (`GET /api/v1/status` every 15 seconds: online,
 connecting or unreachable), the command menu, and the theme and language
@@ -70,6 +75,28 @@ the documentation link and Sign out.
 The command menu opens with Ctrl+K (⌘K on a Mac) or the search button: it
 jumps to any page, switches the theme or the language, opens the
 documentation, or signs out.
+
+Pages share two grids from `shared/ui`. `BentoGrid` places tiles of
+different sizes (one cell, wide, tall, large, full row) on up to four
+columns; it is used where a page has a main panel and smaller ones: the
+Overview, Settings → Models, Schedule (counters above the tables), Browser
+(state and the open form above the tab list and the wider live view), Memory
+(profile beside facts), and the tools above the Skills and Soundpad lists.
+`MasonryGrid` packs cards of different heights into columns with CSS
+multi-column layout: settings categories, MCP servers, skills, sounds and the
+Phrase playground. Both follow the width of their container rather than the
+window, so the sidebar does not squeeze them: one column below about 36 rem,
+two up to 64 rem, then three (masonry) or four (bento). The chat keeps the
+full height. Every settings and info card uses `SettingsCard`: an icon, a
+title, a one-line description and an optional action in the corner.
+
+Motion is short (about 0.2 s) and calm, from `motion`: a page fades in when
+it opens, tiles and cards reveal in a short stagger, a masonry card that
+grows moves its neighbours smoothly, counters count up (Magic UI number
+ticker), live states (gateway online, a connected bot, a running browser)
+have a slow ring, and the save bar slides in and out. One `MotionProvider`
+follows the system's reduced-motion setting: transforms and counting stop,
+only fades remain.
 
 Every page has the same header (title, one line on what it is for, its main
 actions), skeletons while loading, an error state with Retry, and an empty
@@ -116,19 +143,23 @@ web/src/
 │   ├── channels/   # channel status polling, state badge, channel list
 │   ├── chat/       # conversation state, messages, tool steps
 │   ├── memory/     # person picker, profile form, fact table
-│   ├── overview/   # status cards, provider table, upcoming jobs, channels, MCP and listening cards
+│   ├── overview/   # bento tiles: gateway hero, counters, provider table, upcoming jobs, watches, channels, MCP, listening; live-tiles slot
 │   ├── playground/ # phrase form and parse result
 │   └── settings/
 │       ├── domain/     # the config draft and list helpers
 │       ├── keys/       # write-only key and bot token field, key status badge
 │       ├── providers/  # chain list, preset picker, provider sheet, model picker, provider test
-│       ├── sections/   # voice, music, channels, tools, persona, context and general sections
-│       └── settings-nav.tsx  # grouped section list (select on phones)
+│       ├── categories/ # one page per category, composing the cards into grids
+│       ├── recognition/ # final transcripts card and NVIDIA key card
+│       ├── sections/   # the settings cards, one file per group of fields
+│       ├── voices/     # default voices card, voice library card and their shared draft
+│       ├── categories.ts     # category list and icons
+│       └── settings-nav.tsx  # category tabs (select on narrow screens)
 └── shared/
     ├── api/        # typed gateway client and zod schemas of the contract
     ├── i18n/       # en.json, ru.json; keys, tokens and channels in connections.<lang>.json; shell in shell.<lang>.json
     ├── lib/        # hooks, formatters, theme store, toasts, documentation links
-    └── ui/         # page and page header, empty state, skeleton, load error, status dot, theme and language menus
+    └── ui/         # page and header, bento and masonry grids, settings card, motion, empty state, skeleton, load error, status dot, menus
 ```
 
 Responses are validated with zod against the gateway contract
@@ -144,13 +175,19 @@ wiring are hand-written.
 |---|---|---|---|
 | Theme | vercel | tweakcn | `npx shadcn@latest add https://tweakcn.com/r/themes/vercel.json` |
 | Sidebar (collapses to icons, owner menu) | sidebar-07 | shadcn/ui | `npx shadcn@latest add @shadcn/sidebar-07` |
-| Stat cards | dashboard-01 (section-cards) | shadcn/ui | `npx shadcn@latest add dashboard-01` |
+| Stat tiles | dashboard-01 (section-cards) | shadcn/ui | `npx shadcn@latest add dashboard-01` |
 | Header breadcrumbs | breadcrumb | shadcn/ui | `npx shadcn@latest add breadcrumb` |
 | Command menu | command (CommandDialog), kbd | shadcn/ui | `npx shadcn@latest add command kbd` |
 | Theme, language and owner menus | dropdown-menu | shadcn/ui | `npx shadcn@latest add dropdown-menu` |
 | Toasts | sonner | shadcn/ui | `npx shadcn@latest add sonner` |
 | Sign-in page | login-03 | shadcn/ui | `npx shadcn@latest add @shadcn/login-03` |
-| Settings section list | tabs (vertical, line), select | shadcn/ui | installed earlier |
+| Settings category tabs | tabs (line), select | shadcn/ui | installed earlier |
+| Bento grid (Overview, Models, Schedule, Browser, Memory, Skills, Soundpad) | custom | composed from CSS grid and `card`; pattern of Magic UI `bento-grid` and dashboard-01 | Magic UI's bento card is a marketing block (hover CTA, fixed row height, hard-coded colours), so only the grid idea is used |
+| Masonry grid (settings, MCP, skills, sounds, playground) | custom | CSS multi-column layout (`columns-*`, `break-inside-avoid`) | Dice UI `masonry` and React Bits `Masonry` position items with JavaScript; plain CSS needs no dependency |
+| Settings and info cards | card (SettingsCard wrapper) | shadcn/ui | installed earlier |
+| Reveal on load, smooth reflow | blur-fade | Magic UI | `npx shadcn@latest add @magicui/blur-fade` (adds `motion`) |
+| Counters | number-ticker | Magic UI | `npx shadcn@latest add @magicui/number-ticker` |
+| Page fade, save bar, reduced motion | motion (`MotionConfig`, `AnimatePresence`) | motion | installed with the Magic UI items |
 | Page header, status dot | custom | composed from typography and theme tokens | layout and a coloured dot, nothing to install |
 | Empty and error states | empty | shadcn/ui | `npx shadcn@latest add @shadcn/empty` |
 | Parse result rows | item | shadcn/ui | `npx shadcn@latest add @shadcn/item` |
@@ -206,6 +243,11 @@ Changes to installed components, kept small:
   black and white preset has no colour for.
 - `sonner`: reads the app's own theme store instead of `next-themes`, which
   renders a script tag React warns about outside server rendering.
+- `number-ticker`: counts on mount instead of on scroll into view, formats
+  in the interface language, jumps to the value with reduced motion, and
+  takes the text colour from the theme.
+- `section-cards`: one `StatCard` per tile instead of a fixed row of four, so
+  bento grids can place them; numbers count up.
 - `section-cards`, `nav-main`, `nav-user`, `login-form`: demo content replaced
   by the pages, the owner menu and the token form.
 - The chat screen is loaded on demand, so Markdown and highlighting stay out of

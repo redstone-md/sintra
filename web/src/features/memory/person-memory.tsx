@@ -5,6 +5,7 @@ import { useClient } from "@/features/auth/session-context"
 import { FactTable } from "@/features/memory/fact-table"
 import { ProfileForm } from "@/features/memory/profile-form"
 import { useResource } from "@/shared/lib/use-resource"
+import { BentoGrid, BentoTile } from "@/shared/ui/bento-grid"
 import { LoadError } from "@/shared/ui/load-error"
 
 /** One person's profile and facts. */
@@ -17,9 +18,14 @@ export function PersonMemoryCard({ id }: { id: string }) {
   if (resource.state === "error") return <LoadError error={resource.error} onRetry={reload} />
   const memory = resource.data
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <ProfileForm id={id} saved={memory.profile} aclTimezone={memory.acl_timezone} />
-      <FactTable id={id} facts={memory.facts} onChanged={reload} />
-    </div>
+    // Bento: the profile form beside the wider fact table.
+    <BentoGrid columns={3}>
+      <BentoTile>
+        <ProfileForm id={id} saved={memory.profile} aclTimezone={memory.acl_timezone} />
+      </BentoTile>
+      <BentoTile size="wide">
+        <FactTable id={id} facts={memory.facts} onChanged={reload} />
+      </BentoTile>
+    </BentoGrid>
   )
 }

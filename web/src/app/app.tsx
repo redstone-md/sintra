@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { motion } from "motion/react"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
@@ -76,7 +77,17 @@ function Shell() {
       <SidebarInset>
         <SiteHeader route={route} health={health} onSearch={() => setSearching(true)} />
         <main id="main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
-          <Suspense fallback={<Spinner className="mx-auto my-8" />}>{PAGES[route]}</Suspense>
+          <Suspense fallback={<Spinner className="mx-auto my-8" />}>
+            {/* Keyed by route: each page fades in on arrival; no exit, so navigation never waits. */}
+            <motion.div
+              key={route}
+              className="flex min-h-0 flex-1 flex-col"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              {PAGES[route]}
+            </motion.div>
+          </Suspense>
         </main>
       </SidebarInset>
       <CommandMenu open={searching} onOpenChange={setSearching} onSignOut={signOut} />
