@@ -1,7 +1,7 @@
 //! The live configuration and the file it came from.
 
 use crate::domain::config::{Config, ConfigError};
-use crate::infrastructure::atomic::write_atomic;
+use sintra_shared::write_atomic;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
 
