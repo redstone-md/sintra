@@ -42,6 +42,9 @@ pub struct Settings {
     pub second_pass_required: bool,
     /// Default voice per loaded language.
     pub tts: Vec<(Locale, &'static ModelSpec)>,
+    /// Stress and ё models for Russian text, when Russian is loaded and
+    /// `speech.tts_stress` is on.
+    pub stress: Option<&'static ModelSpec>,
     /// The profile in effect, `auto` resolved.
     pub profile: Profile,
     /// Speed, loudness and memory of the voices.
@@ -139,6 +142,11 @@ impl Settings {
             stt,
             second_pass,
             second_pass_required: speech.second_pass == Some(true),
+            stress: if speech.tts_stress && speech.locales.contains(&Locale::Ru) {
+                Some(pick(ModelKind::Stress, Locale::Ru, None)?)
+            } else {
+                None
+            },
             tts,
             profile,
             voices: VoiceDefaults {
@@ -171,6 +179,7 @@ impl Settings {
         for (_, spec) in self.stt.iter().chain(&self.second_pass).chain(&self.tts) {
             all.push(spec);
         }
+        all.extend(self.stress);
         all
     }
 
@@ -196,7 +205,7 @@ mod tests {
         let path = Path::new("/etc/sintra/sintra.toml");
         let settings = Settings::resolve(&config.speech, config.profile, path).unwrap();
         assert_eq!(settings.socket, Path::new("/etc/sintra/sintra-speech.sock"));
-        assert_eq!(settings.models().len(), 5);
+        assert_eq!(settings.models().len(), 6);
         assert_eq!(settings.stt[0].1.name, "zipformer-ru-small");
         assert_eq!(settings.stt_threads, 1);
         assert!(settings.second_pass.is_empty());

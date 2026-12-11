@@ -7,7 +7,8 @@ use sintra_shared::Locale;
 /// The model used for a language and profile when `sintra.toml` names none.
 ///
 /// `pi4` and `pi5` keep the small streaming models and Piper voices that run
-/// in real time on a Pi 4. `desktop` adds the second pass. `server` also
+/// in real time on a Pi 4. `desktop` adds the second pass and a Vosk voice,
+/// which takes stress marks and raises the pitch of questions. `server` also
 /// takes the larger English recognizers and the Supertonic voices: measured
 /// in docs/speech.md, they cut word errors by half and more but need several
 /// fast cores. `auto` is resolved before this is asked; unresolved, it gets
@@ -25,12 +26,16 @@ pub fn default_for(kind: ModelKind, locale: Locale, profile: Profile) -> &'stati
         (ModelKind::SecondPass, Locale::En) if accurate => "parakeet-tdt-0.6b-v3",
         (ModelKind::SecondPass, Locale::En) => "parakeet-tdt-110m-en",
         // The best-scored voices of docs/speech.md#voices: Supertonic F3 for
-        // Russian, F1 for English; on a Pi the CC0 Denis and the
-        // public-domain Kristin, both clearer than Dmitri and Linda.
+        // Russian, F1 for English; Vosk M1 for Russian on a desktop (UTMOS
+        // 3.2 against Denis's 2.6, stress read from the text, 80 MB more);
+        // on a Pi the CC0 Denis and the public-domain Kristin.
         (ModelKind::Tts, Locale::Ru) if accurate => "supertonic-ru-f3",
+        (ModelKind::Tts, Locale::Ru) if profile == Profile::Desktop => "vosk-ru-m1",
         (ModelKind::Tts, Locale::Ru) => "piper-ru-denis",
         (ModelKind::Tts, Locale::En) if accurate => "supertonic-en-f1",
         (ModelKind::Tts, Locale::En) => "piper-en-kristin",
+        // Only Russian text is stressed; the settings skip it for English.
+        (ModelKind::Stress, _) => "ruaccent-tiny",
     }
 }
 
@@ -48,13 +53,15 @@ mod tests {
             ModelKind::Stt,
             ModelKind::SecondPass,
             ModelKind::Tts,
+            ModelKind::Stress,
         ];
         for profile in Profile::ALL {
             for locale in [Locale::Ru, Locale::En] {
                 for kind in kinds {
                     let spec = find(default_for(kind, locale, profile)).unwrap();
                     assert_eq!(spec.kind, kind);
-                    assert!(spec.locale.is_none_or(|l| l == locale));
+                    let stress = kind == ModelKind::Stress;
+                    assert!(stress || spec.locale.is_none_or(|l| l == locale));
                 }
             }
         }

@@ -10,11 +10,14 @@ pub mod vad;
 pub mod voices;
 
 use crate::application::engines::Engines;
+use crate::application::frontend::TextFrontend;
 use crate::application::permits::Permits;
 use crate::application::voice_bank::VoiceBank;
 use crate::domain::catalog::Layout;
 use crate::domain::ports::{Recognizer, Transcriber};
 use crate::domain::settings::Settings;
+use crate::domain::text::Accentuator;
+use crate::infrastructure::accent::RuAccent;
 use crate::infrastructure::models::store::ModelStore;
 pub use recognizers::{load_recognizer, load_second_pass};
 use std::collections::HashMap;
@@ -31,7 +34,9 @@ pub fn load_engines(settings: &Settings, store: &ModelStore) -> anyhow::Result<E
             .second_pass
             .iter()
             .any(|(_, s)| s.name == spec.name)
-            && !settings.second_pass_required;
+            && !settings.second_pass_required
+            // Installs from before the stress models speak without them.
+            || settings.stress.is_some_and(|s| s.name == spec.name);
         if !store.is_installed(spec) && !optional {
             anyhow::bail!(
                 "model {} is not installed in {}; run `sintra-speech models download`",
@@ -82,7 +87,8 @@ pub fn load_engines(settings: &Settings, store: &ModelStore) -> anyhow::Result<E
     })
 }
 
-/// The configured voices over the model directory; nothing is loaded yet.
+/// The configured voices over the model directory, with the text
+/// front-end. Voices load on first use; the stress models load now.
 pub fn voice_bank(settings: &Settings, store: &ModelStore, threads: usize) -> VoiceBank {
     VoiceBank::new(
         settings.tts.iter().copied().collect(),
@@ -90,4 +96,34 @@ pub fn voice_bank(settings: &Settings, store: &ModelStore, threads: usize) -> Vo
         settings.voices,
         Box::new(SherpaVoiceLoader::new(store.clone(), threads)),
     )
+    .with_frontend(TextFrontend::new(accentuator(settings, store)))
+}
+
+/// RUAccent, when it is configured and installed. Without it Russian text
+/// is still normalised; Vosk falls back to its own dictionary stress.
+fn accentuator(settings: &Settings, store: &ModelStore) -> Option<Arc<dyn Accentuator>> {
+    let spec = settings.stress?;
+    if !store.is_installed(spec) {
+        tracing::warn!(
+            model = spec.name,
+            "stress models not installed; Russian voices read without ё and stress marks. \
+             Run `sintra-speech models download`"
+        );
+        return None;
+    }
+    let started = std::time::Instant::now();
+    match RuAccent::load(&store.dir(spec)) {
+        Ok(accent) => {
+            tracing::info!(
+                model = spec.name,
+                ms = started.elapsed().as_millis() as u64,
+                "stress models loaded"
+            );
+            Some(Arc::new(accent))
+        }
+        Err(error) => {
+            tracing::warn!(model = spec.name, %error, "stress models failed to load");
+            None
+        }
+    }
 }

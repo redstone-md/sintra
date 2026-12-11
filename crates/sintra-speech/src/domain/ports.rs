@@ -1,6 +1,8 @@
 //! Ports for the native engines, so the stream logic can be tested without
 //! models and the sherpa-onnx adapters stay in `infrastructure`.
 
+use crate::domain::text::StressMarks;
+
 /// Voice activity detection on one stream.
 pub trait VoiceDetector: Send {
     /// Feeds 16 kHz samples.
@@ -58,6 +60,10 @@ pub trait Synthesizer: Send + Sync {
     /// Speaks `text` at `speed` times the normal rate, passing audio to
     /// `sink` sentence by sentence.
     fn speak(&self, text: &str, speed: f32, sink: ChunkSink) -> Result<(), String>;
+    /// How the voice takes word stress in its text.
+    fn stress(&self) -> StressMarks {
+        StressMarks::None
+    }
 }
 
 /// Keeps a copy of the audio each stream receives (`speech.capture_dir`).

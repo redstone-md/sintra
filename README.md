@@ -54,11 +54,15 @@ Works now:
   hosted Whisper large-v3, falling back to the local text on any error. Off by
   default: when on, utterance audio leaves the machine.
 - **A choice of voices:** 19 Piper `medium` voices (4 Russian, 15 English),
-  3 Piper `high` and 20 Supertonic voices (10 Russian, 10 English) with
-  dataset licences checked; each person picks a voice and speed by voice
+  3 Piper `high`, 20 Supertonic voices (10 Russian, 10 English) and 5 Russian
+  Vosk voices, 19 of them Russian, with dataset licences checked; each person picks a voice and speed by voice
   («смени голос на Ирину», "speak faster") or `/voice`, rooms can have their
   own, and the dashboard downloads, previews and sets the defaults
   ([docs/voice.md](docs/voice.md#choosing-a-voice)).
+- **Russian read like a person reads it:** numbers, dates, money, units,
+  abbreviations and English brand names become words in the right case, ё
+  is restored and word stress is placed by RUAccent before synthesis
+  ([docs/speech.md](docs/speech.md#russian-text-front-end)).
 - **Expressive speech:** the agent marks up spoken replies with mood,
   volume, pauses and sounds (`[радостно]`, `[whisper]`, `[пауза 400]`,
   `[звук:бадум-тсс]`); the core turns them into pace and loudness without

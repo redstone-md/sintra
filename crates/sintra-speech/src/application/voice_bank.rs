@@ -7,6 +7,7 @@
 //! warning that says how to install it, so a reply is never lost to a
 //! preference.
 
+use crate::application::frontend::TextFrontend;
 use crate::domain::catalog::{self, ModelSpec};
 use crate::domain::polish::polish;
 use crate::domain::ports::{ChunkSink, Synthesizer};
@@ -35,16 +36,28 @@ pub struct Voice {
     pub gain: f32,
     /// Speaking rate as a factor of normal.
     pub speed: f32,
+    /// Rewrites the text the way the voice should read it.
+    pub frontend: TextFrontend,
 }
 
 impl Voice {
+    /// The text the voice is given for `text`.
+    pub fn prepare(&self, text: &str) -> String {
+        self.frontend
+            .prepare(text, self.spec.locale, self.synthesizer.stress())
+    }
+
     /// Speaks `text` at the voice's speed and gain, each sentence trimmed
     /// of long silences and limited below full scale.
     pub fn speak(&self, text: &str, mut sink: ChunkSink) -> Result<(), String> {
         let (gain, rate) = (self.gain, self.synthesizer.sample_rate());
         let polished: ChunkSink =
             Box::new(move |samples: &[f32]| sink(&polish(samples, gain, rate)));
-        self.synthesizer.speak(text, self.speed, polished)
+        let prepared = self.prepare(text);
+        if prepared.trim().is_empty() {
+            return Ok(());
+        }
+        self.synthesizer.speak(&prepared, self.speed, polished)
     }
 }
 
@@ -68,6 +81,7 @@ pub struct VoiceBank {
     style: VoiceDefaults,
     loader: Box<dyn VoiceLoader>,
     cache: Mutex<VoiceCache<dyn Synthesizer>>,
+    frontend: TextFrontend,
 }
 
 impl VoiceBank {
@@ -84,7 +98,19 @@ impl VoiceBank {
             cache: Mutex::new(VoiceCache::new(style.memory_mb)),
             style,
             loader,
+            frontend: TextFrontend::default(),
         }
+    }
+
+    /// The text front-end of every voice.
+    pub fn frontend(&self) -> &TextFrontend {
+        &self.frontend
+    }
+
+    /// The bank with `frontend` preparing every voice's text.
+    pub fn with_frontend(mut self, frontend: TextFrontend) -> Self {
+        self.frontend = frontend;
+        self
     }
 
     /// A bank without voices, for commands that only recognize.
@@ -170,6 +196,7 @@ impl VoiceBank {
                 .filter(|s| s.is_finite())
                 .unwrap_or(self.style.speed)
                 .clamp(MIN_SPEED, MAX_SPEED),
+            frontend: self.frontend.clone(),
         })
     }
 

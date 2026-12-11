@@ -6,16 +6,47 @@ use crate::domain::ports::Synthesizer;
 use crate::infrastructure::models::store::ModelStore;
 use crate::infrastructure::sherpa::supertonic::{SupertonicModel, SupertonicVoice};
 use crate::infrastructure::sherpa::tts::PiperVoice;
+use crate::infrastructure::vosk::{VoskModel, VoskVoice};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-/// Loads Piper voices one network each, and Supertonic speakers over one
-/// shared model that stays loaded while any of its speakers is.
+/// Multi-speaker models by directory, loaded while any speaker is in use.
+struct Shared<T> {
+    models: Mutex<HashMap<PathBuf, Weak<T>>>,
+}
+
+impl<T> Default for Shared<T> {
+    fn default() -> Self {
+        Self {
+            models: Mutex::default(),
+        }
+    }
+}
+
+impl<T> Shared<T> {
+    fn get(
+        &self,
+        dir: PathBuf,
+        load: impl FnOnce(&Path) -> Result<Arc<T>, String>,
+    ) -> Result<Arc<T>, String> {
+        let mut models = self.models.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(model) = models.get(&dir).and_then(Weak::upgrade) {
+            return Ok(model);
+        }
+        let model = load(&dir)?;
+        models.insert(dir, Arc::downgrade(&model));
+        Ok(model)
+    }
+}
+
+/// Loads Piper voices one network each, and Supertonic and Vosk speakers
+/// over one shared model per directory.
 pub struct SherpaVoiceLoader {
     store: ModelStore,
     threads: usize,
-    shared: Mutex<HashMap<PathBuf, Weak<SupertonicModel>>>,
+    supertonic: Shared<SupertonicModel>,
+    vosk: Shared<VoskModel>,
 }
 
 impl SherpaVoiceLoader {
@@ -24,19 +55,9 @@ impl SherpaVoiceLoader {
         Self {
             store,
             threads,
-            shared: Mutex::default(),
+            supertonic: Shared::default(),
+            vosk: Shared::default(),
         }
-    }
-
-    fn supertonic(&self, spec: &ModelSpec) -> Result<Arc<SupertonicModel>, String> {
-        let dir = self.store.dir(spec);
-        let mut shared = self.shared.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(model) = shared.get(&dir).and_then(Weak::upgrade) {
-            return Ok(model);
-        }
-        let model = SupertonicModel::load(&dir, self.threads)?;
-        shared.insert(dir, Arc::downgrade(&model));
-        Ok(model)
     }
 }
 
@@ -59,8 +80,16 @@ impl VoiceLoader for SherpaVoiceLoader {
                 let locale = spec
                     .locale
                     .ok_or_else(|| format!("{} names no language", spec.name))?;
-                let model = self.supertonic(spec)?;
+                let model = self.supertonic.get(self.store.dir(spec), |dir| {
+                    SupertonicModel::load(dir, self.threads)
+                })?;
                 Ok(Arc::new(SupertonicVoice::new(model, *speaker, locale)))
+            }
+            VoiceFiles::Vosk { speaker } => {
+                let model = self.vosk.get(self.store.dir(spec), |dir| {
+                    VoskModel::load(dir, self.threads)
+                })?;
+                Ok(Arc::new(VoskVoice::new(model, *speaker)))
             }
         }
     }

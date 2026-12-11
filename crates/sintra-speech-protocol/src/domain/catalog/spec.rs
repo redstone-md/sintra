@@ -20,6 +20,8 @@ pub enum ModelKind {
     SecondPass,
     /// Speech synthesis.
     Tts,
+    /// The Russian text front-end's stress and ё models.
+    Stress,
 }
 
 impl ModelKind {
@@ -30,6 +32,7 @@ impl ModelKind {
             Self::Stt => "stt",
             Self::SecondPass => "stt2",
             Self::Tts => "tts",
+            Self::Stress => "text",
         }
     }
 }
@@ -78,9 +81,18 @@ pub enum VoiceFiles {
         /// Speaker index in `voice.bin`.
         speaker: i32,
     },
+    /// One speaker of a Vosk TTS VITS model, phonemized by its own
+    /// dictionary and rules, which read `+` stress marks.
+    Vosk {
+        /// Speaker id of the multi-speaker network.
+        speaker: i64,
+    },
 }
 
 impl VoiceFiles {
+    /// The files of a Vosk TTS install.
+    pub const VOSK: [&'static str; 3] = ["model.onnx", "config.json", "dictionary"];
+
     /// The files of a Supertonic install; every speaker shares them.
     pub const SUPERTONIC: [&'static str; 7] = [
         "duration_predictor.int8.onnx",
@@ -104,6 +116,22 @@ pub enum Layout {
     Offline(OfflineFiles),
     /// A voice and what people need to know to pick it.
     Voice(VoiceFiles, VoiceInfo),
+    /// Files fetched one by one, each with its own pin; the model's
+    /// `sha256` is that of their `sha256sum` listing.
+    Files(&'static [RemoteFile]),
+}
+
+/// One file of a [`Layout::Files`] model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RemoteFile {
+    /// Path inside the model directory.
+    pub path: &'static str,
+    /// Download URL.
+    pub url: &'static str,
+    /// SHA-256, lower-case hex.
+    pub sha256: &'static str,
+    /// Size in bytes.
+    pub size: u64,
 }
 
 /// One downloadable model.
@@ -131,9 +159,10 @@ pub struct ModelSpec {
 }
 
 impl ModelSpec {
-    /// Whether the download is a `.tar.bz2` archive rather than one file.
+    /// Whether the download is a `.tar.bz2` or `.zip` archive rather than
+    /// one file.
     pub fn is_archive(&self) -> bool {
-        self.url.ends_with(".tar.bz2")
+        self.url.ends_with(".tar.bz2") || self.url.ends_with(".zip")
     }
 
     /// The voice description, for TTS models.
@@ -180,6 +209,8 @@ impl ModelSpec {
             Layout::Voice(VoiceFiles::Supertonic { .. }, _) => {
                 VoiceFiles::SUPERTONIC.contains(&relative) || notes.contains(&relative)
             }
+            Layout::Voice(VoiceFiles::Vosk { .. }, _) => VoiceFiles::VOSK.contains(&relative),
+            Layout::Files(files) => files.iter().any(|f| f.path == relative),
         }
     }
 }

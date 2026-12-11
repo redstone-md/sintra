@@ -280,10 +280,13 @@ the audio.
 
 ## Models
 
-All models come from the official
-[k2-fsa/sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases);
-their SHA-256 is pinned in `crates/sintra-speech-protocol/src/domain/catalog/`, and a
-mismatch is refused. `models download` keeps only the files that are loaded
+Models come from the official
+[k2-fsa/sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases),
+the Vosk voices from [alphacephei.com](https://alphacephei.com/vosk/models)
+and the stress models from the `ruaccent/accentuator` Hugging Face repository
+at a pinned revision; their SHA-256 is pinned in
+`crates/sintra-speech-protocol/src/domain/catalog/` (per file for the stress
+models), and a mismatch is refused. `models download` keeps only the files that are loaded
 (test WAVs, export scripts and fp32 duplicates are skipped) and writes a manifest with the hash
 of every file, which `models verify` checks.
 
@@ -296,13 +299,15 @@ of every file, which `models verify` checks.
 | `gigaam-v3-ru` | second pass | ru | 167 MB | MIT | `desktop`, `server` |
 | `parakeet-tdt-110m-en` | second pass | en | 108 MB | CC-BY-4.0 | `desktop` |
 | `parakeet-tdt-0.6b-v3` | second pass | en | 487 MB | CC-BY-4.0 | `server` |
-| `piper-ru-denis` | TTS | ru | 67 MB | MIT, CC0 data | `pi4`, `pi5`, `desktop` |
+| `ruaccent-tiny` | stress and ё | ru | 28 MB | MIT | all, with `tts_stress` |
+| `vosk-ru-m1` | TTS | ru | 135 MB, shared by 5 voices | Apache-2.0 | `desktop` |
+| `piper-ru-denis` | TTS | ru | 67 MB | MIT, CC0 data | `pi4`, `pi5` |
 | `piper-en-kristin` | TTS | en | 67 MB | MIT, public-domain data | `pi4`, `pi5`, `desktop` |
 | `supertonic-ru-f3`, `supertonic-en-f1` | TTS | both | 129 MB, shared | OpenRAIL-M | `server` |
 
 CC-BY-4.0 asks for attribution of NVIDIA's Parakeet models where they are
 redistributed; Sintra downloads them from the sherpa-onnx release and ships
-none. Thirty-eight more voices are listed under [Voices](#voices). Most of a
+none. Forty-two more voices are listed under [Voices](#voices). Most of a
 Piper voice on disk is the espeak-ng data it phonemizes with. Release archives
 ship no models: `models download` fetches them once, and the dashboard's
 Voices tab downloads single voices.
@@ -351,6 +356,34 @@ Pi (Kokoro has no Russian and an RTF near 3 there). The English multi-speaker
 `en_US-libritts_r-medium` (904 unnamed speakers, CC BY 4.0, 82 MB) has the same
 network and cost as the voices above; it is left out because choosing among
 hundreds of numbered speakers is no choice for a person.
+
+### Vosk voices
+
+`vosk-model-tts-ru-0.7-multi` (Alpha Cephei, Apache-2.0) is a VITS network
+with five Russian speakers at 22.05 kHz. It phonemizes with its own
+dictionary and letter rules, which read `+` before a stressed vowel, so it is
+the one family that takes the [front-end's](#russian-text-front-end) stress;
+it also raises the pitch at the end of a question (+1.6 semitones over the
+utterance's median against -2.2 to -2.7 for the same sentence with a full
+stop), where Piper and Supertonic end both alike. The engine runs it through
+ONNX Runtime with `ort` (ADR 0012). One 135 MB download and one loaded
+network serve all five speakers; loading takes about 3.5 s on the x86 test
+host (network 2.4 s, dictionary 0.9 s) and adds about 180 MB, 80 MB more than
+a Piper voice. RTF is 0.095 on 2 threads against 0.075 for Piper `medium`.
+
+| Name | Gender | UTMOS | Round trip | Gain | Speech rate |
+|---|---|---|---|---|---|
+| `vosk-ru-m1` (`desktop` default) | male | 3.18-3.45 | 0-2.4% | +1.9 dB | 6.4 syllables/s |
+| `vosk-ru-m2` | male | 3.22-3.27 | 0-1.2% | +1.5 dB | 6.5 |
+| `vosk-ru-f3` | female | 3.30-3.45 | 0-1.2% | +0.5 dB | 5.6 |
+| `vosk-ru-f1` | female | 3.29-3.32 | 0-1.2% | +1.5 dB | 5.4, long pauses |
+| `vosk-ru-f2` | female | 3.01-3.05 | 0% | +0.9 dB | 6.4 |
+
+Scores are from the eight sentences of the [front-end
+measurements](#russian-text-front-end), two renderings each. Vosk 0.9 was
+not added: its 626 MB ruBERT encoder makes it 3-4 times slower and it scored
+2.4-3.2. The single-speaker 0.4 models (`irina`, `natasha`) duplicate these
+speakers; 0.1 `tamara` uses an older dictionary format.
 
 ### High-quality voices (`desktop`, `server`)
 
@@ -492,6 +525,93 @@ and to Supertonic as its speed factor,
 0.5-2.0; `speech.tts_rate` is the default in percent. At 1.5 a 6.2 s Russian
 sentence takes 4.6 s. Piper has no pitch control; shifting pitch would need a
 resampler or vocoder pass per chunk, so it is not offered.
+
+## Russian text front-end
+
+Before synthesis the engine rewrites the text each voice is given
+(`crates/sintra-speech/src/domain/text/`, `application/frontend.rs`):
+
+1. **Clean-up, every language.** Markdown marks, emoji and code fences are
+   dropped, list items become sentences, `[text](url)` keeps its text and a
+   bare link is read as its host («github точка com»).
+2. **Normalisation, Russian.** Numbers become words in the case and gender
+   the sentence needs: «до 5 минут» → «до пяти минут», «3 марта» →
+   «третьего марта», «в 2026 году» → «в две тысячи двадцать шестом году»,
+   «14:30» → «четырнадцать тридцать», «1 250 ₽» → «тысяча двести пятьдесят
+   рублей», «$14», «2,5 кг», «+5°C», «3 м/с», «15%», «21-й». Abbreviations are
+   expanded («т.е.», «ул. Ленина» → «улице Ленина» after «на»), acronyms
+   spelled («МГУ» → «эм-гэ-у») unless read as words («НАТО»), and Latin words
+   written in Cyrillic: brands from a table («YouTube» → «ютуб», «на ютубе»),
+   others by English spelling rules («Daft Punk» → «дафт панк»).
+3. **ё and stress, Russian, `speech.tts_stress`.** RUAccent (MIT) in its tiny
+   mode, run in Rust on its ONNX models and dictionaries (`ruaccent-tiny`,
+   ADR 0012): ё from a dictionary and, for «все»/«всё», a token classifier;
+   stress from a dictionary, a cross-encoder for homographs («замок»,
+   «мука») and a character model for unknown words.
+4. **Per family.** Vosk voices get `+` before the stressed vowel. Piper and
+   Supertonic get ё only: espeak-ng reads `+` as «плюс» and ignores U+0301
+   and apostrophes, and Supertonic's durations and spectra do not change
+   with either mark beyond its run-to-run variation.
+
+`sintra-speech text [--stress]` prints what a voice is given for each line
+of standard input. Sentences are also split for synthesis only where a full
+stop is not part of an abbreviation or initial (`sintra_shared::sentences`),
+in the core's clause splitter as in the Supertonic and Vosk engines.
+
+**Stress accuracy**, 47 hard words in 45 sentences (homographs «замок»,
+«мука», «стоит», «плачу»; «звонит», «торты», «договор», «квартал»; «все» and
+«всё»):
+
+| Reader | Right |
+|---|---|
+| espeak-ng 1.51, as Piper reads | 37 (79%) |
+| Vosk's own dictionary | 39 (83%) |
+| RUAccent tiny + `tiny2` (this engine, same output as the Python package) | 44 (94%) |
+| RUAccent `turbo3.1` homograph model | 45 (96%), 61 ms a sentence, 360 MB |
+
+The front-end costs 7 ms per sentence with stress, 1.8 ms with ё only
+(Piper, Supertonic) and under 0.1 ms without RUAccent, against 80-850 ms to
+the first audio; RUAccent loads in 0.3 s and takes about 70 MB.
+
+**Round trip** of eight sentences (a question, an exclamation, a date and
+time, money and days, an English band on YouTube, a long sentence with «ул.»
+and «т.е.», «замок» and «мука», «все» and «всё» with «к 7 вечера»), word
+error rate through GigaAM v3 against the spoken form:
+
+| Voices | Before | After |
+|---|---|---|
+| Piper `ru` (4) | 12.9-17.6% | 2.4-3.5% |
+| Supertonic `ru` (10) | 10.6-16.5% | 0-2.4% |
+| Vosk (5) | — | 0-2.4% |
+
+Before, «1 250 ₽» was «один двести пятьдесят» or «элидвиса», «2026 года»
+lost its ending, «т.е.» was «тэ» and «ул.» vanished; the errors left are
+«Daft» and Piper Denis swallowing «Ура!». UTMOS did not move (the same
+voices score within ±0.15 between runs).
+
+**Intonation.** Measured on the same voices:
+
+- Replies were cut into clauses at every full stop followed by a space,
+  «ул.», «т. е.» and initials included, and Supertonic split its sentences
+  the same way. Each piece is synthesized alone, ending with a falling pitch
+  and 250 ms of trailed silence: the long sentence above had five pauses of
+  210-590 ms in Supertonic F3 before and two (its commas) after.
+- Piper and Supertonic end a question as they end a statement (Piper Irina
+  -3.3 and -3.7 semitones, Supertonic F3 -2.7 and -1.8 at the last word);
+  Vosk rises on a question. No parameter of the first two changes this, so
+  questions sound flat in them; the `desktop` default is now a Vosk voice.
+- Speech rates are 5.0-6.5 syllables per second for every Russian voice,
+  pauses between sentences 150-700 ms, so no per-voice speed is set.
+- Spoken replies are asked for short sentences, a comma at each pause, a
+  question mark on every question, abbreviations written out and no
+  brackets or slashes (`VOICE_PROMPT` in `sintra-agent`).
+
+**Not added.** Silero TTS (CC BY-NC-SA, PyTorch only), Coqui XTTS v2 (CPML,
+non-commercial, GPU-sized), F5-TTS Russian and ESpeech (non-commercial
+weights, flow matching too slow for a CPU reply), Kokoro (no Russian),
+RHVoice (HTS, a separate engine), MMS-TTS (not in the sherpa-onnx releases).
+sherpa-onnx 1.13.8 has no other Russian TTS model than the four Piper voices
+and Supertonic.
 
 ## Recognition quality
 

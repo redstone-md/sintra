@@ -80,6 +80,12 @@ pub struct SpeechConfig {
     /// Bring every voice to the same loudness with its measured gain.
     #[serde(default = "default_true")]
     pub tts_normalize: bool,
+    /// Restore ё and place word stress in Russian text before synthesis
+    /// with the RUAccent models (`ruaccent-tiny`, 28 MB, downloaded with
+    /// the other models). Vosk voices read the stress; every Russian voice
+    /// gets ё.
+    #[serde(default = "default_true")]
+    pub tts_stress: bool,
     /// Memory for loaded voices in MB [default: from the profile]. Voices
     /// load on first use and the least recently used ones are unloaded to
     /// stay within it; the default voices are loaded at start.
@@ -165,6 +171,7 @@ impl Default for SpeechConfig {
             tts: LocaleModels::default(),
             tts_rate: default_tts_rate(),
             tts_normalize: true,
+            tts_stress: true,
             tts_memory_mb: None,
             stt_threads: None,
             tts_threads: None,

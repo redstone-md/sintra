@@ -1,7 +1,8 @@
 //! Models Sintra knows how to download, with pinned checksums.
 //!
-//! Every archive comes from the official k2-fsa/sherpa-onnx GitHub releases. The
-//! SHA-256 of each archive is pinned here, so a replaced or corrupted download
+//! Archives come from the official k2-fsa/sherpa-onnx GitHub releases, the
+//! Vosk voices from Alpha Cephei and the stress models from a pinned
+//! Hugging Face revision. The SHA-256 of each download is pinned here, so a replaced or corrupted download
 //! is refused rather than loaded into ONNX Runtime. The catalog is shared by
 //! the engine, which downloads and loads models, and the core, which names
 //! voices to people and checks what is installed.
@@ -11,12 +12,16 @@ mod models;
 mod piper;
 mod second_pass;
 mod spec;
+mod stress;
 mod voice_info;
 mod voices;
 mod voices_hq;
+mod voices_vosk;
 
 pub use defaults::default_for;
-pub use spec::{Layout, ModelKind, ModelSpec, OfflineFiles, TransducerFiles, VoiceFiles};
+pub use spec::{
+    Layout, ModelKind, ModelSpec, OfflineFiles, RemoteFile, TransducerFiles, VoiceFiles,
+};
 pub use voice_info::{Gender, Quality, VoiceInfo};
 pub use voices::sample_text;
 
@@ -28,14 +33,19 @@ pub const MANIFEST: &str = ".sintra-model.json";
 
 /// Every voice, the medium Piper voices first.
 fn all_voices() -> impl Iterator<Item = &'static ModelSpec> {
-    voices::VOICES.iter().chain(voices_hq::VOICES)
+    voices::VOICES
+        .iter()
+        .chain(voices_vosk::VOICES)
+        .chain(voices_hq::VOICES)
 }
 
-/// Every known model: the VAD and recognizers, then the voices.
+/// Every known model: the VAD and recognizers, the stress models, then the
+/// voices.
 pub fn all() -> impl Iterator<Item = &'static ModelSpec> {
     models::MODELS
         .iter()
         .chain(second_pass::MODELS)
+        .chain(stress::MODELS)
         .chain(all_voices())
 }
 
@@ -68,7 +78,12 @@ pub fn voice_named(name: &str, locale: Option<Locale>) -> Option<&'static ModelS
 mod tests {
     use super::*;
 
-    const RELEASES: &str = "https://github.com/k2-fsa/sherpa-onnx/releases/download/";
+    /// The only hosts models are fetched from.
+    const SOURCES: [&str; 3] = [
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/",
+        "https://alphacephei.com/vosk/models/",
+        "https://huggingface.co/ruaccent/accentuator/",
+    ];
 
     #[test]
     fn names_aliases_and_hashes_are_sound() {
@@ -77,7 +92,12 @@ mod tests {
             assert!(all[i + 1..].iter().all(|b| b.name != a.name), "{}", a.name);
             assert_eq!(a.sha256.len(), 64, "{}", a.name);
             assert!(a.sha256.bytes().all(|b| b.is_ascii_hexdigit()));
-            assert!(a.url.starts_with(RELEASES) && a.size > 0, "{}", a.name);
+            let source = |url: &str| SOURCES.iter().any(|s| url.starts_with(s));
+            assert!(source(a.url) && a.size > 0, "{}", a.name);
+            if let Layout::Files(files) = a.layout {
+                assert!(files.iter().all(|f| source(f.url) && f.sha256.len() == 64));
+                assert_eq!(files.iter().map(|f| f.size).sum::<u64>(), a.size);
+            }
             assert_eq!(a.kind == ModelKind::Tts, a.voice().is_some(), "{}", a.name);
             // Models that share a directory are speakers of one archive.
             for b in all[i + 1..].iter().filter(|b| b.dir == a.dir) {

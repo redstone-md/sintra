@@ -35,7 +35,7 @@ comments. See [ADR 0007](adr/0007-dashboard-writes-config-and-keys.md).
 |---|---|---|---|---|---|---|---|
 | `pi4` | Raspberry Pi 4, 4 GB | 2 | 1 | 2 | 300 | off | small streaming, Piper `medium` |
 | `pi5` | Raspberry Pi 5 | 4 | 1 | 3 | 600 | off | small streaming, Piper `medium` |
-| `desktop` | x86_64 or Apple Silicon, 4-8 cores, 8 GB+ | 8 | 2 | 4 | 1500 | on | small streaming, GigaAM v3 and Parakeet 110M second pass, Piper `medium` |
+| `desktop` | x86_64 or Apple Silicon, 4-8 cores, 8 GB+ | 8 | 2 | 4 | 1500 | on | small streaming, GigaAM v3 and Parakeet 110M second pass, Vosk `vosk-ru-m1` and Piper `medium` |
 | `server` | 8+ hardware threads, 16 GB+ | 16 | 2 | 4 | 4000 | on | larger English streaming, GigaAM v3 and Parakeet 0.6B v3 second pass, Supertonic voices |
 | `auto` (default) | detected when the engine starts | | | | | | |
 
@@ -189,6 +189,7 @@ to it. See [speech.md](speech.md) and [voice.md](voice.md#running-on-a-raspberry
 | `tts` | profile defaults | Default voice per language, e.g. `{ ru = "piper-ru-dmitri", en = "piper-en-ljspeech" }`. People and rooms can choose others ([voice.md](voice.md#choosing-a-voice)); the dashboard's Voices tab edits this key. A voice no longer in the catalog ([speech.md](speech.md#voices)) is replaced by the profile's default with a warning |
 | `tts_rate` | `100` | Default speaking rate in percent (50-200); people can change their own |
 | `tts_normalize` | `true` | Scale each voice by its catalog gain so all speak at about -20 dBFS |
+| `tts_stress` | `true` | Restore ё and place word stress in Russian text with RUAccent (`ruaccent-tiny`, 28 MB, about 70 MB of RAM) before synthesis; Vosk voices read the stress, the others get ё. Without the models installed the engine starts and Russian text is still normalised ([speech.md](speech.md#russian-text-front-end)) |
 | `tts_memory_mb` | from `profile`: 300 `pi4`, 600 `pi5`, 1500 `desktop`, 4000 `server` | RAM for loaded voices; the least recently used one is unloaded past it. A medium voice takes about 95 MB, a `high` one 150 MB, each Supertonic speaker is counted as 190 MB (they share one model); at least the voice being loaded stays |
 | `stt_threads` | from `profile` | ONNX threads per recognition stream and per second-pass decode (1-16) |
 | `tts_threads` | from `profile` | ONNX threads for synthesis (1-16) |

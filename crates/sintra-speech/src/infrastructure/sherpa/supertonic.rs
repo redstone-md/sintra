@@ -89,7 +89,7 @@ impl Synthesizer for SupertonicVoice {
         };
         // Supertonic returns a whole text at once, so sentences are
         // synthesized one by one: the first plays while the next is made.
-        for sentence in sentences(text) {
+        for sentence in sintra_shared::sentences(text) {
             let audio = self
                 .model
                 .tts
@@ -101,22 +101,4 @@ impl Synthesizer for SupertonicVoice {
         }
         Ok(())
     }
-}
-
-/// Splits after `.`, `!`, `?` or `…` followed by white space.
-fn sentences(text: &str) -> Vec<&str> {
-    let mut parts = Vec::new();
-    let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((i, c)) = chars.next() {
-        let next_is_space = chars.peek().is_some_and(|(_, n)| n.is_whitespace());
-        if matches!(c, '.' | '!' | '?' | '…') && next_is_space {
-            let end = i + c.len_utf8();
-            parts.push(text[start..end].trim());
-            start = end;
-        }
-    }
-    parts.push(text[start..].trim());
-    parts.retain(|p| !p.is_empty());
-    parts
 }

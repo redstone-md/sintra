@@ -115,11 +115,20 @@ secrecy = "0.10.3"
 # 1.13.x, not 2.x: sherpa-onnx 2.0 removed the built-in espeak-ng phonemizer
 # that Piper voices need (ADR 0008).
 sherpa-onnx = { version = "=1.13.8", default-features = false, features = ["shared"] }
+# ONNX Runtime sessions for the Russian text front-end (RUAccent) and Vosk
+# voices, loaded at run time from the libonnxruntime.so that sherpa-onnx
+# ships (ADR 0012). rc.13 is the last release whose API levels stop at the
+# ONNX Runtime 1.28 inside sherpa-onnx 1.13.8.
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["load-dynamic", "tracing"] }
+# BERT WordPiece tokenizers of the RUAccent models.
+tokenizers = { version = "0.23.2", default-features = false, features = ["onig"] }
 # Speech socket framing and model downloads.
 postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
 sha2 = "0.11.3"
 tar = { version = "0.4.46", default-features = false }
 bzip2 = "0.6.1"
+flate2 = "1.1.11"
+zip = { version = "2.6.1", default-features = false, features = ["deflate"] }
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 jiff = { version = "1.1.1", features = ["serde"] }
 # Everyday tools: URL parsing for web.search and web.fetch, readable text from

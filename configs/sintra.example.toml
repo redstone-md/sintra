@@ -192,6 +192,8 @@ end_of_turn_ms = 700
 # tts_rate = 100
 # Bring every voice to the same loudness.
 # tts_normalize = true
+# Restore ё and place word stress in Russian replies (RUAccent, 28 MB).
+# tts_stress = true
 # RAM for voices loaded on demand, in MB (default from the profile: 300 on a
 # Pi 4, about three voices).
 # tts_memory_mb = 300

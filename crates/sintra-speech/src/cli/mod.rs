@@ -6,6 +6,7 @@ mod diagnose;
 mod models;
 mod probe;
 mod serve;
+mod text;
 mod voices;
 
 use crate::domain::settings::Settings;
@@ -74,6 +75,15 @@ enum Command {
         threads: Option<usize>,
         /// The text.
         text: String,
+    },
+    /// Print each line of standard input as a voice would be given it.
+    Text {
+        /// Language of the text.
+        #[arg(long, value_parser = parse_locale, default_value = "ru")]
+        locale: Locale,
+        /// Add `+` stress marks, as Vosk voices get them.
+        #[arg(long)]
+        stress: bool,
     },
     /// Run a WAV file through VAD and recognition and report the real-time factor.
     Transcribe {
@@ -189,6 +199,7 @@ impl Cli {
                 };
                 bench::say(&settings, options, &text, &output)
             }
+            Command::Text { locale, stress } => text::run(&settings, locale, stress),
             Command::Transcribe {
                 locale,
                 threads,

@@ -7,6 +7,26 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Russian text front-end in `sintra-speech`
+  ([docs/speech.md](docs/speech.md#russian-text-front-end)): numbers,
+  ordinals, dates, times, years, money, units, percent, abbreviations
+  («т.е.», «ул.»), acronyms («МГУ» as «эм-гэ-у») and Latin brand names
+  («YouTube» as «ютуб») are written as Russian words in the case the
+  sentence needs before synthesis. Round-trip WER of the eight test
+  sentences fell from 10.6-17.6% to 0-3.5% on every Russian voice.
+- ё restoration and word stress from RUAccent (MIT) in its tiny mode,
+  ported to Rust on its ONNX models and dictionaries (`ruaccent-tiny`,
+  28 MB, `speech.tts_stress`, default on): 44 of 47 tricky words stressed
+  right against 37 for espeak-ng, 3-8 ms per sentence (ADR 0012).
+- Five Russian Vosk TTS voices (`vosk-ru-f1` … `-f3`, `vosk-ru-m1`, `-m2`,
+  Apache-2.0, one 135 MB download): UTMOS 3.0-3.3 against 2.2-2.6 for the
+  commercial-use Piper voices, the stress marks of the front-end are read,
+  and questions end with a rising pitch.
+- `sintra-speech text` prints how each line of a text will be given to a
+  voice, with `--stress` for the marks Vosk voices get.
+- Markdown, emoji and links are no longer read aloud: every voice gets list
+  items as sentences, link text without its address and bare links as
+  their host name.
 - Voice-room recording ([docs/recording.md](docs/recording.md)): a new
   `sintra-recording` crate writes one Ogg Opus layer per speaker (labelled
   with the display name and `acl.toml` person), Sintra's speech, music and
@@ -138,6 +158,10 @@ follow [Semantic Versioning](https://semver.org/).
   "the") holds the turn open 500 ms longer.
 
 ### Changed
+- The `desktop` profile's Russian voice is now `vosk-ru-m1` instead of
+  `piper-ru-denis`.
+- Spoken replies are asked for short sentences with full punctuation and
+  written-out abbreviations, which the voices read with better phrasing.
 - Speech protocol version 3: the core asks the engine for its timings
   every two seconds (`Stats`). `sintra` and `sintra-speech` must be
   upgraded together.
@@ -180,6 +204,9 @@ follow [Semantic Versioning](https://semver.org/).
   audit. A configured removed voice falls back to the default with a warning.
 
 ### Fixed
+- Replies were cut into clauses, and Supertonic sentences split, after
+  abbreviations and initials («ул. Ленина», «т. е.», «А. С. Пушкин»), which
+  dropped the voice's pitch and paused mid-phrase.
 - Voice rooms with several people: phrases said to Sintra while it is busy
   are answered with the next turn instead of being dropped as busy or rate
   limited, each line under its speaker's name; a reply cut off by someone
