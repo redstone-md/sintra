@@ -115,10 +115,20 @@ impl Settings {
                 let chosen = speech.second_pass_stt.get(locale);
                 second_pass.push((locale, pick(ModelKind::SecondPass, locale, chosen)?));
             }
-            tts.push((
-                locale,
-                pick(ModelKind::Tts, locale, speech.tts.get(locale))?,
-            ));
+            // A voice dropped from the catalog (docs/speech.md#voices) must
+            // not stop the engine from starting: the default speaks instead.
+            let voice = speech.tts.get(locale).filter(|name| {
+                let known = catalog::find(name).is_some();
+                if !known {
+                    tracing::warn!(
+                        voice = name,
+                        ?locale,
+                        "unknown voice in speech.tts; using the default"
+                    );
+                }
+                known
+            });
+            tts.push((locale, pick(ModelKind::Tts, locale, voice)?));
         }
         Ok(Self {
             socket: base.join(&speech.socket),
@@ -203,6 +213,20 @@ mod tests {
         assert!(names.contains(&"gigaam-v3-ru") && names.contains(&"parakeet-tdt-0.6b-v3"));
         assert_eq!(settings.tts[0].1.name, "supertonic-ru-m1");
         assert_eq!(settings.max_decoders, 16);
+    }
+
+    #[test]
+    fn a_voice_removed_from_the_catalog_falls_back_to_the_default() {
+        let text = EXAMPLE
+            .replace("profile = \"auto\"", "profile = \"pi4\"")
+            .replace(
+                "\n[speech]\n",
+                "\n[speech]\ntts = { en = \"piper-en-norman\" }\n",
+            );
+        let config = Config::from_toml(&text).unwrap();
+        let settings =
+            Settings::resolve(&config.speech, config.profile, Path::new("s.toml")).unwrap();
+        assert_eq!(settings.tts[1].1.name, "piper-en-ljspeech");
     }
 
     #[test]

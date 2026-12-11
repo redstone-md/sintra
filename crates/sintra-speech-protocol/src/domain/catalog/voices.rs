@@ -7,7 +7,7 @@
 //! RMS, measured on the same sentence with `sintra-speech say`
 //! (docs/speech.md#voices).
 
-use super::piper::{info, low, piper};
+use super::piper::{info, piper};
 use super::{Gender, ModelSpec};
 use sintra_shared::Locale;
 
@@ -121,15 +121,6 @@ pub(super) const VOICES: &[ModelSpec] = &[
         info("Amy", "US", Female, &["amy", "эми"], false, 0.4)
     ),
     piper!(
-        "piper-en-amy-low",
-        En,
-        "en_US-amy-low",
-        "c70f5284a09a7fd4ed203b39b2ff51cac1432b422b852eb647b481dade3cf639",
-        67_095_344,
-        "MIT voice, mimic3 dataset (licence not stated)",
-        low(info("Amy (low)", "US", Female, &[], false, 0.2))
-    ),
-    piper!(
         "piper-en-kristin",
         En,
         "en_US-kristin-medium",
@@ -173,22 +164,6 @@ pub(super) const VOICES: &[ModelSpec] = &[
         info("John", "US", Male, &["john", "джон", "джона"], true, 7.5)
     ),
     piper!(
-        "piper-en-norman",
-        En,
-        "en_US-norman-medium",
-        "1f32065d480abe9abc7c7f91442125d0b34c1cc065d1e600466cac408eabf3b8",
-        67_203_672,
-        "MIT voice, public-domain dataset (LibriVox)",
-        info(
-            "Norman",
-            "US",
-            Male,
-            &["norman", "норман", "нормана"],
-            true,
-            4.1
-        )
-    ),
-    piper!(
         "piper-en-bryce",
         En,
         "en_US-bryce-medium",
@@ -212,6 +187,31 @@ pub(super) const VOICES: &[ModelSpec] = &[
         67_213_100,
         "MIT voice, RyanSpeech dataset CC BY-NC-SA 4.0 (non-commercial)",
         info("Ryan", "US", Male, &["ryan", "райан", "райана"], false, 0.6)
+    ),
+    piper!(
+        "piper-en-hfc-female",
+        En,
+        "en_US-hfc_female-medium",
+        "3fffdceb0c65bd9415a085d09c3cb88cc82f9d74a6ca453f8ce7fc5eaee81ff8",
+        67_228_166,
+        "MIT voice, Hi-Fi-CAPTAIN dataset CC BY-NC-SA 4.0 (non-commercial)",
+        info(
+            "Hi-Fi female",
+            "US",
+            Female,
+            &["hifi", "хайфай"],
+            false,
+            4.5
+        )
+    ),
+    piper!(
+        "piper-en-hfc-male",
+        En,
+        "en_US-hfc_male-medium",
+        "76388f84acfca8ba5c0ed1636a26ada14c598abd52e76f110d4756fe326fc5f2",
+        67_214_049,
+        "MIT voice, Hi-Fi-CAPTAIN dataset CC BY-NC-SA 4.0 (non-commercial)",
+        info("Hi-Fi male", "US", Male, &[], false, 6.0)
     ),
     piper!(
         "piper-en-gb-alba",

@@ -9,8 +9,9 @@
 //! licence forbids listed harmful uses, which pass on to anyone given them.
 //!
 //! First audio of a sentence on the 4-core Xeon test host (docs/speech.md):
-//! Piper `high` 300-700 ms, Supertonic at 4 steps 440-800 ms, Piper
-//! `medium` 80-150 ms. Gains as in `voices.rs`.
+//! Piper `high` 300-700 ms, Supertonic at 8 steps about 1.8 times its
+//! 440-800 ms at 4, Piper `medium` 80-150 ms. Gains as in `voices.rs`,
+//! Supertonic's measured at 8 steps.
 
 use super::piper::{high, info, piper};
 use super::{Gender, ModelSpec, Quality, VoiceFiles, VoiceInfo};
@@ -51,51 +52,26 @@ macro_rules! supertonic {
 
 /// The voices of this file, Russian first.
 pub(super) const VOICES: &[ModelSpec] = &[
-    supertonic!("supertonic-ru-m1", Ru, 5, "Supertonic M1", Male, 1.5),
-    supertonic!("supertonic-ru-m2", Ru, 6, "Supertonic M2", Male, -1.0),
-    supertonic!("supertonic-ru-m3", Ru, 7, "Supertonic M3", Male, 0.4),
-    supertonic!("supertonic-ru-m4", Ru, 8, "Supertonic M4", Male, 3.1),
-    supertonic!("supertonic-ru-m5", Ru, 9, "Supertonic M5", Male, 1.7),
-    supertonic!("supertonic-ru-f1", Ru, 0, "Supertonic F1", Female, 1.5),
-    supertonic!("supertonic-ru-f2", Ru, 1, "Supertonic F2", Female, 2.7),
-    supertonic!("supertonic-ru-f3", Ru, 2, "Supertonic F3", Female, -0.4),
-    supertonic!("supertonic-ru-f4", Ru, 3, "Supertonic F4", Female, 1.7),
-    supertonic!("supertonic-ru-f5", Ru, 4, "Supertonic F5", Female, 2.6),
-    supertonic!("supertonic-en-f1", En, 0, "Supertonic F1", Female, 1.6),
-    supertonic!("supertonic-en-f2", En, 1, "Supertonic F2", Female, 1.3),
-    supertonic!("supertonic-en-f3", En, 2, "Supertonic F3", Female, 3.3),
-    supertonic!("supertonic-en-f4", En, 3, "Supertonic F4", Female, 3.1),
-    supertonic!("supertonic-en-f5", En, 4, "Supertonic F5", Female, 4.0),
-    supertonic!("supertonic-en-m1", En, 5, "Supertonic M1", Male, 2.9),
-    supertonic!("supertonic-en-m2", En, 6, "Supertonic M2", Male, 2.3),
-    supertonic!("supertonic-en-m3", En, 7, "Supertonic M3", Male, 2.2),
-    supertonic!("supertonic-en-m4", En, 8, "Supertonic M4", Male, 3.8),
-    supertonic!("supertonic-en-m5", En, 9, "Supertonic M5", Male, 3.0),
-    piper!(
-        "piper-en-ljspeech-high",
-        En,
-        "en_US-ljspeech-high",
-        "00c6408d2409050312193b0d40ae07fde28af7d3d45a56efcc55440db516b935",
-        115_817_679,
-        "MIT voice, public-domain dataset",
-        high(info(
-            "Linda (high)",
-            "US",
-            Female,
-            &["linda high"],
-            true,
-            1.7
-        ))
-    ),
-    piper!(
-        "piper-en-gb-cori-high",
-        En,
-        "en_GB-cori-high",
-        "42922f07738fcde2e49eed4e959635692f73b933de35a6b7c1010162ff566292",
-        115_574_061,
-        "MIT voice, public domain (LibriVox)",
-        high(info("Cori (high)", "GB", Female, &["cori high"], true, 5.5))
-    ),
+    supertonic!("supertonic-ru-m1", Ru, 5, "Supertonic M1", Male, 3.0),
+    supertonic!("supertonic-ru-m2", Ru, 6, "Supertonic M2", Male, 1.3),
+    supertonic!("supertonic-ru-m3", Ru, 7, "Supertonic M3", Male, 2.4),
+    supertonic!("supertonic-ru-m4", Ru, 8, "Supertonic M4", Male, 2.0),
+    supertonic!("supertonic-ru-m5", Ru, 9, "Supertonic M5", Male, 1.8),
+    supertonic!("supertonic-ru-f1", Ru, 0, "Supertonic F1", Female, 2.4),
+    supertonic!("supertonic-ru-f2", Ru, 1, "Supertonic F2", Female, 3.0),
+    supertonic!("supertonic-ru-f3", Ru, 2, "Supertonic F3", Female, 2.9),
+    supertonic!("supertonic-ru-f4", Ru, 3, "Supertonic F4", Female, 2.6),
+    supertonic!("supertonic-ru-f5", Ru, 4, "Supertonic F5", Female, 2.4),
+    supertonic!("supertonic-en-f1", En, 0, "Supertonic F1", Female, 2.7),
+    supertonic!("supertonic-en-f2", En, 1, "Supertonic F2", Female, 2.6),
+    supertonic!("supertonic-en-f3", En, 2, "Supertonic F3", Female, 3.5),
+    supertonic!("supertonic-en-f4", En, 3, "Supertonic F4", Female, 3.5),
+    supertonic!("supertonic-en-f5", En, 4, "Supertonic F5", Female, 2.3),
+    supertonic!("supertonic-en-m1", En, 5, "Supertonic M1", Male, 3.3),
+    supertonic!("supertonic-en-m2", En, 6, "Supertonic M2", Male, 1.8),
+    supertonic!("supertonic-en-m3", En, 7, "Supertonic M3", Male, 3.0),
+    supertonic!("supertonic-en-m4", En, 8, "Supertonic M4", Male, 2.1),
+    supertonic!("supertonic-en-m5", En, 9, "Supertonic M5", Male, 2.4),
     piper!(
         "piper-en-libritts-high",
         En,

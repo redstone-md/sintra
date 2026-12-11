@@ -3,7 +3,7 @@
 
 use super::{Gender, Quality, VoiceInfo};
 
-/// A medium-quality voice; `low` adjusts it.
+/// A medium-quality voice; `high` adjusts it.
 pub(super) const fn info(
     speaker: &'static str,
     region: &'static str,
@@ -24,13 +24,6 @@ pub(super) const fn info(
         // in a running engine on x86, measured with `probe --voice`.
         rss_mb: 95,
     }
-}
-
-pub(super) const fn low(mut voice: VoiceInfo) -> VoiceInfo {
-    voice.quality = Quality::Low;
-    // A low voice's network is about a quarter of a medium one's.
-    voice.rss_mb = 70;
-    voice
 }
 
 pub(super) const fn high(mut voice: VoiceInfo) -> VoiceInfo {
