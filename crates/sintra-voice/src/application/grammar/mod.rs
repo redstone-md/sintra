@@ -103,13 +103,22 @@ impl LexiconGrammar {
         Some(VolumeChange::Step(direction * size))
     }
 
+    /// Whether the query reads as a sentence rather than a name: it holds a
+    /// clause word of [`Lexicon::clause_words`].
+    fn is_clause(&self, query: &str) -> bool {
+        query
+            .split_whitespace()
+            .any(|t| self.lexicon.clause_words.contains(&t))
+    }
+
     /// Reads what follows a play verb. `None` for devices such as "свет".
     fn play(&self, rest: &str) -> Option<FastIntent> {
         let lx = self.lexicon;
         if rest.is_empty() {
             return Some(FastIntent::Resume);
         }
-        if lx.non_media.iter().any(|d| after_prefix(rest, d).is_some()) {
+        let leads = |set: &[&str]| set.iter().any(|w| after_prefix(rest, w).is_some());
+        if leads(lx.non_media) || leads(lx.recipients) || self.is_clause(rest) {
             return None;
         }
         let query = |text: &str, source| {

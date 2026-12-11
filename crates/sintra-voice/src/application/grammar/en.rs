@@ -26,7 +26,18 @@ pub(super) static LEXICON: Lexicon = Lexicon {
         "the oven",
         "the coffee machine",
         "the vacuum",
+        "a timer",
+        "the timer",
+        "an alarm",
+        "the alarm",
+        "a reminder",
+        "a watcher",
+        "the watcher",
+        "a hook",
     ],
+    recipients: &["yourself", "myself", "him", "them"],
+    // "thank you", "i will survive": English titles hold pronouns too often.
+    clause_words: &[],
     sources: &[
         ("on the radio", SourceKind::Radio),
         ("on radio", SourceKind::Radio),

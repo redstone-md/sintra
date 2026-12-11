@@ -19,9 +19,19 @@ pub struct Lexicon {
     /// Quantity words right after a play verb that are not part of the query:
     /// "play some jazz" searches for "jazz".
     pub play_filler: &'static [&'static str],
-    /// Objects of a play verb that are devices, not media: "свет", "the lights".
-    /// "включи свет" goes to the agent, which may control the smart home.
+    /// Objects of a play verb that are devices or tasks, not media: "свет",
+    /// "the lights", «вотчер», «будильник». "включи свет" goes to the agent,
+    /// which may control the smart home or the scheduler.
     pub non_media: &'static [&'static str],
+    /// Pronouns that, right after a play verb, name who the action is for:
+    /// «поставь себе вотчер», «поставь мне будильник». A title never starts
+    /// with them, so the phrase goes to the agent.
+    pub recipients: &'static [&'static str],
+    /// Words that start a clause of their own anywhere in the query: personal
+    /// subject pronouns and conjunctions («я походил», «потому что»). A music
+    /// query is a name, not a sentence about the speaker, so such a phrase is
+    /// conversation and goes to the agent. Empty where titles often hold them.
+    pub clause_words: &'static [&'static str],
     /// Phrases naming a source, removed only at the end of the query: "на радио",
     /// "from spotify". In the middle they belong to a title ("video killed the radio
     /// star").

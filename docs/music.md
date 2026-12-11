@@ -30,7 +30,13 @@ Rules that keep titles and other requests intact:
   "play louder than words" plays the song, «включи погромче» is +10 %.
 - Source phrases count only at the end: "play video killed the radio star"
   and «включи радио гага» are titles.
-- «включи свет», "turn on the lights" and other devices are left to the agent.
+- «включи свет», "turn on the lights" and other devices are left to the agent,
+  and so are tasks: «поставь вотчер», «поставь будильник», «поставь лайк».
+- A query is a name, not a sentence. A pronoun right after the verb
+  («поставь себе …», «поставь мне …») or, in Russian, a personal pronoun or a
+  conjunction anywhere in it («… я походил», «… потому что скучно») sends the
+  phrase to the agent. A title such as «Я свободен» then takes the agent's
+  `music.play` instead of the fast path.
 - The name addresses Sintra at the start, when set off by commas
   («включи, Синтра, джаз»), or as the bare last word in the nominative
   («включи джаз синтра», but not «включи песню про синтру»).

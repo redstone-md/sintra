@@ -227,6 +227,11 @@ follow [Semantic Versioning](https://semver.org/).
   audit. A configured removed voice falls back to the default with a warning.
 
 ### Fixed
+- «поставь себе вотчер хз, я походил» started a music search: the fast
+  path read anything after «поставь» as a title. A pronoun after the verb,
+  a personal pronoun or conjunction in the query, and objects such as
+  «вотчер», «будильник» or «лайк» now send the phrase to the agent
+  ([docs/music.md](docs/music.md)).
 - Tool calls a model writes as DSML with doubled bars or a short
   `<｜DSML｜calls>` opener are run instead of being posted as text.
 - Replies were cut into clauses, and Supertonic sentences split, after

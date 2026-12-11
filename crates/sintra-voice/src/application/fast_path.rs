@@ -132,6 +132,24 @@ mod tests {
         assert_eq!(parse("turn on some jazz"), play("jazz", None));
     }
 
+    /// «поставь себе вотчер хз, я походил» once started a music search.
+    #[test]
+    fn requests_that_are_not_music_go_to_the_agent() {
+        assert_eq!(parse("поставь себе вотчер хз, я походил"), None);
+        assert_eq!(parse("Синтра, поставь мне будильник на семь"), None);
+        assert_eq!(parse("поставь вотчер на сайт"), None);
+        assert_eq!(parse("поставь лайк этому посту"), None);
+        assert_eq!(parse("включи джаз, потому что скучно"), None);
+        assert_eq!(parse("put on a timer"), None);
+        assert_eq!(parse("поставь джаз"), play("джаз", None));
+        assert_eq!(parse("поставь Нойз МС"), play("нойз мс", None));
+        assert_eq!(
+            parse("включи что-нибудь весёлое"),
+            play("что-нибудь веселое", None)
+        );
+        assert_eq!(parse("play daft punk"), play("daft punk", None));
+    }
+
     #[test]
     fn volume_commands_follow_assistant_semantics() {
         assert_eq!(parse("Синтра, погромче"), vol(VolumeChange::Step(10)));
