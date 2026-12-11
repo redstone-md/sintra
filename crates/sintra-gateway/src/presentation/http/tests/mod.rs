@@ -5,14 +5,15 @@ mod chat;
 mod chatgpt;
 mod extensions;
 mod memory;
+mod recordings;
 mod sounds;
 mod voices;
 
 use crate::{
     BrowserAdminService, CatalogService, ChatService, ChatgptAuthService, ConfigService, EngineCli,
     Gateway, GatewayServices, GatewayToken, McpService, MemoryAdminService, ParseService,
-    ProviderTestService, RecognitionService, ScheduleService, SecretService, SkillService,
-    SoundService, StatusService, TokenAuth, VoiceService, WatchService,
+    ProviderTestService, RecognitionService, RecordingService, ScheduleService, SecretService,
+    SkillService, SoundService, StatusService, TokenAuth, VoiceService, WatchService,
 };
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
@@ -143,6 +144,7 @@ impl Fixture {
             mcp: McpService::new(store, mcp, secrets.clone()),
             skills: SkillService::new(skills, installer, active),
             sounds: SoundService::new(sound_fetcher(dir.path()), secrets),
+            recordings: RecordingService::new(Some(recordings::library(dir.path())), None),
             browser: BrowserAdminService::new(None),
         };
         Self {

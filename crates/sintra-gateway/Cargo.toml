@@ -25,6 +25,8 @@ jiff.workspace = true
 sintra-media.workspace = true
 sintra-voice.workspace = true
 sintra-soundpad.workspace = true
+sintra-recording.workspace = true
+tower = { workspace = true, features = ["util"] }
 axum.workspace = true
 serde.workspace = true
 subtle.workspace = true
@@ -35,6 +37,7 @@ tower-http.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+uuid.workspace = true
 rustls.workspace = true
 async-trait.workspace = true
 serde_json.workspace = true

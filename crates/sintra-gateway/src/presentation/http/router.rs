@@ -2,7 +2,8 @@
 
 use crate::presentation::http::server::GatewayServices;
 use crate::presentation::http::{
-    auth, browser, chatgpt, extensions, handlers, memory, recognition, sounds, voices, watches,
+    auth, browser, chatgpt, extensions, handlers, memory, recognition, recordings, sounds, voices,
+    watches,
 };
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -92,6 +93,16 @@ pub fn build(services: Arc<GatewayServices>, web_dir: Option<&Path>) -> Router {
         )
         .route("/sounds/{id}", put(sounds::update).delete(sounds::remove))
         .route("/sounds/{id}/audio", get(sounds::audio))
+        .route("/recordings", get(recordings::list))
+        .route("/recordings/rooms/{room}/start", post(recordings::start))
+        .route("/recordings/rooms/{room}/stop", post(recordings::stop))
+        .route(
+            "/recordings/{id}",
+            get(recordings::get).delete(recordings::remove),
+        )
+        .route("/recordings/{id}/play", post(recordings::play))
+        .route("/recordings/{id}/audio/{layer}", get(recordings::audio))
+        .route("/recordings/{id}/peaks/{layer}", get(recordings::peaks))
         .fallback(handlers::not_found)
         .layer(middleware::from_fn_with_state(
             services.clone(),

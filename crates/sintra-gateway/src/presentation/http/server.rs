@@ -11,6 +11,7 @@ use crate::application::memory::MemoryAdminService;
 use crate::application::parse::ParseService;
 use crate::application::provider_test::ProviderTestService;
 use crate::application::recognition::RecognitionService;
+use crate::application::recordings::RecordingService;
 use crate::application::schedule::ScheduleService;
 use crate::application::secrets::SecretService;
 use crate::application::skills::SkillService;
@@ -60,6 +61,8 @@ pub struct GatewayServices {
     pub skills: SkillService,
     /// `/sounds`.
     pub sounds: SoundService,
+    /// `/recordings`.
+    pub recordings: RecordingService,
     /// `/browser`.
     pub browser: BrowserAdminService,
 }
